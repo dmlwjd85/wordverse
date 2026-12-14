@@ -24,6 +24,9 @@ import {
   Move3d,
   Star,
   BookOpenText,
+  CircleUserRound,
+  Pencil,
+  Plus,
 } from 'lucide';
 const icons = {
   Orbit,
@@ -50,5 +53,8 @@ const icons = {
   Move3d,
   Star,
   BookOpenText,
+  CircleUserRound,
+  Pencil,
+  Plus,
 };
 export const refresh = () => createIcons({ icons });

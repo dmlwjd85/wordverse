@@ -102,6 +102,10 @@ function interpret(word: string, text: string, at: number) {
     if (/상장|대회|메달|우승|작품|시상|선정|공모전/.test(left)) return rows[1];
     if (/물 위|바다|호수|강물|보트|강 위/.test(left)) return rows[0];
   }
+  if (word === '기상') {
+    if (/날씨|예보|정보|바람|무지개|관측|비가|구름|기온/.test(left + right)) return rows[0];
+    if (/잠|일어나|이불|알람|아침|기지개|기상(하|했| 시간)/.test(left + word + right)) return rows[1];
+  }
   if (word === '수면') {
     if (/^ *(위|아래|에 떠|에 비|이 잔잔|이 출렁)/.test(right)) return rows[0];
     if (
@@ -132,7 +136,18 @@ export function analyze(text: string): Hit[] {
     const word = text.slice(i, i + 2);
     if (
       !groups.has(word) ||
-      /^(수상(해|한 사람|한 소리|쩍|하다|한데|하게)|수도꼭지|수도관|수도료|우수수|수상하네|수상하다고|수상히)/.test(
+      // A particle or ending can look like the start of a word.
+      (word === '심해' && text[i - 1] === '조') ||
+      (word === '지진' &&
+        text[i - 1] === '어' &&
+        text
+          .slice(i + 2)
+          .trimStart()
+          .startsWith('않')) ||
+      (word === '동해' && text[i - 1] === '이' && /^동해(요|서|도)/.test(text.slice(i))) ||
+      (word === '승선' && text[i - 1] === '결') ||
+      (word === '수로' && text[i - 1] === '온') ||
+      /^(수상(해|한 사람|한 소리|쩍|하다|한데|하게)|목마(르|른|름|라)|수도꼭지|수도관|수도료|우수수|수상하네|수상하다고|수상히)/.test(
         text.slice(i),
       ) ||
       (word === '수도' && text[i - 1] === ' ' && /할 |볼 |될 |갈 /.test(text.slice(i - 2, i)))

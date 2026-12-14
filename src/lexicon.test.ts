@@ -60,3 +60,13 @@ it('자전과 공전의 전은 같은 색, 전구의 전은 다른 색이다', (
   expect(turn).toEqual(analyze('공전')[0].tones[1]);
   expect(turn).not.toEqual(analyze('전구')[0].tones[0]);
 });
+
+it('말끝이 우연히 낱말과 겹치면 색을 입히지 않는다', () => {
+  expect(analyze('조심해야 해. 떨어지진 않아. 결승선을 지나 이동해요.')).toEqual([]);
+  expect(analyze('심해에서 지진이 났어요.').map((hit) => hit.word)).toEqual(['심해', '지진']);
+});
+it('알람과 날씨에서 기상의 뜻이 달라진다', () => {
+  expect(analyze('기상')[0].ambiguous).toHaveLength(2);
+  expect(analyze('기상 예보')[0].row?.[1]).toBe('기운');
+  expect(analyze('알람을 듣고 기상했어.')[0].row?.[1]).toBe('일어나다');
+});

@@ -1,3 +1,4 @@
+import { picture } from './picture';
 import { moving } from './motion';
 import { paintLandscape } from './panorama';
 import { places, artFile, type Place } from './places';
@@ -46,6 +47,7 @@ export function landscape(host: HTMLElement, place?: Place, slot?: HTMLElement) 
   layer.dataset.habitat = habitat;
   if (old && moving()) old.layer.dataset.exit = layer.dataset.enter;
   const painting = make(layer, 'canvas', 'panorama') as HTMLCanvasElement;
+  const display = place.frame === undefined ? null : picture(layer, place.frame);
   const centre = make(layer, 'div', 'landmark');
   function prop(name: string, a: number, b: number, size: number, motion = 'rest') {
     const container = make(centre, 'div', 'feature ' + motion);
@@ -55,28 +57,30 @@ export function landscape(host: HTMLElement, place?: Place, slot?: HTMLElement) 
     img.src = import.meta.env.BASE_URL + artFile(name);
     return container;
   }
-  if (dive) {
-    prop('jellyfish', -176, -37, 64, 'float');
-    prop('coral', -150, 89, 105, 'rest');
-    prop('coral', 165, 69, 140, 'rest').style.scale = '-1 1';
-  }
-  for (const feature of place.features) prop(...feature);
-  if (water && place.features.some((f) => f[4] === 'sail')) {
-    for (let j = 0; j < 10; j++) {
-      const wave = make(centre, 'i', 'wake');
-      wave.style.cssText =
-        'left:' +
-        (-122 + Math.random() * 190) +
-        'px;top:' +
-        (73 + Math.random() * 22) +
-        'px;animation-delay:-' +
-        Math.random() * 2 +
-        's';
+  if (!display) {
+    if (dive) {
+      prop('jellyfish', -176, -37, 64, 'float');
+      prop('coral', -150, 89, 105, 'rest');
+      prop('coral', 165, 69, 140, 'rest').style.scale = '-1 1';
+    }
+    for (const feature of place.features) prop(...feature);
+    if (water && place.features.some((f) => f[4] === 'sail')) {
+      for (let j = 0; j < 10; j++) {
+        const wave = make(centre, 'i', 'wake');
+        wave.style.cssText =
+          'left:' +
+          (-122 + Math.random() * 190) +
+          'px;top:' +
+          (73 + Math.random() * 22) +
+          'px;animation-delay:-' +
+          Math.random() * 2 +
+          's';
+      }
     }
   }
   function particles() {
-    if (place === places.rain) return 'rain';
-    if (place === places.winter) return 'snow';
+    if (place === places.rain || [42, 43, 44, 45].includes(place?.frame ?? -1)) return 'rain';
+    if (place === places.winter || place?.frame === 46) return 'snow';
     if (dive) return 'bubble';
     if (habitat === 'prize') return 'confetti';
     if (high) return 'wisp-cloud';
@@ -84,7 +88,16 @@ export function landscape(host: HTMLElement, place?: Place, slot?: HTMLElement) 
     return 'glitter';
   }
   const effect = particles();
-  for (let i = 0; i < (effect === 'wisp-cloud' ? 7 : 36); i++) {
+  const count = display
+    ? effect === 'glitter'
+      ? 0
+      : effect === 'wisp-cloud'
+        ? 2
+        : 12
+    : effect === 'wisp-cloud'
+      ? 7
+      : 36;
+  for (let i = 0; i < count; i++) {
     const dot = make(layer, 'i', 'airborne ' + effect);
     dot.style.left = ((i * 43.83) % 100) + '%';
     dot.style.top = (effect === 'glitter' && water ? 49 + ((i * 13.85) % 50) : (i * 13.85) % 98) + '%';
@@ -101,12 +114,12 @@ export function landscape(host: HTMLElement, place?: Place, slot?: HTMLElement) 
     if (!w || !h) return;
     const phone = w <= 590;
     const box = slot?.getBoundingClientRect();
-    const x = box ? w * 0.5 : phone ? w * 0.5 : w * 0.21;
+    const x = box ? w * 0.5 : phone ? w * 0.5 : w * 0.175;
     const y = box
       ? box.top - host.getBoundingClientRect().top + box.height * 0.5
       : phone
         ? h * 0.292
-        : h * 0.48;
+        : h * 0.46;
     const scale = box
       ? Math.min(w / 317, Math.max(0.61, box.height / 230), 1.96)
       : phone
@@ -116,7 +129,14 @@ export function landscape(host: HTMLElement, place?: Place, slot?: HTMLElement) 
     if (bounds === lastLayout) return;
     lastLayout = bounds;
     centre.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
-    paintLandscape(painting, destination, x, y, scale);
+    if (display) {
+      const width = box
+        ? Math.min(w * 1.19, box.height * 2.38, 1240)
+        : phone
+          ? Math.min(w * 0.59, h * 0.29)
+          : Math.min(w * 0.365, h * 0.56);
+      display(x, y, width);
+    } else paintLandscape(painting, destination, x, y, scale);
   }
   observer.observe(host);
   if (slot) observer.observe(slot);

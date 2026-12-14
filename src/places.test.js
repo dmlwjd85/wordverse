@@ -32,12 +32,15 @@ describe('낱말의 풍경', () => {
     expect(scene('가로수')).toBe(places.lane);
     expect(scene('ㅅ')).toBeUndefined();
   });
-  it('첫 주의 이야기와 별지도의 모든 낱말에 장면과 그림 파일이 있다', () => {
+  it('한 달의 이야기와 별지도의 모든 낱말에 장면과 그림 파일이 있다', () => {
     const scenes = [
       ...week.flatMap((day) => day.missions.map((m) => places[m.view])),
       ...words.map((row) => placeFor(row)),
       ...trees.map((t) => places[viewFor(t)]),
     ];
+    const panels = week.flatMap((d) => d.missions.map((m) => places[m.view].frame));
+    expect(panels).toEqual(Array.from({ length: 180 }, (_, i) => i));
+    for (let i = 1; i <= 15; i++) expect(existsSync('public/pages/' + i + '.webp')).toBe(true);
     const files = new Set(['jellyfish', 'coral']);
     for (const scene of scenes) {
       expect(scene?.description).toBeTruthy();
