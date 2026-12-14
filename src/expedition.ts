@@ -1,13 +1,11 @@
-import { chapters } from './chapters';
-import { viewFor, type ViewId } from './places';
+import { places } from './places';
 import { findSense, parts, trees, type Sense } from './lexicon';
 import { words } from './words';
+import type { buildSchedule } from './schedule';
 
-export type Mission = {
-  word: string;
+type Card = {
   target: string;
-  view: ViewId;
-  stars: Sense[];
+  view: string;
   prompt: string;
   scene: string;
   ask: string;
@@ -16,552 +14,51 @@ export type Mission = {
   clue: string;
   discovery: string;
 };
+export type Mission = Card & { word: string; stars: Sense[] };
+export type Day = { id: number; name: string; speak: string; missions: Mission[] };
+type Source = { days: (Omit<Day, 'missions'> & { missions: Card[] })[] };
 
-type Day = {
-  name: string;
-  speak: string;
-  missions: Mission[];
-};
-
-// Use a reviewed sense for each encounter. Inline references in the story use the same senses.
-function meet(
-  target: string,
-  prompt: string,
-  scene: string,
-  ask: string,
-  choices: string[],
-  answer: number,
-  clue: string,
-  discovery: string,
-  specificView?: ViewId,
-): Mission {
-  const [word, first] = target.split('/');
-  const rows = words.filter((w) => w[0] === word && (!first || w[1] === first));
-  if (rows.length !== 1 && !trees.includes(word)) throw Error('뜻을 확인해 주세요. ' + target);
-  const stars = rows.length ? parts(rows[0]) : [findSense('수나무')];
+declare const __SCHEDULE__: ReturnType<typeof buildSchedule>;
+export const { days, regions, firstLesson } = __SCHEDULE__;
+const sources = import.meta.glob<Source>('./course/*.json', { import: 'default' });
+export const entriesByKey = new Map(words.map((row) => [row[0] + '/' + row[1], row]));
+function meet(card: Card): Mission {
+  const word = card.target.split('/')[0];
+  const row = entriesByKey.get(card.target);
+  if (!row && !trees.includes(word)) throw Error('뜻을 확인해 주세요. ' + card.target);
+  if (!Object.hasOwn(places, card.view)) throw Error('장면을 확인해 주세요. ' + card.view);
+  const stars = row ? parts(row) : [findSense('수나무')];
   if (word === '상록수') stars.push(findSense('상늘'));
-  const view = specificView ?? viewFor(word, first);
-  if (!view) throw Error('장면을 확인해 주세요. ' + target);
-  return { word, target, view, stars, prompt, scene, ask, choices, answer, clue, discovery };
+  return { ...card, word, stars };
 }
 
-export const week: Day[] = [
-  {
-    name: '별빛 호수',
-    speak: '한 손을 물결처럼 펼쳐 봐. 다른 손으로 배와 물고기가 어디 있는지 보여 줄래?',
-    missions: [
-      meet(
-        '수상/물',
-        '수?',
-        '돛단배가 물 위를 미끄러져 가.',
-        '‘[수/물]’에 어떤 별을 붙이면 물 위가 될까?',
-        ['[상/위] · 위', '[중/속] · 속'],
-        0,
-        '배는 물에 잠기지 않고 위에 떠 있어.',
-        '물 [수/물]에 위 [상/위]을 이으면 [수상/물]! 물 위를 달리는 [수상/물] 택시도 있어.',
-      ),
-      meet(
-        '수중',
-        '수?',
-        '물고기를 따라 물속으로 쏙 들어갔어.',
-        '‘[수/물]’에 어떤 별을 붙이면 물속이 될까?',
-        ['[상/위] · 위', '[중/속] · 속'],
-        1,
-        '머리 위에도 발밑에도 물이 있어.',
-        '물 [수/물]에 속 [중/속]을 이으면 [수중]! [수중] 카메라는 물속에서도 사진을 찍어.',
-      ),
-      meet(
-        '수영',
-        '수영',
-        '첨벙첨벙! 두 팔로 물을 밀며 헤엄쳐.',
-        '[수영]의 ‘[수/물]’는 뭘까?',
-        ['팔', '물', '배'],
-        1,
-        '배가 뜨는 곳과 물고기가 헤엄치는 곳에 모두 있어.',
-        '[수영]은 물에서 헤엄치는 거야. [수상/물]과 [수중]에서 만난 물 [수/물]가 여기에도 있네.',
-      ),
-      meet(
-        '수중',
-        '??',
-        '잠수함 창밖으로 산호와 물고기가 보여.',
-        '어떤 탐험을 하고 있을까?',
-        ['[수상/물]', '[공중]', '[수중]'],
-        2,
-        '잠수함이 물속 깊이 내려갔어. ‘속’은 어떤 별이었지?',
-        '[수중] 탐험이야. 물고기와 같은 깊이에서 물속을 살펴보고 있어.',
-        'sub',
-      ),
-      meet(
-        '수상/물',
-        '수상',
-        '호수에 [수상/물] 무대가 생겼대.',
-        '노래하는 친구의 발밑엔 뭐가 보일까?',
-        ['찰랑이는 물', '폭신한 구름', '모래 언덕'],
-        0,
-        '무대가 배처럼 동동 떠 있대.',
-        '[수상/물] 무대는 물 위에 만든 무대야. 발밑에서 물이 찰랑이겠지?',
-        'stage',
-      ),
-      meet(
-        '수중',
-        '?중',
-        '별이 배에서 뛰어내려 물속 동굴을 찾아.',
-        '무슨 글자를 붙이면 물속이 될까?',
-        ['[공/하늘]', '[산/산]', '[수/물]'],
-        2,
-        '[수영]할 때의 ‘[수/물]’를 떠올려 봐.',
-        '[수중] 동굴에 도착했어. 벽에 비친 별빛이 하늘을 가리켜!',
-        'cave',
-      ),
-    ],
-  },
-  {
-    name: '구름 정거장',
-    speak:
-      '[수상/물] → [상공] → [공중] → [수중]! 손으로 물 위에서 하늘로 올라갔다 다시 물속까지 내려와 봐.',
-    missions: [
-      meet(
-        '상공',
-        '상?',
-        '호수 위로 열기구가 떠올랐어. [수상/물]의 ‘[상/위]’을 따라가 보자.',
-        '어떤 별을 이으면 위쪽 하늘이 될까?',
-        ['[공/하늘] · 하늘', '[수/물] · 물'],
-        0,
-        '구름이랑 비행기가 있는 곳이야.',
-        '[상공]은 어떤 곳의 위쪽 하늘이야. 지금은 호수 [상공]을 날고 있어.',
-      ),
-      meet(
-        '공중',
-        '공?',
-        '열기구에서 종이비행기를 날렸어.',
-        '하늘 한가운데를 날아. ‘[공/하늘]’ 다음은?',
-        ['[상/위] · 위', '[중/속] · 속'],
-        1,
-        '[수중]은 물속이었지. ‘속’을 뜻한 글자는 뭘까?',
-        '[공중]은 땅에서 떨어진 하늘 한가운데야. [상공]의 [공/하늘]과 [수중]의 [중/속]이 만났어.',
-      ),
-      meet(
-        '수중',
-        '?중',
-        '종이비행기가 물에 빠져 물고기 옆으로 가라앉았어.',
-        '[공중]에서 어디로 갔을까?',
-        ['[산중]', '[수중]', '[지상]'],
-        1,
-        '[공중]의 ‘[공/하늘]’을 물 [수/물]로 바꿔 봐.',
-        '[수상/물]에서 [상공], [공중], [수중]까지 이어졌어. 물 [수/물]를 다시 만났네!',
-        'sunk',
-      ),
-      meet(
-        '지상',
-        '지?',
-        '열기구가 땅에 내려앉았어. 여기서 ‘[지/땅]’는 땅이야.',
-        '땅 위라면 ‘[지/땅]’ 다음엔?',
-        ['[하/아래] · 아래', '[중/속] · 속', '[상/위] · 위'],
-        2,
-        '[수상/물] 무대가 물 위에 있었지?',
-        '[지상]은 땅 위야. 물 위는 [수상/물], 땅 위는 [지상]!',
-      ),
-      meet(
-        '지하',
-        '지하',
-        '엘리베이터를 타고 땅 아래 기차역으로 내려갔어.',
-        '[지하]의 ‘[하/아래]’는 무슨 뜻일까?',
-        ['아래', '하늘', '위'],
-        0,
-        '[지상]에 있을 때보다 아래로 내려왔어.',
-        '[지하]의 [하/아래]는 아래야. 땅 아래로 달리는 철도가 [지하]철이야.',
-      ),
-      meet(
-        '상하',
-        '상하',
-        '기차가 출발하자 손에 든 풍선이 [상하]로 움직여.',
-        '풍선은 어떻게 움직일까?',
-        ['빙글빙글', '왼쪽 오른쪽', '위아래로'],
-        2,
-        '[지상]의 [상/위]과 [지하]의 [하/아래]를 이어 봐.',
-        '[상하]는 위아래야. 기차가 터널을 빠져나오자 강이 나타났어.',
-      ),
-    ],
-  },
-  {
-    name: '바다로 가는 강',
-    speak:
-      '손가락으로 산에서 바다까지 강을 그려 봐. 나뭇잎이 [상류]에서 [하류]까지 가면 다음엔 어디에 닿을까?',
-    missions: [
-      meet(
-        '상류',
-        '상류',
-        '산꼭대기 샘에서 강물이 흐르기 시작해. 강의 위쪽이 [상류]래.',
-        '‘[상/위]’이 위라면 ‘[류/흐름]’는 어떤 모습일까?',
-        ['흐르기', '얼어붙기', '잠자기'],
-        0,
-        '졸졸졸, 물이 낮은 곳으로 움직여.',
-        '흐름을 뜻하는 [류/흐름]를 찾았어. 강의 위쪽이 [상류]야.',
-      ),
-      meet(
-        '하류',
-        '?류',
-        '나뭇잎이 강을 따라 바다와 가까운 아래쪽까지 흘러왔어.',
-        '[상류]의 반대쪽은 어디일까?',
-        ['[상류]', '[하류]', '[공중]'],
-        1,
-        '땅 아래인 [지하]에서 아래는 어떤 별이었지?',
-        '[하류]는 강의 아래쪽이야. 아래 [하/아래]와 흐를 [류/흐름]가 만났어.',
-      ),
-      meet(
-        '동해',
-        '동해',
-        '우리나라 동쪽에 있는 바다에서 해가 떠올라.',
-        '동쪽을 뜻하는 ‘[동/동쪽]’ 옆의 ‘[해/바다]’는?',
-        ['해님', '강', '바다'],
-        2,
-        '[동해]에는 배가 다니고 고래가 살 수 있어.',
-        '[동해]는 동쪽 바다야. 하늘에 뜬 해와 소리는 같지만 여기서는 바다를 뜻해.',
-      ),
-      meet(
-        '해수',
-        '해?',
-        '바다에 발을 담갔더니 파도가 발가락을 간질여.',
-        '바닷물을 두 글자로 이으면?',
-        ['[해수]', '[수중]', '[해류]'],
-        0,
-        '바다 [해/바다]를 앞에, 물 [수/물]를 뒤에 놓아 봐.',
-        '[해수]는 바닷물이야. 물 [수/물]가 이번엔 뒤에 왔어.',
-      ),
-      meet(
-        '해류',
-        '?류',
-        '바닷속을 흐르는 커다란 물길을 따라 거북이가 이동해.',
-        '바닷물의 흐름을 뭐라고 할까?',
-        ['[하류]', '[상류]', '[해류]'],
-        2,
-        '[동해]의 [해/바다]와 [상류]의 [류/흐름]를 붙여 봐.',
-        '[해류]는 바닷물이 한 방향으로 흐르는 거야. 바다에도 물길이 있어.',
-      ),
-      meet(
-        '해수',
-        '해수',
-        '별이 [해수]욕장에 도착했어. 친구들이 튜브를 타고 놀아.',
-        '어떤 물이 몸에 닿을까?',
-        ['계곡물', '바닷물', '빗물'],
-        1,
-        '[해/바다]와 [수/물]의 뜻을 차례대로 말해 봐.',
-        '[해수]욕장에서는 바닷물에 몸을 담그고 놀아. 오늘은 물이 좀 차갑네!',
-        'beach',
-      ),
-    ],
-  },
-  {
-    name: '온도 연구소',
-    speak: '손을 이마에 짚고, 물에도 살짝 담가 봐. [체온]과 [수온] 중에 어느 쪽이 더 높을 것 같아?',
-    missions: [
-      meet(
-        '수온',
-        '수온',
-        '연구소 친구가 바닷물에 온도계를 넣고 [수온]을 재.',
-        '[수온]은 무엇의 온도일까?',
-        ['몸', '물', '공기'],
-        1,
-        '온도계 끝이 닿는 곳을 찾아봐.',
-        '[수온]은 물의 온도야. 차가운 물의 [수온]은 낮고 따뜻한 물의 [수온]은 높아.',
-      ),
-      meet(
-        '체온',
-        '?온',
-        '내 이마에 온도계를 댔어. ‘[체/몸]’는 몸을 뜻해.',
-        '몸의 온도를 뭐라고 할까?',
-        ['[체온]', '[수온]', '[기온]'],
-        0,
-        '[수온]의 물 [수/물]를 몸 [체/몸]로 바꿔 봐.',
-        '[체온]은 몸의 온도야. 열이 나면 [체온]이 올라가.',
-      ),
-      meet(
-        '기온',
-        '기온',
-        '일기 예보에서 오늘 낮 [기온]이 높대.',
-        '무엇이 따뜻해질까?',
-        ['내 이마', '컵 속 주스', '바깥 공기'],
-        2,
-        '오늘 어떤 옷을 입을지 알려 주는 단서야.',
-        '[기온]은 공기의 온도야. [기온]이 높으면 더운 날이야.',
-      ),
-      meet(
-        '온수',
-        '온수',
-        '추워서 떨고 있는데 수도꼭지에서 [온수]가 나와.',
-        '손으로 느껴지는 건?',
-        ['따뜻한 물', '차가운 물', '찬 바람'],
-        0,
-        '손이 포근해졌대. 마지막 [수/물]는 물이야.',
-        '[온수]는 따뜻한 물이야. [수온]은 물의 온도고, [온수]는 물 그 자체야.',
-      ),
-      meet(
-        '고온',
-        '고온',
-        '빵을 굽는 오븐에 [고온] 주의라고 적혀 있어.',
-        '[고온]의 ‘[고/높다]’는 무슨 뜻일까?',
-        ['낮다', '높다', '차갑다'],
-        1,
-        '아주 뜨거워서 가까이 가지 않아야 해.',
-        '[고온]은 온도가 높다는 뜻이야. 높을 [고/높다]를 다른 곳에서도 찾아보자.',
-      ),
-      meet(
-        '고산',
-        '고산',
-        '별이 [고산] 지대로 날아갔어. 구름이 발아래 있어!',
-        '눈앞에 무엇이 펼쳐질까?',
-        ['낮은 언덕', '깊은 바다', '높은 산'],
-        2,
-        '[고온]의 [고/높다]를 [산/산]에 붙여 봐.',
-        '[고산]은 높은 산이야. 꼭대기에 올라가니 작은 호수가 보여.',
-      ),
-    ],
-  },
-  {
-    name: '두 얼굴의 달',
-    speak:
-      '“[수상/물] 스키 대회에서 [수상/받다]했어!”라는 말을 들으면 두 장면이 떠올라. 몸으로 하나씩 보여 줄래?',
-    missions: [
-      meet(
-        '수면/물',
-        '수면',
-        '바람이 멈추자 호수의 [수면/물]에 달이 또렷이 비쳐.',
-        '달이 어디에 비쳤을까?',
-        ['물의 겉면', '잠든 얼굴', '나뭇잎'],
-        0,
-        '호수가 거울처럼 잔잔해졌어.',
-        '여기서 [수면/물]은 물의 겉면이야. 물 [수/물]와 겉면을 뜻하는 [면/겉면]을 만났어.',
-      ),
-      meet(
-        '수면/자다',
-        '수면',
-        '별이 하품을 해. 어젯밤 [수면/자다] 시간이 짧았대.',
-        '이번엔 어떤 시간이 짧았을까?',
-        ['헤엄친 시간', '잠잔 시간', '밥 먹은 시간'],
-        1,
-        '밤새 뒤척여서 졸린가 봐.',
-        '잠을 잔 시간이야. 같은 [수면/자다]인데도 하품과 밤이라는 단서가 뜻을 바꿔 줬어.',
-      ),
-      meet(
-        '수면/물',
-        '수면',
-        '[수면/물] 위에 꽃잎이 동동 떠 있어.',
-        '물 [수/물]라고 짐작한 단서는?',
-        ['꽃잎의 색', '꽃잎의 향기', '동동 떠 있어'],
-        2,
-        '꽃잎이 어디에 있으면 동동 뜰까?',
-        '물 위에 떠 있는 모습이 단서야. 이번 [수면/물]은 물의 겉면이야.',
-        'petals',
-      ),
-      meet(
-        '수상/받다',
-        '수상',
-        '내가 그린 달 그림이 대회에서 [수상/받다]했어!',
-        '무슨 일이 일어났을까?',
-        ['물에 빠졌어', '상을 받았어', '그림을 팔았어'],
-        1,
-        '심사 위원이 축하한다며 [상장]을 건넸어.',
-        '받을 [수/받다]에 상을 뜻하는 [상/상 받기]이 붙었어. 이번 [수상/받다]은 상을 받는 일이야.',
-      ),
-      meet(
-        '수상/물',
-        '수상',
-        '호수를 건너려고 [수상/물] 택시를 불렀어.',
-        '이번 [수상/물]은 어디일까?',
-        ['물 위', '땅 아래', '시상대 위'],
-        0,
-        '택시가 도로 대신 호수를 달려.',
-        '물 위를 달리는 택시야. 여기서는 물 [수/물]와 위 [상/위]이 다시 만났어.',
-        'ferry',
-      ),
-      meet(
-        '수상/받다',
-        '수상',
-        '[수상/물] 스키 대회에서 [수상/받다]한 친구가 활짝 웃어.',
-        '두 번째 ‘[수상/받다]’은 어느 장면일까?',
-        ['물살을 갈라', '스키를 신어', '메달을 받아'],
-        2,
-        '먼저 물 위에서 경기했어. 그다음 심판이 친구를 불렀어.',
-        '앞의 [수상/물]은 물 위, 뒤의 [수상/받다]은 상을 받는 일이야. 한 문장에 두 장면이 숨어 있었어.',
-        'medal',
-      ),
-    ],
-  },
-  {
-    name: '검은 별의 숲',
-    speak: '창밖에서 나무 하나를 찾아봐. 그 나무 곁에 붙일 수 있는 ‘[수/나무]’ 낱말은 뭐가 있을까?',
-    missions: [
-      meet(
-        '수건',
-        '수건',
-        '강에서 돌아와 젖은 손을 [수건]으로 닦았어. [건/천]은 천을 뜻해.',
-        '여기서 ‘[수/손]’는 뭘까?',
-        ['물', '손', '바다'],
-        1,
-        '장갑 속에 쏙 들어가는 몸의 한 부분이야.',
-        '손 [수/손]와 천을 뜻하는 [건/천]이 만났어. 물기가 있어도 여기엔 손 [수/손]가 숨어 있지.',
-      ),
-      meet(
-        '개수',
-        '개수',
-        '길에서 솔방울을 주워 하나, 둘, 셋! [개수]를 세어 봤어.',
-        '[개수]에서 ‘[수/셈]’가 뜻하는 건?',
-        ['물', '손', '셈'],
-        2,
-        '몇 개인지 알아내려면 무엇을 해야 하지?',
-        '[개수]는 하나씩 센 물건의 [수/셈]야. [수학]에서 만나는 셈 [수/셈]와 같아.',
-        'count',
-      ),
-      meet(
-        '가로수',
-        '가로수',
-        '길을 따라 [가로수]가 줄지어 서 있어. 그늘 아래서 쉬어 가자.',
-        '맨 끝에 숨은 ‘[수/나무]’는 무엇일까?',
-        ['나무', '물', '손'],
-        0,
-        '뿌리를 내리고 잎사귀를 흔들어.',
-        '검은 별 발견! [가로수]는 길가에 심은 나무야. 나무 [수/나무]를 찾았어.',
-      ),
-      meet(
-        '과수원',
-        '과수원',
-        '[과수원]에서 사과와 배가 주렁주렁 익어 가.',
-        '가운데 ‘[수/나무]’는 무엇일까?',
-        ['셈', '나무', '물'],
-        1,
-        '[가로수]처럼 땅에 뿌리를 내리고 열매를 맺어.',
-        '[과수원]은 과일나무를 기르는 곳이야. 가운데에 나무 [수/나무]가 숨어 있어.',
-      ),
-      meet(
-        '수목원',
-        '수목원',
-        '[수목원]에서 소나무와 단풍나무의 잎을 비교해 봐.',
-        '어디에 나무 [수/나무]가 있을까?',
-        ['가운데 글자', '끝 글자', '첫 글자'],
-        2,
-        '[가로수] 맨 끝에 있던 글자가 앞으로 옮겨 갔어.',
-        '[수목원]의 첫 글자야. 나무 [수/나무]와 나무 [목/나무]이 나란히 있어.',
-      ),
-      meet(
-        '가로수',
-        '가로수',
-        '비에 젖은 [가로수]에서 물방울이 똑똑 떨어져.',
-        '물방울이 있어도 ‘[수/나무]’는 무슨 뜻일까?',
-        ['나무', '물', '셈'],
-        0,
-        '비가 그쳐도 길에 남아 서 있는 건 뭘까?',
-        '[가로수]는 길가에 심은 나무야. 물 한 방울에 속지 않고 낱말 전체를 살폈네!',
-        'rain',
-      ),
-    ],
-  },
-  {
-    name: '새별 관측소',
-    speak: '오늘 처음 만난 낱말 하나를 골라 봐. 어느 글자와 어떤 장면이 뜻을 찾는 데 도움이 됐어?',
-    missions: [
-      meet(
-        '해상',
-        '해상',
-        '안개가 걷히자 [해상]에 떠 있는 배가 보여.',
-        '배는 어디 있을까?',
-        ['하늘 높이', '바다 위', '강물 속'],
-        1,
-        '[해수]의 [해/바다]와 [수상/물]의 [상/위]을 이어 봐.',
-        '바다 [해/바다]와 위 [상/위]을 이으면 [해상], 바다 위야. 배가 파도를 따라 움직여.',
-      ),
-      meet(
-        '고공',
-        '고공',
-        '갈매기가 작은 점처럼 보일 때까지 [고공]으로 날아올라.',
-        '어느 곳을 바라봐야 할까?',
-        ['바다 밑', '나무 밑', '높은 하늘'],
-        2,
-        '[고산]의 [고/높다]와 [상공]의 [공/하늘]을 만나게 해 봐.',
-        '높을 [고/높다]와 하늘 [공/하늘]이 만나 [고공]이 됐어. 아주 높은 하늘이지.',
-      ),
-      meet(
-        '지면',
-        '지면',
-        '새가 내려앉은 [지면]에 조그만 발자국이 찍혔어.',
-        '‘[지면]’이란 어디일까?',
-        ['땅의 겉면', '물의 겉면', '땅속 깊이'],
-        0,
-        '[지상]의 [지/땅]와 달이 비친 [수면/물]의 [면/겉면]을 떠올려 봐.',
-        '땅 [지/땅]와 겉면을 뜻하는 [면/겉면]이야. 땅의 겉면에 발자국이 남았구나.',
-      ),
-      meet(
-        '산중',
-        '산중',
-        '[산중]에 작은 오두막이 있어. 어디를 봐도 산봉우리가 보여.',
-        '오두막은 어디에 있을까?',
-        ['물속', '산속', '하늘 위'],
-        1,
-        '[수중]은 물속이었지. 물 자리에 [산/산]을 넣어 봐.',
-        '[산/산]에 속 [중/속]을 붙이면 [산중]이 돼. 산속에 들어오니 아주 고요해.',
-      ),
-      meet(
-        '상록수',
-        '상록수',
-        '하얀 눈이 쌓인 겨울에도 [상록수]는 푸른 잎을 달고 있어.',
-        '어떤 장면이 떠올라?',
-        ['푸른 바다', '하얀 구름', '늘 푸른 나무'],
-        2,
-        '맨 끝의 [수/나무]는 [가로수]에서 만난 별이야. 잎의 빛깔도 살펴봐.',
-        '[상록수]는 늘 푸른 나무야. 여기서 [상/늘]은 ‘늘’이야. 익숙한 위 [상/위]과 또 다른 뜻이지!',
-      ),
-      meet(
-        '수면/자다',
-        '수면',
-        '“[수면/자다]을 충분히 취하렴.” 호숫가 오두막에서 별이 속삭였어.',
-        '이 말을 듣고 뭘 하면 될까?',
-        ['푹 자야지', '배를 타야지', '잠수해야지'],
-        0,
-        '‘[수면/자다]을 취하다’는 잠을 잔다는 말이야. 호수는 이야기의 배경이야.',
-        '물을 떠올리게 하는 호숫가에서도 이번 [수면/자다]은 잠이야. 별도 눈을 감았어. 잘 자, 작은 별!',
-        'cabin',
-      ),
-    ],
-  },
-];
-
-for (const [day, chapter] of chapters.entries()) {
-  const missions = chapter.cards.map(([word, , first, , scene, ask, options, clue, discovery], i) => {
-    const ref = word === '기상' ? word + '/' + first : word;
-    const choices = [...options];
-    const answer = (day * 2 + i + Math.floor(i / 2) + word.charCodeAt(1)) % 3;
-    [choices[0], choices[answer]] = [choices[answer], choices[0]];
-    const prompt = options[0] === '[' + ref + ']' ? (i % 2 ? '?' + word[1] : word[0] + '?') : word;
-    return meet(
-      ref,
-      prompt,
-      scene,
-      ask,
-      choices,
-      answer,
-      clue,
-      discovery.includes('[') ? discovery : '[' + ref + ']! ' + discovery,
-    );
-  });
-  week.push({ name: chapter.name, speak: chapter.speak, missions });
+// Each import covers at most six days. The module cache is reused by the
+// map and word trail. A stale response cannot replace a newer child's lesson.
+export async function loadDay(index: number): Promise<Day> {
+  const { region, offset } = days[index];
+  const source = await sources['./course/' + String(region + 1).padStart(3, '0') + '.json']();
+  const day = source.days[offset];
+  if (day.id !== index + 1) throw Error('탐험 날짜를 확인해 주세요.');
+  return { ...day, missions: day.missions.map(meet) };
 }
-export function pathFor(day: number, below: boolean) {
-  const list = week[day].missions;
-  return day === 0 && below ? [list[1], list[0], ...list.slice(2)] : list;
+export function orderMissions(day: Day, below: boolean) {
+  const list = day.missions;
+  return day.id === 1 && below ? [list[1], list[0], ...list.slice(2)] : list;
 }
 
 export type Log = { steps: number[]; last: number; below: boolean };
-export function readLog(raw: string | null): Log {
-  const empty = { steps: week.map(() => 0), last: 0, below: false };
+export function readLog(raw: string | null, calendar = days): Log {
+  const empty = { steps: calendar.map(() => 0), last: 0, below: false };
   try {
     const data = JSON.parse(raw ?? 'null');
     if (!Array.isArray(data?.steps)) return empty;
-    const steps = week.map(({ missions }, i) => {
+    const steps = calendar.map(({ count }, i) => {
       const n = data.steps[i];
-      return Number.isInteger(n) && n >= 0 && n <= missions.length ? n : 0;
+      return Number.isInteger(n) && n >= 0 && n <= count ? n : 0;
     });
     return {
       steps,
-      last: Number.isInteger(data.last) && week[data.last] ? data.last : 0,
+      last: Number.isInteger(data.last) && calendar[data.last] ? data.last : 0,
       below: data.below === true,
     };
   } catch {
@@ -569,10 +66,10 @@ export function readLog(raw: string | null): Log {
   }
 }
 
-export function nextDay({ steps, last }: Log) {
-  for (let i = 0; i < week.length; i++) {
-    const day = (last + i) % week.length;
-    if (steps[day] < week[day].missions.length) return day;
+export function nextDay({ steps, last }: Log, calendar = days) {
+  for (let i = 0; i < calendar.length; i++) {
+    const day = (last + i) % calendar.length;
+    if (steps[day] < calendar[day].count) return day;
   }
   return undefined;
 }

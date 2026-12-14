@@ -1,3 +1,4 @@
+import { days } from './expedition';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { journal, parseFamily, loginEmail, completed, combine, type Child, type Journal } from './journal';
 import { Outbox } from './sync';
@@ -45,7 +46,7 @@ describe('픽북과 연결한 아이의 우주', () => {
       updatedAt: 3,
     });
     const merged = combine(old, newer);
-    expect(merged.week.steps).toHaveLength(30);
+    expect(merged.week.steps).toHaveLength(days.length);
     expect(completed(merged)).toBe(44);
     expect(merged.week.below).toBe(true);
     expect(merged.week.last).toBe(7);

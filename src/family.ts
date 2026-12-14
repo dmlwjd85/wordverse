@@ -1,7 +1,7 @@
 import { art } from './sky';
 import { icon, btn, make } from './ui';
 import { refresh } from './icons';
-import { week } from './expedition';
+import { days } from './expedition';
 import {
   guestBook,
   saveGuest,
@@ -19,7 +19,7 @@ import { Outbox, type SyncState } from './sync';
 import './family.css';
 
 type Service = typeof import('./picbook');
-const total = week.reduce((n, d) => n + d.missions.length, 0);
+const total = days.reduce((n, d) => n + d.count, 0);
 const statusText = {
   saving: '저장 중',
   saved: '저장 완료',

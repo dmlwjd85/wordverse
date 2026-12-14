@@ -1,6 +1,6 @@
 import { words, extras, type Word } from './words';
 import { parts, analyze, type Sense } from './lexicon';
-import { week } from './expedition';
+import { loadDay, firstLesson, entriesByKey } from './expedition';
 import { artFile, placeFor } from './places';
 import { readAloud, wordRef } from './lesson';
 import { make, btn, icon, lesson, spell } from './ui';
@@ -24,12 +24,8 @@ const routes = [
   ['독서', '서가', '서점', '도서'],
   ['귀환', '귀가', '귀국'],
 ];
-const byWord = new Map(
-  week.flatMap((d) => d.missions.map((m) => [m.word + '/' + m.stars[0].gloss, m] as const)).reverse(),
-);
 export const keyOf = (row: Word) => row[0] + '/' + row[1];
-export const rowFor = (word: string, gloss: string) =>
-  words.find((row) => word === row[0] && row[1] === gloss);
+export const rowFor = (word: string, gloss: string) => entriesByKey.get(word + '/' + gloss);
 const special = words.filter((row) => extras.has(row[0]));
 export const specialKeys = new Set(special.map(keyOf));
 
@@ -96,13 +92,7 @@ export function followWord(
       const window = make(modal, 'div', 'link-picture');
       window.setAttribute('role', 'img');
       window.setAttribute('aria-label', place.description);
-      picture(window, place.frame)(
-        window.clientWidth / 2,
-        window.clientHeight / 2,
-        window.clientWidth * 1.04,
-      );
-      const focal = window.querySelector<HTMLElement>('.page-focus')!;
-      focal.style.cssText = 'width:104%;top:50%;left:50%';
+      picture(window, place.frame);
     } else if (place?.features.length) {
       const img = make(modal, 'img', 'link-object') as HTMLImageElement;
       img.alt = place.description;
@@ -112,11 +102,20 @@ export function followWord(
     lesson(make(modal, 'div', 'root-meanings'), parts(row).map(readAloud).join(' + '));
     if (prev) lesson(make(modal, 'div', 'bridge-note'), bridge(prev, row));
     const line = make(modal, 'p');
-    const mission = byWord.get(key);
-    if (mission) lesson(line, mission.discovery);
-    else {
-      spell(line, row[3], analyze(row[3]));
-      line.classList.add('wording');
+    // A quick trail can cross multiple regions. Never let a late response
+    // change a different word. The dictionary example also works offline.
+    spell(line, row[3], analyze(row[3]));
+    line.classList.add('wording');
+    const index = firstLesson[key];
+    if (index !== undefined) {
+      void loadDay(index)
+        .then((day) => {
+          const mission = day.missions.find((m) => m.target === key);
+          if (mission && line.isConnected) lesson(line, mission.discovery);
+        })
+        .catch(() => {
+          /* keep the local example */
+        });
     }
     const all = connections(row);
     const links = all.length === 1 ? all : all.filter((w) => w !== prev);

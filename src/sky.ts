@@ -1,6 +1,5 @@
 import { moving } from './motion';
 import { byLetter } from './lexicon';
-import { words } from './words';
 
 const tau = Math.PI * 2,
   cos = Math.cos,
@@ -78,45 +77,17 @@ export function logo(cv: HTMLCanvasElement) {
   dot(c, 32, -32, 6, '#ffe099');
 }
 export const art = Array.from({ length: 7 }, (_, i) => import.meta.env.BASE_URL + 'space/p' + i + '.webp');
-const letters = Array.from(byLetter.keys());
-const links = [...new Set(words.map((w) => w[0]))].map((w) => [
-  letters.indexOf(w[0]),
-  letters.indexOf(w[1]),
-]);
-function cluster() {
-  const rnd = rand(7822),
-    v = letters.map(() => ({ x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd() * 2 - 1 }));
-  for (let t = 0; t < 125; t++) {
-    const f = v.map((p) => ({ x: -p.x * 0.14, y: -p.y * 0.14, z: -p.z * 0.14 }));
-    function spring(i: number, j: number, join = false) {
-      const a = v[i],
-        b = v[j],
-        x = a.x - b.x,
-        y = a.y - b.y,
-        z = a.z - b.z;
-      const d = Math.hypot(x, y, z) + 0.01;
-      const k = join ? ((0.25 - d) / d) * 0.65 : 0.019 / (d * d * d);
-      f[i].x += x * k;
-      f[i].y += y * k;
-      f[i].z += z * k;
-      f[j].x -= x * k;
-      f[j].y -= y * k;
-      f[j].z -= z * k;
-    }
-    v.forEach((_, i) => {
-      for (let j = 0; j < i; j++) spring(i, j);
-    });
-    links.forEach(([a, b]) => spring(a, b, true));
-    v.forEach((p, i) => {
-      p.x += f[i].x * 0.12;
-      p.y += f[i].y * 0.12;
-      p.z += f[i].z * 0.12;
-    });
-  }
-  const far = Math.max(...v.map((p) => Math.hypot(p.x, p.y, p.z)));
-  return v.map((p) => ({ x: p.x / far, y: p.y / far, z: p.z / far }));
-}
-const cloud = cluster();
+// Positions come from the same dictionary as the network, computed by Vite.
+declare const __SKY_LAYOUT__: {
+  letters: string[];
+  links: [number, number][];
+  cloud: [number, number, number][];
+};
+const { letters, links, cloud: positions } = __SKY_LAYOUT__;
+const cloud = positions.map(([x, y, z]) => ({ x, y, z }));
+const brightness = letters.map((letter) =>
+  Math.min(1, Math.sqrt(byLetter.get(letter)!.reduce((sum, s) => sum + s.links.length, 0) / 12)),
+);
 function rotate(p: Star, a: number, b: number) {
   const x = p.x * cos(a) + p.z * sin(a),
     z = p.z * cos(a) - p.x * sin(a);
@@ -128,18 +99,30 @@ export class Sky {
   canvas: HTMLCanvasElement;
   c: C;
   base = document.createElement('canvas');
-  images = art.map((src) => {
-    const im = new Image();
-    im.src = src;
-    im.onload = () => this.paint();
-    return im;
-  });
+  private images: HTMLImageElement[] = [];
+  private pendingPaint = 0;
+  private repaint() {
+    if (this.pendingPaint || this.backdrop) return;
+    this.pendingPaint = requestAnimationFrame(() => {
+      this.pendingPaint = 0;
+      if (!this.backdrop) this.paint();
+    });
+  }
+  private texture(idx: number) {
+    if (!this.images[idx]) {
+      const image = new Image();
+      image.onload = () => this.repaint();
+      image.src = art[idx];
+      this.images[idx] = image;
+    }
+    return this.images[idx];
+  }
   w = 0;
   h = 0;
   yaw = 0.23;
   pitch = -0.22;
   overview = false;
-  backdrop = false;
+  backdrop = true;
   phase = 1;
   select = 0;
   frame = 0;
@@ -161,17 +144,26 @@ export class Sky {
       if (!drag) return;
       this.yaw = drag.a + (e.clientX - drag.x) * 0.007;
       this.pitch = drag.b + (drag.y - e.clientY) * 0.007;
-      this.paint();
+      this.repaint();
     };
     canvas.onlostpointercapture = () => {
       drag = null;
     };
   }
   resize() {
-    const w = (this.w = this.canvas.clientWidth),
-      h = (this.h = this.canvas.clientHeight);
+    const w = this.canvas.clientWidth,
+      h = this.canvas.clientHeight;
     if (!w || !h) return;
-    const d = Math.min(2, devicePixelRatio || 1);
+    const d = Math.min(1.75, devicePixelRatio || 1, Math.sqrt(2400000 / (w * h)));
+    if (
+      this.w === w &&
+      this.h === h &&
+      this.canvas.width === Math.round(w * d) &&
+      this.canvas.height === Math.round(h * d)
+    )
+      return;
+    this.w = w;
+    this.h = h;
     for (const c of [this.canvas, this.base]) {
       c.width = Math.round(w * d);
       c.height = Math.round(h * d);
@@ -202,7 +194,8 @@ export class Sky {
       c = this.base.getContext('2d')!,
       random = rand(777);
     c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < (w * h * 0.008 * appearance.dust) / 100; i++) {
+    const area = Math.min(w * h, 780000);
+    for (let i = 0; i < (area * 0.0045 * appearance.dust) / 100; i++) {
       const x = random() * w,
         y = random() * h,
         z = random() ** 9;
@@ -214,7 +207,7 @@ export class Sky {
         if (random() < 0.2) glint(c, x, y, random() * 10 + 4, color);
       }
     }
-    for (let i = 0; i < (0.012 * w * h * appearance.dust) / 100; i++) {
+    for (let i = 0; i < (0.006 * area * appearance.dust) / 100; i++) {
       const x = random() * w,
         t = x / w,
         y = h * (0.82 - 0.68 * t - 0.064 * sin(t * 7 + 2) + (random() + random() + random() - 1.5) * 0.146);
@@ -245,12 +238,14 @@ export class Sky {
     c.globalAlpha = 1;
   }
   mount(layer: HTMLElement) {
-    this.backgroundButtons = letters.map((ch) => {
+    // Only the visible stars need accessible buttons. The size of this pool
+    // is bounded even as additional courses expand the dictionary.
+    const capacity = this.overview ? 60 : this.w <= 590 ? 4 : 14;
+    this.backgroundButtons = Array.from({ length: capacity }, () => {
       const b = document.createElement('button');
       b.className = 'star smallstar cursor-interaction' + (this.overview ? ' galaxy' : '');
-      b.textContent = ch;
-      b.setAttribute('aria-label', ch + ' 별로 이동');
-      b.onclick = () => this.action(ch);
+      b.hidden = true;
+      b.onclick = () => this.action(b.textContent!);
       layer.append(b);
       return b;
     });
@@ -290,16 +285,12 @@ export class Sky {
     let shown = 0;
     for (const i of order) {
       const p = pts[i],
-        b = this.backgroundButtons[i];
-      const bright = Math.min(
-        1,
-        Math.sqrt(byLetter.get(letters[i])!.reduce((a, s) => a + s.links.length, 0) / 12),
-      );
+        bright = brightness[i];
       const size = p.f * (0.53 + 0.94 * bright);
       const safe =
         p.x > 25 && p.x < w - 25 && p.y > (compact ? 138 : 107) && p.y < h - (compact ? 145 : 166);
       const label =
-        shown < (all ? 60 : compact ? 4 : 14) &&
+        shown < this.backgroundButtons.length &&
         safe &&
         !(p.x < 210 && p.y < (compact ? 163 : 149)) &&
         !taken.some(
@@ -310,15 +301,17 @@ export class Sky {
             (a) => Math.hypot(a.x - p.x, a.y + 12 - p.y) < a.r + (compact ? 47 : 67),
           ) &&
             Math.abs(p.x - w / 2) > center.r + 41));
-      if (b) {
-        b.hidden = !label;
-        if (label) {
-          b.style.left = p.x + 'px';
-          b.style.top = p.y + 9 + 'px';
-          b.style.opacity = String(all ? 0.95 : Math.min(0.91, 0.48 + size * 0.21));
-          taken.push(p);
-          shown++;
+      if (label) {
+        const b = this.backgroundButtons[shown++];
+        if (b.textContent !== letters[i]) {
+          b.textContent = letters[i];
+          b.setAttribute('aria-label', letters[i] + ' 별로 이동');
         }
+        b.hidden = false;
+        b.style.left = p.x + 'px';
+        b.style.top = p.y + 9 + 'px';
+        b.style.opacity = String(all ? 0.95 : Math.min(0.91, 0.48 + size * 0.21));
+        taken.push(p);
       }
       c.globalAlpha = Math.min(1, (all ? 0.91 : 0.63) * p.f);
       const col = i % 3 ? '#75adff' : '#b594ff';
@@ -326,6 +319,7 @@ export class Sky {
       if (size > 0.77 || label) glint(c, p.x, p.y, 12 * size, col);
       dot(c, p.x, p.y, 1.78 * size, '#e5f3ff');
     }
+    for (let i = shown; i < this.backgroundButtons.length; i++) this.backgroundButtons[i].hidden = true;
     c.globalAlpha = 1;
   }
   filament(a: View, b: View, i: number, tone: string) {
@@ -419,7 +413,8 @@ export class Sky {
     };
     if (ring) band(false);
     c.globalCompositeOperation = 'source-over';
-    if (this.images[idx].naturalWidth) c.drawImage(this.images[idx], -r, -r, 2 * r, 2 * r);
+    const texture = this.texture(idx);
+    if (texture.naturalWidth) c.drawImage(texture, -r, -r, 2 * r, 2 * r);
     else dot(c, 0, 0, r, '#142449');
     c.globalCompositeOperation = 'lighter';
     if (ring) band(true);

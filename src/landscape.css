@@ -1,7 +1,3 @@
-#malbit-home .wvworld:not(.opening) .welcome {
-  z-index: -1;
-  pointer-events: none;
-}
 #malbit-home .diorama,
 #malbit-home .panorama,
 #malbit-home .diorama:after {
@@ -245,16 +241,16 @@
   }
 }
 #malbit-home .diorama[data-enter='down'] {
-  animation: plunge 0.78s cubic-bezier(0.15, 0.63, 0.17, 1) both;
+  animation: plunge 0.5s cubic-bezier(0.15, 0.63, 0.17, 1) both;
 }
 #malbit-home .diorama[data-enter='up'] {
-  animation: ascent 0.82s cubic-bezier(0.15, 0.63, 0.17, 1) both;
+  animation: ascent 0.52s cubic-bezier(0.15, 0.63, 0.17, 1) both;
 }
 #malbit-home .diorama[data-enter='across'] {
-  animation: set-sail 0.81s ease-out both;
+  animation: set-sail 0.46s ease-out both;
 }
 #malbit-home .diorama[data-enter='near'] {
-  animation: approach 0.57s ease-out both;
+  animation: approach 0.38s ease-out both;
 }
 #malbit-home .diorama[data-enter='down']:before,
 #malbit-home .diorama[data-enter='up']:before {
@@ -267,8 +263,7 @@
   height: 14%;
   border-radius: 46%;
   background: linear-gradient(#adffff, #b9ebffda, transparent);
-  filter: blur(6px);
-  animation: foamy-edge 0.8s both;
+  animation: foamy-edge 0.5s both;
 }
 #malbit-home .diorama[data-enter='up']:before {
   top: auto;
@@ -279,10 +274,10 @@
   display: none;
 }
 #malbit-home .diorama[data-exit='up'] {
-  animation: recede-down 0.82s ease-out both;
+  animation: recede-down 0.5s ease-out both;
 }
 #malbit-home .diorama[data-exit='down'] {
-  animation: recede-up 0.78s ease-out both;
+  animation: recede-up 0.5s ease-out both;
 }
 @keyframes recede-up {
   to {
@@ -364,23 +359,26 @@
 }
 #malbit-home .expedition.encounter {
   min-height: 100%;
+  justify-content: center;
   margin: 0;
   gap: 0;
   animation: none;
 }
 #malbit-home .encounter .trip-head {
-  background: #09153083;
+  background: #112955c9;
   border: 1px solid #d9ecff38;
   padding: 0 18px;
   border-radius: 28px;
-  backdrop-filter: blur(10px);
 }
 #malbit-home .encounter .track i:not(.lit) {
   color: #ccddff80;
 }
 #malbit-home .openview {
   width: 100%;
-  min-height: 146px;
+  min-height: 158px;
+  max-height: min(475px, 60cqw);
+  position: relative;
+  overflow: hidden;
   flex: 1 0 auto;
 }
 #malbit-home .encounter .orb-scene {
@@ -401,8 +399,8 @@
 #malbit-home .encounter .story {
   padding: 33px 4% 12px;
   gap: 7px;
-  background: linear-gradient(163deg, #121e46ed, #080f2bef);
-  backdrop-filter: blur(12px);
+  background: linear-gradient(152deg, #233869, #172854);
+  box-shadow: 0 8px 22px #162e612b;
 }
 #malbit-home .encounter .decide {
   margin-top: 5px;
@@ -466,68 +464,110 @@
 /* Let the new landscape come into view just before the question. */
 #malbit-home .encounter .orb-scene,
 #malbit-home .encounter .story {
-  animation: settle-in 0.36s 0.18s ease-out backwards;
+  animation: settle-in 0.24s 0.08s ease-out backwards;
 }
 @keyframes settle-in {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-/* Three depths keep the subject in focus while the scene continues to the edges. */
-#malbit-home .diorama[data-frame] {
-  background: #112449;
+/* Keep the illustration whole. Colour in the surrounding air changes with
+   the habitat without scaling, blurring or darkening the drawing itself. */
+#malbit-home .wvworld[data-scenery] {
+  --horizon: #a1e6fa;
+  --ground: #4985bf;
 }
-#malbit-home .page-field,
-#malbit-home .page-field canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+#malbit-home .wvworld:is([data-scenery='reef'], [data-scenery='sea']) {
+  --horizon: #6ce6df;
+  --ground: #1670a5;
+}
+#malbit-home .wvworld:is([data-scenery='field'], [data-scenery='wood'], [data-scenery='river']) {
+  --horizon: #c7eedb;
+  --ground: #449a96;
+}
+#malbit-home
+  .wvworld:is(
+    [data-scenery='moon'],
+    [data-scenery='bed'],
+    [data-scenery='orbit'],
+    [data-scenery='tunnel']
+  ) {
+  --horizon: #919ee2;
+  --ground: #574f94;
+}
+#malbit-home .wvworld:is([data-scenery='prize'], [data-scenery='studio']) {
+  --horizon: #ffdbbb;
+  --ground: #ab83ab;
+}
+#malbit-home .wvworld[data-place='study'][data-scenery] {
+  background:
+    radial-gradient(ellipse at 50% 41%, #ffffff26, transparent 64%),
+    linear-gradient(#182d59, var(--horizon) 38%, var(--ground) 84%, #334c80);
+}
+#malbit-home .wvworld[data-place='study'][data-scenery]::before,
+#malbit-home .wvworld[data-place='study'][data-scenery]::after {
+  display: none;
+}
+#malbit-home .wvworld[data-place='study'] header {
+  background: linear-gradient(#11244e, #11244ec7 56%, transparent);
 }
 #malbit-home .page-field {
+  display: block;
+  width: 100%;
+  height: auto;
   opacity: 0;
-  transition: opacity 0.26s ease-out;
+  transition: opacity 0.14s ease-out;
 }
 #malbit-home .page-field.visible {
   opacity: 1;
 }
-#malbit-home .page-cover {
-  transform: scale(1.17);
-  filter: blur(29px) brightness(0.61) saturate(0.67);
+#malbit-home .diorama[data-frame]::after,
+#malbit-home .diorama[data-frame]::before {
+  display: none;
 }
-#malbit-home .page-focus {
+#malbit-home .openview .diorama[data-frame] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+#malbit-home .openview .page-field {
+  width: min(100%, max(274px, calc((100cqh - 24px) * 500 / 244)));
+  border-radius: clamp(18px, 3vw, 32px);
+  box-shadow: 0 4px 12px #0d315930;
+  position: relative;
+}
+#malbit-home .wvworld[data-place='map'] .diorama[data-frame] {
+  background: radial-gradient(ellipse at 20% 44%, var(--ground), #182d56 54%, #101d43 91%);
+}
+#malbit-home .wvworld[data-place='map'] .page-field {
   position: absolute;
-  aspect-ratio: 2.02;
+  width: min(27%, 32svh);
+  left: 17.5%;
+  top: 45.5%;
   translate: -50% -50%;
+  border-radius: 24px;
+  box-shadow: 0 6px 16px #08173550;
 }
-#malbit-home .page-soft {
-  filter: blur(3.2px) saturate(0.82) brightness(0.89);
-  mask-image: radial-gradient(ellipse 50% 56%, black 58%, #000b 78%, transparent 100%);
+@container (max-width:590px) {
+  #malbit-home .wvworld[data-place='map'] .page-field {
+    left: 50%;
+    top: 29%;
+    width: min(39%, 22svh);
+    border-radius: 14px;
+  }
 }
-#malbit-home .page-subject {
-  mask-image: radial-gradient(ellipse 45% 55%, black 50%, #000d 61%, transparent 89%);
+#malbit-home .link-picture {
+  aspect-ratio: 500/244;
 }
-#malbit-home .diorama[data-frame]::after {
-  background: linear-gradient(#040f38c7, transparent 26%, transparent 51%, #06143982 76%, #060d2de0);
+#malbit-home .openview .airborne {
+  opacity: 0.45;
 }
-#malbit-home .wvworld[data-place='map'] .page-cover {
-  filter: blur(22px) brightness(0.46) saturate(0.62);
-}
-#malbit-home .wvworld[data-place='map'] .page-focus {
-  filter: brightness(1.12);
-}
-#malbit-home .wvworld[data-place='study'] .diorama[data-frame] .airborne {
-  opacity: 0.38;
-}
-
-#malbit-home .page-focus {
-  mask-image:
-    linear-gradient(transparent, black 11%, black 89%, transparent),
-    linear-gradient(to right, transparent, black 9%, black 91%, transparent);
-  mask-composite: intersect;
+#malbit-home.still .diorama[data-frame] .airborne {
+  display: none;
 }

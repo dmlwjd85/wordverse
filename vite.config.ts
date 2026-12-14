@@ -1,10 +1,23 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+import { buildSchedule, type RegionFile } from './src/schedule.ts';
+import { skyLayout } from './tools/sky-layout.ts';
 
-// GitHub Pages 프로젝트 사이트: https://dmlwjd85.github.io/wordverse/
+// Ship the index and static coordinates, leaving the stories in lazy chunks.
+const source = new URL('./src/course/', import.meta.url);
+const files = readdirSync(source)
+  .filter((f) => f.endsWith('.json'))
+  .sort();
+const packs = files.map((file, i) => {
+  if (file !== String(i + 1).padStart(3, '0') + '.json')
+    throw Error('탐험 지역의 이름과 순서를 확인해 주세요. ' + file);
+  return JSON.parse(readFileSync(new URL(file, source), 'utf8')) as RegionFile;
+});
 export default defineConfig({
   base: '/wordverse/',
-  test: {
-    environment: 'node',
-    include: ['src/**/*.test.{ts,js}'],
+  define: {
+    __SCHEDULE__: JSON.stringify(buildSchedule(packs)),
+    __SKY_LAYOUT__: JSON.stringify(skyLayout()),
   },
+  test: { environment: 'node', include: ['src/**/*.test.{ts,js}'] },
 });

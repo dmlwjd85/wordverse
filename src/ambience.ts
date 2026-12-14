@@ -41,29 +41,6 @@ export function greetingUrl() {
   return import.meta.env.BASE_URL + 'audio/wordverse-greeting.mp3';
 }
 
-const files = new Map<string, Promise<ArrayBuffer>>();
-
-function bytes(url: string) {
-  let pending = files.get(url);
-  if (!pending) {
-    pending = fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        return res.arrayBuffer();
-      })
-      .catch((err: unknown) => {
-        files.delete(url);
-        throw err;
-      });
-    files.set(url, pending);
-  }
-  return pending;
-}
-
-function prefetch() {
-  for (const url of [bgmUrl(), greetingUrl()]) void bytes(url).catch(() => {});
-}
-
 export function createAmbience(bed: Bed, store: SoundStore) {
   let sound = savedChoice(store.get()) === 'on';
   let greeted = false;
@@ -230,7 +207,13 @@ function createBed() {
   function decode(context: AudioContext, url: string) {
     let pending = decoded.get(url);
     if (!pending) {
-      pending = bytes(url).then((raw) => context.decodeAudioData(raw.slice(0)));
+      // Only request audio after sound is enabled. Cache the decoded clip once.
+      pending = fetch(url)
+        .then((response) => {
+          if (!response.ok) throw new Error(String(response.status));
+          return response.arrayBuffer();
+        })
+        .then((bytes) => context.decodeAudioData(bytes));
       pending.catch(() => decoded.delete(url));
       decoded.set(url, pending);
     }
@@ -457,6 +440,5 @@ export function setupSound(root: HTMLElement) {
     },
     true,
   );
-  prefetch();
   apply();
 }
