@@ -79,7 +79,7 @@ export function questions(page: Page, rows: Word[]): Card[] {
     const clue = meaningPair(row);
     const hint = definition(row);
     const scene = example(row);
-    const gloss = [row[1], row[2]];
+    const gloss = stars.map((s) => s.displayGloss);
     const which = rand(2);
     const syllable = stars[which];
     const nth = which === 0 ? '첫' : '둘째';
@@ -240,9 +240,9 @@ export function questions(page: Page, rows: Word[]): Card[] {
       }
     }
     if (mode === 4 || mode === 3) {
-      const options = [...new Set([a, b, ...rows, ...words].flatMap((w) => [w[1], w[2]]))].filter(
-        (g) => !gloss.includes(g) && g !== syllable.displayGloss,
-      );
+      const options = [
+        ...new Set([a, b, ...rows, ...words].flatMap((w) => parts(w).map((s) => s.displayGloss))),
+      ].filter((g) => !gloss.includes(g) && g !== syllable.displayGloss);
       return quiz(
         word,
         correct,

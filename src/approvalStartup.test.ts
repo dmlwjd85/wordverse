@@ -51,7 +51,7 @@ it('installs a new snapshot in one request and reuses it on offline launches', a
     expect(feed.approved('수', '水')?.hun).toBe(expected === 4 ? undefined : '물');
   }
   expect(fetch).toHaveBeenCalledTimes(3);
-  expect(fetch.mock.calls[0][0]).toMatch(/current\.json$/);
+  expect(fetch.mock.calls[0][0]).toMatch(/current\.json\?since=1$/);
   expect(fetch.mock.calls[2][0]).toMatch(/current\.json\?since=3$/);
   expect(JSON.parse(stored).version).toBe(4);
 });

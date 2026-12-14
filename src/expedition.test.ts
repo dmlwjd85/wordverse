@@ -40,7 +40,7 @@ describe('365일 탐험', () => {
         .map((m) => m.stars.map((s) => s.rank).join());
       expect(new Set(ranks).size).toBe(2);
     }
-    expect(analyze('상록수')[0].tones).toEqual([findSense('상늘').rank, 0, 9]);
+    expect(analyze('상록수')[0].tones).toEqual([findSense('상늘').rank, 1, 9]);
     expect(findSense('상늘').rank).not.toBe(findSense('상위').rank);
   });
   it('7일 차 앞 네 낱말은 앞선 날의 글자 뜻을 새로 조합한다', () => {

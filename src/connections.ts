@@ -133,12 +133,15 @@ export function followWord(
       const choices = make(modal, 'div', 'branch-options');
       for (const w of [...links, ...links].slice(start, start + Math.min(3, links.length))) {
         const reward = extras.has(w[0]) && !treasures.has(keyOf(w));
-        const b = btn(choices, 'branch', w[0] + ' · ' + w[1] + ' + ' + w[2], () => {
+        const meanings = parts(w)
+          .map((s) => s.displayGloss)
+          .join(' + ');
+        const b = btn(choices, 'branch', w[0] + ' · ' + meanings, () => {
           history.push(w);
           render(w);
         });
         lesson(make(b, 'b'), wordRef(w));
-        make(b, 'small', '', reward ? '✦ 숨은 낱말' : w[1] + ' + ' + w[2]);
+        make(b, 'small', '', reward ? '✦ 숨은 낱말' : meanings);
       }
     }
     const done = btn(

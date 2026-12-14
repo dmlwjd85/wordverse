@@ -1,3 +1,4 @@
+import { dictionary } from './dictionary';
 import { startFeed, subscribeFeed } from './malbitFeed';
 import { followWord, keyOf, specialKeys } from './connections';
 import type { Access } from './access';
@@ -20,6 +21,7 @@ import {
   wordRanks,
   findSense,
   byLetter,
+  meaningsFor,
   first,
   parts,
   neighbors,
@@ -33,7 +35,7 @@ import science from './reader.json';
 import { words, type Word } from './words';
 
 // Load cached approvals synchronously. A slow first request never blocks a lesson.
-await Promise.race([startFeed(), new Promise(resolve => setTimeout(resolve, 1000))]);
+await Promise.race([startFeed(), new Promise((resolve) => setTimeout(resolve, 1000))]);
 const root = document.querySelector<HTMLElement>('#malbit-home')!;
 const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
 const field = q<HTMLInputElement>('.input'),
@@ -41,7 +43,7 @@ const field = q<HTMLInputElement>('.input'),
   layer = q('.stars'),
   panel = q('.drawer'),
   pop = q('.floater');
-const sky = new Sky(q<HTMLCanvasElement>('.space'), (ch) => visit(byLetter.get(ch)![0]));
+const sky = new Sky(q<HTMLCanvasElement>('.space'), (ch) => visit(meaningsFor(ch)[0]));
 const examples = [
   '수상 스키 대회에서 수상했어요.',
   '수면 위로 물고기가 뛰어요.',
@@ -227,13 +229,29 @@ function choices(rows: Word[], title: string) {
   lesson(make(card, 'div', 'wvtitle'), title);
   const opts = make(card, 'div', 'pairs scroll-pairs');
   rows.forEach((row) => {
-    const pick = btn(opts, 'pickitem', row[0] + ' ' + parts(row).map(s => s.displayGloss).join(' '), () => goRow(row));
+    const pick = btn(
+      opts,
+      'pickitem',
+      row[0] +
+        ' ' +
+        parts(row)
+          .map((s) => s.displayGloss)
+          .join(' '),
+      () => goRow(row),
+    );
     colorWord(
       make(pick, 'strong'),
       row[0],
       parts(row).map((s) => s.rank),
     );
-    make(pick, 'small', '', parts(row).map(s => s.displayGloss).join(' + '));
+    make(
+      pick,
+      'small',
+      '',
+      parts(row)
+        .map((s) => s.displayGloss)
+        .join(' + '),
+    );
   });
   refresh();
 }
@@ -243,9 +261,9 @@ function meanings(s: Sense) {
   const heading = make(card, 'div', 'wvtitle');
   const paintHeading = (sense: Sense) => lesson(heading, '‘' + senseRef(sense) + '’의 빛깔');
   paintHeading(s);
-  const list = s.char === '수' ? waterSenses : byLetter.get(s.char)!;
+  const list = meaningsFor(s.char);
   const grid = make(card, 'div', list.length > 4 ? 'swatchgrid' : 'pairs');
-  const pulse = make(card, 'div', 'subtext', '뜻마다 빛깔이 달라져.');
+  const pulse = make(card, 'div', 'subtext', '같은 소리에 어떤 뜻이 숨어 있을까?');
   const replay = btn(card, 'chip', '빛깔 차례로 보기', playSenses, '빛깔 차례로 보기');
   function playSenses() {
     clearTimeout(shineTimer);
@@ -330,8 +348,7 @@ function marker(
   return b;
 }
 function cycle(step: number) {
-  const list =
-    focus.char === '수' && waterSenses.includes(focus) ? waterSenses : byLetter.get(focus.char)!;
+  const list = meaningsFor(focus.char);
   const next = list[(list.indexOf(focus) + step + list.length) % list.length];
   visit(next);
 }
@@ -380,7 +397,7 @@ function draw() {
       }
       const bar = btn(layer, 'star dots', '모든 뜻 보기', () => meanings(focus));
       position(bar, center.x, center.y + center.r + 24);
-      const dots = focus.char === '수' ? waterSenses : possible;
+      const dots = meaningsFor(focus.char);
       for (const s of dots) {
         const d = make(bar, 'span', s === focus ? 'pick' : '');
         d.style.setProperty('--spot', colors[s.rank]);
@@ -389,8 +406,12 @@ function draw() {
     sky.sites.forEach((v, i) => {
       const rare = i === 3;
       if (rare) {
-        const b = marker(v, state.rare ? '수' : '?', state.rare ? findSense('수나무').rank : -1, '나무 별 찾기', () =>
-          reveal(),
+        const b = marker(
+          v,
+          state.rare ? '수' : '?',
+          state.rare ? findSense('수나무').rank : -1,
+          '나무 별 찾기',
+          () => reveal(),
         );
         lesson(make(b, 'span', 'label mystery'), state.rare ? '나무 [수/나무]' : '나무 별');
         return;
@@ -406,8 +427,12 @@ function draw() {
         }
         const extras = possible.filter((m) => m !== focus);
         const other = extras[i - list.length] ?? [first, findSense('공하늘'), findSense('지땅')][i];
-        const b = marker(v, other.char, other.rank, '다른 길 · ' + other.displayGloss + ' ' + other.char, () =>
-          visit(other),
+        const b = marker(
+          v,
+          other.char,
+          other.rank,
+          '다른 길 · ' + other.displayGloss + ' ' + other.char,
+          () => visit(other),
         );
         make(b, 'span', 'label', '다른 길');
         return;
@@ -449,23 +474,32 @@ function updateNote() {
       'sparkles',
     );
 }
-let showAll = false;
-function collection(all = false) {
-  showAll = all;
+type Shelf = 'samples' | 'stars' | 'dictionary';
+let shelf: Shelf = 'samples';
+let refreshDictionary: (() => void) | undefined;
+function collection(tab: Shelf = 'samples', query = '수상') {
+  shelf = tab;
+  refreshDictionary = undefined;
+  panel.scrollTop = 0;
   panel.replaceChildren();
-  const bar = make(panel, 'div', 'choices');
+  const bar = make(panel, 'div', 'choices atlas-tabs');
   for (const [label, mode] of [
-    ['열 가지 수', false],
-    ['발견한 별', true],
+    ['열 가지 수', 'samples'],
+    ['발견한 별', 'stars'],
+    ['말빛 사전', 'dictionary'],
   ] as const) {
     const b = btn(bar, 'chip', label, () => collection(mode), label);
-    b.setAttribute('aria-pressed', String(mode === all));
+    b.setAttribute('aria-pressed', String(mode === tab));
   }
-  if (!all) {
+  if (tab === 'dictionary') {
+    refreshDictionary = dictionary(panel, query, follow);
+    return;
+  }
+  if (tab === 'samples') {
     make(panel, 'div', 'wvtitle', '같은 글자, 다른 빛깔');
     const grid = make(panel, 'div', 'swatchgrid');
     const samples = ['수영', '수학', '수건', '수명', '수비', '우수', '수상', '수도', '맹수', '수목원'];
-    for (const [i, s] of waterSenses.entries()) {
+    for (const [i, s] of [...waterSenses.entries()].sort(([, a], [, b]) => a.rank - b.rank)) {
       const b = btn(grid, 'tile', samples[i] + ' · ' + s.displayGloss, () =>
         s.id === '수나무' ? reveal() : visit(s, s.links.find((w) => w[0] === samples[i]) ?? s.links[0]),
       );
@@ -476,7 +510,7 @@ function collection(all = false) {
       lesson(make(b, 'b'), row ? wordRef(row) : '[' + samples[i] + ']');
       make(b, 'small', '', s.id === '수나무' && !state.rare ? '나무 별' : s.displayGloss);
     }
-    make(panel, 'div', 'subtext', '같은 소리의 열 가지 뜻 · 예시 순서');
+    make(panel, 'div', 'subtext', '자주 쓰는 뜻부터 살펴봐. 10위부터는 금빛을 함께 써.');
   } else {
     make(panel, 'div', 'wvtitle', '내가 만난 별 ' + discovered.size + '개');
     const hidden = words.filter((row) => treasures.has(keyOf(row)));
@@ -560,7 +594,7 @@ function read(k = 0) {
       latest = marks.at(-1);
     const tones = new Map<number, number>();
     for (const m of s.marks)
-      wordRanks(m.word, m.hanja, m.colors).forEach((c, j) => {
+      wordRanks(m.word, m.hanja).forEach((c, j) => {
         if (c >= 0) tones.set(m.from + j, c);
       });
     source.replaceChildren();
@@ -578,11 +612,7 @@ function read(k = 0) {
     if (n < typed.length) hint.textContent = '밑줄 친 곳을 다시 봐';
     else if (latest) {
       hint.replaceChildren();
-      colorWord(
-        hint,
-        latest.word,
-        wordRanks(latest.word, latest.hanja, latest.colors),
-      );
+      colorWord(hint, latest.word, wordRanks(latest.word, latest.hanja));
       hint.append(' · ' + latest.meaning);
     } else hint.textContent = '타자 재생을 누르거나 직접 써 봐';
     if (!playing && n === s.text.length && n === typed.length) {
@@ -644,6 +674,7 @@ function show(
   close();
   clearTimeout(timer);
   updateReader = undefined;
+  refreshDictionary = undefined;
   page = next;
   sky.overview = wide;
   const opening = page === 'arrival';
@@ -712,7 +743,7 @@ function decoded() {
     return;
   }
   if (byLetter.has(text)) {
-    visit(byLetter.get(text)![0]);
+    visit(meaningsFor(text)[0]);
     return;
   }
   const tree = hits.find((h) => h.tree);
@@ -752,7 +783,14 @@ function handleInput() {
   if (!hit) note('낱말이나 문장을 쓰고 화살표를 눌러 봐');
   else if (hit.tree) note('나무 별의 단서를 찾았어. 화살표를 눌러 봐.');
   else if (hit.ambiguous) note('여러 뜻이 있어. 문장을 더 이어 봐.');
-  else if (hit.row) note(wordRef(hit.row) + '  ·  ' + parts(hit.row).map(s => s.displayGloss).join(' + '));
+  else if (hit.row)
+    note(
+      wordRef(hit.row) +
+        '  ·  ' +
+        parts(hit.row)
+          .map((s) => s.displayGloss)
+          .join(' + '),
+    );
 }
 field.onfocus = () => {
   if (examples.includes(field.value)) field.select();
@@ -790,7 +828,10 @@ function openRequested(preview = false) {
   const requested = new URLSearchParams(location.search);
   const dayNumber = Number(requested.get('day'));
   const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
-  if (Number.isInteger(dayNumber) && days[dayNumber - 1]) show('week', false, dayNumber - 1);
+  if (requested.has('dictionary')) {
+    show('collection');
+    collection('dictionary', requested.get('dictionary')?.slice(0, 32) || '수상');
+  } else if (Number.isInteger(dayNumber) && days[dayNumber - 1]) show('week', false, dayNumber - 1);
   else if (Number.isInteger(chapterNumber) && chapters[chapterNumber - 1])
     show('week', false, undefined, undefined, { month: chapterNumber - 1, book: requested.has('book') });
   else if (preview || requested.has('map')) show('week');
@@ -804,7 +845,10 @@ subscribeFeed(() => {
     draw();
     updateNote();
   }
-  if (page === 'collection') collection(showAll);
+  if (page === 'collection') {
+    if (refreshDictionary) refreshDictionary();
+    else collection(shelf);
+  }
   refreshInk(root);
   updateReader?.();
 });

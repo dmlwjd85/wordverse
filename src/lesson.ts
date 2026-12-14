@@ -1,5 +1,4 @@
 import { compounds } from './compounds';
-import { approved } from './malbitFeed';
 import { wordRanks, analyze, byLetter, parts, trees, type Hit, type Sense } from './lexicon';
 import { words, type Word } from './words';
 
@@ -8,15 +7,16 @@ import { words, type Word } from './words';
 export function reading(ref: string): number[] {
   const [word, gloss, hanja] = ref.split('/');
   if (!gloss && Object.hasOwn(compounds, word)) {
-    const [roots, , root, before, after] = compounds[word];
-    return wordRanks(word, roots, [...before, ...(root ? reading(root) : []), ...after]);
+    return wordRanks(word, compounds[word][0]);
   }
   if (trees.includes(word) && !gloss) return analyze(word)[0].tones;
   const matches =
     word.length === 1
       ? byLetter
           .get(word)
-          ?.filter((s) => !gloss || (s.gloss === gloss && (hanja ? s.root === hanja : s.id === word + gloss)))
+          ?.filter(
+            (s) => !gloss || (s.gloss === gloss && (hanja ? s.root === hanja : s.id === word + gloss)),
+          )
           .map((s) => [s.rank])
       : words
           .filter((w) => w[0] === word && (!gloss || w[1] === gloss))
@@ -39,12 +39,16 @@ export function lessonText(source: string) {
     // Replace only a labelled gloss immediately before its single sound.
     if (word.length === 1 && ref.includes('/')) {
       const id = word + ref.slice(2);
-      const sense = byLetter.get(word)?.find(s => s.id === id);
+      const sense = byLetter.get(word)?.find((s) => s.id === id);
       if (sense) {
-        const update = approved(word, sense.root);
+        const update = sense.displayGloss;
         const prior = (readings[sense.gloss] ?? sense.gloss) + ' ';
-        if (update && text.endsWith(prior) && !/[가-힣]/.test(text.at(-prior.length - 1) ?? ''))
-          text = text.slice(0, -prior.length) + update.hun + ' ';
+        if (
+          update !== sense.gloss &&
+          text.endsWith(prior) &&
+          !/[가-힣]/.test(text.at(-prior.length - 1) ?? '')
+        )
+          text = text.slice(0, -prior.length) + update + ' ';
       }
     }
     hits.push({ at: text.length, word, tones: reading(ref) });
@@ -167,5 +171,10 @@ const readings: Record<string, string> = {
   '흉내 내다': '흉내 낼',
   흔들리다: '흔들릴',
 };
-export const readAloud = (s: Sense) =>
-  (approved(s.char, s.root)?.hun ?? (s.id === '강세다' ? '강할' : (readings[s.gloss] ?? s.gloss))) + ' ' + senseRef(s);
+export const spokenGloss = (s: Sense) =>
+  s.displayGloss !== s.gloss
+    ? s.displayGloss
+    : s.id === '강세다'
+      ? '강할'
+      : (readings[s.gloss] ?? s.gloss);
+export const readAloud = (s: Sense) => spokenGloss(s) + ' ' + senseRef(s);

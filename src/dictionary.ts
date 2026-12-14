@@ -1,0 +1,132 @@
+import { dictionaryEntries, feedVersion, publishedHun } from './malbitFeed';
+import { malbitKey, treeRoots } from './malbitKeys';
+import { compounds } from './compounds';
+import { wordRanks, type Sense, byLetter, parts } from './lexicon';
+import { words, type Word } from './words';
+import { wordRef, spokenGloss } from './lesson';
+import { btn, colorWord, make, tint, lesson } from './ui';
+import glossary from './glossary.json';
+import reader from './reader.json';
+import './dictionary.css';
+
+type Term = { word: string; roots: string; meaning: string; row?: Word };
+const terms: Term[] = [];
+const guide: Record<string, string[]> = glossary;
+for (const row of words) {
+  const [roots, meaning] = guide[row[0] + '/' + row[1]];
+  terms.push({ word: row[0], roots, meaning, row });
+}
+for (const [word, [roots, meaning]] of Object.entries(compounds)) terms.push({ word, roots, meaning });
+for (const [word, roots] of Object.entries(treeRoots)) terms.push({ word, roots, meaning: '' });
+for (const { marks } of reader)
+  for (const m of marks) {
+    const word = m.word.replaceAll(' ', '');
+    if (!terms.some((t) => t.word === word && t.roots === m.hanja))
+      terms.push({ word, roots: m.hanja, meaning: m.meaning });
+  }
+
+export function lookup(input: string) {
+  const query = input.normalize('NFC').replace(/\s/g, '');
+  const all = dictionaryEntries();
+  const cards = terms.filter((t) => t.word === query || t.roots === query);
+  const normalized = malbitKey('', query);
+  const matches = all
+    .filter(([key]) => key[0] === query || key[1] === normalized || key === query)
+    .sort(([, a], [, b]) => a.grade - b.grade);
+  return { query, cards, matches, total: all.length };
+}
+
+export function dictionary(panel: HTMLElement, initial: string, follow: (row: Word) => void) {
+  const box = make(panel, 'section', 'dictionary');
+  const top = make(box, 'div', 'dict-search');
+  const field = make(top, 'input') as HTMLInputElement;
+  field.type = 'search';
+  field.value = initial;
+  field.maxLength = 32;
+  field.autocomplete = 'off';
+  field.spellcheck = false;
+  field.placeholder = '한 글자나 낱말을 써 봐';
+  field.setAttribute('aria-label', '말빛 사전 검색');
+  field.onkeydown = (e) => e.stopPropagation();
+  field.onfocus = () => field.select();
+  const shortcuts = make(top, 'div', 'dict-samples');
+  const select = (q: string) => {
+    field.value = q;
+    paint();
+  };
+  for (const sample of ['수', '수상', '수면', '사과']) {
+    btn(shortcuts, 'dict-chip', sample + ' 찾기', () => select(sample), sample);
+  }
+  const line = make(box, 'div', 'dict-summary');
+  line.setAttribute('role', 'status');
+  const grid = make(box, 'div', 'dict-grid');
+  const note = make(box, 'small', 'dict-source');
+  function paint() {
+    const { query, cards, matches, total } = lookup(field.value);
+    for (const b of shortcuts.querySelectorAll('button'))
+      b.setAttribute('aria-pressed', String(b.textContent === query));
+    grid.replaceChildren();
+    note.textContent =
+      '말빛 표준 사전 v' + feedVersion() + ' · 음과 한자 ' + total.toLocaleString('ko-KR') + '쌍';
+    if (cards.length) {
+      line.textContent =
+        cards.length > 1
+          ? '같은 낱말처럼 보여도 장면이 달라.'
+          : '글자를 누르면 같은 소리의 뜻을 볼 수 있어.';
+      for (const { word, roots, meaning, row } of cards) {
+        const card = make(grid, 'article', 'dict-card dict-term');
+        colorWord(make(card, 'strong'), word, wordRanks(word, roots));
+        if (meaning) make(card, 'div', 'dict-definition', meaning);
+        const pair = make(card, 'div', 'dict-pair');
+        for (const [i, ch] of [...word].entries()) {
+          const root = roots[i];
+          const hun = row ? spokenGloss(parts(row)[i]) : publishedHun(ch, root);
+          const b = btn(pair, 'dict-part', (hun ?? '') + ' ' + ch + '의 다른 뜻 보기', () => select(ch));
+          if (hun) b.append(hun + ' ');
+          tint(make(b, 'b', '', ch), wordRanks(ch, root)[0]);
+        }
+        if (row) {
+          lesson(make(card, 'p', 'dict-example'), row[3].replaceAll(word, wordRef(row)));
+          btn(
+            card,
+            'dict-open',
+            word + ' ' + meaning + ' 꼬리 낱말',
+            () => follow(row),
+            '꼬리 낱말 보기',
+          );
+        }
+      }
+    } else if (matches.length) {
+      line.textContent = '‘' + query + '’에서 찾은 뜻 ' + matches.length + '개';
+      for (const [key, value] of matches) {
+        const [sound, root] = [...key];
+        const card = make(grid, 'article', 'dict-card dict-sense');
+        const glyph = make(card, 'b', 'dict-orb', sound);
+        tint(glyph, value.grade - 1);
+        const label = make(card, 'div', 'dict-label');
+        make(label, 'strong', '', publishedHun(sound, root));
+        make(label, 'small', '', root + ' · ' + value.grade + '단계');
+        const sense: Sense | undefined = byLetter
+          .get(sound)
+          ?.find((s) => malbitKey(sound, s.root) === key);
+        if (sense) {
+          const word = sense.links[0][0];
+          const link = btn(card, 'dict-chip', word + ' 찾기', () => select(word));
+          lesson(link, wordRef(sense.links[0]));
+        }
+      }
+    } else {
+      line.textContent = query
+        ? '아직 모르는 말이야. 한 글자씩 찾아볼까?'
+        : '궁금한 글자를 하나 골라 봐.';
+      const sounds = new Set(dictionaryEntries().map(([key]) => key[0]));
+      for (const ch of new Set(query)) {
+        if (sounds.has(ch)) btn(grid, 'dict-chip', ch + ' 찾기', () => select(ch), ch);
+      }
+    }
+    grid.scrollTop = 0;
+  }
+  field.oninput = paint;
+  paint();
+  return paint;
+}

@@ -21,48 +21,28 @@
         "end": 2,
         "word": "식물",
         "meaning": "풀이나 나무처럼 자라는 생물",
-        "hanja": "植物",
-        "colors": [
-          1,
-          0
-        ]
+        "hanja": "植物"
       },
       {
         "from": 10,
         "end": 12,
         "word": "이용",
         "meaning": "필요한 곳에 씀",
-        "hanja": "利用",
-        "colors": [
-          2,
-          0
-        ]
+        "hanja": "利用"
       },
       {
         "from": 17,
         "end": 23,
         "word": "이산화 탄소",
         "meaning": "우리가 숨을 내쉴 때 나오는 기체 중 하나",
-        "hanja": "二酸化炭素",
-        "colors": [
-          0,
-          3,
-          1,
-          null,
-          0,
-          2
-        ]
+        "hanja": "二酸化炭素"
       },
       {
         "from": 25,
         "end": 27,
         "word": "양분",
         "meaning": "자라는 데 필요한 물질",
-        "hanja": "養分",
-        "colors": [
-          3,
-          0
-        ]
+        "hanja": "養分"
       }
     ]
   },
@@ -88,22 +68,14 @@
         "end": 2,
         "word": "지구",
         "meaning": "우리가 사는 둥근 행성",
-        "hanja": "地球",
-        "colors": [
-          0,
-          1
-        ]
+        "hanja": "地球"
       },
       {
         "from": 14,
         "end": 16,
         "word": "자전",
         "meaning": "스스로 빙글 도는 것",
-        "hanja": "自轉",
-        "colors": [
-          0,
-          3
-        ]
+        "hanja": "自轉"
       }
     ]
   }
