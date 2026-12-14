@@ -1,0 +1,532 @@
+#malbit-home .wvworld:not(.opening) .skip,
+#malbit-home .opening :is(nav, .overview, .stars, footer) {
+  display: none;
+}
+#malbit-home .opening header {
+  height: 84px;
+  align-items: center;
+}
+#malbit-home .opening .tools {
+  gap: 22px;
+}
+#malbit-home .opening .skip {
+  font-size: 15px;
+  color: #e6ebff;
+  height: 44px;
+  gap: 2px;
+}
+#malbit-home .welcome,
+#malbit-home .lake,
+#malbit-home .arrival {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#malbit-home .welcome {
+  z-index: 6;
+}
+#malbit-home .arrival {
+  text-align: center;
+  --size: clamp(154px, min(29svh, 40cqw), 276px);
+}
+#malbit-home .wish {
+  position: absolute;
+  left: 50%;
+  top: 37%;
+  translate: -50% -50%;
+  width: var(--size);
+  height: var(--size);
+  isolation: isolate;
+  border-radius: 50%;
+
+  overflow: visible;
+}
+#malbit-home .wish:before {
+  content: '';
+  position: absolute;
+  inset: -69%;
+  z-index: -1;
+  background: radial-gradient(closest-side, #fff8bbbc, #ffb25650 40%, #e486ff15 68%, transparent);
+  pointer-events: none;
+}
+#malbit-home .wish:after {
+  content: '';
+  position: absolute;
+  inset: -17%;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid #ffefb999;
+  border-radius: 50%;
+  box-shadow:
+    0 0 12px #ffd39166,
+    inset 0 0 10px #ffd7a157;
+  animation: wv-pulse 2.5s ease-out infinite;
+}
+#malbit-home .wish-face {
+  animation: wv-float 3.4s ease-in-out infinite;
+  width: 100%;
+  height: 100%;
+  background: url(./wish.svg) center/contain no-repeat;
+  filter: drop-shadow(0 0 14px #ffe896b0) drop-shadow(0 0 32px #ffae5466);
+  rotate: -8deg;
+  position: relative;
+}
+#malbit-home .eye,
+#malbit-home .smile {
+  position: absolute;
+  top: 52%;
+  left: 29%;
+  width: 11%;
+  height: 6.5%;
+  border: 0 solid #652e34;
+  border-width: 0 0 calc(var(--size) * 0.021);
+  border-radius: 0 0 60% 60%;
+}
+#malbit-home .eye + .eye {
+  left: 60%;
+}
+#malbit-home .smile {
+  left: 45%;
+  width: 10%;
+  top: 60%;
+  border-width: 0 0 calc(var(--size) * 0.018);
+}
+#malbit-home :is(.returning, .waking) .eye {
+  width: 7%;
+  height: 10%;
+  top: 49%;
+  left: 31%;
+  border-radius: 50%;
+  border: 0;
+  background: radial-gradient(circle at 65% 29%, white 15%, #48273d 19%, #652e34);
+}
+#malbit-home :is(.returning, .waking) .eye + .eye {
+  left: 62%;
+}
+#malbit-home .sleep {
+  position: absolute;
+  top: 0;
+  left: 90%;
+  font: 800 calc(var(--size) * 0.126)/1 system-ui;
+  color: #fff3bc;
+  animation: wv-drift 3s ease-in-out infinite;
+}
+#malbit-home .sleep:before,
+#malbit-home .sleep:after {
+  content: 'z';
+  position: absolute;
+  font-size: 65%;
+  left: -82%;
+  top: 87%;
+}
+#malbit-home .sleep:after {
+  left: -142%;
+  top: 145%;
+  font-size: 50%;
+}
+#malbit-home .invitation {
+  position: absolute;
+  top: 70%;
+  left: 0;
+  right: 0;
+  color: white;
+  text-shadow:
+    0 2px 16px #050b32,
+    0 2px 4px #0714449c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+#malbit-home .invitation h1 {
+  font-size: clamp(27px, 4cqw, 40px);
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.05em;
+  line-height: 1.3;
+  outline: none;
+}
+#malbit-home .invitation .tap,
+#malbit-home .launch {
+  border: 1px solid #fff5d6a6;
+  border-radius: 44px;
+  min-height: 54px;
+  padding: 0 27px;
+  font-size: clamp(17px, 2cqw, 20px);
+  font-weight: 700;
+  color: #282143;
+  background: linear-gradient(#fff6cd, #ffda88);
+  box-shadow:
+    inset 0 2px 0 #ffffff94,
+    0 4px 28px #ffcd6c2e;
+}
+#malbit-home .invitation .tap svg {
+  transform: rotate(-22deg);
+}
+#malbit-home .rewind {
+  color: #e1ecff;
+  font-size: 15px;
+  min-height: 40px;
+}
+#malbit-home .rewind svg {
+  width: 16px;
+}
+#malbit-home .returning .invitation {
+  gap: 12px;
+  top: 68%;
+}
+#malbit-home .waking .wish {
+  animation: wv-dive 1.48s both;
+  cursor: default;
+}
+#malbit-home .waking .wish-face {
+  animation: wv-away 0.9s both;
+}
+#malbit-home .waking .wish:after {
+  animation: wv-splash 1s 0.71s both;
+}
+#malbit-home .drop {
+  position: absolute;
+  inset: 0;
+  background: url(/space/p0.webp) center/contain no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-shadow: 0 2px 10px #000327;
+  font-size: calc(var(--size) * 0.34);
+  font-weight: 900;
+  line-height: 1.2;
+  animation: wv-here 0.6s 0.78s both;
+}
+#malbit-home .drop small {
+  font-size: calc(var(--size) * 0.13);
+  font-weight: 700;
+}
+#malbit-home .waking .invitation {
+  top: 56%;
+  gap: 8px;
+  animation: wv-here 0.56s 0.96s both;
+}
+#malbit-home .waking .invitation p {
+  font-size: clamp(17px, 2cqw, 20px);
+  font-weight: 600;
+  margin: 0;
+}
+#malbit-home .routes {
+  display: flex;
+  gap: clamp(12px, 3cqw, 24px);
+  margin-top: 10px;
+}
+#malbit-home .routes .route {
+  width: clamp(132px, 33cqw, 196px);
+  height: clamp(130px, 20svh, 181px);
+  background: linear-gradient(152deg, #34477be8, #101837eb);
+  border: 1px solid #97d9ff7a;
+  border-radius: 26px;
+  box-shadow:
+    0 9px 30px #0a12386b,
+    inset 0 1px 10px #82ceff1c;
+  flex-direction: column;
+  font-size: clamp(19px, 2.3cqw, 24px);
+  font-weight: 750;
+  transition: transform 0.22s;
+}
+#malbit-home .routes .route:hover {
+  transform: translateY(-5px);
+  border-color: #ffeab8;
+}
+#malbit-home .route img {
+  width: 70%;
+  height: 52%;
+  filter: drop-shadow(0 4px 14px #ffd58038);
+}
+@keyframes wv-float {
+  0%,
+  100% {
+    transform: translateY(-3%) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(3%) rotate(3deg);
+  }
+}
+@keyframes wv-drift {
+  0%,
+  100% {
+    translate: 0 5px;
+  }
+  50% {
+    translate: 3px -6px;
+  }
+}
+@keyframes wv-pulse {
+  0% {
+    scale: 0.72;
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.2;
+  }
+}
+@keyframes wv-dive {
+  0% {
+    top: 37%;
+  }
+  22% {
+    top: 32%;
+    transform: rotate(12deg);
+  }
+  54% {
+    top: 64%;
+    transform: scale(0.5);
+  }
+  85% {
+    top: 28%;
+  }
+  100% {
+    top: 31%;
+  }
+}
+@keyframes wv-away {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wv-here {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes wv-splash {
+  0% {
+    transform: scale(0.2, 0.05);
+  }
+  24% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(85%) scale(2, 0.32);
+    opacity: 0;
+  }
+}
+@container (max-width:590px) {
+  #malbit-home .opening header {
+    height: 70px;
+  }
+  #malbit-home .opening .tools {
+    gap: 10px;
+  }
+  #malbit-home .opening .skip {
+    font-size: 13px;
+  }
+}
+#malbit-home.still .waking .wish {
+  top: 31%;
+}
+#malbit-home.still .waking .wish-face {
+  opacity: 0;
+}
+#malbit-home .motion span {
+  display: none;
+}
+#malbit-home .opening .motion {
+  width: auto;
+  padding-inline: 15px;
+  border-radius: 30px;
+  gap: 6px;
+}
+#malbit-home .opening .motion span {
+  display: block;
+  font-size: 14px;
+}
+#malbit-home.still .motion {
+  color: #ffeab5;
+  border-color: #ffc87388;
+}
+#malbit-home .opening .tools {
+  gap: 12px;
+}
+#malbit-home .sky-lights,
+#malbit-home .splashes {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  overflow: hidden;
+}
+#malbit-home .flicker,
+#malbit-home .meteor,
+#malbit-home .splashes i {
+  position: absolute;
+  opacity: 0;
+  display: block;
+}
+#malbit-home .meteor {
+  width: clamp(80px, 17cqw, 220px);
+  height: 2px;
+  rotate: -32deg;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #fff, #c1e3ffb0, transparent);
+  animation: wv-comet 8s infinite ease-in;
+}
+#malbit-home .meteor:before,
+#malbit-home .flicker,
+#malbit-home .splashes i {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 7px 2px #8fbeff,
+    0 0 16px 4px #81a5ff;
+}
+#malbit-home .meteor:before {
+  position: absolute;
+  top: -2px;
+}
+#malbit-home .flicker {
+  animation: wv-twinkle 3.2s infinite;
+}
+#malbit-home .splashes i {
+  top: 64%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  background: #c7fbff;
+  animation: wv-bead 1s 0.71s ease-out both;
+}
+#malbit-home .waking .rewind {
+  min-height: 34px;
+}
+@keyframes wv-bead {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  54% {
+    opacity: 0.9;
+    transform: translate(var(--x), var(--y));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.5), 20px) scale(0.3);
+  }
+}
+@keyframes wv-twinkle {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  87% {
+    scale: 1;
+    opacity: 0.95;
+  }
+}
+@keyframes wv-comet {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+    transform: translateX(-48cqw);
+  }
+}
+@container (max-width:850px) {
+  #malbit-home nav {
+    gap: 14px;
+  }
+  #malbit-home .navitem {
+    font-size: 14px;
+    gap: 5px;
+  }
+  #malbit-home .tools {
+    gap: 4px;
+  }
+  #malbit-home .tools .only {
+    height: 40px;
+    width: 40px;
+  }
+}
+@container (min-width:591px) and (max-width:700px) {
+  #malbit-home .navitem svg {
+    display: none;
+  }
+}
+@container (max-width:590px) {
+  #malbit-home nav {
+    width: calc(100% - 22px);
+    justify-content: space-around;
+    gap: 2px;
+  }
+  #malbit-home .navitem {
+    font-size: 14px;
+    min-height: 41px;
+  }
+  #malbit-home .navitem svg {
+    display: none;
+  }
+  #malbit-home .opening .tools {
+    gap: 8px;
+  }
+  #malbit-home .opening .tools .motion {
+    width: auto;
+    min-height: 40px;
+    padding-inline: 10px;
+  }
+  #malbit-home .opening .motion span {
+    font-size: 13px;
+  }
+  #malbit-home .opening .tools .motion svg {
+    width: 16px;
+  }
+  #malbit-home .opening .skip {
+    position: absolute;
+    top: 61px;
+    right: 16px;
+    height: 38px;
+  }
+  #malbit-home .waking .invitation {
+    gap: 5px;
+  }
+}
+@media (max-height: 700px) {
+  #malbit-home .waking .invitation {
+    gap: 4px;
+  }
+  #malbit-home .waking .routes {
+    margin-top: 4px;
+  }
+  #malbit-home .waking .route {
+    height: 120px;
+  }
+}
+#malbit-home .flight {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  position: absolute;
+  z-index: 12;
+  touch-action: none;
+}
