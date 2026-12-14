@@ -1,19 +1,24 @@
 import paletteRanks from './ranks.json';
 import { words, type Word } from './words';
-export const colors = [
-  '#ff716e',
-  '#ffa452',
-  '#ffe264',
-  '#68f4a3',
-  '#59beff',
-  '#969eff',
-  '#d495ff',
-  '#ff86c6',
-  '#51535b',
-  '#050509',
-];
+import glossary from './glossary.json';
+import { approved, palette } from './malbitFeed';
+export const colors = palette;
+const guide: Record<string, string[]> = glossary;
+const rootsOf = (row: Word) => guide[row[0] + '/' + row[1]][0];
+
+export function rankFor(ch: string, root: string, fallback: number) {
+  const entry = approved(ch, root);
+  return entry ? entry.grade - 1 : fallback;
+}
+export function wordRanks(word: string, hanja: string, fallback: (number | null)[]) {
+  const roots = Array.from(hanja.replaceAll(' ', ''));
+  let i = 0;
+  return Array.from(word, (ch, j) =>
+    ch === ' ' ? -1 : rankFor(ch, roots[i++], fallback[j] ?? -1),
+  );
+}
 const waterOrder = ['물', '셈', '손', '목숨', '지키다', '뛰어나다', '받다', '머리', '짐승', '나무'];
-export type Sense = { char: string; gloss: string; id: string; rank: number; links: Word[] };
+export type Sense = { char: string; gloss: string; root: string; readonly displayGloss: string; id: string; rank: number; links: Word[] };
 export const byLetter = new Map<string, Sense[]>();
 // Editorial palette v1. Adding a new word must not recolor existing books.
 const ranks: Record<string, number> = paletteRanks;
@@ -21,13 +26,21 @@ for (const row of words) {
   for (const k of [0, 1]) {
     const char = row[0][k],
       gloss = row[k + 1],
-      id = char + gloss;
+      key = char + gloss,
+      root = rootsOf(row)[k];
     const list = byLetter.get(char) ?? [];
-    const rank = ranks[id];
+    // Keep existing journal keys. A shared gloss can hide two different roots.
+    const original = list.find((s) => s.id === key);
+    const id = original && original.root !== root ? key + '/' + root : key;
+    const rank = ranks[key];
     if (!colors[rank]) throw Error('뜻별 색을 등록해 주세요. ' + id);
     let item = list.find((s) => s.id === id);
     if (!item) {
-      item = { char, gloss, id, rank, links: [] };
+      item = {
+        char, gloss, id, root, links: [],
+        get rank() { return rankFor(char, root, rank); },
+        get displayGloss() { return approved(char, root)?.hun ?? gloss; },
+      };
       list.push(item);
       byLetter.set(char, list);
     }
@@ -38,7 +51,7 @@ for (const list of byLetter.values()) list.sort((a, b) => a.rank - b.rank);
 export const senses = [...byLetter.values()].flat();
 export const first = byLetter.get('수')![0];
 export function parts(row: Word) {
-  return [0, 1].map((i) => byLetter.get(row[0][i])!.find((s) => s.gloss === row[i + 1])!);
+  return [0, 1].map((i) => byLetter.get(row[0][i])!.find((s) => s.gloss === row[i + 1] && s.root === rootsOf(row)[i])!);
 }
 export const findSense = (id: string) => senses.find((s) => s.id === id) ?? first;
 export const waterSenses = waterOrder.map((meaning) => findSense('수' + meaning));
@@ -56,6 +69,7 @@ export function neighbors(s: Sense) {
   return result;
 }
 export const trees = ['가로수', '수목원', '과수원', '침엽수', '활엽수', '상록수'];
+const treeRoots = ['街路樹', '樹木園', '果樹園', '針葉樹', '闊葉樹', '常綠樹'];
 export type Hit = {
   at: number;
   word: string;
@@ -121,7 +135,8 @@ export function analyze(text: string): Hit[] {
       hits.push({
         at: i,
         word: tree,
-        tones: Array.from(tree, (ch) => (ch === '수' ? 9 : ch === '상' ? ranks.상늘 : 0)),
+        tones: wordRanks(tree, treeRoots[trees.indexOf(tree)],
+          Array.from(tree, (ch) => (ch === '수' ? 9 : ch === '상' ? ranks.상늘 : 0))),
         tree: true,
       });
       i += tree.length;

@@ -1,21 +1,22 @@
 import { compounds } from './compounds';
-import { analyze, byLetter, parts, trees, type Hit, type Sense } from './lexicon';
+import { approved } from './malbitFeed';
+import { wordRanks, analyze, byLetter, parts, trees, type Hit, type Sense } from './lexicon';
 import { words, type Word } from './words';
 
 // Authored examples name each reading explicitly. In "물 [수/물]에 위 [상/위]",
 // only the two sounds are marked. A gloss can be omitted for an unambiguous entry.
 export function reading(ref: string): number[] {
-  const [word, gloss] = ref.split('/');
+  const [word, gloss, hanja] = ref.split('/');
   if (!gloss && Object.hasOwn(compounds, word)) {
-    const [, , root, before, after] = compounds[word];
-    return [...before, ...(root ? reading(root) : []), ...after];
+    const [roots, , root, before, after] = compounds[word];
+    return wordRanks(word, roots, [...before, ...(root ? reading(root) : []), ...after]);
   }
   if (trees.includes(word) && !gloss) return analyze(word)[0].tones;
   const matches =
     word.length === 1
       ? byLetter
           .get(word)
-          ?.filter((s) => !gloss || s.gloss === gloss)
+          ?.filter((s) => !gloss || (s.gloss === gloss && (hanja ? s.root === hanja : s.id === word + gloss)))
           .map((s) => [s.rank])
       : words
           .filter((w) => w[0] === word && (!gloss || w[1] === gloss))
@@ -24,7 +25,7 @@ export function reading(ref: string): number[] {
   return matches[0];
 }
 
-export const senseRef = (s: Sense) => '[' + s.char + '/' + s.gloss + ']';
+export const senseRef = (s: Sense) => '[' + s.char + '/' + s.id.slice(1) + ']';
 export const wordRef = (row: Word) => '[' + row[0] + '/' + row[1] + ']';
 
 export function lessonText(source: string) {
@@ -35,6 +36,17 @@ export function lessonText(source: string) {
     const [token, ref] = match;
     const word = ref.split('/')[0];
     text += source.slice(pos, match.index);
+    // Replace only a labelled gloss immediately before its single sound.
+    if (word.length === 1 && ref.includes('/')) {
+      const id = word + ref.slice(2);
+      const sense = byLetter.get(word)?.find(s => s.id === id);
+      if (sense) {
+        const update = approved(word, sense.root);
+        const prior = (readings[sense.gloss] ?? sense.gloss) + ' ';
+        if (update && text.endsWith(prior) && !/[가-힣]/.test(text.at(-prior.length - 1) ?? ''))
+          text = text.slice(0, -prior.length) + update.hun + ' ';
+      }
+    }
     hits.push({ at: text.length, word, tones: reading(ref) });
     text += word;
     pos = match.index + token.length;
@@ -156,4 +168,4 @@ const readings: Record<string, string> = {
   흔들리다: '흔들릴',
 };
 export const readAloud = (s: Sense) =>
-  (s.id === '강세다' ? '강할' : (readings[s.gloss] ?? s.gloss)) + ' ' + senseRef(s);
+  (approved(s.char, s.root)?.hun ?? (s.id === '강세다' ? '강할' : (readings[s.gloss] ?? s.gloss))) + ' ' + senseRef(s);

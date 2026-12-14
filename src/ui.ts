@@ -24,8 +24,6 @@ export function icon(el: HTMLElement, name: string) {
 }
 export function tint(el: HTMLElement, rank: number) {
   el.style.color = colors[rank];
-  if (rank === 8) el.classList.add('graphite');
-  if (rank === 9) el.classList.add('eclipse');
 }
 export function colorWord(el: HTMLElement, text: string, ranks: number[]) {
   text.split('').forEach((ch, i) => {
@@ -45,10 +43,23 @@ export function spell(el: HTMLElement, text: string, hits: Hit[]) {
   el.append(text.slice(pos));
 }
 
+// Repaint only annotations. Never remount a question or reset its answers.
+const refreshers = new WeakMap<HTMLElement, () => void>();
+export function liveInk(el: HTMLElement, paint: () => void) {
+  refreshers.set(el, paint);
+  el.classList.add('live-ink');
+  paint();
+}
+export function refreshInk(scope: HTMLElement) {
+  scope.querySelectorAll<HTMLElement>('.live-ink').forEach(el => refreshers.get(el)?.());
+}
+
 // Keep prose in a single inline container even inside flex buttons with icons.
 export function lesson<T extends HTMLElement>(el: T, source: string) {
-  const { text, hits } = lessonText(source);
-  spell(el, text, hits);
+  liveInk(el, () => {
+    const { text, hits } = lessonText(source);
+    spell(el, text, hits);
+  });
   el.classList.add('wording');
   return el;
 }

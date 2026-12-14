@@ -198,7 +198,7 @@ export function questions(page: Page, rows: Word[]): Card[] {
         '빈자리에 들어갈 소리를 찾아 줘.',
         senseRef(syllable),
         [senseRef(wrong[0]), senseRef(next)],
-        '이런 뜻이 숨어 있어. ' + syllable.gloss,
+        '이런 뜻이 숨어 있어. ' + syllable.displayGloss,
         clue + ' → ' + ref + '\n' + scene,
       );
     }
@@ -241,13 +241,13 @@ export function questions(page: Page, rows: Word[]): Card[] {
     }
     if (mode === 4 || mode === 3) {
       const options = [...new Set([a, b, ...rows, ...words].flatMap((w) => [w[1], w[2]]))].filter(
-        (g) => !gloss.includes(g),
+        (g) => !gloss.includes(g) && g !== syllable.displayGloss,
       );
       return quiz(
         word,
         correct,
         nth + ' 글자 ‘' + senseRef(syllable) + '’에 담긴 뜻은?',
-        syllable.gloss,
+        syllable.displayGloss,
         options,
         scene,
         clue + ' → ' + ref + '\n' + correct,
