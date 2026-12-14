@@ -434,9 +434,10 @@ export class Sky {
     if (!this.w || !this.h) return;
     const c = this.c;
     c.clearRect(0, 0, this.w, this.h);
-    c.drawImage(this.base, 0, 0, this.w, this.h);
+    const hasPlace = this.canvas.parentElement?.dataset.place === 'map';
+    if (!hasPlace) c.drawImage(this.base, 0, 0, this.w, this.h);
     if (this.backdrop) return;
-    this.net();
+    if (!hasPlace) this.net();
     if (!this.overview) {
       const themes = [1, 2, 3, 6];
       this.sites.forEach((b, i) => {

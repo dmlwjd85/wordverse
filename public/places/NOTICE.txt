@@ -1,0 +1,4 @@
+Object illustrations in this directory use Noto Emoji artwork by Google Inc.
+https://github.com/googlefonts/noto-emoji
+SVG paths from @iconify-json/noto 1.2.10, packaged in standalone SVGs.
+Licensed under the Apache License, Version 2.0 (LICENSE.txt).

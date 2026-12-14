@@ -97,7 +97,7 @@ function interpret(word: string, text: string, at: number) {
     .split(/[.!?。]/)[0]
     .slice(0, 18);
   if (word === '수상') {
-    if (/^ *(스키|보트|택시|안전|버스|스포츠|레저|비행기|자전거|에서)/.test(right)) return rows[0];
+    if (/^ *(스키|보트|택시|무대|안전|버스|스포츠|레저|비행기|자전거|에서)/.test(right)) return rows[0];
     if (/^(했|하였|자|작|을|의 기쁨| 소감| 경력|한 작품|한 선수)/.test(right)) return rows[1];
     if (/상장|대회|메달|우승|작품|시상|선정|공모전/.test(left)) return rows[1];
     if (/물 위|바다|호수|강물|보트|강 위/.test(left)) return rows[0];

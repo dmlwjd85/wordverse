@@ -1,6 +1,5 @@
 #malbit-home .weekly {
   --aurora: #559fff;
-  --planet: url(/space/p0.webp);
   inset: 0;
   justify-content: flex-start;
   padding: 100px 3% 28px;
@@ -19,27 +18,21 @@
 }
 #malbit-home .weekly[data-sky='1'] {
   --aurora: #f6a56f;
-  --planet: url(/space/p1.webp);
 }
 #malbit-home .weekly[data-sky='2'] {
   --aurora: #3ffae8;
-  --planet: url(/space/p2.webp);
 }
 #malbit-home .weekly[data-sky='3'] {
   --aurora: #ff7fae;
-  --planet: url(/space/p4.webp);
 }
 #malbit-home .weekly[data-sky='4'] {
   --aurora: #c378ff;
-  --planet: url(/space/p3.webp);
 }
 #malbit-home .weekly[data-sky='5'] {
   --aurora: #63da8b;
-  --planet: url(/space/p6.webp);
 }
 #malbit-home .weekly[data-sky='6'] {
   --aurora: #9fbefe;
-  --planet: url(/space/p5.webp);
 }
 #malbit-home .weekly:not([data-sky='chart']) {
   background:
@@ -204,19 +197,6 @@
   place-items: center;
   position: relative;
   width: 100%;
-  --diameter: clamp(100px, min(22cqw, 21svh), 204px);
-  padding: 16px 0 24px;
-}
-#malbit-home .orb-scene:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--aurora), white, var(--aurora), transparent);
-  filter: drop-shadow(0 0 8px var(--aurora));
-  rotate: -6deg;
 }
 #malbit-home .pair {
   position: relative;
@@ -241,9 +221,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--planet) center/contain no-repeat;
   z-index: -1;
-  animation: wv-spin 64s linear infinite;
 }
 #malbit-home .found .pair .rune {
   animation: wv-light 0.72s ease-out;
@@ -266,14 +244,6 @@
     inset 0 0 12px white;
   border: 2px solid #fff;
   animation: wv-found 0.82s ease-out;
-}
-#malbit-home .friend {
-  position: absolute;
-  width: calc(var(--diameter) * 0.66);
-  bottom: 0;
-  left: calc(50% - var(--diameter) * 1.38);
-  animation: wv-float 3.6s ease-in-out infinite;
-  filter: drop-shadow(0 4px 10px #172b59);
 }
 #malbit-home .story {
   display: flex;
@@ -412,11 +382,6 @@
     opacity: 0.28;
   }
 }
-@keyframes wv-spin {
-  to {
-    rotate: 360deg;
-  }
-}
 @keyframes wv-arrive {
   from {
     opacity: 0.2;
@@ -497,13 +462,6 @@
   #malbit-home .track i {
     font-size: 19px;
   }
-  #malbit-home .orb-scene {
-    --diameter: min(26cqw, 136px);
-    padding: 14px 0 22px;
-  }
-  #malbit-home .friend {
-    width: calc(var(--diameter) * 0.65);
-  }
   #malbit-home .story {
     border-radius: 23px;
     gap: 10px;
@@ -550,44 +508,9 @@
   }
 }
 @media (max-height: 740px) {
-  #malbit-home .orb-scene {
-    padding-block: 8px 16px;
-  }
   #malbit-home .expedition {
     gap: 8px;
   }
-}
-#malbit-home .expedition .guide {
-  aspect-ratio: 1;
-  background: url(./wish.svg) center/contain no-repeat;
-  width: calc(var(--diameter) * 0.51);
-  bottom: 3%;
-  left: calc(50% - var(--diameter) * 1.28);
-  rotate: -12deg;
-  filter: drop-shadow(0 0 12px #ffca7177);
-}
-#malbit-home .guide i {
-  display: block;
-  position: absolute;
-  left: 31%;
-  top: 49%;
-  background: #56223a;
-  height: 11%;
-  width: 8%;
-  border-radius: 50%;
-}
-#malbit-home .guide i + i {
-  left: 61%;
-}
-#malbit-home .guide i + i + i {
-  width: 12%;
-  height: 8%;
-  top: 60%;
-  left: 44%;
-  border-radius: 0 0 60% 60%;
-}
-#malbit-home .orb-scene:has(.rune:nth-child(3)) .guide {
-  left: calc(50% - var(--diameter) * 1.77);
 }
 #malbit-home .wisp,
 #malbit-home .shard {
