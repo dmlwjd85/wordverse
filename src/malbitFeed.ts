@@ -34,11 +34,13 @@ export async function refreshFeed() {
   if (pending) return;
   pending = true;
   try {
-    const response = await fetch(url, {
+    // A single GET checks the saved version and carries data only on a change.
+    const endpoint = current.version < 0 ? url : url + '?since=' + current.version;
+    const response = await fetch(endpoint, {
       credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok) return;
+    if (!response.ok || response.status === 204) return;
     const next: Snapshot = await response.json();
     if (!valid(next) || next.version <= current.version) return;
     // Replace the complete snapshot so withdrawn approvals also disappear.
@@ -48,15 +50,14 @@ export async function refreshFeed() {
   } catch { /* Offline or incomplete response. Keep the last valid snapshot. */ }
   finally { pending = false; }
 }
+// Once per page load. Focus, visibility and online events never interrupt a lesson.
+let startup: Promise<void> | undefined;
 export function startFeed() {
+  if (startup) return startup;
   try {
     const saved = JSON.parse(localStorage.getItem(cache) ?? 'null');
     if (valid(saved) && saved.version > current.version) current = saved;
   } catch { /* Use the original lesson until the first successful download. */ }
-  const check = () => { if (!document.hidden) void refreshFeed(); };
-  document.addEventListener('visibilitychange', check);
-  window.addEventListener('online', check);
-  window.addEventListener('focus', check);
-  window.setInterval(check, 60000);
-  return refreshFeed();
+  startup = refreshFeed();
+  return startup;
 }
