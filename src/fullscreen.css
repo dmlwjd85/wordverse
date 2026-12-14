@@ -1,0 +1,67 @@
+:root:is(:fullscreen, .window-fit) #malbit-home {
+  max-width: none;
+}
+.window-fit #malbit-home .wvworld:not(.opening) .brand {
+  display: none;
+}
+.window-fit #malbit-home .wvworld:not(.opening) header {
+  justify-content: flex-end;
+}
+#malbit-home .screen-hint:not(:empty) {
+  position: absolute;
+  z-index: 11;
+  top: 17%;
+  left: 50%;
+  translate: -50%;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: #0b1237ed;
+  font-size: 14px;
+  width: max-content;
+  max-width: 90%;
+  pointer-events: none;
+}
+#malbit-home .fullscreen span {
+  display: none;
+}
+@container (min-width: 1150px) {
+  #malbit-home .tools .fullscreen {
+    width: auto;
+    padding-inline: 15px;
+    border-radius: 24px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  #malbit-home .fullscreen span {
+    display: inline;
+  }
+}
+@container (min-width: 591px) and (max-width: 1320px) {
+  #malbit-home .wvworld:not(.opening) nav {
+    position: static;
+    transform: none;
+    gap: clamp(10px, 1.8cqw, 20px);
+  }
+}
+@container (max-width: 810px) {
+  #malbit-home .opening .tools .audio.listen span {
+    display: none;
+  }
+  #malbit-home .opening .tools .audio.listen {
+    width: 40px;
+    padding: 0;
+  }
+}
+@container (min-width: 591px) and (max-width: 700px) {
+  #malbit-home .wvworld:not(.opening) .brand > span {
+    display: none;
+  }
+}
+@container (max-width: 365px) {
+  #malbit-home .wvworld .brand > span {
+    display: none;
+  }
+  #malbit-home .wvworld header {
+    padding-inline: 9px;
+  }
+}

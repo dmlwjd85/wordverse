@@ -2,11 +2,12 @@ import { courseAccess, type Access } from './access';
 import { rowFor } from './connections';
 import type { Word } from './words';
 import './week.css';
+import './question.css';
 import { moving } from './motion';
 import { fly } from './flight';
 import { refresh } from './icons';
 import type { Sense } from './lexicon';
-import { reading, readAloud, lessonText } from './lesson';
+import { reading, readAloud, lessonText, soundChoice } from './lesson';
 
 import {
   chapters,
@@ -412,25 +413,28 @@ export function mountWeek(
       const area = scene('encounter', index);
       const track = top(area, index, n);
       const slot = make(area, 'div', 'openview');
-      const vista = make(area, 'div', 'orb-scene');
+      const action = make(area, 'div', 'story');
+      const question = make(action, 'div', 'question');
+      const puzzle = make(action, 'div', 'puzzle');
+      const vista = make(puzzle, 'div', 'orb-scene');
       const pair = make(vista, 'div', 'pair');
       illuminate(pair, mission, mission.prompt);
-      const action = make(area, 'div', 'story');
       if (n === 0 && index >= 30)
         make(
-          action,
+          question,
           'small',
           'scene-chapter',
           monthFor(index) + 1 + '장 · ' + chapters[monthFor(index)].title,
         );
       const first = firstLesson[mission.target];
       if (n >= 4 && index >= 30 && first < index)
-        make(action, 'small', 'scene-chapter', first + 1 + '일 차에 만난 낱말');
-      lesson(make(action, 'p', 'phrase'), mission.scene);
-      title(action, mission.ask);
-      const choices = make(action, 'div', 'decide');
+        make(question, 'small', 'scene-chapter', first + 1 + '일 차에 만난 낱말');
+      lesson(make(question, 'p', 'phrase'), mission.scene);
+      title(question, mission.ask);
+      const choices = make(puzzle, 'div', 'decide');
       if (mission.choices.some((s) => s.replace(/\[[^\]]+\]/g, '글자').length > 6))
         choices.classList.add('long-answer');
+      if (mission.prompt.length > 2) puzzle.classList.add('long-prompt');
       const help = make(action, 'div', 'help');
       function suggest(retry = false) {
         help.replaceChildren();
@@ -456,6 +460,8 @@ export function mountWeek(
           actions.tone(mission.stars[0].rank, rare);
           track.children[n].classList.add('lit');
           track.setAttribute('aria-label', n + 1 + '개 완료, 모두 ' + missions.length + '개');
+          const start = pick.querySelector('.sound')?.getBoundingClientRect();
+          action.before(vista);
           pair.replaceChildren();
           illuminate(pair, mission);
           area.classList.add('found');
@@ -486,10 +492,38 @@ export function mountWeek(
           );
           refresh();
           panel.scrollTop = 0;
-          if (moving()) collectLight(vista, track.children[n], rare);
+          if (moving()) {
+            const filled = pair.children[mission.prompt.indexOf('?')];
+            if (start && filled) {
+              const end = filled.getBoundingClientRect();
+              const dx = start.left + start.width / 2 - end.left - end.width / 2;
+              const dy = start.top + start.height / 2 - end.top - end.height / 2;
+              filled.animate(
+                [
+                  { translate: dx + 'px ' + dy + 'px', scale: 0.65 },
+                  { translate: '0 0', scale: 1 },
+                ],
+                { duration: 390, easing: 'cubic-bezier(.18,.75,.25,1)' },
+              );
+            }
+            collectLight(vista, track.children[n], rare);
+          }
         });
-        lesson(make(pick, 'span'), option);
-        pick.setAttribute('aria-label', pick.textContent!);
+        const sound = soundChoice(option);
+        if (sound) {
+          pick.classList.add('sound-choice');
+          const char = make(pick, 'span', 'sound', sound.sense.char);
+          const gloss = make(pick, 'span', 'gloss');
+          liveInk(pick, () => {
+            const current = soundChoice(option)!;
+            tint(char, current.sense.rank);
+            gloss.textContent = '(' + current.gloss + ')';
+            pick.setAttribute('aria-label', current.sense.char + ', ' + current.gloss);
+          });
+        } else {
+          lesson(make(pick, 'span'), option);
+          pick.setAttribute('aria-label', pick.textContent!);
+        }
       }
       landscape(host, places[mission.view], slot);
       refresh();
@@ -502,7 +536,9 @@ export function mountWeek(
 }
 
 function illuminate(parent: HTMLElement, m: Mission, text = m.word) {
-  const stars = [...text].map(ch => make(parent, 'span', 'rune', ch));
+  const stars = [...text].map((ch) => make(parent, 'span', ch === '?' ? 'rune gap' : 'rune', ch));
+  parent.setAttribute('role', 'img');
+  parent.setAttribute('aria-label', [...text].map((ch) => (ch === '?' ? '빈칸' : ch)).join(' '));
   liveInk(parent, () => {
     const tones = reading(m.target);
     stars.forEach((star, i) => {
