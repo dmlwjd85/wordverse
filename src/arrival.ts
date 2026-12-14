@@ -1,4 +1,4 @@
-import { btn, icon, make, tint } from './ui';
+import { btn, icon, make, tint, lesson } from './ui';
 import { refresh } from './icons';
 import boat from './boat.svg';
 import fish from './fish.svg';
@@ -62,7 +62,7 @@ export function arrive(
         bead.style.setProperty('--y', -Math.cos(a) * speed + 'px');
       }
       words.replaceChildren();
-      make(words, 'p', '', '퐁당! 물을 만나 ‘수’가 됐어.');
+      lesson(make(words, 'p'), '퐁당! 물을 만나 ‘[수/물]’가 됐어.');
       const question = make(words, 'h1', '', '어디로 가 볼까?');
       question.tabIndex = -1;
       question.focus({ preventScroll: true });

@@ -248,7 +248,7 @@
 #malbit-home .found .pair .rune {
   animation: wv-light 0.72s ease-out;
 }
-#malbit-home .found .pair .rune.eclipse {
+#malbit-home .pair .rune.eclipse {
   -webkit-text-stroke: 2.4px #fff;
   text-shadow:
     0 0 10px white,

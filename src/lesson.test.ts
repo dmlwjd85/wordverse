@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { week } from './expedition';
+import { lessonText, reading, wordRef } from './lesson';
+import { colors, parts, senses } from './lexicon';
+import { words } from './words';
+
+describe('설명에서 뜻과 한자음 구분하기', () => {
+  it('물 수에 위 상을 더할 때 뜻과 조사에는 색을 입히지 않는다', () => {
+    const { text, hits } = lessonText(week[0].missions[0].discovery);
+    expect(text).toBe('물 수에 위 상을 이으면 수상! 물 위를 달리는 수상 택시도 있어.');
+    expect(hits.map((h) => [h.at, h.word, h.tones])).toEqual([
+      [2, '수', [0]],
+      [7, '상', [0]],
+      [14, '수상', [0, 0]],
+      [27, '수상', [0, 0]],
+    ]);
+  });
+  it('한 문장 안에서도 물 위와 상 받기의 두 수상을 따로 표시한다', () => {
+    const m = week[4].missions[5];
+    for (const source of [m.scene, m.discovery, week[4].speak]) {
+      expect(lessonText(source).hits.map((h) => h.tones)).toEqual([
+        [0, 0],
+        [6, 1],
+      ]);
+    }
+    expect(lessonText(week[4].missions[1].discovery).hits[0].tones).toEqual([4, 1]);
+    expect(lessonText(week[6].missions[4].discovery).hits.map((h) => h.tones)).toEqual([
+      [3, 0, 9],
+      [3],
+      [0],
+    ]);
+  });
+  it('일반 문장에 섞인 같은 소리와 문법 표현은 그대로 둔다', () => {
+    expect(lessonText(week[2].missions[4].scene).hits).toEqual([]);
+    expect(lessonText(week[2].missions[2].scene).hits).toEqual([]);
+    expect(lessonText(week[5].speak).hits.map((h) => h.tones)).toEqual([[9]]);
+    expect(lessonText('할 수 있어. 물을 마셔.').hits).toEqual([]);
+  });
+  it('모든 설명과 지도에서 사용하는 음의 뜻이 명확하고 표시용 기호가 남지 않는다', () => {
+    expect(() => reading('수상')).toThrow();
+    for (const row of words)
+      expect(lessonText(wordRef(row)).hits[0].tones).toEqual(parts(row).map((s) => s.rank));
+    for (const s of senses) expect(reading(s.char + '/' + s.gloss)).toEqual([s.rank]);
+    for (const day of week) {
+      const fields = [day.speak];
+      for (const m of day.missions) {
+        const tones = reading(m.target);
+        expect(tones).toHaveLength(m.word.length);
+        if (m.word.length === 2) expect(tones).toEqual(m.stars.map((star) => star.rank));
+        fields.push(m.scene, m.ask, m.clue, m.discovery, ...m.choices);
+        expect(lessonText(m.discovery).hits.length).toBeGreaterThan(0);
+      }
+      for (const field of fields) {
+        const { text, hits } = lessonText(field);
+        expect(text).not.toMatch(/[\[\]]/);
+        for (const hit of hits) {
+          expect(text.slice(hit.at, hit.at + hit.tones.length)).toBe(hit.word);
+          for (const tone of hit.tones) expect(colors[tone]).toBeTruthy();
+        }
+      }
+    }
+  });
+});
