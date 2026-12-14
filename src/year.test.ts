@@ -3,7 +3,8 @@ import { loadDay, chapters, days, regions, readLog, nextDay } from './expedition
 import { lessonText, reading } from './lesson';
 import { exportLetters } from './bookExport';
 import { words } from './words';
-import { analyze } from './lexicon';
+import { feedVersion } from './malbitFeed';
+import { analyze, wordRanks } from './lexicon';
 
 const full = await Promise.all(days.map((_, i) => loadDay(i)));
 it('열두 편지와 365일의 장면을 빠짐없이 연결한다', () => {
@@ -33,11 +34,13 @@ it('열두 편지와 365일의 장면을 빠짐없이 연결한다', () => {
 });
 it('동음이의어와 손바닥 위 한 글자도 정확한 뜻과 색으로 내보낸다', async () => {
   const result = await exportLetters();
+  expect(result.dictionaryVersion).toBe(feedVersion());
   const pages = result.chapters.flatMap((c) => c.pages);
   expect(pages).toHaveLength(365);
   expect(pages.slice(30).every((p) => p.review.length > 0)).toBe(true);
   for (const row of result.dictionary) {
     expect(row.word.length).toBe(row.hanja.length);
+    expect(row.colors, row.entryId).toEqual(wordRanks(row.word, row.hanja));
     if (row.word.length === 2) expect(row.lessons.length, row.key).toBeGreaterThanOrEqual(2);
   }
   expect(result.dictionary.filter((e) => e.word.length === 2)).toHaveLength(words.length);
@@ -51,7 +54,7 @@ it('동음이의어와 손바닥 위 한 글자도 정확한 뜻과 색으로 �
   expect(pages[98].marks[0].hanja).toBe('沙果');
   expect(pages[182].marks[0].hanja).toBe('首都');
   expect(pages[183].marks[0].hanja).toBe('水道');
-  expect(pages[319].marks[0].colors).toEqual([0]);
+  expect(pages[319].marks[0].colors).toEqual([1]);
   expect(pages[326].marks[0].colors).toEqual([9]);
   expect(JSON.stringify(result)).not.toMatch(/malbit:|wordverseV1|@picbook/);
 });

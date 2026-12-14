@@ -1,0 +1,192 @@
+#malbit-home .dictionary {
+  width: min(100%, 790px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #f4f8ff;
+  text-align: center;
+}
+#malbit-home .dict-search,
+#malbit-home .dict-samples,
+#malbit-home .dict-pair {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+}
+#malbit-home .dict-search input {
+  width: min(340px, 100%);
+  min-width: 0;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 650;
+  padding: 11px 20px;
+  border-radius: 26px;
+  color: white;
+  background: #182853;
+  border: 1px solid #98bdff94;
+  color-scheme: dark;
+}
+#malbit-home .dict-search input::placeholder {
+  color: #c0d2ef;
+}
+#malbit-home .dict-chip,
+#malbit-home .dict-part {
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1px solid #b3cff34a;
+  color: #d4e4ff;
+  font-size: 16px;
+  white-space: nowrap;
+  min-height: 40px;
+}
+#malbit-home .dict-chip:is(:hover, [aria-pressed='true']),
+#malbit-home .dict-part:hover {
+  background: #2f467b;
+  border-color: #8fbfff;
+}
+#malbit-home .dict-summary {
+  font-size: 17px;
+  color: var(--gold);
+  text-wrap: balance;
+}
+#malbit-home .dict-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  scrollbar-color: #546ea4 transparent;
+}
+#malbit-home .dict-card {
+  background: linear-gradient(140deg, #1b2b56e6, #0d173acd);
+  border: 1px solid #a5ceff33;
+  border-radius: 22px;
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#malbit-home .dict-term {
+  flex-direction: column;
+}
+#malbit-home .dict-term:only-child {
+  grid-column: 1 / -1;
+  width: min(100%, 460px);
+  margin: auto;
+}
+#malbit-home .dict-term > strong {
+  font-size: 42px;
+  line-height: 1.2;
+}
+#malbit-home .dict-definition {
+  font-size: 20px;
+  font-weight: 650;
+  text-wrap: balance;
+}
+#malbit-home .dict-pair {
+  flex-wrap: wrap;
+}
+#malbit-home .dict-part {
+  gap: 5px;
+  background: #071430;
+  color: #f0f4ff;
+}
+#malbit-home .dict-part b {
+  font-size: 20px;
+}
+#malbit-home .dict-example {
+  font-size: 17px;
+  line-height: 1.55;
+  margin: 3px 0;
+  color: #d2def4;
+  text-wrap: balance;
+}
+#malbit-home .dict-open {
+  margin-top: auto;
+  min-height: 42px;
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 700;
+}
+#malbit-home .dict-source,
+#malbit-home .dict-label small {
+  font-size: 14px;
+  color: #b6ccec;
+}
+#malbit-home .dict-sense {
+  padding: 14px 18px;
+  text-align: left;
+}
+#malbit-home .dict-orb {
+  font-size: 30px;
+  border-radius: 50%;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  background: #081431;
+  box-shadow: inset 0 0 11px color-mix(in srgb, currentColor 55%, transparent);
+}
+#malbit-home .dict-label {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  font-size: 18px;
+}
+@container (max-width: 670px) {
+  #malbit-home .dict-search {
+    flex-direction: column;
+  }
+  #malbit-home .dictionary {
+    gap: 10px;
+  }
+  #malbit-home .dict-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  #malbit-home .dict-term {
+    gap: 5px;
+    padding: 10px 12px;
+  }
+  #malbit-home .dict-term > strong {
+    font-size: 34px;
+  }
+  #malbit-home .dict-summary {
+    font-size: 15px;
+  }
+  #malbit-home .dict-example {
+    font-size: 16px;
+  }
+  #malbit-home .dict-chip {
+    padding: 6px 12px;
+  }
+  #malbit-home .dict-part {
+    padding: 5px 12px;
+  }
+  #malbit-home .dict-open {
+    min-height: 38px;
+  }
+  #malbit-home .atlas-tabs {
+    gap: 5px;
+  }
+  #malbit-home .atlas-tabs .chip {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+}
+
+@media (max-height: 525px) {
+  #malbit-home .drawer:has(.dictionary) {
+    overflow-y: auto;
+    justify-content: flex-start;
+  }
+  #malbit-home .dictionary,
+  #malbit-home .dict-grid {
+    flex: none;
+    overflow: visible;
+  }
+}

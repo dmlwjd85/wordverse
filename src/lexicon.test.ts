@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { colors, parts, analyze, neighbors, first, waterSenses, senses, trees } from './lexicon';
+import {
+  colors,
+  wordRanks,
+  parts,
+  analyze,
+  neighbors,
+  first,
+  waterSenses,
+  senses,
+  trees,
+} from './lexicon';
 import { words } from './words';
 import science from './reader.json';
 describe('말빛', () => {
   it('같은 문장 안에서 두 수상의 빛깔을 구분한다', () => {
     expect(analyze('수상 스키 대회에서 수상했어요.').map((h) => h.tones)).toEqual([
-      [0, 0],
-      [6, 1],
+      [1, 0],
+      [4, 8],
     ]);
     expect(analyze('수상')[0].ambiguous).toHaveLength(2);
     expect(analyze('수상한 사람')).toEqual([]);
@@ -22,7 +32,7 @@ describe('말빛', () => {
   });
   it('글자색 열 가지에서 흰색을 제외한다', () => {
     expect(new Set(colors).size).toBe(10);
-    expect(waterSenses.map((s) => s.rank)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(waterSenses.map((s) => s.rank)).toEqual([1, 0, 2, 9, 9, 9, 4, 8, 9, 9]);
     expect(colors).not.toContain('#ffffff');
     for (const word of trees) expect(analyze(word)[0].tones[word.indexOf('수')]).toBe(9);
   });
@@ -47,7 +57,9 @@ describe('말빛', () => {
       expect(scene.images).toHaveLength(scene.cueIndexes.length);
       for (const m of scene.marks) {
         expect(scene.text.slice(m.from, m.end)).toBe(m.word);
-        expect(m.colors).toHaveLength(m.word.length);
+        const tones = wordRanks(m.word, m.hanja);
+        expect(tones).toHaveLength(m.word.length);
+        for (const [i, ch] of [...m.word].entries()) expect(tones[i] === -1).toBe(ch === ' ');
       }
     }
     const water = science[0].text.lastIndexOf('물');

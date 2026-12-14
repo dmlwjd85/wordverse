@@ -1,27 +1,75 @@
-import paletteRanks from './ranks.json';
+import suggestions from './ranks.json';
+import { malbitKey, treeRoots } from './malbitKeys';
+import { compounds } from './compounds';
 import { words, type Word } from './words';
 import glossary from './glossary.json';
-import { approved, palette } from './malbitFeed';
+import { publishedHun, approved, palette } from './malbitFeed';
 export const colors = palette;
 const guide: Record<string, string[]> = glossary;
 const rootsOf = (row: Word) => guide[row[0] + '/' + row[1]][0];
 
-export function rankFor(ch: string, root: string, fallback: number) {
-  const entry = approved(ch, root);
-  return entry ? entry.grade - 1 : fallback;
+const grades: Record<string, number> = suggestions.grades;
+export function rankFor(ch: string, root: string) {
+  const grade = approved(ch, root)?.grade ?? grades[malbitKey(ch, root)];
+  return grade ? grade - 1 : -1;
 }
-export function wordRanks(word: string, hanja: string, fallback: (number | null)[]) {
+export function wordRanks(word: string, hanja: string) {
   const roots = Array.from(hanja.replaceAll(' ', ''));
   let i = 0;
-  return Array.from(word, (ch, j) =>
-    ch === ' ' ? -1 : rankFor(ch, roots[i++], fallback[j] ?? -1),
-  );
+  return Array.from(word, (ch) => (ch === ' ' ? -1 : rankFor(ch, roots[i++] ?? '')));
 }
 const waterOrder = ['물', '셈', '손', '목숨', '지키다', '뛰어나다', '받다', '머리', '짐승', '나무'];
-export type Sense = { char: string; gloss: string; root: string; readonly displayGloss: string; id: string; rank: number; links: Word[] };
+export type Sense = {
+  char: string;
+  gloss: string;
+  root: string;
+  readonly displayGloss: string;
+  id: string;
+  rank: number;
+  links: Word[];
+};
 export const byLetter = new Map<string, Sense[]>();
-// Editorial palette v1. Adding a new word must not recolor existing books.
-const ranks: Record<string, number> = paletteRanks;
+// One root can have several child-friendly senses, e.g. 空 in 상공 and 공간.
+// Its grade is shared, while the word's contextual clue must remain distinct.
+const contextual = new Set<string>();
+// Some standard headings give a different sense of the same character. Keep the
+// approved colour and use the meaning of this word in the child's question.
+const alternateHun: Record<string, string> = {
+  구球: '옥경쇠',
+  경景: '별',
+  대臺: '능',
+  비祕: '귀신',
+  의椅: '가래나무',
+  침沈: '장마물',
+  연然: '불사를',
+  용熔: '거푸집',
+  항港: '물 갈라질',
+  상象: '모양·코끼리',
+  준準: '수준기',
+  축軸: '바디집',
+  폭暴: '햇빛 쪼일',
+  자者: '놈',
+  주宙: '집',
+  의擬: '의논할',
+  혜彗: '비',
+  과過: '지날',
+  면面: '낯',
+  원院: '원집',
+  현絃: '줄풍류',
+  공公: '공변될',
+  문文: '무늬',
+  장章: '문채',
+  밀密: '빽빽할',
+  전電: '번개',
+  호號: '울부짖을',
+  주奏: '아뢸',
+};
+function lessonGloss(char: string, root: string, gloss: string) {
+  const key = malbitKey(char, root);
+  const hun = publishedHun(char, root);
+  if (!hun || contextual.has(key) || alternateHun[key] === hun) return gloss;
+  return hun;
+}
 for (const row of words) {
   for (const k of [0, 1]) {
     const char = row[0][k],
@@ -32,14 +80,22 @@ for (const row of words) {
     // Keep existing journal keys. A shared gloss can hide two different roots.
     const original = list.find((s) => s.id === key);
     const id = original && original.root !== root ? key + '/' + root : key;
-    const rank = ranks[key];
-    if (!colors[rank]) throw Error('뜻별 색을 등록해 주세요. ' + id);
     let item = list.find((s) => s.id === id);
     if (!item) {
+      if (list.some((other) => other.root === root && other.gloss !== gloss))
+        contextual.add(malbitKey(char, root));
       item = {
-        char, gloss, id, root, links: [],
-        get rank() { return rankFor(char, root, rank); },
-        get displayGloss() { return approved(char, root)?.hun ?? gloss; },
+        char,
+        gloss,
+        id,
+        root,
+        links: [],
+        get rank() {
+          return rankFor(char, root);
+        },
+        get displayGloss() {
+          return lessonGloss(char, root, gloss);
+        },
       };
       list.push(item);
       byLetter.set(char, list);
@@ -49,9 +105,15 @@ for (const row of words) {
 }
 for (const list of byLetter.values()) list.sort((a, b) => a.rank - b.rank);
 export const senses = [...byLetter.values()].flat();
-export const first = byLetter.get('수')![0];
+// The lake and the first saved star are always 水, even when 數 ranks first.
+export const first = byLetter.get('수')!.find((s) => s.id === '수물')!;
+export function meaningsFor(ch: string) {
+  return [...(byLetter.get(ch) ?? [])].sort((a, b) => a.rank - b.rank);
+}
 export function parts(row: Word) {
-  return [0, 1].map((i) => byLetter.get(row[0][i])!.find((s) => s.gloss === row[i + 1] && s.root === rootsOf(row)[i])!);
+  return [0, 1].map((i) =>
+    byLetter.get(row[0][i])!.find((s) => s.gloss === row[i + 1] && s.root === rootsOf(row)[i])!,
+  );
 }
 export const findSense = (id: string) => senses.find((s) => s.id === id) ?? first;
 export const waterSenses = waterOrder.map((meaning) => findSense('수' + meaning));
@@ -68,8 +130,9 @@ export function neighbors(s: Sense) {
   }
   return result;
 }
-export const trees = ['가로수', '수목원', '과수원', '침엽수', '활엽수', '상록수'];
-const treeRoots = ['街路樹', '樹木園', '果樹園', '針葉樹', '闊葉樹', '常綠樹'];
+export const trees = Object.keys(treeRoots);
+const longer = Object.keys(compounds).sort((a, b) => b.length - a.length);
+const baseWords = new Map(words.map((w) => [w[0] + '/' + w[1], w]));
 export type Hit = {
   at: number;
   word: string;
@@ -135,11 +198,17 @@ export function analyze(text: string): Hit[] {
       hits.push({
         at: i,
         word: tree,
-        tones: wordRanks(tree, treeRoots[trees.indexOf(tree)],
-          Array.from(tree, (ch) => (ch === '수' ? 9 : ch === '상' ? ranks.상늘 : 0))),
+        tones: wordRanks(tree, treeRoots[tree]),
         tree: true,
       });
       i += tree.length;
+      continue;
+    }
+    const compound = longer.find((w) => text.startsWith(w, i));
+    if (compound) {
+      const [roots, , base] = compounds[compound];
+      hits.push({ at: i, word: compound, tones: wordRanks(compound, roots), row: baseWords.get(base) });
+      i += compound.length;
       continue;
     }
     const word = text.slice(i, i + 2);

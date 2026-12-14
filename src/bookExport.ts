@@ -1,3 +1,4 @@
+import { feedVersion } from './malbitFeed';
 import { compounds } from './compounds';
 // Only public editorial content. No account, profile, typed text or child progress.
 import { chapters, days, loadDay } from './expedition';
@@ -70,12 +71,13 @@ export async function exportLetters() {
   return {
     version: 'wordverse-picbook-1',
     title: '말빛 우주와 열두 개의 편지',
+    dictionaryVersion: feedVersion(),
     palette: colors,
     colorIndexBase: 0,
     offsetUnit: 'UTF-16',
     endExclusive: true,
     notes:
-      '한자음별 편집 색상 시안. 표시한 학습어에만 색을 적용하고 조사와 어미는 원문대로 둡니다. review는 수업 순서에 따른 복습입니다.',
+      '말빛 표준 사전의 음과 한자별 1~10단계를 0~9로 기록합니다. 표시한 학습어에만 색을 적용하고 조사와 어미는 원문대로 둡니다. review는 수업 순서에 따른 복습입니다.',
     afterword:
       '책을 펼친 아이가 ‘수평선’에서 손을 멈췄어. 첫날 돛단배 옆에서 들렸던 물소리가 찰랑였어. “여기에도 네가 있네.”',
     dictionary,
