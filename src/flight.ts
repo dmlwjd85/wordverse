@@ -13,7 +13,7 @@ export function fly(host: HTMLElement, destination: number, arrive: () => void, 
   const w = bounds.width,
     h = bounds.height,
     r = Math.hypot(w, h);
-  const pixel = Math.min(devicePixelRatio || 1, 1.5);
+  const pixel = Math.min(devicePixelRatio || 1, 1.35, Math.sqrt(1500000 / (w * h)));
   canvas.width = w * pixel;
   canvas.height = h * pixel;
   const context = canvas.getContext('2d');
@@ -22,7 +22,7 @@ export function fly(host: HTMLElement, destination: number, arrive: () => void, 
   host.append(canvas);
   const image = new Image();
   image.src = art[destination];
-  const stars = Array.from({ length: 420 }, (_, i) => {
+  const stars = Array.from({ length: 210 }, (_, i) => {
     const a = i * 2.4,
       radius = (0.02 + Math.random() * 0.68) * r;
     return {
@@ -50,7 +50,7 @@ export function fly(host: HTMLElement, destination: number, arrive: () => void, 
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
   function frame(now: number) {
     if (!canvas.isConnected) return;
-    const t = clamp((now - start) / 1380);
+    const t = clamp((now - start) / 940);
     if (!moving() || t >= 1) {
       canvas.remove();
       change();

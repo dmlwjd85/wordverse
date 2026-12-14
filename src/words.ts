@@ -1,4 +1,4 @@
-import { later, discoveries } from './chapters';
+import { later, discoveries } from './chapters.ts';
 export type Word = [string, string, string, string];
 export const words: Word[] = [
   ['수상', '물', '위', '요트 경기는 수상 스포츠예요.'],
@@ -91,10 +91,11 @@ export const words: Word[] = [
   ['해양', '바다', '큰 바다', '해양 생물을 관찰했어요.'],
 ];
 
-const base = new Set(words.map((row) => row[0]));
+const base = new Set(words.map((row) => row[0] + '/' + row[1]));
 export const extras = new Map<string, number>();
-for (const [word, , a, b, story] of later) {
-  if (base.has(word)) continue;
+for (const [word, , a, b, , , story] of later) {
+  if (base.has(word + '/' + a)) continue;
+  base.add(word + '/' + a);
   words.push([word, a, b, word + ' · ' + story.replace(/\[([^/\]]+)(?:\/[^\]]+)?\]/g, '$1')]);
 }
 for (const [word, , a, b, image, note] of discoveries) {

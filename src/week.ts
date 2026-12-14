@@ -6,7 +6,17 @@ import { fly } from './flight';
 import { refresh } from './icons';
 import type { Sense } from './lexicon';
 import { reading, readAloud } from './lesson';
-import { nextDay, pathFor, readLog, week, type Mission } from './expedition';
+import { regionPage, regionsPerPage } from './schedule';
+import {
+  nextDay,
+  orderMissions,
+  loadDay,
+  readLog,
+  days,
+  regions,
+  type Day,
+  type Mission,
+} from './expedition';
 import { art } from './sky';
 import { btn, icon, make, tint, lesson } from './ui';
 import { landscape } from './landscape';
@@ -38,8 +48,8 @@ function record(day: number, count: number) {
   log.last = day;
   log.steps[day] = Math.max(count, log.steps[day]);
 }
-const skins = week.map((_, i) => [0, 1, 2, 4, 3, 6, 5][i % 7]);
-const complete = (day: number) => log.steps[day] === week[day].missions.length;
+const skins = days.map((_, i) => [0, 1, 2, 4, 3, 6, 5][i % 7]);
+const complete = (day: number) => log.steps[day] === days[day].count;
 function planet(parent: HTMLElement, day: number) {
   const orb = make(parent, 'span', 'satellite');
   orb.style.backgroundImage = 'url(' + art[skins[day]] + ')';
@@ -70,22 +80,44 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
   }
   function travel(i: number, from: HTMLElement) {
     actions.tone(2, true);
-    fly(host, skins[i], () => launch(i), from);
+    fly(
+      host,
+      skins[i],
+      () => {
+        if (from.isConnected) void launch(i);
+      },
+      from,
+    );
   }
-  const regionNames = ['물에서 숲까지', '눈과 바다', '빛과 별', '생명과 소리', '시간과 여행'];
-  let region = Math.floor((progress.next ?? log.last) / 6);
+  let region = days[progress.next ?? log.last].region;
+  const allDone = '모든 별을 밝혔어!';
   function chart() {
     const area = scene('chart');
-    const count = week.filter((_, i) => complete(i)).length;
-    make(area, 'p', 'trip-caption', '30일 탐험  ✦  ' + count + ' / ' + week.length);
-    title(area, count === week.length ? '서른 별을 모두 밝혔어!' : regionNames[region]);
+    const count = days.filter((_, i) => complete(i)).length;
+    make(area, 'p', 'trip-caption', days.length + '일 탐험  ✦  ' + count + ' / ' + days.length);
+    title(area, count === days.length ? allDone : regions[region].title);
+    const page = regionPage(region, regions.length);
+    if (regions.length > regionsPerPage) {
+      const range = make(area, 'select', 'trip-range') as HTMLSelectElement;
+      range.setAttribute('aria-label', '탐험할 날짜 범위');
+      for (let j = 0; j < regions.length; j += regionsPerPage) {
+        const end = regionPage(j, regions.length).end;
+        const label = regions[j].start + 1 + '~' + regions[end - 1].end + '일 차';
+        range.add(new Option(label, String(j), false, j === page.start));
+      }
+      range.onchange = () => {
+        region = Number(range.value);
+        chart();
+      };
+    }
     const chapters = make(area, 'div', 'regions');
-    for (let j = 0; j < regionNames.length; j++) {
-      const label = j * 6 + 1 + '~' + (j * 6 + 6) + '일';
+    for (let j = page.start; j < page.end; j++) {
+      const { start, end, title: name } = regions[j];
+      const label = start + 1 + (end - start > 1 ? '~' + end : '') + '일';
       const chip = btn(
         chapters,
         'region',
-        label + ' · ' + regionNames[j],
+        label + ' · ' + name,
         () => {
           region = j;
           chart();
@@ -93,12 +125,13 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
         label,
       );
       chip.setAttribute('aria-pressed', String(region === j));
-      if (week.slice(j * 6, j * 6 + 6).every((_, k) => complete(j * 6 + k))) chip.classList.add('done');
+      if (days.slice(start, end).every((_, k) => complete(start + k))) chip.classList.add('done');
     }
     const path = make(area, 'div', 'star-path');
     const next = progress.next;
-    const nodes = week.slice(region * 6, region * 6 + 6).map((d, k) => {
-      const i = region * 6 + k;
+    const { start, end } = regions[region];
+    const nodes = days.slice(start, end).map((d, k) => {
+      const i = start + k;
       const current = i === next;
       const done = complete(i);
       const when = i + 1 + '일 차';
@@ -112,19 +145,19 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       if (done) icon(orb, 'check');
       make(b, 'small', '', when);
       make(b, 'strong', '', d.name);
-      if (log.steps[i] && !done) make(b, 'span', 'stepcount', log.steps[i] + ' / ' + d.missions.length);
+      if (log.steps[i] && !done) make(b, 'span', 'stepcount', log.steps[i] + ' / ' + d.count);
       return b;
     });
-    if (next !== undefined)
-      navigate(progress.resume || '1일 차 시작하기', area, () =>
-        travel(
-          next,
-          region === Math.floor(next / 6)
-            ? nodes[next % 6]
-            : (chapters.children[Math.floor(next / 6)] as HTMLElement),
-        ),
+    if (next !== undefined) {
+      const go = btn(
+        area,
+        'launch',
+        progress.resume || '1일 차 시작하기',
+        () => travel(next, nodes[next - start] ?? go),
+        progress.resume || '1일 차 시작하기',
       );
-    else make(area, 'p', 'trip-caption', '다시 가고 싶은 별을 골라 봐.');
+      icon(go, 'chevron-right');
+    } else make(area, 'p', 'trip-caption', '다시 가고 싶은 별을 골라 봐.');
     refresh();
   }
   function top(area: HTMLElement, index: number, step: number) {
@@ -132,24 +165,24 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     const back = btn(line, 'to-chart', '탐험 지도', chart);
     icon(back, 'chevron-left');
     back.append('탐험 지도');
-    make(line, 'strong', '', index + 1 + '일 차 · ' + week[index].name);
+    make(line, 'strong', '', index + 1 + '일 차 · ' + days[index].name);
     const stars = make(line, 'div', 'track');
-    const total = week[index].missions.length;
+    const total = days[index].count;
     stars.setAttribute('role', 'img');
     stars.setAttribute('aria-label', step + '개 완료, 모두 ' + total + '개');
     for (let n = 0; n < total; n++) make(stars, 'i', n < step ? 'lit' : '', '✦');
     return stars;
   }
-  function finish(index: number) {
-    region = Math.floor((progress.next ?? index) / 6);
+  function finish(index: number, day: Day) {
+    region = days[progress.next ?? index].region;
     const area = scene('camp', index);
-    top(area, index, week[index].missions.length);
+    top(area, index, days[index].count);
     const world = planet(area, index);
     icon(world, 'check');
-    title(area, progress.next === undefined ? '서른 별을 모두 밝혔어!' : week[index].name + ' 탐험 완료!');
+    title(area, progress.next === undefined ? allDone : days[index].name + ' 탐험 완료!');
     const memory = make(area, 'div', 'memory');
     const seen = new Set<string>();
-    for (const m of pathFor(index, log.below)) {
+    for (const m of orderMissions(day, log.below)) {
       const id = m.word + m.stars[0].id;
       if (seen.has(id)) continue;
       seen.add(id);
@@ -158,10 +191,10 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     }
     const share = make(area, 'div', 'tell');
     make(share, 'strong', '', '이야기를 들려줘');
-    lesson(make(share, 'p'), week[index].speak);
+    lesson(make(share, 'p'), day.speak);
     const go = make(area, 'div', 'camp-actions');
     navigate('탐험 지도 보기', go, chart);
-    const s = week[index].missions[0].stars[0];
+    const s = day.missions[0].stars[0];
     const see = btn(go, 'rewind', s.char + ' 별에서 자유 탐험', () => actions.explore(s));
     icon(see, 'orbit');
     see.append('나의 우주로');
@@ -169,14 +202,29 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     actions.tone(4, true);
   }
 
-  function launch(index: number) {
-    region = Math.floor(index / 6);
-    const missions = pathFor(index, below ?? log.below);
+  async function launch(index: number) {
+    region = days[index].region;
+    const waiting = scene('loading', index);
+    waiting.setAttribute('role', 'status');
+    const label = make(waiting, 'p', '', days[index].name + '에 가는 중…');
+    let day: Day;
+    try {
+      day = await loadDay(index);
+    } catch {
+      if (!waiting.isConnected) return;
+      label.textContent = '이야기를 불러오지 못했어. 인터넷 연결을 확인해 줘.';
+      navigate('다시 열기', waiting, () => void launch(index));
+      btn(waiting, 'rewind', '탐험 지도로', chart, '탐험 지도로');
+      refresh();
+      return;
+    }
+    if (!waiting.isConnected) return;
+    const missions = orderMissions(day, below ?? log.below);
     const step = below !== undefined || complete(index) ? 0 : log.steps[index];
     if (below !== undefined && log.steps[0] <= 1) log.below = below;
     function play(n: number) {
       if (n === missions.length) {
-        finish(index);
+        finish(index, day);
         return;
       }
       const mission = missions[n];
@@ -255,7 +303,7 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     play(step);
   }
   if (day === undefined) chart();
-  else launch(day);
+  else void launch(day);
 }
 
 function illuminate(parent: HTMLElement, m: Mission, text = m.word) {

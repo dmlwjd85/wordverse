@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { nextDay, pathFor, readLog, week } from './expedition';
+import { nextDay, orderMissions, readLog, days, loadDay } from './expedition';
 import { analyze, colors, findSense } from './lexicon';
+
+const week = await Promise.all(days.map((_, i) => loadDay(i)));
 
 describe('30일 탐험', () => {
   it('매일 여섯 장면과 마무리 이야기가 있고 각 문항의 선택지와 별이 유효하다', () => {
-    expect(week).toHaveLength(30);
+    expect(week.length).toBeGreaterThanOrEqual(30);
     for (const day of week) {
       expect(day.speak).toBeTruthy();
       expect(day.missions).toHaveLength(6);
@@ -24,12 +26,12 @@ describe('30일 탐험', () => {
     }
   });
   it('선택한 물 위와 물속 장면만 순서를 맞바꾸고 나머지 모험은 동일하다', () => {
-    const a = pathFor(0, false),
-      b = pathFor(0, true);
+    const a = orderMissions(week[0], false),
+      b = orderMissions(week[0], true);
     expect(a[0].word).toBe('수상');
     expect(b[0].word).toBe('수중');
     expect(b).toEqual([a[1], a[0], ...a.slice(2)]);
-    expect(pathFor(1, true)).toEqual(pathFor(1, false));
+    expect(orderMissions(week[1], true)).toEqual(orderMissions(week[1], false));
   });
   it('수상과 수면의 두 뜻을 구분하고 상록수의 늘 상과 나무 수를 구별한다', () => {
     for (const word of ['수상', '수면']) {
@@ -62,7 +64,7 @@ describe('30일 탐험', () => {
   it('손상된 기록이나 범위 밖 번호는 안전한 초깃값으로 바꾼다', () => {
     expect(nextDay(readLog('['))).toBe(0);
     expect(readLog('{"steps":[99,-1,"b",2.5,6],"last":39}')).toEqual({
-      steps: [0, 0, 0, 0, 6, ...Array(25).fill(0)],
+      steps: [0, 0, 0, 0, 6, ...Array(days.length - 5).fill(0)],
       last: 0,
       below: false,
     });

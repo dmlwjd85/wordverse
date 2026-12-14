@@ -1,16 +1,19 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { week, pathFor } from './expedition';
+import { days, loadDay, orderMissions } from './expedition';
 import { trees, analyze } from './lexicon';
 import { artFile, placeFor, places, viewFor, typedScene } from './places';
 import { words } from './words';
+import { sceneFile } from './picture';
+
+const week = await Promise.all(days.map((_, i) => loadDay(i)));
 
 describe('낱말의 풍경', () => {
   it('처음 고른 길을 따라 물 위나 물속에서 시작하고, 하늘에서 다시 잠수한다', () => {
-    expect(pathFor(0, false)[0].view).toBe('sail');
-    expect(pathFor(0, true)[0].view).toBe('reef');
+    expect(orderMissions(week[0], false)[0].view).toBe('sail');
+    expect(orderMissions(week[0], true)[0].view).toBe('reef');
     expect(
-      pathFor(1, false)
+      orderMissions(week[1], false)
         .slice(0, 3)
         .map((m) => places[m.view].habitat),
     ).toEqual(['air', 'air', 'reef']);
@@ -32,15 +35,17 @@ describe('낱말의 풍경', () => {
     expect(scene('가로수')).toBe(places.lane);
     expect(scene('ㅅ')).toBeUndefined();
   });
-  it('한 달의 이야기와 별지도의 모든 낱말에 장면과 그림 파일이 있다', () => {
+  it('모든 날짜와 별지도의 낱말에 장면과 그림 파일이 있다', () => {
     const scenes = [
       ...week.flatMap((day) => day.missions.map((m) => places[m.view])),
       ...words.map((row) => placeFor(row)),
       ...trees.map((t) => places[viewFor(t)]),
     ];
     const panels = week.flatMap((d) => d.missions.map((m) => places[m.view].frame));
-    expect(panels).toEqual(Array.from({ length: 180 }, (_, i) => i));
-    for (let i = 1; i <= 15; i++) expect(existsSync('public/pages/' + i + '.webp')).toBe(true);
+    expect(panels.slice(0, 180)).toEqual(Array.from({ length: 180 }, (_, i) => i));
+    const images = [...new Set(panels.filter((f) => f != null))].map(sceneFile);
+    expect(new Set(images).size).toBe(panels.length);
+    for (const image of images) expect(existsSync('public/' + image), image).toBe(true);
     const files = new Set(['jellyfish', 'coral']);
     for (const scene of scenes) {
       expect(scene?.description).toBeTruthy();

@@ -560,3 +560,13 @@
     transform: translate(var(--dx), var(--dy)) rotate(160deg) scale(0.45);
   }
 }
+#malbit-home .trip-range {
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  padding: 8px 16px;
+  border: 1px solid #bbe1ff77;
+  border-radius: 16px;
+  background: #1e3560;
+  color: white;
+}

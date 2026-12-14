@@ -8,6 +8,7 @@ import { setupSound, tone } from './ambience';
 import './arrival.css';
 import { arrive } from './arrival';
 import { lake } from './lake';
+import { days } from './expedition';
 import { mountWeek, progress, setWeekLog } from './week';
 import { lessonText, senseRef, wordRef } from './lesson';
 import { make, btn, icon, tint, colorWord, lesson, spell } from './ui';
@@ -623,11 +624,10 @@ function show(next: Page, wide = false, day?: number, below?: boolean) {
   const opening = page === 'arrival';
   if (page !== 'week') landscape(q('.wvworld'), page === 'home' && !wide ? mapPlace : undefined);
   sky.backdrop = opening || page === 'week';
-  sky.paint();
+  if (page !== 'home') sky.paint(); // The map paints after placing its labels.
   q('.wvworld').classList.toggle('opening', opening);
-  // Let the first wave pass over the lake the child just tapped.
   const welcome = q('.welcome');
-  welcome.hidden = !opening && !(page === 'week' && day !== undefined);
+  welcome.hidden = !opening;
   welcome.inert = !opening;
   q('.arrival').replaceChildren();
   if (opening) {
@@ -755,6 +755,7 @@ root
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
 setupMotion(root);
 setupSound(root);
+q('[data-place="week"] span').textContent = days.length + '일 탐험';
 const persist = setupFamily(root, switchBook);
 logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(focus === first ? examples[0] : focus.links[0][3]);

@@ -2,10 +2,14 @@
 export function lake(canvas: HTMLCanvasElement) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
-    d = Math.min(2, devicePixelRatio || 1);
+    d = Math.min(1.5, devicePixelRatio || 1, Math.sqrt(2100000 / (w * h)));
   if (!w || !h) return;
-  canvas.width = w * d;
-  canvas.height = h * d;
+  const width = Math.round(w * d),
+    height = Math.round(h * d);
+  if (canvas.width === width && canvas.height === height && canvas.dataset.painted) return;
+  canvas.width = width;
+  canvas.height = height;
+  canvas.dataset.painted = 'true';
   const c = canvas.getContext('2d')!;
   c.scale(d, d);
   let seed = 612;
@@ -72,10 +76,16 @@ export function lake(canvas: HTMLCanvasElement) {
   wash(line, h, ['#858beb', '#334d9c', '#152b6d', '#0b1742', '#040a25']);
   light(w / 2, line, 0.33 * scale, '#ffafce98');
   // Break up the reflected ridges and the path of starlight with ripples.
-  for (let n = 0; n < h - line; n++) {
+  // Take one snapshot of the shore. Reading the destination canvas back
+  // for every ripple forces a GPU flush on each row in some browsers.
+  const shore = document.createElement('canvas');
+  shore.width = width;
+  shore.height = Math.ceil(line * d);
+  shore.getContext('2d')!.drawImage(canvas, 0, 0);
+  for (let n = 0; n < h - line; n += 2) {
     const offset = Math.max(0, line - n * 1.5 - rand() * 6);
     c.globalAlpha = 0.65 * Math.exp((-n / scale) * 7);
-    c.drawImage(canvas, 0, offset * d, w * d, d, (rand() - 0.5) * n * 0.24, line + n, w, 1.2);
+    c.drawImage(shore, 0, offset * d, width, 2 * d, (rand() - 0.5) * n * 0.24, line + n, w, 2.1);
   }
   c.globalAlpha = 1;
   for (let j = 0; j < w * 3; j++) {

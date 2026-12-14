@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { week } from './expedition';
+import { days, loadDay } from './expedition';
 import { lessonText, reading, wordRef } from './lesson';
 import { colors, parts, senses } from './lexicon';
 import { words } from './words';
+
+const week = await Promise.all(days.map((_, i) => loadDay(i)));
 
 describe('설명에서 뜻과 한자음 구분하기', () => {
   it('물 수에 위 상을 더할 때 뜻과 조사에는 색을 입히지 않는다', () => {

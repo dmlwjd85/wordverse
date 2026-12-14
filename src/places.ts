@@ -165,46 +165,20 @@ firstViews.forEach((id, frame) => {
 });
 places.cabin = { ...places.dream, description: '호숫가 오두막에서 잠든 작은 별', frame: 41 };
 export type ViewId = string;
-const habitats: Habitat[][] = [
-  ['field', 'field', 'field', 'field', 'wood', 'ridge'],
-  ['ridge', 'ridge', 'ridge', 'river', 'ridge', 'studio'],
-  ['tunnel', 'tunnel', 'tunnel', 'sea', 'ridge', 'sea'],
-  ['sea', 'sea', 'reef', 'reef', 'reef', 'reef'],
-  ['sea', 'sea', 'sea', 'sea', 'sea', 'sea'],
-  ['field', 'field', 'river', 'field', 'studio', 'bed'],
-  ['studio', 'studio', 'studio', 'studio', 'wood', 'bed'],
-  ['wood', 'moon', 'wood', 'bed', 'orbit', 'orbit'],
-  ['orbit', 'orbit', 'orbit', 'orbit', 'orbit', 'orbit'],
-  ['orbit', 'field', 'orbit', 'wood', 'air', 'wood'],
-  ['field', 'wood', 'wood', 'studio', 'studio', 'studio'],
-  ['wood', 'wood', 'river', 'river', 'studio', 'bed'],
-  ['wood', 'wood', 'wood', 'reef', 'wood', 'reef'],
-  ['wood', 'ridge', 'orbit', 'field', 'studio', 'lake'],
-  ['tunnel', 'field', 'studio', 'studio', 'studio', 'studio'],
-  ['studio', 'studio', 'studio', 'field', 'studio', 'studio'],
-  ['studio', 'studio', 'studio', 'studio', 'studio', 'field'],
-  ['studio', 'studio', 'studio', 'studio', 'air', 'reef'],
-  ['field', 'bed', 'sea', 'ridge', 'moon', 'studio'],
-  ['field', 'field', 'studio', 'field', 'field', 'studio'],
-  ['field', 'river', 'field', 'river', 'field', 'river'],
-  ['studio', 'studio', 'studio', 'studio', 'studio', 'field'],
-  ['orbit', 'air', 'air', 'air', 'orbit', 'field'],
-];
 const bookViews = new Map<string, string>();
 const pictures = new Map<number, Place>(
   Object.values(places)
     .filter((p) => p.frame != null)
     .map((p) => [p.frame!, p]),
 );
-later.forEach(([word, , a, , scene], i) => {
-  const frame = i + 42,
-    id = 'panel' + frame;
-  const habitat = habitats[Math.floor(i / 6)][i % 6];
+later.forEach(([word, , a, , frame, habitat, scene]) => {
+  const id = 'panel' + frame;
   const description = scene.replace(/\[([^/\]]+)(?:\/[^\]]+)?\]/g, '$1');
   const picture = { habitat, description, frame, features: [] };
   pictures.set(frame, picture);
   places[id] = picture;
-  bookViews.set(word === '기상' ? word + a : word, id);
+  bookViews.set(word + '/' + a, id);
+  if (!bookViews.has(word)) bookViews.set(word, id);
 });
 for (const [word, frame] of extras) {
   const picture = pictures.get(frame);
@@ -256,7 +230,7 @@ const wordViews: Record<string, ViewId> = {
   해양: 'turtle',
 };
 export function viewFor(word: string, first?: string): ViewId | undefined {
-  const page = bookViews.get(word === '기상' ? word + first : word);
+  const page = bookViews.get(word + '/' + first) ?? bookViews.get(word);
   if (page) return page;
   if (word === '수상' && first === '받다') return 'artPrize';
   if (word === '수면' && first === '자다') return 'dream';
