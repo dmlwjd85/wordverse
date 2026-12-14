@@ -737,3 +737,31 @@
     min-height: 45px;
   }
 }
+#malbit-home .chart .chart-note {
+  color: #d2e6ff;
+  font-size: clamp(14px, 1.8cqw, 17px);
+  text-wrap: balance;
+}
+#malbit-home .chart button:disabled {
+  cursor: default;
+}
+#malbit-home .regions .region:disabled {
+  opacity: 0.5;
+}
+#malbit-home .chart .stop:disabled {
+  color: #adc2e0;
+  font-weight: 500;
+}
+#malbit-home .chart .stop:disabled .satellite {
+  scale: 1;
+  filter: saturate(0.35);
+}
+#malbit-home .stop:disabled .satellite svg {
+  width: 53%;
+  height: 53%;
+  padding: 9%;
+  border-radius: 50%;
+  color: #f1f6ff;
+  background: #0c193fc9;
+  stroke-width: 2;
+}

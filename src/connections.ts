@@ -63,6 +63,7 @@ export function followWord(
   source: Word,
   collect: (stars: Sense[], row: Word) => void,
   treasures: Set<string>,
+  canOpen: (day: number) => boolean,
 ) {
   const modal = make(root, 'dialog', 'family follow') as HTMLDialogElement;
   modal.setAttribute('aria-label', '꼬리 낱말');
@@ -107,7 +108,7 @@ export function followWord(
     spell(line, row[3], analyze(row[3]));
     line.classList.add('wording');
     const index = firstLesson[key];
-    if (index !== undefined) {
+    if (index !== undefined && canOpen(index)) {
       void loadDay(index)
         .then((day) => {
           const mission = day.missions.find((m) => m.target === key);
@@ -140,7 +141,13 @@ export function followWord(
         make(b, 'small', '', reward ? '✦ 숨은 낱말' : w[1] + ' + ' + w[2]);
       }
     }
-    const done = btn(modal, 'quiet-family', '탐험으로 돌아가기', () => modal.close(), '탐험으로 돌아가기');
+    const done = btn(
+      modal,
+      'quiet-family',
+      '탐험으로 돌아가기',
+      () => modal.close(),
+      '탐험으로 돌아가기',
+    );
     done.classList.add('back-lesson');
     headline.setAttribute('role', 'status');
     refresh();

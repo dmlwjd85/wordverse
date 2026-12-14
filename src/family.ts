@@ -1,3 +1,4 @@
+import { fullAccess, type Access } from './access';
 import { art } from './sky';
 import { icon, btn, make } from './ui';
 import { refresh } from './icons';
@@ -41,16 +42,20 @@ function message(error: unknown) {
   return '연결이 끊겼어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
 }
 
-export function setupFamily(root: HTMLElement, select: (book: Journal) => void) {
+export function setupFamily(
+  root: HTMLElement,
+  select: (book: Journal, access: Access, preview?: boolean) => void,
+) {
   const trigger = root.querySelector<HTMLButtonElement>('.account')!;
   const dialog = make(root, 'dialog', 'family') as HTMLDialogElement;
   dialog.setAttribute('aria-labelledby', 'family-title');
   dialog.addEventListener('keydown', (e) => e.stopPropagation());
   let svc: Service,
     uid: string | null = null,
-    data: Family | undefined,
+    data: (Family & { access: Access }) | undefined,
     current: Child | undefined,
     queue: Outbox | undefined;
+  let previewing = false;
   let status: SyncState = 'saved',
     version = 0,
     ready = false,
@@ -58,7 +63,13 @@ export function setupFamily(root: HTMLElement, select: (book: Journal) => void) 
   const pending = () => status === 'waiting' || status === 'memory';
   function showTitle() {
     trigger.replaceChildren();
-    const label = current ? current.name : uid ? '우주 선택' : '픽북 로그인';
+    const label = current
+      ? current.name
+      : previewing
+        ? '전체 미리보기'
+        : uid
+          ? '우주 선택'
+          : '픽북 로그인';
     const full = current ? current.name + '의 우주 · ' + statusText[status] + ' · 아이 변경' : label;
     trigger.title = full;
     trigger.setAttribute('aria-label', full);
@@ -157,11 +168,24 @@ export function setupFamily(root: HTMLElement, select: (book: Journal) => void) 
       /* Ask again on next visit. */
     }
   }
+  // An adult can inspect the course without choosing a child or recording
+  // answers in the child's journal, including on the first login.
+  function preview() {
+    if (!data || !fullAccess(data.access)) return;
+    previewing = true;
+    current = undefined;
+    remember('preview');
+    dialog.close();
+    select(journal(), data.access, true);
+    showTitle();
+  }
   function enter(child: Child) {
+    if (!data) return;
+    previewing = false;
     current = child;
     remember(child.id);
     dialog.close();
-    select(journal(child.book));
+    select(journal(child.book), data.access);
     showTitle();
   }
   function controls() {
@@ -194,7 +218,7 @@ export function setupFamily(root: HTMLElement, select: (book: Journal) => void) 
   function choose() {
     if (!data) return;
     frame(
-      data.parent + ' 님의 픽북 계정',
+      data.parent + ' 님의 픽북 계정' + (data.access === 'master' ? ' · 마스터' : ''),
       data.children.length ? '누구의 우주로 갈까?' : '첫 우주를 만들어 볼까?',
     );
     const line = make(dialog, 'div', 'sync-note');
@@ -207,6 +231,24 @@ export function setupFamily(root: HTMLElement, select: (book: Journal) => void) 
         'family-copy',
         '아이의 별명과 행성을 골라 주세요. 탐험 진도와 발견한 별을 아이별로 모아 둘게요.',
       );
+    if (fullAccess(data.access)) {
+      const holder = make(dialog, 'div', 'preview-entry');
+      const peek = action(holder, 'quiet-family', '전체 수업 미리보기', preview);
+      icon(peek, 'book-open');
+      make(
+        holder,
+        'p',
+        'family-foot',
+        '365일 수업과 편지를 모두 볼 수 있어요. 미리보기는 아이 진도에 남지 않아요.',
+      );
+    } else {
+      make(
+        dialog,
+        'p',
+        'family-foot',
+        '아이마다 1일 차부터 시작해요. 별 여섯 개를 모으면 다음 수업이 바로 열려요.',
+      );
+    }
     const list = make(dialog, 'div', 'children');
     for (const child of data.children) {
       const row = make(list, 'div', 'child-row');
@@ -259,7 +301,7 @@ export function setupFamily(root: HTMLElement, select: (book: Journal) => void) 
     });
     const guest = guestBook();
     let copy: HTMLInputElement | undefined;
-    if (!existing && hasProgress(guest)) {
+    if (!existing && fullAccess(data.access) && hasProgress(guest)) {
       const block = make(form, 'label', 'copy-guest');
       copy = make(block, 'input') as HTMLInputElement;
       copy.type = 'checkbox';
@@ -314,16 +356,31 @@ export function setupFamily(root: HTMLElement, select: (book: Journal) => void) 
     try {
       const result = await svc.family(uid);
       if (epoch !== version) return;
+      const changed = data && result.access !== data.access;
       data = result;
       queue?.recover(data.children);
       const selected = data.children.find((c) => c.id === current?.id);
       if (selected && current) selected.book = combine(selected.book, current.book);
+      if (changed && (current || previewing)) {
+        if (current && selected) select(journal(selected.book), data.access);
+        else {
+          previewing = false;
+          current = undefined;
+          remember();
+          select(journal(), 'sequential');
+          showTitle();
+        }
+      }
       if (restore) {
         let id: string | null = null;
         try {
           id = sessionStorage.getItem('malbit:child:' + uid);
         } catch {
           /* choose manually */
+        }
+        if (id === 'preview' && fullAccess(data.access)) {
+          preview();
+          return;
         }
         const last = data.children.find((c) => c.id === id);
         if (last) {
@@ -352,10 +409,11 @@ export function setupFamily(root: HTMLElement, select: (book: Journal) => void) 
     queue?.close();
     queue = undefined;
     if (!initial && uid) remember();
-    if (current) {
-      current = undefined;
-      select(guestBook());
-    }
+    current = undefined;
+    previewing = false;
+    // Drop the previous view before waiting on Firestore. Guest progress and
+    // an unselected account must never unlock the next child's lessons.
+    if (next || !initial) select(next ? journal() : guestBook(), 'sequential');
     data = undefined;
     loading = false;
     status = 'saved';
@@ -404,7 +462,7 @@ export function setupFamily(root: HTMLElement, select: (book: Journal) => void) 
   start();
   return (book: Journal) => {
     if (!current) {
-      saveGuest(book);
+      if (!uid) saveGuest(book);
       return;
     }
     current.book = combine(current.book, book);

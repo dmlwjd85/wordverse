@@ -1,5 +1,6 @@
 import { startFeed, subscribeFeed } from './malbitFeed';
 import { followWord, keyOf, specialKeys } from './connections';
+import type { Access } from './access';
 import { setupFamily } from './family';
 import { guestBook, type Journal } from './journal';
 import { landscape } from './landscape';
@@ -74,7 +75,7 @@ function collect(stars: Sense[], row?: Word) {
   save();
 }
 function follow(row: Word) {
-  followWord(root, row, collect, treasures);
+  followWord(root, row, collect, treasures, progress.canOpen);
 }
 function save() {
   book.treasures = Array.from(treasures);
@@ -83,13 +84,13 @@ function save() {
   book.updatedAt = Date.now();
   persist(book);
 }
-function switchBook(next: Journal) {
+function switchBook(next: Journal, access: Access, preview = false) {
   q('.flight')?.remove();
   q<HTMLDialogElement>('.follow')?.close();
   treasures.clear();
   for (const t of next.treasures) treasures.add(t);
   book = next;
-  setWeekLog(book.week);
+  setWeekLog(book.week, access, preview);
   state = book.stars;
   discovered.clear();
   for (const id of state.found) discovered.add(id);
@@ -100,7 +101,7 @@ function switchBook(next: Journal) {
   mapPlace = undefined;
   q('.live').textContent = '';
   setLine(focus === first ? examples[0] : focus.links[0][3]);
-  show('arrival');
+  openRequested(preview);
 }
 function note(text: string, symbol = '') {
   const n = q('.bottomnote');
@@ -785,14 +786,17 @@ const persist = setupFamily(root, switchBook);
 logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(focus === first ? examples[0] : focus.links[0][3]);
 sky.resize();
-const requested = new URLSearchParams(location.search);
-const dayNumber = Number(requested.get('day'));
-const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
-if (Number.isInteger(dayNumber) && days[dayNumber - 1]) show('week', false, dayNumber - 1);
-else if (Number.isInteger(chapterNumber) && chapters[chapterNumber - 1])
-  show('week', false, undefined, undefined, { month: chapterNumber - 1, book: requested.has('book') });
-else if (requested.has('map')) show('week');
-else show('arrival');
+function openRequested(preview = false) {
+  const requested = new URLSearchParams(location.search);
+  const dayNumber = Number(requested.get('day'));
+  const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
+  if (Number.isInteger(dayNumber) && days[dayNumber - 1]) show('week', false, dayNumber - 1);
+  else if (Number.isInteger(chapterNumber) && chapters[chapterNumber - 1])
+    show('week', false, undefined, undefined, { month: chapterNumber - 1, book: requested.has('book') });
+  else if (preview || requested.has('map')) show('week');
+  else show('arrival');
+}
+openRequested();
 subscribeFeed(() => {
   // Keep the active question and keyboard composition intact.
   if (page === 'home') {
