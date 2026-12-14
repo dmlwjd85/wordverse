@@ -1,3 +1,4 @@
+import { accountAccess } from './access';
 import { initializeApp } from 'firebase/app';
 import {
   connectAuthEmulator,
@@ -67,10 +68,18 @@ function owner(uid: string) {
   return doc(db, 'users', uid);
 }
 export async function family(uid: string) {
-  const data = await getDoc(owner(uid));
+  const [data, admin] = await Promise.all([
+    getDoc(owner(uid)),
+    getDoc(doc(db, 'admins', uid))
+      .then((snapshot) => snapshot.exists())
+      .catch(() => false),
+  ]);
   owner(uid);
   if (!data.exists()) throw new Error('missing');
-  return parseFamily(data.data());
+  // The admin collection is read-only to clients. Never grant access from
+  // browser preview flags or writable fields on the family document.
+  const access = accountAccess(admin, auth.currentUser?.metadata.creationTime);
+  return { ...parseFamily(data.data()), access };
 }
 export function newId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) =>

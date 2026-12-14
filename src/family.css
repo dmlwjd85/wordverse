@@ -606,3 +606,20 @@
   background: linear-gradient(#03092133, #03092185 47%, #03051bd6);
   backdrop-filter: blur(2.5px);
 }
+#malbit-home .preview-entry {
+  margin: 12px 0;
+  padding: 4px 16px 12px;
+  background: #263d68;
+  border: 1px solid #accfff52;
+  border-radius: 20px;
+  text-align: center;
+  text-wrap: balance;
+}
+#malbit-home .preview-entry .quiet-family {
+  color: var(--gold);
+  gap: 8px;
+  font-size: 16px;
+}
+#malbit-home .preview-entry .family-foot {
+  margin: 0;
+}
