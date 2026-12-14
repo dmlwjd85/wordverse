@@ -49,6 +49,7 @@ export function fly(host: HTMLElement, destination: number, arrive: () => void, 
   }
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
   function frame(now: number) {
+    if (!canvas.isConnected) return;
     const t = clamp((now - start) / 1380);
     if (!moving() || t >= 1) {
       canvas.remove();

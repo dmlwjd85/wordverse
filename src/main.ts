@@ -1,3 +1,6 @@
+import { followWord, keyOf, specialKeys } from './connections';
+import { setupFamily } from './family';
+import { guestBook, type Journal } from './journal';
 import { landscape } from './landscape';
 import { places, placeFor, viewFor, typedScene, type Place } from './places';
 import { setupMotion } from './motion';
@@ -5,7 +8,7 @@ import { setupSound, tone } from './ambience';
 import './arrival.css';
 import { arrive } from './arrival';
 import { lake } from './lake';
-import { mountWeek, progress } from './week';
+import { mountWeek, progress, setWeekLog } from './week';
 import { lessonText, senseRef, wordRef } from './lesson';
 import { make, btn, icon, tint, colorWord, lesson, spell } from './ui';
 import { refresh } from './icons';
@@ -23,7 +26,7 @@ import {
 } from './lexicon';
 import { art, Sky, logo } from './sky';
 import science from './reader.json';
-import type { Word } from './words';
+import { words, type Word } from './words';
 
 const root = document.querySelector<HTMLElement>('#malbit-home')!;
 const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -43,21 +46,13 @@ const examples = [
 ];
 const question = '길을 따라 [가로수]가 줄지어 서 있어.';
 type Page = 'arrival' | 'week' | 'home' | 'collection' | 'read';
-type State = { found: string[]; rare: boolean; current: string; loop?: boolean };
-const storage = 'malbit:discovery:v1';
-function load(): State {
-  try {
-    const data = JSON.parse(localStorage.getItem(storage) ?? 'null');
-    if (Array.isArray(data?.found)) return data;
-  } catch {
-    /* Storage may be disabled. */
-  }
-  return { found: [first.id], rare: false, current: first.id };
-}
-let state = load(),
+let book = guestBook();
+setWeekLog(book.week);
+let state = book.stars,
   focus = findSense(state.current),
   page: Page = 'home';
 const discovered = new Set(state.found);
+const treasures = new Set(book.treasures);
 const trail: Sense[] = [];
 let shineTimer = 0,
   sample = 0,
@@ -65,13 +60,42 @@ let shineTimer = 0,
   lastWord: Word | undefined,
   mapPlace: Place | undefined,
   returnFocus: HTMLElement | null = null;
-function save() {
-  state = { found: Array.from(discovered), rare: state.rare, current: focus.id, loop: state.loop };
-  try {
-    localStorage.setItem(storage, JSON.stringify(state));
-  } catch {
-    /* Keep this session usable. */
+function collect(stars: Sense[], row?: Word) {
+  for (const s of stars) {
+    discovered.add(s.id);
+    if (s.id === '수나무') state.rare = true;
   }
+  if (row && specialKeys.has(keyOf(row))) treasures.add(keyOf(row));
+  save();
+}
+function follow(row: Word) {
+  followWord(root, row, collect, treasures);
+}
+function save() {
+  book.treasures = Array.from(treasures);
+  state.found = Array.from(discovered);
+  state.current = focus.id;
+  book.updatedAt = Date.now();
+  persist(book);
+}
+function switchBook(next: Journal) {
+  q('.flight')?.remove();
+  q<HTMLDialogElement>('.follow')?.close();
+  treasures.clear();
+  for (const t of next.treasures) treasures.add(t);
+  book = next;
+  setWeekLog(book.week);
+  state = book.stars;
+  discovered.clear();
+  for (const id of state.found) discovered.add(id);
+  focus = findSense(state.current);
+  trail.length = 0;
+  sample = 0;
+  lastWord = undefined;
+  mapPlace = undefined;
+  q('.live').textContent = '';
+  setLine(focus === first ? examples[0] : focus.links[0][3]);
+  show('arrival');
 }
 function note(text: string, symbol = '') {
   const n = q('.bottomnote');
@@ -195,8 +219,8 @@ function choices(rows: Word[], title: string) {
   const card = sheet(lessonText(title).text);
   make(card, 'div', 'lead', '낱말의 빛깔');
   lesson(make(card, 'div', 'wvtitle'), title);
-  const opts = make(card, 'div', 'pairs');
-  rows.slice(0, 6).forEach((row) => {
+  const opts = make(card, 'div', 'pairs scroll-pairs');
+  rows.forEach((row) => {
     const pick = btn(opts, 'pickitem', row[0] + ' ' + row[1] + ' ' + row[2], () => goRow(row));
     colorWord(
       make(pick, 'strong'),
@@ -265,6 +289,7 @@ function visit(s: Sense, w?: Word, text?: string, push = true) {
   if (circle) state.loop = true;
   focus = s;
   lastWord = w;
+  if (w && specialKeys.has(keyOf(w))) treasures.add(keyOf(w));
   const tree = text && s.id === '수나무' ? viewFor(text) : undefined;
   mapPlace = w ? placeFor(w, text) : tree ? places[tree] : undefined;
   discovered.add(s.id);
@@ -331,6 +356,11 @@ function draw() {
       true,
     );
     make(main, 'span', 'mainmeaning', focus.gloss);
+    if (lastWord) {
+      const word = lastWord;
+      const more = btn(layer, 'more-link', '꼬리 낱말 더 보기', () => follow(word), '꼬리 낱말');
+      icon(more, 'sparkles');
+    }
     if (possible.length > 1) {
       for (const step of [-1, 1]) {
         const arr = btn(layer, 'star sense-arrow', step < 0 ? '이전 뜻' : '다음 뜻', () => cycle(step));
@@ -432,6 +462,19 @@ function collection(all = false) {
     make(panel, 'div', 'subtext', '자주 만나는 빨강부터 보기 드문 검정까지 · 예시 순서');
   } else {
     make(panel, 'div', 'wvtitle', '내가 만난 별 ' + discovered.size + '개');
+    const hidden = words.filter((row) => treasures.has(keyOf(row)));
+    const peek = btn(
+      panel,
+      'chip',
+      '숨은 낱말 모음',
+      () =>
+        choices(
+          hidden.length ? hidden : words.filter((w) => specialKeys.has(keyOf(w))).slice(0, 4),
+          hidden.length ? '내가 찾은 숨은 낱말' : '첫 숨은 낱말을 골라 봐',
+        ),
+      '✦ 숨은 낱말 ' + hidden.length + ' / ' + specialKeys.size,
+    );
+    peek.classList.add('treasure');
     if (state.loop)
       lesson(make(panel, 'div', 'lead'), '완성한 별자리 · [수상/물] → [상공] → [공중] → [수중]');
     const items = Array.from(discovered).reverse().map(findSense);
@@ -618,13 +661,8 @@ function show(next: Page, wide = false, day?: number, below?: boolean) {
     mountWeek(
       panel,
       {
-        collect(stars) {
-          for (const s of stars) {
-            discovered.add(s.id);
-            if (s.id === '수나무') state.rare = true;
-          }
-          save();
-        },
+        collect,
+        follow,
         explore: (star) => visit(star),
         tone,
       },
@@ -717,6 +755,7 @@ root
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
 setupMotion(root);
 setupSound(root);
+const persist = setupFamily(root, switchBook);
 logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(focus === first ? examples[0] : focus.links[0][3]);
 sky.resize();

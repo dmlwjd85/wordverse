@@ -1,0 +1,413 @@
+import { art } from './sky';
+import { icon, btn, make } from './ui';
+import { refresh } from './icons';
+import { week } from './expedition';
+import {
+  guestBook,
+  saveGuest,
+  cleanName,
+  validName,
+  journal,
+  hasProgress,
+  completed,
+  combine,
+  type Journal,
+  type Child,
+  type Family,
+} from './journal';
+import { Outbox, type SyncState } from './sync';
+import './family.css';
+
+type Service = typeof import('./picbook');
+const total = week.reduce((n, d) => n + d.missions.length, 0);
+const statusText = {
+  saving: '저장 중',
+  saved: '저장 완료',
+  waiting: '다시 저장 필요',
+  memory: '연결 필요',
+};
+const planets = ['파란 바다', '살구빛 노을', '초록 숲', '자수정', '장밋빛 구름', '은빛 달', '검은 별'];
+function message(error: unknown) {
+  const key = (error as { code?: string })?.code ?? (error as Error)?.message;
+  if (key === 'input') return '픽북 아이디는 영문과 숫자로 4~16자예요. 비밀번호도 입력해 주세요.';
+  if (key === 'duplicate') return '같은 별명이 있어요. 다른 별명을 골라 주세요.';
+  if (key === 'missing')
+    return '픽북 회원 정보를 찾지 못했어요. 픽북에서 한 번 로그인한 뒤 다시 시도해 주세요.';
+  if (key === 'auth/too-many-requests') return '잠시 뒤에 다시 시도해 주세요.';
+  if (key?.startsWith('auth/') && key !== 'auth/network-request-failed')
+    return '픽북 아이디와 비밀번호를 확인해 주세요.';
+  if (key === 'permission-denied')
+    return '계정의 저장 권한을 확인할 수 없어요. 픽북에 다시 로그인해 주세요.';
+  return '연결이 끊겼어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+}
+
+export function setupFamily(root: HTMLElement, select: (book: Journal) => void) {
+  const trigger = root.querySelector<HTMLButtonElement>('.account')!;
+  const dialog = make(root, 'dialog', 'family') as HTMLDialogElement;
+  dialog.setAttribute('aria-labelledby', 'family-title');
+  dialog.addEventListener('keydown', (e) => e.stopPropagation());
+  let svc: Service,
+    uid: string | null = null,
+    data: Family | undefined,
+    current: Child | undefined,
+    queue: Outbox | undefined;
+  let status: SyncState = 'saved',
+    version = 0,
+    ready = false,
+    loading = false;
+  const pending = () => status === 'waiting' || status === 'memory';
+  function showTitle() {
+    trigger.replaceChildren();
+    const label = current ? current.name : uid ? '우주 선택' : '픽북 로그인';
+    const full = current ? current.name + '의 우주 · ' + statusText[status] + ' · 아이 변경' : label;
+    trigger.title = full;
+    trigger.setAttribute('aria-label', full);
+    trigger.dataset.sync = current ? status : '';
+    if (current) planet(trigger, current.planet);
+    else icon(trigger, 'circle-user-round');
+    make(trigger, 'span', 'account-name', label);
+    if (current) make(trigger, 'i', 'sync-light');
+    refresh();
+  }
+  function planet(el: HTMLElement, n: number) {
+    const img = make(el, 'img', 'portrait') as HTMLImageElement;
+    img.alt = '';
+    img.src = art[n];
+  }
+  function frame(kicker: string, title: string) {
+    dialog.replaceChildren();
+    const x = btn(dialog, 'close-family only', '닫기', () => dialog.close());
+    icon(x, 'x');
+    make(dialog, 'small', 'family-kicker', kicker);
+    make(dialog, 'h2', '', title).id = 'family-title';
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    x.focus({ preventScroll: true });
+    refresh();
+  }
+  function action(parent: HTMLElement, cls: string, label: string, act: () => void) {
+    return btn(parent, cls, label, act, label);
+  }
+  function entry(form: HTMLElement, label: string, kind: string, auto: string, placeholder: string) {
+    const block = make(form, 'label', 'entry', label);
+    const input = make(block, 'input') as HTMLInputElement;
+    input.type = kind;
+    input.required = true;
+    input.setAttribute('autocomplete', auto);
+    input.autocapitalize = 'off';
+    input.spellcheck = false;
+    input.placeholder = placeholder;
+    return input;
+  }
+  function submit(form: HTMLFormElement, label: string, onSubmit: () => Promise<void>) {
+    const alert = make(form, 'p', 'family-alert');
+    alert.setAttribute('role', 'alert');
+    const send = make(form, 'button', 'primary-family', label) as HTMLButtonElement;
+    send.type = 'submit';
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (send.disabled) return;
+      send.disabled = true;
+      send.textContent = '잠시만요…';
+      alert.textContent = '';
+      try {
+        await onSubmit();
+      } catch (error) {
+        alert.textContent = message(error);
+      } finally {
+        send.disabled = false;
+        send.textContent = label;
+      }
+    };
+    return alert;
+  }
+  function signIn() {
+    frame('부모님과 함께', '픽북 계정으로 로그인');
+    make(
+      dialog,
+      'p',
+      'family-copy',
+      '픽북에서 쓰던 아이디로 아이마다 다른 우주를 만들어요. 다른 기기에서도 이어서 탐험할 수 있어요.',
+    );
+    const form = make(dialog, 'form', 'family-form') as HTMLFormElement;
+    const id = entry(form, '픽북 아이디', 'text', 'username', '영문과 숫자 4~16자');
+    const password = entry(form, '비밀번호', 'password', 'current-password', '픽북 비밀번호');
+    submit(form, '로그인', async () => {
+      await svc.login(id.value, password.value);
+      password.value = '';
+    });
+    const signup = make(dialog, 'a', 'family-link', '픽북에서 새 계정 만들기 ↗') as HTMLAnchorElement;
+    signup.href = 'https://dmlwjd85.github.io/picbook/signup';
+    signup.target = '_blank';
+    signup.rel = 'noopener noreferrer';
+    action(dialog, 'quiet-family', '로그인 없이 체험하기', () => dialog.close());
+    make(
+      dialog,
+      'p',
+      'family-foot',
+      '체험 기록은 이 브라우저에만 남아요. 픽북의 기기 전용 체험 계정은 연결되지 않아요.',
+    );
+  }
+  function remember(id?: string) {
+    try {
+      const key = 'malbit:child:' + uid;
+      if (id) sessionStorage.setItem(key, id);
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* Ask again on next visit. */
+    }
+  }
+  function enter(child: Child) {
+    current = child;
+    remember(child.id);
+    dialog.close();
+    select(journal(child.book));
+    showTitle();
+  }
+  function controls() {
+    const bar = make(dialog, 'div', 'family-bar');
+    action(bar, 'quiet-family', '픽북 로그아웃', async () => {
+      try {
+        await svc.logout();
+      } catch (e) {
+        make(dialog, 'p', 'family-alert', message(e));
+      }
+    });
+    make(dialog, 'p', 'family-foot', '이 브라우저의 픽북에서도 로그아웃돼요.');
+  }
+  function showStatus() {
+    const area = dialog.querySelector<HTMLElement>('.sync-note');
+    if (!area) return;
+    area.replaceChildren();
+    if (pending()) {
+      make(
+        area,
+        'span',
+        '',
+        status === 'memory'
+          ? '아직 저장하지 못했어요. 이 창을 닫지 말고 다시 시도해 주세요.'
+          : '아직 이 기기에만 기록이 있어요. 연결되면 다시 저장해요.',
+      );
+      action(area, 'quiet-family', '다시 저장', () => void queue?.flush());
+    } else if (current) area.textContent = current.name + '의 우주 · ' + statusText[status];
+  }
+  function choose() {
+    if (!data) return;
+    frame(
+      data.parent + ' 님의 픽북 계정',
+      data.children.length ? '누구의 우주로 갈까?' : '첫 우주를 만들어 볼까?',
+    );
+    const line = make(dialog, 'div', 'sync-note');
+    line.setAttribute('role', 'status');
+    showStatus();
+    if (!data.children.length)
+      make(
+        dialog,
+        'p',
+        'family-copy',
+        '아이의 별명과 행성을 골라 주세요. 탐험 진도와 발견한 별을 아이별로 모아 둘게요.',
+      );
+    const list = make(dialog, 'div', 'children');
+    for (const child of data.children) {
+      const row = make(list, 'div', 'child-row');
+      const active = current?.id === child.id;
+      const pick = btn(row, 'child-open', child.name + '의 우주로 가기', () => enter(child));
+      pick.setAttribute('aria-pressed', String(active));
+      planet(pick, child.planet);
+      const info = make(pick, 'span');
+      make(info, 'b', '', child.name + (active ? ' · 탐험 중' : ''));
+      const book = child.book;
+      make(
+        info,
+        'small',
+        '',
+        '탐험 ' + completed(book) + ' / ' + total + ' · 모은 별 ' + book.stars.found.length + '개',
+      );
+      const track = make(info, 'progress') as HTMLProgressElement;
+      track.value = completed(book);
+      track.max = total;
+      track.setAttribute('aria-label', '탐험 진도');
+      const edit = btn(row, 'only', child.name + '의 우주 편집', () => editProfile(child));
+      icon(edit, 'pencil');
+    }
+    const add = action(dialog, 'primary-family', '아이 우주 만들기', () => editProfile());
+    icon(add, 'plus');
+    controls();
+    refresh();
+  }
+  function editProfile(existing?: Child) {
+    if (!uid || !data) return;
+    const epoch = version,
+      parent = uid;
+    frame(data.parent + ' 님의 픽북 계정', existing ? '내 우주 꾸미기' : '아이 우주 만들기');
+    const form = make(dialog, 'form', 'family-form') as HTMLFormElement;
+    const input = entry(form, '아이 별명', 'text', 'off', '예) 반짝이');
+    input.value = existing?.name ?? '';
+    make(form, 'p', 'family-foot', '실명 대신 별명을 써 주세요. 1~10자로 정할 수 있어요.');
+    const fieldset = make(form, 'fieldset', 'orbit-picker');
+    make(fieldset, 'legend', '', '내 행성');
+    const initial = existing?.planet ?? data.children.length % art.length;
+    const radios = art.map((_, i) => {
+      const label = make(fieldset, 'label');
+      const radio = make(label, 'input') as HTMLInputElement;
+      radio.type = 'radio';
+      radio.name = 'planet';
+      radio.setAttribute('aria-label', planets[i]);
+      radio.checked = i === initial;
+      planet(label, i);
+      return radio;
+    });
+    const guest = guestBook();
+    let copy: HTMLInputElement | undefined;
+    if (!existing && hasProgress(guest)) {
+      const block = make(form, 'label', 'copy-guest');
+      copy = make(block, 'input') as HTMLInputElement;
+      copy.type = 'checkbox';
+      make(block, 'span', '', '이 기기의 체험 기록을 이 아이에게 복사하기');
+      make(
+        form,
+        'p',
+        'family-foot',
+        '푼 문제 ' +
+          completed(guest) +
+          '개 · 모은 별 ' +
+          guest.stars.found.length +
+          '개. 원래 기록은 이 기기에 남아요.',
+      );
+    }
+    const alert = submit(form, existing ? '변경 저장' : '만들고 들어가기', async () => {
+      const name = cleanName(input.value),
+        planet = radios.findIndex((r) => r.checked);
+      if (!validName(name)) {
+        alert.textContent = '별명을 1~10자로 입력해 주세요.';
+        return;
+      }
+      const profile = { name, planet };
+      const child = existing
+        ? await svc.update(parent, existing.id, { edit: profile })
+        : await svc.update(parent, svc.newId(), {
+            create: profile,
+            book: copy?.checked ? guest : journal(),
+          });
+      if (epoch !== version || !data) return;
+      if (existing) {
+        Object.assign(existing, profile);
+        if (current?.id === child.id) Object.assign(current, profile);
+        showTitle();
+        if (dialog.open) choose();
+      } else {
+        data.children.push(child);
+        if (dialog.open && form.isConnected) enter(child);
+      }
+    });
+    action(dialog, 'quiet-family', '돌아가기', choose);
+  }
+  function waiting() {
+    frame('말빛 · 픽북', '우주를 찾고 있어요');
+    make(dialog, 'p', 'family-copy', '잠시만 기다려 주세요.');
+  }
+  async function reload(restore: boolean) {
+    if (!uid || loading) return;
+    const epoch = version;
+    loading = true;
+    if (dialog.open) waiting();
+    try {
+      const result = await svc.family(uid);
+      if (epoch !== version) return;
+      data = result;
+      queue?.recover(data.children);
+      const selected = data.children.find((c) => c.id === current?.id);
+      if (selected && current) selected.book = combine(selected.book, current.book);
+      if (restore) {
+        let id: string | null = null;
+        try {
+          id = sessionStorage.getItem('malbit:child:' + uid);
+        } catch {
+          /* choose manually */
+        }
+        const last = data.children.find((c) => c.id === id);
+        if (last) {
+          enter(last);
+          return;
+        }
+      }
+      if (restore || dialog.open) choose();
+    } catch (e) {
+      if (epoch !== version) return;
+      if (dialog.open || restore) {
+        frame('픽북 계정', '우주를 불러오지 못했어요');
+        make(dialog, 'p', 'family-alert', message(e));
+        action(dialog, 'primary-family', '다시 시도', () => void reload(restore));
+        controls();
+      }
+    } finally {
+      if (epoch === version) loading = false;
+    }
+  }
+  function session(next: string | null) {
+    if (ready && uid === next) return;
+    const initial = !ready;
+    ready = true;
+    version++;
+    queue?.close();
+    queue = undefined;
+    if (!initial && uid) remember();
+    if (current) {
+      current = undefined;
+      select(guestBook());
+    }
+    data = undefined;
+    loading = false;
+    status = 'saved';
+    uid = next;
+    showTitle();
+    if (!next) {
+      if (dialog.open && initial) signIn();
+      else dialog.close();
+      return;
+    }
+    queue = new Outbox(
+      next,
+      (id, book) => svc.update(next, id, { book }),
+      (s) => {
+        status = s;
+        showTitle();
+        showStatus();
+      },
+    );
+    void reload(true);
+  }
+  function start() {
+    import('./picbook')
+      .then((api) => {
+        svc = api;
+        svc.observe(session);
+      })
+      .catch(() => {
+        if (dialog.open) {
+          frame('픽북 계정', '연결을 확인해 주세요');
+          action(dialog, 'primary-family', '다시 불러오기', () => location.reload());
+        }
+        trigger.onclick = () => location.reload();
+      });
+  }
+  trigger.onclick = () => {
+    if (!ready || loading) waiting();
+    else if (!uid) signIn();
+    else {
+      waiting();
+      void reload(false);
+    }
+  };
+  window.addEventListener('online', () => void queue?.flush());
+  showTitle();
+  start();
+  return (book: Journal) => {
+    if (!current) {
+      saveGuest(book);
+      return;
+    }
+    current.book = combine(current.book, book);
+    queue?.stage(current.id, current.book);
+  };
+}

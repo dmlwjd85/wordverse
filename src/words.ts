@@ -1,3 +1,4 @@
+import { later, discoveries } from './chapters';
 export type Word = [string, string, string, string];
 export const words: Word[] = [
   ['수상', '물', '위', '요트 경기는 수상 스포츠예요.'],
@@ -89,3 +90,14 @@ export const words: Word[] = [
   ['산중', '산', '속', '산중에 작은 집이 있어요.'],
   ['해양', '바다', '큰 바다', '해양 생물을 관찰했어요.'],
 ];
+
+const base = new Set(words.map((row) => row[0]));
+export const extras = new Map<string, number>();
+for (const [word, , a, b, story] of later) {
+  if (base.has(word)) continue;
+  words.push([word, a, b, word + ' · ' + story.replace(/\[([^/\]]+)(?:\/[^\]]+)?\]/g, '$1')]);
+}
+for (const [word, , a, b, image, note] of discoveries) {
+  words.push([word, a, b, note]);
+  extras.set(word, image);
+}
