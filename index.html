@@ -12,7 +12,7 @@
   <body>
     <main id="app">
       <div id="malbit-home" lang="ko" aria-label="말빛 WORDVERSE">
-        <div class="wvworld">
+        <div class="wvworld opening">
           <canvas class="space" role="img" aria-label="드래그로 돌려보는 글자 우주"></canvas>
           <div class="stars"></div>
           <header>
@@ -24,6 +24,9 @@
               <button class="navitem" type="button" data-place="home">
                 <i data-lucide="orbit"></i>나의 우주
               </button>
+              <button class="navitem" type="button" data-place="week">
+                <i data-lucide="rocket"></i>7일 탐험
+              </button>
               <button class="navitem" type="button" data-place="collection">
                 <i data-lucide="book-open"></i>별 도감
               </button>
@@ -32,7 +35,9 @@
               </button>
             </nav>
             <div class="tools">
+              <button class="motion only" type="button" aria-label="움직임 설정"></button>
               <button class="audio only" aria-label="소리 켜기"><i data-lucide="volume-x"></i></button>
+              <button class="skip" type="button">바로 둘러보기 <i data-lucide="chevron-right"></i></button>
               <button class="overview only" aria-label="전체 별지도"><i data-lucide="scan"></i></button>
             </div>
           </header>
@@ -40,6 +45,10 @@
             <button class="back only" aria-label="이전 별로"><i data-lucide="arrow-left"></i></button>
             <div class="trail"></div>
           </div>
+          <section class="welcome" aria-label="말빛에 들어가기" hidden>
+            <canvas class="lake" aria-hidden="true"></canvas>
+            <div class="arrival"></div>
+          </section>
           <div class="drawer" hidden></div>
           <div class="floater" hidden></div>
           <footer>

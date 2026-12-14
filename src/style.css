@@ -895,11 +895,11 @@ main {
     font-size: 14px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #malbit-home * {
-    animation: none !important;
-    transition: none !important;
-  }
+#malbit-home.still *,
+#malbit-home.still *::before,
+#malbit-home.still *::after {
+  animation: none !important;
+  transition: none !important;
 }
 #malbit-home .live {
   position: absolute;

@@ -1,3 +1,4 @@
+import { moving } from './motion';
 import { byLetter } from './lexicon';
 import { words } from './words';
 
@@ -138,6 +139,7 @@ export class Sky {
   yaw = 0.23;
   pitch = -0.22;
   overview = false;
+  backdrop = false;
   phase = 1;
   select = 0;
   frame = 0;
@@ -433,6 +435,7 @@ export class Sky {
     const c = this.c;
     c.clearRect(0, 0, this.w, this.h);
     c.drawImage(this.base, 0, 0, this.w, this.h);
+    if (this.backdrop) return;
     this.net();
     if (!this.overview) {
       const themes = [1, 2, 3, 6];
@@ -446,7 +449,7 @@ export class Sky {
   }
   burst() {
     cancelAnimationFrame(this.frame);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!moving()) {
       this.phase = 1;
       this.paint();
       return;

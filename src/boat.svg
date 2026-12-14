@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 108">
+  <defs>
+    <linearGradient id="sail" x2="0" y2="1"><stop stop-color="#fffbd7"/><stop offset="1" stop-color="#ffc176"/></linearGradient>
+    <linearGradient id="bow" x2="0" y2="1"><stop stop-color="#ffab61"/><stop offset="1" stop-color="#e45257"/></linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M77 10V82" stroke="#ffc66b" stroke-width="4"/>
+    <path d="M79 7L104 13 79 20Z" fill="#ff7369"/>
+    <path d="M72 16Q56 51 23 66H72Z" fill="url(#sail)"/>
+    <path d="M82 23Q107 39 124 66H82Z" fill="#fff6e1"/>
+    <path d="M25 74H136L117 93H45Z" fill="url(#bow)" stroke="#ffd7aa" stroke-width="2"/>
+    <path d="M9 91Q21 83 34 91T60 91T86 91T112 91T138 91L153 89M44 102H112" fill="none" stroke="#77ebff" stroke-width="4"/>
+  </g>
+</svg>

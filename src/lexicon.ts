@@ -18,6 +18,7 @@ const ranks: Record<string, number> = {
   상위: 0,
   '상상 받기': 1,
   상다침: 2,
+  상늘: 3,
   공하늘: 0,
   공함께: 1,
   공만들기: 2,
@@ -119,7 +120,12 @@ export function analyze(text: string): Hit[] {
   for (let i = 0; i < text.length;) {
     const tree = trees.find((t) => text.startsWith(t, i));
     if (tree) {
-      hits.push({ at: i, word: tree, tones: Array.from(tree, (ch) => (ch === '수' ? 9 : 0)), tree: true });
+      hits.push({
+        at: i,
+        word: tree,
+        tones: Array.from(tree, (ch) => (ch === '수' ? 9 : ch === '상' ? ranks.상늘 : 0)),
+        tree: true,
+      });
       i += tree.length;
       continue;
     }

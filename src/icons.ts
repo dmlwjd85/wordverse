@@ -1,6 +1,10 @@
 import {
   createIcons,
   Orbit,
+  Rocket,
+  Hand,
+  Lightbulb,
+  Check,
   BookOpen,
   Library,
   Volume2,
@@ -23,6 +27,10 @@ import {
 } from 'lucide';
 const icons = {
   Orbit,
+  Rocket,
+  Hand,
+  Lightbulb,
+  Check,
   BookOpen,
   Library,
   Volume2,

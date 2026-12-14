@@ -1,3 +1,10 @@
+import { fly } from './flight';
+import { setupMotion } from './motion';
+import './arrival.css';
+import { arrive } from './arrival';
+import { lake } from './lake';
+import { mountWeek, progress, destination } from './week';
+import { make, btn, icon, tint, colorWord } from './ui';
 import { refresh } from './icons';
 import {
   colors,
@@ -33,7 +40,7 @@ const examples = [
   '깊은 바다로 떠나는 수중 탐험',
 ];
 const question = '길을 따라 가로수가 줄지어 서 있어.';
-type Page = 'home' | 'collection' | 'read';
+type Page = 'arrival' | 'week' | 'home' | 'collection' | 'read';
 type State = { found: string[]; rare: boolean; current: string; loop?: boolean };
 const storage = 'malbit:discovery:v1';
 function load(): State {
@@ -88,39 +95,6 @@ function tone(rank = 0, win = false) {
   } catch {
     sound = false;
   }
-}
-function make(parent: HTMLElement, tag: string, cls = '', text = '') {
-  const el = document.createElement(tag);
-  el.className = cls;
-  el.textContent = text;
-  parent.append(el);
-  return el;
-}
-function btn(parent: HTMLElement, cls: string, title: string, fn: () => void, text = '') {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = cls + ' cursor-interaction';
-  b.setAttribute('aria-label', title);
-  b.textContent = text;
-  b.onclick = fn;
-  parent.append(b);
-  return b;
-}
-function icon(el: HTMLElement, name: string) {
-  const i = make(el, 'i');
-  i.dataset.lucide = name;
-  i.setAttribute('aria-hidden', 'true');
-}
-function tint(el: HTMLElement, rank: number) {
-  el.style.color = colors[rank];
-  if (rank === 8) el.classList.add('graphite');
-  if (rank === 9) el.classList.add('eclipse');
-}
-function colorWord(el: HTMLElement, text: string, ranks: number[]) {
-  text.split('').forEach((ch, i) => {
-    const g = make(el, 'span', '', ch);
-    if (ranks[i] != null && ranks[i] >= 0) tint(g, ranks[i]);
-  });
 }
 function spell(el: HTMLElement, text: string, hits: Hit[]) {
   let pos = 0;
@@ -614,11 +588,35 @@ function read(k = 0) {
   render();
   refresh();
 }
-function show(next: Page, wide = false) {
+function show(next: Page, wide = false, day?: number, below?: boolean) {
   close();
   clearTimeout(timer);
   page = next;
   sky.overview = wide;
+  const opening = page === 'arrival';
+  sky.backdrop = opening || page === 'week';
+  sky.paint();
+  q('.wvworld').classList.toggle('opening', opening);
+  q('.welcome').hidden = !opening;
+  q('.arrival').replaceChildren();
+  if (opening) {
+    lake(q<HTMLCanvasElement>('.lake'));
+    arrive(
+      q('.arrival'),
+      progress.resume,
+      (route) => {
+        const day = route === undefined ? progress.next : 0;
+        tone(1, true);
+        fly(
+          q('.wvworld'),
+          destination(day),
+          () => show('week', false, day, route),
+          q('.drop') ?? q('.wish'),
+        );
+      },
+      tone,
+    );
+  }
   root
     .querySelectorAll<HTMLElement>('.navitem')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.place === page)));
@@ -629,9 +627,27 @@ function show(next: Page, wide = false) {
   q('footer').hidden = !home;
   layer.hidden = !home;
   q('.crumbs').hidden = true;
-  panel.hidden = home;
+  panel.hidden = home || opening;
   panel.replaceChildren();
   panel.classList.toggle('reader', next === 'read');
+  panel.classList.toggle('weekly', next === 'week');
+  if (next === 'week')
+    mountWeek(
+      panel,
+      {
+        collect(stars) {
+          for (const s of stars) {
+            discovered.add(s.id);
+            if (s.id === '수나무') state.rare = true;
+          }
+          save();
+        },
+        explore: (star) => visit(star),
+        tone,
+      },
+      day,
+      below,
+    );
   if (home) {
     draw();
     updateNote();
@@ -709,11 +725,8 @@ q('.back').onclick = () => {
   const prev = trail.pop();
   if (prev) visit(prev, undefined, undefined, false);
 };
-q('.brand').onclick = () => {
-  trail.length = 0;
-  sample = 0;
-  visit(first, undefined, examples[0], false);
-};
+q('.brand').onclick = () => show('arrival');
+q('.skip').onclick = () => show('home');
 q('.audio').onclick = () => {
   sound = !sound;
   const b = q('.audio');
@@ -729,11 +742,13 @@ root
   .querySelectorAll<HTMLElement>('.navitem')
   .forEach((b) => (b.onclick = () => show(b.dataset.place as Page)));
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
+setupMotion(root);
 logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(focus === first ? examples[0] : focus.links[0][3]);
 sky.resize();
-show('home');
+show('arrival');
 new ResizeObserver(() => {
   sky.resize();
+  if (page === 'arrival') lake(q<HTMLCanvasElement>('.lake'));
   draw();
 }).observe(q('.wvworld'));

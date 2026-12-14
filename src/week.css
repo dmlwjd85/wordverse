@@ -1,0 +1,639 @@
+#malbit-home .weekly {
+  --aurora: #559fff;
+  --planet: url(/space/p0.webp);
+  inset: 0;
+  justify-content: flex-start;
+  padding: 100px 3% 28px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  backdrop-filter: none;
+  background: linear-gradient(#03092133, #03092118 46%, #03051bd6);
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scroll-padding-top: 100px;
+}
+#malbit-home .wvworld:has(.weekly) header {
+  background: linear-gradient(#050923ed, #060c2caf 80%, transparent);
+}
+#malbit-home .weekly[data-sky='1'] {
+  --aurora: #f6a56f;
+  --planet: url(/space/p1.webp);
+}
+#malbit-home .weekly[data-sky='2'] {
+  --aurora: #3ffae8;
+  --planet: url(/space/p2.webp);
+}
+#malbit-home .weekly[data-sky='3'] {
+  --aurora: #ff7fae;
+  --planet: url(/space/p4.webp);
+}
+#malbit-home .weekly[data-sky='4'] {
+  --aurora: #c378ff;
+  --planet: url(/space/p3.webp);
+}
+#malbit-home .weekly[data-sky='5'] {
+  --aurora: #63da8b;
+  --planet: url(/space/p6.webp);
+}
+#malbit-home .weekly[data-sky='6'] {
+  --aurora: #9fbefe;
+  --planet: url(/space/p5.webp);
+}
+#malbit-home .weekly:not([data-sky='chart']) {
+  background:
+    radial-gradient(ellipse at 50% 113%, #060924 15%, transparent 67%),
+    linear-gradient(0deg, #030921c9, transparent 90%),
+    radial-gradient(ellipse at 50% 62%, color-mix(in srgb, var(--aurora) 40%, transparent), transparent 65%);
+}
+#malbit-home .expedition {
+  flex: none;
+  width: min(780px, 100%);
+  margin: auto;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  font-size: clamp(16px, 2.25cqw, 20px);
+  line-height: 1.52;
+  gap: 16px;
+  text-shadow: 0 2px 10px #02051e;
+  animation: wv-arrive 0.45s ease-out;
+}
+#malbit-home .expedition p,
+#malbit-home .trip-title {
+  margin: 0;
+}
+#malbit-home .trip-caption {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(16px, 2.3cqw, 20px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--gold);
+}
+#malbit-home .trip-title {
+  font-size: clamp(24px, 3.3cqw, 34px);
+  letter-spacing: -0.048em;
+  font-weight: 800;
+  line-height: 1.4;
+  outline: none;
+  text-wrap: balance;
+}
+#malbit-home .chart {
+  width: min(1160px, 100%);
+  gap: 12px;
+}
+#malbit-home .chart .trip-title {
+  font-size: clamp(28px, 4.3cqw, 44px);
+}
+#malbit-home .star-path {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin: clamp(50px, 9vh, 100px) 0;
+}
+#malbit-home .stop {
+  flex-direction: column;
+  position: relative;
+  width: calc(100% / 7);
+  gap: 5px;
+  --diameter: clamp(72px, 9.7cqw, 130px);
+  --height: clamp(34px, 4.5cqw, 62px);
+  translate: 0 calc(var(--height) * -0.54);
+  font-size: clamp(14px, 1.55cqw, 20px);
+}
+#malbit-home .stop:nth-child(even) {
+  translate: 0 calc(var(--height) * 0.54);
+}
+#malbit-home .stop:not(:last-child):after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  width: 114%;
+  height: 2px;
+  left: 50%;
+  top: calc(var(--diameter) / 2);
+  transform-origin: left;
+  transform: rotate(19deg);
+  background: linear-gradient(90deg, #b9caff44, #e1faff, #becaff44);
+  box-shadow: 0 0 6px #9ed4ff;
+  z-index: -1;
+}
+#malbit-home .stop:nth-child(even):after {
+  transform: rotate(-19deg);
+}
+#malbit-home .stop small {
+  color: #c3dbff;
+  font-weight: 700;
+}
+#malbit-home .stop .stepcount {
+  position: absolute;
+  top: 100%;
+  color: #ffe3a6;
+  font-size: 14px;
+}
+#malbit-home .satellite {
+  width: var(--diameter);
+  height: var(--diameter);
+  background-size: contain;
+  background-repeat: no-repeat;
+  display: grid;
+  place-items: center;
+  position: relative;
+  transition: scale 0.25s;
+}
+#malbit-home .current small,
+#malbit-home .visited small {
+  color: var(--gold);
+}
+#malbit-home .current .satellite:after {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  border: 1px solid #ffdd91cf;
+  border-radius: 50%;
+  box-shadow: 0 0 16px #ffe99d5c;
+  animation: wv-orbit 2.4s infinite;
+}
+#malbit-home .stop:hover .satellite {
+  scale: 1.13;
+}
+#malbit-home .satellite svg {
+  width: 40%;
+  height: 40%;
+  stroke-width: 3;
+  color: #ffe493;
+  filter: drop-shadow(0 1px 7px #000834);
+}
+#malbit-home .trip-head {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font-size: clamp(16px, 2.1cqw, 20px);
+  padding: 0 6px;
+}
+#malbit-home button.to-chart {
+  justify-self: start;
+  gap: 2px;
+  color: #e2eaff;
+  font-size: 16px;
+  height: 44px;
+}
+#malbit-home .track {
+  display: flex;
+  gap: 6px;
+  justify-self: end;
+}
+#malbit-home .track i {
+  font-style: normal;
+  color: #8394c27a;
+  line-height: 1;
+}
+#malbit-home .track .lit {
+  color: #ffda80;
+  text-shadow: 0 0 12px #ffc548b3;
+  animation: wv-here 0.5s;
+}
+#malbit-home .orb-scene {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  --diameter: clamp(100px, min(22cqw, 21svh), 204px);
+  padding: 16px 0 24px;
+}
+#malbit-home .orb-scene:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--aurora), white, var(--aurora), transparent);
+  filter: drop-shadow(0 0 8px var(--aurora));
+  rotate: -6deg;
+}
+#malbit-home .pair {
+  position: relative;
+  display: flex;
+  gap: calc(var(--diameter) * 0.12);
+  align-items: center;
+  justify-content: center;
+}
+#malbit-home .pair .rune {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  font-size: calc(var(--diameter) * 0.44);
+  line-height: 1;
+  font-weight: 900;
+  height: var(--diameter);
+  width: var(--diameter);
+  text-shadow: 0 3px 9px #000321;
+}
+#malbit-home .pair .rune:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--planet) center/contain no-repeat;
+  z-index: -1;
+  animation: wv-spin 64s linear infinite;
+}
+#malbit-home .found .pair .rune {
+  animation: wv-light 0.72s ease-out;
+}
+#malbit-home .found .pair .rune.eclipse {
+  -webkit-text-stroke: 2.4px #fff;
+  text-shadow:
+    0 0 10px white,
+    0 0 22px #b7daff;
+}
+#malbit-home .found .pair:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  opacity: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 24px #ffe297,
+    inset 0 0 12px white;
+  border: 2px solid #fff;
+  animation: wv-found 0.82s ease-out;
+}
+#malbit-home .friend {
+  position: absolute;
+  width: calc(var(--diameter) * 0.66);
+  bottom: 0;
+  left: calc(50% - var(--diameter) * 1.38);
+  animation: wv-float 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 4px 10px #172b59);
+}
+#malbit-home .story {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(690px, 100%);
+  background: linear-gradient(165deg, #172656ed, #0a1032ed);
+  box-shadow:
+    0 14px 54px #02082461,
+    inset 0 1px 1px #ffffff16;
+  border: 1px solid #a2c6ff5c;
+  border-radius: 32px;
+  padding: clamp(22px, 3cqw, 34px) 4% 18px;
+}
+#malbit-home .story .trip-title {
+  font-size: clamp(21px, 3cqw, 28px);
+}
+#malbit-home .story .phrase {
+  color: #d7e5ff;
+  font-weight: 500;
+  text-wrap: balance;
+}
+#malbit-home .decide {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  width: 100%;
+}
+#malbit-home .option {
+  flex: 1;
+  max-width: 230px;
+  font-size: clamp(19px, 2.4cqw, 23px);
+  font-weight: 700;
+  white-space: normal;
+  border: 1px solid #aac8ff87;
+  min-height: 68px;
+  padding: 6px;
+  border-radius: 20px;
+  background: linear-gradient(154deg, #354b85, #243365);
+  box-shadow: 0 4px 0 #0a0f2b;
+}
+#malbit-home .option:hover {
+  border-color: var(--gold);
+}
+#malbit-home .option.tried {
+  background: #111636;
+  color: #aab7d6;
+  border-style: dashed;
+}
+#malbit-home .help {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 44px;
+  font-size: 17px;
+  line-height: 1.45;
+  color: #deedff;
+  margin: 2px auto 0;
+}
+#malbit-home .help b {
+  color: var(--gold);
+}
+#malbit-home .hint {
+  height: 44px;
+  font-weight: 600;
+  color: #ffe6a9;
+  gap: 6px;
+}
+#malbit-home .found .story {
+  padding-block: 32px;
+  gap: 22px;
+  animation: wv-arrive 0.45s;
+}
+#malbit-home .found .trip-title {
+  font-size: clamp(20px, 2.6cqw, 26px);
+  line-height: 1.55;
+}
+#malbit-home .camp {
+  --diameter: clamp(86px, 16svh, 150px);
+}
+#malbit-home .memory,
+#malbit-home .camp-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+#malbit-home .souvenir {
+  font-size: clamp(20px, 2.6cqw, 27px);
+  font-weight: 800;
+}
+#malbit-home .tell {
+  padding: 18px 24px;
+  border-radius: 24px;
+  background: #0c163bc9;
+  max-width: 590px;
+  line-height: 1.6;
+}
+#malbit-home .tell strong {
+  color: var(--gold);
+}
+#malbit-home .tell p {
+  margin-top: 4px;
+  text-wrap: balance;
+}
+@keyframes wv-light {
+  0% {
+    scale: 0.82;
+  }
+  48% {
+    scale: 1.12;
+    filter: brightness(1.5);
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes wv-found {
+  0% {
+    scale: 0.5;
+    opacity: 0.95;
+  }
+  100% {
+    scale: 1.65;
+    opacity: 0;
+  }
+}
+@keyframes wv-orbit {
+  50% {
+    scale: 1.1;
+    opacity: 0.28;
+  }
+}
+@keyframes wv-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes wv-arrive {
+  from {
+    opacity: 0.2;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@container (max-width:790px) {
+  #malbit-home .star-path {
+    display: grid;
+    width: min(390px, 100%);
+    gap: 4px;
+    margin: 8px auto;
+  }
+  #malbit-home .stop {
+    flex-direction: row;
+    --diameter: 54px;
+    width: 100%;
+    translate: none;
+    justify-content: flex-start;
+    gap: 14px;
+    font-size: 18px;
+  }
+  #malbit-home .stop:nth-child(even) {
+    translate: none;
+  }
+  #malbit-home .stop .stepcount {
+    position: static;
+    margin-left: auto;
+  }
+  #malbit-home .stop:not(:last-child):after {
+    z-index: -1;
+    transform: none;
+    left: 26px;
+    top: 45px;
+    height: 18px;
+    width: 1px;
+  }
+  #malbit-home .expedition {
+    gap: 10px;
+  }
+  #malbit-home .decide {
+    gap: 8px;
+  }
+  #malbit-home .option {
+    font-size: 18px;
+    min-height: 60px;
+  }
+  #malbit-home .track {
+    gap: 3px;
+  }
+  #malbit-home .track i {
+    font-size: 16px;
+  }
+}
+@container (max-width:590px) {
+  #malbit-home .weekly {
+    padding: 124px 12px 24px;
+    scroll-padding-top: 124px;
+  }
+  #malbit-home .trip-head {
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+    font-size: 16px;
+    position: relative;
+  }
+  #malbit-home .trip-head strong {
+    justify-self: end;
+  }
+  #malbit-home .track {
+    grid-column: 1 / -1;
+    justify-self: center;
+    gap: 8px;
+  }
+  #malbit-home .track i {
+    font-size: 19px;
+  }
+  #malbit-home .orb-scene {
+    --diameter: min(26cqw, 136px);
+    padding: 14px 0 22px;
+  }
+  #malbit-home .friend {
+    width: calc(var(--diameter) * 0.65);
+  }
+  #malbit-home .story {
+    border-radius: 23px;
+    gap: 10px;
+    padding: 20px 12px 12px;
+  }
+  #malbit-home .story .phrase {
+    font-size: 17px;
+  }
+  #malbit-home .decide {
+    margin-top: 5px;
+  }
+  #malbit-home .option {
+    font-size: 17px;
+    border-radius: 14px;
+  }
+  #malbit-home .help {
+    font-size: 16px;
+  }
+  #malbit-home .camp-actions {
+    flex-direction: column;
+    gap: 6px;
+  }
+  #malbit-home .found .story {
+    padding-block: 22px;
+    gap: 15px;
+  }
+  #malbit-home .chart .trip-title {
+    font-size: 25px;
+  }
+  #malbit-home .chart {
+    gap: 5px;
+  }
+  #malbit-home .stop {
+    --diameter: 48px;
+    gap: 10px;
+    font-size: 17px;
+  }
+  #malbit-home .stop:not(:last-child):after {
+    top: 40px;
+    left: 24px;
+  }
+  #malbit-home button.to-chart {
+    font-size: 15px;
+  }
+}
+@media (max-height: 740px) {
+  #malbit-home .orb-scene {
+    padding-block: 8px 16px;
+  }
+  #malbit-home .expedition {
+    gap: 8px;
+  }
+}
+#malbit-home .expedition .guide {
+  aspect-ratio: 1;
+  background: url(./wish.svg) center/contain no-repeat;
+  width: calc(var(--diameter) * 0.51);
+  bottom: 3%;
+  left: calc(50% - var(--diameter) * 1.28);
+  rotate: -12deg;
+  filter: drop-shadow(0 0 12px #ffca7177);
+}
+#malbit-home .guide i {
+  display: block;
+  position: absolute;
+  left: 31%;
+  top: 49%;
+  background: #56223a;
+  height: 11%;
+  width: 8%;
+  border-radius: 50%;
+}
+#malbit-home .guide i + i {
+  left: 61%;
+}
+#malbit-home .guide i + i + i {
+  width: 12%;
+  height: 8%;
+  top: 60%;
+  left: 44%;
+  border-radius: 0 0 60% 60%;
+}
+#malbit-home .orb-scene:has(.rune:nth-child(3)) .guide {
+  left: calc(50% - var(--diameter) * 1.77);
+}
+#malbit-home .wisp,
+#malbit-home .shard {
+  position: absolute;
+  font-style: normal;
+  color: #fff3ac;
+  opacity: 0;
+  font-size: 42px;
+  text-shadow:
+    0 0 5px #ffebae,
+    0 0 18px #ffb746,
+    0 0 25px #ffcc75;
+  animation: wv-collect 0.96s cubic-bezier(0.5, 0, 0.42, 1) both;
+  pointer-events: none;
+}
+#malbit-home .shard {
+  font-size: 19px;
+  animation: wv-shower 1.22s ease-out both;
+}
+@keyframes wv-collect {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  27% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  85% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.15);
+  }
+}
+@keyframes wv-shower {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(160deg) scale(0.45);
+  }
+}
