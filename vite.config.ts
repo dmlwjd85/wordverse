@@ -5,6 +5,6 @@ export default defineConfig({
   base: '/wordverse/',
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,js}'],
   },
 });

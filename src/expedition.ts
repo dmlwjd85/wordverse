@@ -1,9 +1,11 @@
+import { viewFor, type ViewId } from './places';
 import { findSense, parts, trees, type Sense } from './lexicon';
 import { words } from './words';
 
 export type Mission = {
   word: string;
   target: string;
+  view: ViewId;
   stars: Sense[];
   prompt: string;
   scene: string;
@@ -30,13 +32,16 @@ function meet(
   answer: number,
   clue: string,
   discovery: string,
+  specificView?: ViewId,
 ): Mission {
   const [word, first] = target.split('/');
   const rows = words.filter((w) => w[0] === word && (!first || w[1] === first));
   if (rows.length !== 1 && !trees.includes(word)) throw Error('뜻을 확인해 주세요. ' + target);
   const stars = rows.length ? parts(rows[0]) : [findSense('수나무')];
   if (word === '상록수') stars.push(findSense('상늘'));
-  return { word, target, stars, prompt, scene, ask, choices, answer, clue, discovery };
+  const view = specificView ?? viewFor(word, first);
+  if (!view) throw Error('장면을 확인해 주세요. ' + target);
+  return { word, target, view, stars, prompt, scene, ask, choices, answer, clue, discovery };
 }
 
 export const week: Day[] = [
@@ -83,6 +88,7 @@ export const week: Day[] = [
         2,
         '잠수함이 물속 깊이 내려갔어. ‘속’은 어떤 별이었지?',
         '[수중] 탐험이야. 물고기와 같은 깊이에서 물속을 살펴보고 있어.',
+        'sub',
       ),
       meet(
         '수상/물',
@@ -93,6 +99,7 @@ export const week: Day[] = [
         0,
         '무대가 배처럼 동동 떠 있대.',
         '[수상/물] 무대는 물 위에 만든 무대야. 발밑에서 물이 찰랑이겠지?',
+        'stage',
       ),
       meet(
         '수중',
@@ -103,6 +110,7 @@ export const week: Day[] = [
         2,
         '[수영]할 때의 ‘[수/물]’를 떠올려 봐.',
         '[수중] 동굴에 도착했어. 벽에 비친 별빛이 하늘을 가리켜!',
+        'cave',
       ),
     ],
   },
@@ -140,6 +148,7 @@ export const week: Day[] = [
         1,
         '[공중]의 ‘[공/하늘]’을 물 [수/물]로 바꿔 봐.',
         '[수상/물]에서 [상공], [공중], [수중]까지 이어졌어. 물 [수/물]를 다시 만났네!',
+        'sunk',
       ),
       meet(
         '지상',
@@ -237,6 +246,7 @@ export const week: Day[] = [
         1,
         '[해/바다]와 [수/물]의 뜻을 차례대로 말해 봐.',
         '[해수]욕장에서는 바닷물에 몸을 담그고 놀아. 오늘은 물이 좀 차갑네!',
+        'beach',
       ),
     ],
   },
@@ -340,6 +350,7 @@ export const week: Day[] = [
         2,
         '꽃잎이 어디에 있으면 동동 뜰까?',
         '물 위에 떠 있는 모습이 단서야. 이번 [수면/물]은 물의 겉면이야.',
+        'petals',
       ),
       meet(
         '수상/받다',
@@ -360,6 +371,7 @@ export const week: Day[] = [
         0,
         '택시가 도로 대신 호수를 달려.',
         '물 위를 달리는 택시야. 여기서는 물 [수/물]와 위 [상/위]이 다시 만났어.',
+        'ferry',
       ),
       meet(
         '수상/받다',
@@ -370,6 +382,7 @@ export const week: Day[] = [
         2,
         '먼저 물 위에서 경기했어. 그다음 심판이 친구를 불렀어.',
         '앞의 [수상/물]은 물 위, 뒤의 [수상/받다]은 상을 받는 일이야. 한 문장에 두 장면이 숨어 있었어.',
+        'medal',
       ),
     ],
   },
@@ -396,6 +409,7 @@ export const week: Day[] = [
         2,
         '몇 개인지 알아내려면 무엇을 해야 하지?',
         '[개수]는 하나씩 센 물건의 [수/셈]야. [수학]에서 만나는 셈 [수/셈]와 같아.',
+        'count',
       ),
       meet(
         '가로수',
@@ -436,6 +450,7 @@ export const week: Day[] = [
         0,
         '비가 그쳐도 길에 남아 서 있는 건 뭘까?',
         '[가로수]는 길가에 심은 나무야. 물 한 방울에 속지 않고 낱말 전체를 살폈네!',
+        'rain',
       ),
     ],
   },

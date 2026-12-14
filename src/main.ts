@@ -1,9 +1,10 @@
-import { fly } from './flight';
+import { landscape } from './landscape';
+import { places, placeFor, viewFor, typedScene, type Place } from './places';
 import { setupMotion } from './motion';
 import './arrival.css';
 import { arrive } from './arrival';
 import { lake } from './lake';
-import { mountWeek, progress, destination } from './week';
+import { mountWeek, progress } from './week';
 import { lessonText, senseRef, wordRef } from './lesson';
 import { make, btn, icon, tint, colorWord, lesson, spell } from './ui';
 import { refresh } from './icons';
@@ -63,6 +64,7 @@ let audio: AudioContext | undefined,
   sample = 0,
   timer = 0,
   lastWord: Word | undefined,
+  mapPlace: Place | undefined,
   returnFocus: HTMLElement | null = null;
 function save() {
   state = { found: Array.from(discovered), rare: state.rare, current: focus.id, loop: state.loop };
@@ -209,10 +211,10 @@ function reveal(tree = '가로수') {
     );
   refresh();
 }
-function goRow(w: Word) {
+function goRow(w: Word, text = w[3]) {
   const [a, b] = parts(w);
   discovered.add(b.id);
-  visit(a, w, w[3]);
+  visit(a, w, text);
 }
 function choices(rows: Word[], title: string) {
   const card = sheet(lessonText(title).text);
@@ -288,6 +290,8 @@ function visit(s: Sense, w?: Word, text?: string, push = true) {
   if (circle) state.loop = true;
   focus = s;
   lastWord = w;
+  const tree = text && s.id === '수나무' ? viewFor(text) : undefined;
+  mapPlace = w ? placeFor(w, text) : tree ? places[tree] : undefined;
   discovered.add(s.id);
   save();
   tone(s.rank, circle);
@@ -599,10 +603,14 @@ function show(next: Page, wide = false, day?: number, below?: boolean) {
   page = next;
   sky.overview = wide;
   const opening = page === 'arrival';
+  if (page !== 'week') landscape(q('.wvworld'), page === 'home' && !wide ? mapPlace : undefined);
   sky.backdrop = opening || page === 'week';
   sky.paint();
   q('.wvworld').classList.toggle('opening', opening);
-  q('.welcome').hidden = !opening;
+  // Let the first wave pass over the lake the child just tapped.
+  const welcome = q('.welcome');
+  welcome.hidden = !opening && !(page === 'week' && day !== undefined);
+  welcome.inert = !opening;
   q('.arrival').replaceChildren();
   if (opening) {
     lake(q<HTMLCanvasElement>('.lake'));
@@ -612,12 +620,7 @@ function show(next: Page, wide = false, day?: number, below?: boolean) {
       (route) => {
         const day = route === undefined ? progress.next : 0;
         tone(1, true);
-        fly(
-          q('.wvworld'),
-          destination(day),
-          () => show('week', false, day, route),
-          q('.drop') ?? q('.wish'),
-        );
+        show('week', false, day, route);
       },
       tone,
     );
@@ -680,8 +683,7 @@ function decoded() {
   }
   const rows = Array.from(new Set(hits.flatMap((h) => h.ambiguous ?? (h.row ? [h.row] : []))));
   if (rows.length === 1) {
-    goRow(rows[0]);
-    setLine(text);
+    goRow(rows[0], text);
     return;
   }
   if (rows.length > 1) {
@@ -694,23 +696,24 @@ function handleInput() {
   const hits = analyze(field.value);
   spell(ink, field.value, hits);
   sync();
-  const hit = hits.at(-1);
-  if (!hit) {
-    note('낱말이나 문장을 쓰고 화살표를 눌러 봐');
-    return;
-  }
-  if (hit.tree) note('검은 별의 단서를 찾았어. 화살표를 눌러 봐.');
-  else if (hit.ambiguous) note('여러 뜻이 있어. 문장을 더 이어 봐.');
-  else if (hit.row) note(wordRef(hit.row) + '  ·  ' + hit.row[1] + ' + ' + hit.row[2]);
-  if (hit.row && page === 'home' && !sky.overview) {
-    const s = parts(hit.row)[0];
-    if (s !== focus) {
-      focus = s;
-      lastWord = undefined;
-      draw();
-      sky.burst();
+  const { hit, place } = typedScene(field.value, hits);
+  const row = hit?.row;
+  if (page === 'home' && (row !== lastWord || mapPlace !== place)) {
+    lastWord = row;
+    mapPlace = place;
+    if (!sky.overview) {
+      landscape(q('.wvworld'), mapPlace);
+      if (row) {
+        focus = parts(row)[0];
+        draw();
+        sky.burst();
+      } else sky.paint();
     }
   }
+  if (!hit) note('낱말이나 문장을 쓰고 화살표를 눌러 봐');
+  else if (hit.tree) note('검은 별의 단서를 찾았어. 화살표를 눌러 봐.');
+  else if (hit.ambiguous) note('여러 뜻이 있어. 문장을 더 이어 봐.');
+  else if (hit.row) note(wordRef(hit.row) + '  ·  ' + hit.row[1] + ' + ' + hit.row[2]);
 }
 field.onfocus = () => {
   if (examples.includes(field.value)) field.select();

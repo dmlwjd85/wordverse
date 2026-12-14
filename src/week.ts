@@ -7,8 +7,8 @@ import { reading } from './lesson';
 import { nextDay, pathFor, readLog, week, type Mission } from './expedition';
 import { art } from './sky';
 import { btn, icon, make, tint, lesson } from './ui';
-import boat from './boat.svg';
-import fish from './fish.svg';
+import { landscape } from './landscape';
+import { places } from './places';
 
 interface WeekActions {
   collect: (stars: Sense[]) => void;
@@ -46,7 +46,6 @@ function record(day: number, count: number) {
   }
 }
 const skins = [0, 1, 2, 4, 3, 6, 5];
-export const destination = (day?: number) => skins[day ?? 0];
 const complete = (day: number) => log.steps[day] === week[day].missions.length;
 function planet(parent: HTMLElement, day: number) {
   const orb = make(parent, 'span', 'satellite');
@@ -58,6 +57,7 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
   const host = panel.parentElement!;
   const feedback = host.querySelector<HTMLElement>('.live')!;
   function scene(mode: string, index?: number) {
+    if (mode !== 'encounter') landscape(host);
     panel.replaceChildren();
     panel.scrollTop = 0;
     panel.dataset.sky = String(index ?? 'chart');
@@ -166,22 +166,10 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       const mission = missions[n];
       const area = scene('encounter', index);
       const track = top(area, index, n);
+      const slot = make(area, 'div', 'openview');
       const vista = make(area, 'div', 'orb-scene');
       const pair = make(vista, 'div', 'pair');
       illuminate(pair, mission, mission.prompt);
-      if (index === 0 && n < 2) {
-        const friend = document.createElement('img');
-        friend.className = 'friend';
-        friend.src = mission.word === '수상' ? boat : fish;
-        friend.alt = '';
-        vista.append(friend);
-      } else {
-        const guide = make(vista, 'div', 'friend guide');
-        guide.setAttribute('aria-hidden', 'true');
-        make(guide, 'i');
-        make(guide, 'i');
-        make(guide, 'i');
-      }
       const action = make(area, 'div', 'story');
       lesson(make(action, 'p', 'phrase'), mission.scene);
       title(action, mission.ask);
@@ -228,6 +216,7 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
         lesson(make(pick, 'span'), option);
         pick.setAttribute('aria-label', pick.textContent!);
       }
+      landscape(host, places[mission.view], slot);
       refresh();
     }
     play(step);
