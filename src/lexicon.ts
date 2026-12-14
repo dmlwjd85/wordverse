@@ -1,0 +1,146 @@
+import { words, type Word } from './words';
+export const colors = [
+  '#ff716e',
+  '#ffa452',
+  '#ffe264',
+  '#68f4a3',
+  '#59beff',
+  '#969eff',
+  '#d495ff',
+  '#ff86c6',
+  '#51535b',
+  '#050509',
+];
+const waterOrder = ['물', '셈', '손', '목숨', '지키다', '뛰어나다', '받다', '머리', '짐승', '나무'];
+export type Sense = { char: string; gloss: string; id: string; rank: number; links: Word[] };
+export const byLetter = new Map<string, Sense[]>();
+const ranks: Record<string, number> = {
+  상위: 0,
+  '상상 받기': 1,
+  상다침: 2,
+  공하늘: 0,
+  공함께: 1,
+  공만들기: 2,
+  '공빈 곳': 3,
+  중속: 2,
+  중가운데: 0,
+  중무게: 1,
+  온온도: 1,
+  온따뜻함: 0,
+  전전기: 0,
+  전돌다: 3,
+  수자다: 4,
+  면잠들다: 1,
+  구공: 1,
+  식심다: 1,
+};
+for (const row of words) {
+  for (const k of [0, 1]) {
+    const char = row[0][k],
+      gloss = row[k + 1],
+      id = char + gloss;
+    const list = byLetter.get(char) ?? [];
+    const ix = waterOrder.indexOf(gloss);
+    const rank = ranks[id] ?? (char === '수' && ix >= 0 ? ix : list.length);
+    let item = list.find((s) => s.id === id);
+    if (!item) {
+      item = { char, gloss, id, rank, links: [] };
+      list.push(item);
+      byLetter.set(char, list);
+    }
+    item.links.push(row);
+  }
+}
+for (const list of byLetter.values()) list.sort((a, b) => a.rank - b.rank);
+export const senses = [...byLetter.values()].flat();
+export const first = byLetter.get('수')![0];
+export function parts(row: Word) {
+  return [0, 1].map((i) => byLetter.get(row[0][i])!.find((s) => s.gloss === row[i + 1])!);
+}
+export const findSense = (id: string) => senses.find((s) => s.id === id) ?? first;
+export const waterSenses = waterOrder.map((meaning) => findSense('수' + meaning));
+export function neighbors(s: Sense) {
+  const same = s.links.slice().sort((a, b) => Number(b[0][0] === s.char) - Number(a[0][0] === s.char));
+  if (s.id === '중속') same.sort((a, b) => Number(b[0] === '수중') - Number(a[0] === '수중'));
+  const seen = new Set<string>();
+  const result: { word: Word; to: Sense }[] = [];
+  for (const word of same) {
+    const to = parts(word).find((t) => t !== s);
+    if (!to || seen.has(to.id)) continue;
+    result.push({ word, to });
+    seen.add(to.id);
+  }
+  return result;
+}
+export const trees = ['가로수', '수목원', '과수원', '침엽수', '활엽수', '상록수'];
+export type Hit = {
+  at: number;
+  word: string;
+  tones: number[];
+  row?: Word;
+  ambiguous?: Word[];
+  tree?: boolean;
+};
+const groups = new Map<string, Word[]>();
+for (const row of words) groups.set(row[0], [...(groups.get(row[0]) ?? []), row]);
+function interpret(word: string, text: string, at: number) {
+  const rows = groups.get(word)!;
+  if (rows.length === 1) return rows[0];
+  const left = text
+    .slice(0, at)
+    .split(/[.!?。]/)
+    .pop()!
+    .slice(-17);
+  const right = text
+    .slice(at + word.length)
+    .split(/[.!?。]/)[0]
+    .slice(0, 18);
+  if (word === '수상') {
+    if (/^ *(스키|보트|택시|안전|버스|스포츠|레저|비행기|자전거|에서)/.test(right)) return rows[0];
+    if (/^(했|하였|자|작|을|의 기쁨| 소감| 경력|한 작품|한 선수)/.test(right)) return rows[1];
+    if (/상장|대회|메달|우승|작품|시상|선정|공모전/.test(left)) return rows[1];
+    if (/물 위|바다|호수|강물|보트|강 위/.test(left)) return rows[0];
+  }
+  if (word === '수면') {
+    if (/^ *(위|아래|에 떠|에 비|이 잔잔|이 출렁)/.test(right)) return rows[0];
+    if (
+      /수면( 시간|시간|제|의 질| 장애| 부족)|꿈|밤|잠|베개|피곤|부족|충분|깊은|하품|취하/.test(
+        left + word + right,
+      )
+    )
+      return rows[1];
+    if (/연못|물고기|비치|물결|바다|호수|물 위|강물|잔잔|오리|나뭇잎|반짝/.test(left + right))
+      return rows[0];
+  }
+}
+// The prototype only applies reviewed examples. Never color a partial syllable.
+export function analyze(text: string): Hit[] {
+  const hits: Hit[] = [];
+  for (let i = 0; i < text.length;) {
+    const tree = trees.find((t) => text.startsWith(t, i));
+    if (tree) {
+      hits.push({ at: i, word: tree, tones: Array.from(tree, (ch) => (ch === '수' ? 9 : 0)), tree: true });
+      i += tree.length;
+      continue;
+    }
+    const word = text.slice(i, i + 2);
+    if (
+      !groups.has(word) ||
+      /^(수상(해|한 사람|한 소리|쩍|하다|한데|하게)|수도꼭지|수도관|수도료|우수수|수상하네|수상하다고|수상히)/.test(
+        text.slice(i),
+      ) ||
+      (word === '수도' && text[i - 1] === ' ' && /할 |볼 |될 |갈 /.test(text.slice(i - 2, i)))
+    ) {
+      i++;
+      continue;
+    }
+    const row = interpret(word, text, i);
+    hits.push(
+      row
+        ? { at: i, word, tones: parts(row).map((s) => s.rank), row }
+        : { at: i, word, tones: [], ambiguous: groups.get(word) },
+    );
+    i += 2;
+  }
+  return hits;
+}

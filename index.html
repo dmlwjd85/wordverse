@@ -3,13 +3,70 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>wordverse</title>
+    <link rel="icon" type="image/webp" href="/space/p0.webp" />
+    <title>말빛 · WORDVERSE</title>
+    <meta name="theme-color" content="#060a20" />
+    <meta name="description" content="글자를 잇고 낱말의 빛깔을 찾는 나만의 입체 우주, 말빛" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <main id="app">
-      <h1>wordverse 준비 중</h1>
-      <p id="status"></p>
+      <div id="malbit-home" lang="ko" aria-label="말빛 WORDVERSE">
+        <div class="wvworld">
+          <canvas class="space" role="img" aria-label="드래그로 돌려보는 글자 우주"></canvas>
+          <div class="stars"></div>
+          <header>
+            <button type="button" class="brand" aria-label="말빛 첫 화면">
+              <canvas width="128" height="128" class="brandstar" aria-hidden="true"></canvas>
+              <span><b>말빛</b><small>WORDVERSE</small></span>
+            </button>
+            <nav aria-label="말빛 메뉴">
+              <button class="navitem" type="button" data-place="home">
+                <i data-lucide="orbit"></i>나의 우주
+              </button>
+              <button class="navitem" type="button" data-place="collection">
+                <i data-lucide="book-open"></i>별 도감
+              </button>
+              <button class="navitem" type="button" data-place="read">
+                <i data-lucide="library"></i>픽북
+              </button>
+            </nav>
+            <div class="tools">
+              <button class="audio only" aria-label="소리 켜기"><i data-lucide="volume-x"></i></button>
+              <button class="overview only" aria-label="전체 별지도"><i data-lucide="scan"></i></button>
+            </div>
+          </header>
+          <div class="crumbs" hidden>
+            <button class="back only" aria-label="이전 별로"><i data-lucide="arrow-left"></i></button>
+            <div class="trail"></div>
+          </div>
+          <div class="drawer" hidden></div>
+          <div class="floater" hidden></div>
+          <footer>
+            <div class="field">
+              <button class="shuffle only" aria-label="다른 예문"><i data-lucide="shuffle"></i></button>
+              <div class="writer">
+                <div class="ink" aria-hidden="true"></div>
+                <input
+                  class="input"
+                  aria-label="낱말이나 문장을 쓰면 글자마다 빛깔이 달라져요"
+                  lang="ko"
+                  type="text"
+                  maxlength="90"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="낱말이나 문장을 써 봐"
+                />
+              </div>
+              <button class="send only" type="button" aria-label="이 문장의 별 만나기">
+                <i data-lucide="arrow-up"></i>
+              </button>
+            </div>
+            <div class="bottomnote"></div>
+          </footer>
+          <div class="live" aria-live="polite"></div>
+        </div>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

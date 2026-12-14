@@ -1,0 +1,110 @@
+[
+  {
+    "concept": "광합성",
+    "text": "식물은 빛에너지를 이용해 물과 이산화 탄소로 양분을 만들어요",
+    "images": [
+      "https://dmlwjd85.github.io/picbook/picbooks/science-6/s02-1.webp",
+      "https://dmlwjd85.github.io/picbook/picbooks/science-6/s02-2.webp",
+      "https://dmlwjd85.github.io/picbook/picbooks/science-6/s02-3.webp",
+      "https://dmlwjd85.github.io/picbook/picbooks/science-6/s02-4.webp"
+    ],
+    "cueIndexes": [
+      0,
+      4,
+      14,
+      25
+    ],
+    "closingLine": "광합성은 주로 잎에서 일어나요. 이때 산소도 생겨요.",
+    "marks": [
+      {
+        "from": 0,
+        "end": 2,
+        "word": "식물",
+        "meaning": "풀이나 나무처럼 자라는 생물",
+        "hanja": "植物",
+        "colors": [
+          1,
+          0
+        ]
+      },
+      {
+        "from": 10,
+        "end": 12,
+        "word": "이용",
+        "meaning": "필요한 곳에 씀",
+        "hanja": "利用",
+        "colors": [
+          2,
+          0
+        ]
+      },
+      {
+        "from": 17,
+        "end": 23,
+        "word": "이산화 탄소",
+        "meaning": "우리가 숨을 내쉴 때 나오는 기체 중 하나",
+        "hanja": "二酸化炭素",
+        "colors": [
+          0,
+          3,
+          1,
+          null,
+          0,
+          2
+        ]
+      },
+      {
+        "from": 25,
+        "end": 27,
+        "word": "양분",
+        "meaning": "자라는 데 필요한 물질",
+        "hanja": "養分",
+        "colors": [
+          3,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "concept": "지구의 자전",
+    "text": "지구가 하루에 한 바퀴씩 자전하면 낮과 밤이 번갈아 나타나요",
+    "images": [
+      "https://dmlwjd85.github.io/picbook/picbooks/science-6/s01-1.webp",
+      "https://dmlwjd85.github.io/picbook/picbooks/science-6/s01-2.webp",
+      "https://dmlwjd85.github.io/picbook/picbooks/science-6/s01-3.webp",
+      "https://dmlwjd85.github.io/picbook/picbooks/science-6/s01-4.webp"
+    ],
+    "cueIndexes": [
+      0,
+      4,
+      14,
+      19
+    ],
+    "closingLine": "내가 있는 곳이 태양을 향하면 낮, 반대쪽에 오면 밤이에요.",
+    "marks": [
+      {
+        "from": 0,
+        "end": 2,
+        "word": "지구",
+        "meaning": "우리가 사는 둥근 행성",
+        "hanja": "地球",
+        "colors": [
+          0,
+          1
+        ]
+      },
+      {
+        "from": 14,
+        "end": 16,
+        "word": "자전",
+        "meaning": "스스로 빙글 도는 것",
+        "hanja": "自轉",
+        "colors": [
+          0,
+          3
+        ]
+      }
+    ]
+  }
+]

@@ -1,6 +1,739 @@
-import { greeting } from './greeting';
+import { refresh } from './icons';
+import {
+  colors,
+  findSense,
+  byLetter,
+  first,
+  parts,
+  neighbors,
+  waterSenses,
+  analyze,
+  trees,
+  type Sense,
+  type Hit,
+} from './lexicon';
+import { art, Sky, logo } from './sky';
+import science from './reader.json';
+import type { Word } from './words';
 
-const status = document.querySelector<HTMLParagraphElement>('#status');
-if (status) {
-  status.textContent = greeting('wordverse');
+const root = document.querySelector<HTMLElement>('#malbit-home')!;
+const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+const field = q<HTMLInputElement>('.input'),
+  ink = q('.ink'),
+  layer = q('.stars'),
+  panel = q('.drawer'),
+  pop = q('.floater');
+const sky = new Sky(q<HTMLCanvasElement>('.space'), (ch) => visit(byLetter.get(ch)![0]));
+const examples = [
+  '수상 스키 대회에서 수상했어요.',
+  '수면 위로 물고기가 뛰어요.',
+  '수면 시간이 부족해요.',
+  '길을 따라 가로수가 서 있어요.',
+  '수학 시간에 수량을 세어 봐요.',
+  '깊은 바다로 떠나는 수중 탐험',
+];
+const question = '길을 따라 가로수가 줄지어 서 있어.';
+type Page = 'home' | 'collection' | 'read';
+type State = { found: string[]; rare: boolean; current: string; loop?: boolean };
+const storage = 'malbit:discovery:v1';
+function load(): State {
+  try {
+    const data = JSON.parse(localStorage.getItem(storage) ?? 'null');
+    if (Array.isArray(data?.found)) return data;
+  } catch {
+    /* Storage may be disabled. */
+  }
+  return { found: [first.id], rare: false, current: first.id };
 }
+let state = load(),
+  focus = findSense(state.current),
+  page: Page = 'home';
+const discovered = new Set(state.found);
+const trail: Sense[] = [];
+let shineTimer = 0;
+let audio: AudioContext | undefined,
+  sound = false,
+  sample = 0,
+  timer = 0,
+  lastWord = '',
+  returnFocus: HTMLElement | null = null;
+function save() {
+  state = { found: Array.from(discovered), rare: state.rare, current: focus.id, loop: state.loop };
+  try {
+    localStorage.setItem(storage, JSON.stringify(state));
+  } catch {
+    /* Keep this session usable. */
+  }
+}
+function tone(rank = 0, win = false) {
+  if (!sound || !window.AudioContext) return;
+  try {
+    const a = audio ?? (audio = new AudioContext());
+    if (a.state === 'suspended') void a.resume();
+    const notes = win
+      ? [523, 659, 784, 1046]
+      : [330, 392, 440, 523, 587, 660, 784, 880, 988, 1046].slice(rank, rank + 1);
+    notes.forEach((n, i) => {
+      const osc = a.createOscillator(),
+        gain = a.createGain(),
+        t = a.currentTime + i * 0.1;
+      osc.frequency.value = n;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(0.085, t + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.82);
+      osc.connect(gain).connect(a.destination);
+      osc.start(t);
+      osc.stop(t + 0.86);
+    });
+  } catch {
+    sound = false;
+  }
+}
+function make(parent: HTMLElement, tag: string, cls = '', text = '') {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+function btn(parent: HTMLElement, cls: string, title: string, fn: () => void, text = '') {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = cls + ' cursor-interaction';
+  b.setAttribute('aria-label', title);
+  b.textContent = text;
+  b.onclick = fn;
+  parent.append(b);
+  return b;
+}
+function icon(el: HTMLElement, name: string) {
+  const i = make(el, 'i');
+  i.dataset.lucide = name;
+  i.setAttribute('aria-hidden', 'true');
+}
+function tint(el: HTMLElement, rank: number) {
+  el.style.color = colors[rank];
+  if (rank === 8) el.classList.add('graphite');
+  if (rank === 9) el.classList.add('eclipse');
+}
+function colorWord(el: HTMLElement, text: string, ranks: number[]) {
+  text.split('').forEach((ch, i) => {
+    const g = make(el, 'span', '', ch);
+    if (ranks[i] != null && ranks[i] >= 0) tint(g, ranks[i]);
+  });
+}
+function spell(el: HTMLElement, text: string, hits: Hit[]) {
+  let pos = 0;
+  el.replaceChildren();
+  for (const h of hits) {
+    el.append(text.slice(pos, h.at));
+    colorWord(el, h.word, h.tones);
+    pos = h.at + h.word.length;
+  }
+  el.append(text.slice(pos));
+}
+function note(text: string, symbol = '') {
+  const n = q('.bottomnote');
+  n.replaceChildren();
+  if (symbol) icon(n, symbol);
+  n.append(text);
+}
+function setLine(text: string) {
+  field.value = text;
+  field.scrollLeft = 0;
+  ink.style.transform = '';
+  spell(ink, text, analyze(text));
+}
+function sync() {
+  ink.style.transform = 'translateX(' + -field.scrollLeft + 'px)';
+}
+function sheet(title: string) {
+  if (pop.hidden) returnFocus = document.activeElement as HTMLElement;
+  pop.hidden = false;
+  pop.replaceChildren();
+  const card = make(pop, 'section', 'sheet');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', title);
+  card.setAttribute('aria-modal', 'true');
+  const x = btn(card, 'only close', '닫기', () => close());
+  icon(x, 'x');
+  x.focus({ preventScroll: true });
+  return card;
+}
+function close() {
+  clearTimeout(shineTimer);
+  pop.hidden = true;
+  pop.replaceChildren();
+  if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+  returnFocus = null;
+}
+pop.onclick = (e) => {
+  if (e.target === pop) close();
+};
+root.addEventListener('keydown', (e) => {
+  if (!pop.hidden) {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Tab') {
+      const a = Array.from(pop.querySelectorAll('button'));
+      const end = a[a.length - 1];
+      if (e.shiftKey && document.activeElement === a[0]) {
+        end.focus();
+        e.preventDefault();
+      } else if (!e.shiftKey && document.activeElement === end) {
+        a[0].focus();
+        e.preventDefault();
+      }
+    }
+  } else if (e.key === 'Escape' && (sky.overview || page !== 'home')) show('home');
+});
+function reveal(tree = '가로수') {
+  const card = sheet('검은 별 찾기');
+  make(card, 'div', 'lead', state.rare ? '발견한 검은 별' : '숨은 검은 별');
+  const ball = make(card, 'div', 'quizball', '수');
+  ball.style.backgroundImage = 'url(' + art[6] + ')';
+  const title = make(card, 'div', 'wvtitle', '‘' + tree + '’의 수는 무슨 뜻일까?');
+  const clue = make(
+    card,
+    'div',
+    'subtext',
+    tree === '가로수' ? question : tree + '의 잎사귀가 바람에 흔들려.',
+  );
+  const answers = make(card, 'div', 'pairs');
+  function solved() {
+    tint(ball, 9);
+    title.textContent = '나무 수를 발견했어!';
+    clue.textContent = '가로수, 과수원, 수목원의 ‘수’가 모두 나무라는 뜻이야.';
+    answers.replaceChildren();
+    answers.className = 'choices';
+    for (const word of trees.filter((t) => t !== tree).slice(0, 2)) {
+      btn(answers, 'chip', word, () => visit(findSense('수나무'), undefined, word), word);
+    }
+    btn(
+      answers,
+      'chip primary',
+      '나무 수로 이동',
+      () => visit(findSense('수나무'), undefined, tree + '에서 나무 수를 찾았어.'),
+      '나무 별로 가기',
+    );
+    refresh();
+  }
+  if (state.rare) solved();
+  else
+    ['물', '셈', '나무', '손'].forEach((answer) =>
+      btn(
+        answers,
+        'pickitem answer',
+        answer,
+        () => {
+          if (answer !== '나무') {
+            clue.textContent = '뿌리를 내리고, 여름에는 그늘을 만들어 줘.';
+            return;
+          }
+          state.rare = true;
+          discovered.add('수나무');
+          save();
+          tone(0, true);
+          solved();
+          q('.live').textContent = title.textContent;
+        },
+        answer,
+      ),
+    );
+  refresh();
+}
+function goRow(w: Word) {
+  const [a, b] = parts(w);
+  discovered.add(b.id);
+  visit(a, w, w[3]);
+}
+function choices(rows: Word[], title: string) {
+  const card = sheet(title);
+  make(card, 'div', 'lead', '낱말의 빛깔');
+  make(card, 'div', 'wvtitle', title);
+  const opts = make(card, 'div', 'pairs');
+  rows.slice(0, 6).forEach((row) => {
+    const pick = btn(opts, 'pickitem', row[0] + ' ' + row[1] + ' ' + row[2], () => goRow(row));
+    colorWord(
+      make(pick, 'strong'),
+      row[0],
+      parts(row).map((s) => s.rank),
+    );
+    make(pick, 'small', '', row[1] + ' + ' + row[2]);
+  });
+  refresh();
+}
+function meanings(s: Sense) {
+  const card = sheet(s.char + '의 여러 뜻');
+  make(card, 'div', 'lead', '말빛 · 뜻 고르기');
+  make(card, 'div', 'wvtitle', '‘' + s.char + '’의 빛깔');
+  const list = s.char === '수' ? waterSenses : byLetter.get(s.char)!;
+  const grid = make(card, 'div', list.length > 4 ? 'swatchgrid' : 'pairs');
+  const pulse = make(card, 'div', 'subtext', '뜻마다 빛깔이 달라져.');
+  const replay = btn(card, 'chip', '빛깔 차례로 보기', playSenses, '빛깔 차례로 보기');
+  function playSenses() {
+    clearTimeout(shineTimer);
+    const visible = list.filter((m) => m.rank !== 9 || state.rare);
+    let index = 0;
+    replay.textContent = '처음부터 다시 보기';
+    function hop() {
+      const item = visible[index++];
+      for (const [i, b] of Array.from(grid.children).entries())
+        b.setAttribute('aria-pressed', String(list[i] === item));
+      pulse.textContent = item.gloss + ' ' + item.char + ' · ' + item.links[0][0];
+      tone(item.rank);
+      if (index < visible.length) shineTimer = window.setTimeout(hop, 950 + item.links.length * 330);
+    }
+    hop();
+  }
+  for (const m of list) {
+    const b = btn(grid, list.length > 4 ? 'tile' : 'pickitem', m.gloss + ' ' + m.char, () =>
+      m.rank === 9 && !state.rare ? reveal() : visit(m, m.links.find((w) => w[0] === word) ?? m.links[0]),
+    );
+    const word =
+      m.rank === 9 ? '수목원' : m.id === '수손' ? '수건' : m.id === '수물' ? '수영' : m.links[0][0];
+    const t = make(b, 'b', '', word);
+    tint(t, m.rank);
+    make(b, 'small', '', m.rank === 9 && !state.rare ? '미발견' : m.gloss);
+  }
+  refresh();
+}
+function visit(s: Sense, w?: Word, text?: string, push = true) {
+  if (s.rank === 9 && !state.rare) {
+    reveal();
+    return;
+  }
+  if (focus !== s && push) {
+    trail.push(focus);
+    if (trail.length > 30) trail.shift();
+  }
+  const circle =
+    push &&
+    s === first &&
+    w?.[0] === '수중' &&
+    trail
+      .slice(-4)
+      .map((t) => t.id)
+      .join('/') === '수물/상위/공하늘/중속';
+  if (circle) state.loop = true;
+  focus = s;
+  lastWord = w?.[0] ?? '';
+  discovered.add(s.id);
+  save();
+  tone(s.rank, circle);
+  setLine(text ?? w?.[3] ?? s.links[0][3]);
+  show('home');
+  sky.burst();
+  if (circle) note('수상 · 상공 · 공중 · 수중, 별자리가 완성됐어!', 'sparkles');
+  refresh();
+  q('.live').textContent = (lastWord ? lastWord + ' · ' : '') + s.gloss + ' ' + s.char;
+}
+function position(b: HTMLElement, x: number, y: number, size?: number) {
+  b.style.left = x + 'px';
+  b.style.top = y + 'px';
+  if (size) b.style.setProperty('--size', size + 'px');
+}
+function marker(
+  v: { x: number; y: number; r: number },
+  char: string,
+  rank: number,
+  label: string,
+  fn: () => void,
+  main = false,
+) {
+  const b = btn(layer, 'star ' + (main ? 'focus' : 'direct'), label, fn);
+  position(b, v.x, v.y, 2 * v.r);
+  const g = make(b, 'span', 'glyph', char);
+  if (rank >= 0) tint(g, rank);
+  return b;
+}
+function cycle(step: number) {
+  const list = focus.char === '수' && waterSenses.includes(focus) ? waterSenses : byLetter.get(focus.char)!;
+  const next = list[(list.indexOf(focus) + step + list.length) % list.length];
+  visit(next);
+}
+function draw() {
+  if (page !== 'home' || !sky.w) return;
+  layer.replaceChildren();
+  q('.crumbs').hidden = !trail.length || sky.overview;
+  const trailEl = q('.trail');
+  trailEl.replaceChildren();
+  for (const entry of [...trail, focus].slice(-4)) {
+    if (trailEl.childElementCount) icon(trailEl, 'chevron-right');
+    const t = make(trailEl, 'span', '', entry.char);
+    tint(t, entry.rank);
+  }
+  sky.select =
+    focus.rank === 9 ? 6 : focus === first ? 0 : [0, 5, 1, 3, 2, 4][focus.char.charCodeAt(0) % 6];
+  if (!sky.overview) {
+    const center = sky.focus,
+      possible = byLetter.get(focus.char)!;
+    const list = neighbors(focus);
+    sky.connected = focus.id === '수나무' ? 3 : Math.min(3, list.length);
+    if (list.length > 1 && list[0].word[0] === lastWord && focus.id !== '중속') list.push(list.shift()!);
+    const main = marker(
+      center,
+      focus.char,
+      focus.rank,
+      focus.gloss + ' ' + focus.char + ' · 뜻과 낱말',
+      () => (possible.length > 1 ? meanings(focus) : choices(focus.links, focus.gloss + ' ' + focus.char)),
+      true,
+    );
+    make(main, 'span', 'mainmeaning', focus.gloss);
+    if (possible.length > 1) {
+      for (const step of [-1, 1]) {
+        const arr = btn(layer, 'star sense-arrow', step < 0 ? '이전 뜻' : '다음 뜻', () => cycle(step));
+        position(arr, center.x + step * (center.r + 23), center.y);
+        icon(arr, step < 0 ? 'chevron-left' : 'chevron-right');
+      }
+      const bar = btn(layer, 'star dots', '모든 뜻 보기', () => meanings(focus));
+      position(bar, center.x, center.y + center.r + 24);
+      const dots = focus.char === '수' ? waterSenses : possible;
+      for (const s of dots) {
+        const d = make(bar, 'span', s === focus ? 'pick' : '');
+        d.style.setProperty('--spot', colors[s.rank]);
+      }
+    }
+    sky.sites.forEach((v, i) => {
+      const rare = i === 3;
+      if (rare) {
+        const b = marker(v, state.rare ? '수' : '?', state.rare ? 9 : -1, '검은 별 찾기', () => reveal());
+        make(b, 'span', 'label mystery', state.rare ? '나무 수' : '검은 별');
+        return;
+      }
+      const n = list[i];
+      if (!n) {
+        if (focus.id === '수나무') {
+          const tree = ['가로수', '과수원', '수목원'][i];
+          const b = marker(v, tree[0], tree[0] === '수' ? 9 : 0, tree, () => reveal(tree));
+          const label = make(b, 'span', 'label');
+          colorWord(label, tree, analyze(tree)[0].tones);
+          return;
+        }
+        const extras = possible.filter((m) => m !== focus);
+        const other = extras[i - list.length] ?? [first, findSense('공하늘'), findSense('지땅')][i];
+        const b = marker(v, other.char, other.rank, '다른 길 · ' + other.gloss + ' ' + other.char, () =>
+          visit(other),
+        );
+        make(b, 'span', 'label', '다른 길');
+        return;
+      }
+      const b = marker(v, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.gloss, () => visit(n.to, n.word));
+      const cap = make(b, 'span', 'label');
+      colorWord(
+        make(cap, 'b'),
+        n.word[0],
+        parts(n.word).map((s) => s.rank),
+      );
+      const simple: Record<string, string> = {
+        수상: n.word[1] === '물' ? '물 위' : '상 받기',
+        수중: '물속',
+        수온: '물의 온도',
+        상공: '위쪽 하늘',
+        수면: n.word[1] === '물' ? '물의 겉면' : '잠',
+        공중: '하늘 한가운데',
+      };
+      if (simple[n.word[0]]) make(cap, 'em', '', simple[n.word[0]]);
+    });
+  }
+  sky.mount(layer);
+  sky.paint();
+  refresh();
+}
+function updateNote() {
+  if (sky.overview) note('밀어서 돌리고, 가고 싶은 별을 골라 봐', 'move-3d');
+  else if (!trail.length && focus === first) note('모든 말에는 빛이 있다', 'sparkles');
+  else
+    note(
+      (lastWord ? lastWord + '  ·  ' : '') + focus.gloss + ' ' + focus.char + '에서 다음 별을 골라 봐',
+      'sparkles',
+    );
+}
+function collection(all = false) {
+  panel.replaceChildren();
+  const bar = make(panel, 'div', 'choices');
+  for (const [label, mode] of [
+    ['열 가지 수', false],
+    ['발견한 별', true],
+  ] as const) {
+    const b = btn(bar, 'chip', label, () => collection(mode), label);
+    b.setAttribute('aria-pressed', String(mode === all));
+  }
+  if (!all) {
+    make(panel, 'div', 'wvtitle', '같은 글자, 다른 빛깔');
+    const grid = make(panel, 'div', 'swatchgrid');
+    const samples = ['수영', '수학', '수건', '수명', '수비', '우수', '수상', '수도', '맹수', '수목원'];
+    for (const [i, s] of waterSenses.entries()) {
+      const b = btn(grid, 'tile', samples[i] + ' · ' + s.gloss, () =>
+        s.rank === 9 ? reveal() : visit(s, s.links.find((w) => w[0] === samples[i]) ?? s.links[0]),
+      );
+      const orb = make(b, 'div', 'ball', '수');
+      orb.style.setProperty('--shade', colors[i]);
+      tint(orb, i);
+      colorWord(
+        make(b, 'b'),
+        samples[i],
+        Array.from(samples[i], (ch) => (ch === '수' ? s.rank : -1)),
+      );
+      make(b, 'small', '', s.rank === 9 && !state.rare ? '검은 별' : s.gloss);
+    }
+    make(panel, 'div', 'subtext', '자주 만나는 빨강부터 보기 드문 검정까지 · 예시 순서');
+  } else {
+    make(panel, 'div', 'wvtitle', '내가 만난 별 ' + discovered.size + '개');
+    if (state.loop) make(panel, 'div', 'lead', '완성한 별자리 · 수상 → 상공 → 공중 → 수중');
+    const items = Array.from(discovered).reverse().map(findSense);
+    const grid = make(panel, 'div', 'vault'),
+      nav = make(panel, 'div', 'choices');
+    const step = sky.w <= 590 ? 9 : 15;
+    function fill(start: number) {
+      grid.replaceChildren();
+      nav.replaceChildren();
+      for (const s of items.slice(start, start + step)) {
+        const b = btn(grid, 'tile', s.gloss + ' ' + s.char, () => visit(s));
+        tint(make(b, 'b', '', s.char), s.rank);
+        make(b, 'small', '', s.gloss);
+      }
+      if (start > 0) btn(nav, 'chip', '이전', () => fill(start - step), '이전');
+      if (start + step < items.length) btn(nav, 'chip', '다음', () => fill(start + step), '다음');
+    }
+    fill(0);
+  }
+}
+function read(k = 0) {
+  clearTimeout(timer);
+  panel.replaceChildren();
+  const s = science[k];
+  const bar = make(panel, 'div', 'choices');
+  science.forEach((c, i) =>
+    btn(bar, 'chip', c.concept, () => read(i), c.concept).setAttribute('aria-pressed', String(i === k)),
+  );
+  const img = make(panel, 'img') as HTMLImageElement;
+  img.alt = s.concept;
+  img.onerror = () => {
+    img.hidden = true;
+  };
+  img.onload = () => {
+    img.hidden = false;
+  };
+  const source = make(panel, 'div', 'reading');
+  const box = make(panel, 'div', 'field readfield');
+  const play = btn(box, 'only', '타자 재생', () => start());
+  icon(play, 'play');
+  const writer = make(box, 'div', 'writer');
+  const mirror = make(writer, 'div', 'ink');
+  const input = make(writer, 'input', 'input') as HTMLInputElement;
+  input.placeholder = '그림을 보며 따라 써 봐';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('aria-label', '픽북 따라 쓰기');
+  const erase = btn(box, 'only', '지우기', () => {
+    stop();
+    input.value = '';
+    render();
+    input.focus();
+  });
+  icon(erase, 'rotate-ccw');
+  const hint = make(panel, 'div', 'subtext');
+  let playing = false;
+  function render() {
+    const typed = input.value;
+    let n = 0;
+    while (n < typed.length && typed[n] === s.text[n]) n++;
+    const i = s.cueIndexes.filter((index) => index <= n).length - 1;
+    if (img.getAttribute('src') !== s.images[i]) img.src = s.images[i];
+    const marks = s.marks.filter((m) => m.end <= n),
+      latest = marks.at(-1);
+    const tones = new Map<number, number>();
+    for (const m of marks)
+      m.colors.forEach((c, j) => {
+        if (c != null) tones.set(m.from + j, c);
+      });
+    source.replaceChildren();
+    mirror.replaceChildren();
+    for (const [j, ch] of s.text.split('').entries()) {
+      const t = make(source, 'span', j < n ? 'done' : j === n && n < typed.length ? 'mis' : '', ch);
+      if (tones.has(j)) tint(t, tones.get(j)!);
+    }
+    for (const [j, ch] of typed.split('').entries()) {
+      const t = make(mirror, 'span', '', ch);
+      if (tones.has(j)) tint(t, tones.get(j)!);
+    }
+    if (playing) input.scrollLeft = input.scrollWidth;
+    mirror.style.transform = 'translateX(' + -input.scrollLeft + 'px)';
+    hint.textContent =
+      n < typed.length
+        ? '밑줄 친 곳을 다시 봐'
+        : latest
+          ? latest.word + ' · ' + latest.meaning
+          : '타자 재생을 누르거나 직접 써 봐';
+    if (!playing && n === s.text.length && n === typed.length) {
+      for (const h of analyze(s.text))
+        if (h.row && s.marks.some((m) => m.from === h.at && m.word === h.word))
+          parts(h.row).forEach((v) => discovered.add(v.id));
+      save();
+      hint.textContent = '문장 완성! 만난 별은 도감에 담았어.';
+    }
+  }
+  function stop() {
+    clearTimeout(timer);
+    playing = false;
+    play.setAttribute('aria-label', '타자 재생');
+    play.replaceChildren();
+    icon(play, 'play');
+    refresh();
+  }
+  function start() {
+    if (playing) {
+      stop();
+      return;
+    }
+    input.value = '';
+    playing = true;
+    play.setAttribute('aria-label', '재생 멈추기');
+    play.replaceChildren();
+    icon(play, 'pause');
+    refresh();
+    function step() {
+      input.value = s.text.slice(0, input.value.length + 1);
+      render();
+      if (input.value === s.text) {
+        stop();
+        return;
+      }
+      timer = window.setTimeout(step, s.marks.some((m) => m.end === input.value.length) ? 400 : 100);
+    }
+    step();
+  }
+  input.onfocus = stop;
+  input.oninput = () => {
+    if (playing) stop();
+    render();
+  };
+  input.onscroll = () => {
+    mirror.style.transform = 'translateX(' + -input.scrollLeft + 'px)';
+  };
+  render();
+  refresh();
+}
+function show(next: Page, wide = false) {
+  close();
+  clearTimeout(timer);
+  page = next;
+  sky.overview = wide;
+  root
+    .querySelectorAll<HTMLElement>('.navitem')
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.place === page)));
+  const toggle = q('.overview');
+  toggle.setAttribute('aria-pressed', String(wide));
+  toggle.setAttribute('aria-label', wide ? '가까이 보기' : '전체 별지도');
+  const home = page === 'home';
+  q('footer').hidden = !home;
+  layer.hidden = !home;
+  q('.crumbs').hidden = true;
+  panel.hidden = home;
+  panel.replaceChildren();
+  panel.classList.toggle('reader', next === 'read');
+  if (home) {
+    draw();
+    updateNote();
+  }
+  if (next === 'collection') collection();
+  if (next === 'read') read();
+  refresh();
+}
+function decoded() {
+  const text = field.value.trim(),
+    hits = analyze(text);
+  if (!text) {
+    field.focus();
+    note('수상, 수면, 가로수 같은 낱말을 써 봐');
+    return;
+  }
+  if (byLetter.has(text)) {
+    visit(byLetter.get(text)![0]);
+    return;
+  }
+  const tree = hits.find((h) => h.tree);
+  if (tree) {
+    reveal(tree.word);
+    return;
+  }
+  const rows = Array.from(new Set(hits.flatMap((h) => h.ambiguous ?? (h.row ? [h.row] : []))));
+  if (rows.length === 1) {
+    goRow(rows[0]);
+    setLine(text);
+    return;
+  }
+  if (rows.length > 1) {
+    choices(rows, '어떤 뜻을 만나 볼까?');
+    return;
+  }
+  note('아직 모르는 낱말이야. 수상이나 수면을 써 봐.');
+}
+function handleInput() {
+  const hits = analyze(field.value);
+  spell(ink, field.value, hits);
+  sync();
+  const hit = hits.at(-1);
+  if (!hit) {
+    note('낱말이나 문장을 쓰고 화살표를 눌러 봐');
+    return;
+  }
+  if (hit.tree) note('검은 별의 단서를 찾았어. 화살표를 눌러 봐.');
+  else if (hit.ambiguous) note('여러 뜻이 있어. 문장을 더 이어 봐.');
+  else if (hit.row) note(hit.word + '  ·  ' + hit.row[1] + ' + ' + hit.row[2]);
+  if (hit.row && page === 'home' && !sky.overview) {
+    const s = parts(hit.row)[0];
+    if (s !== focus) {
+      focus = s;
+      lastWord = '';
+      draw();
+      sky.burst();
+    }
+  }
+}
+field.onfocus = () => {
+  if (examples.includes(field.value)) field.select();
+};
+field.oninput = handleInput;
+field.onscroll = sync;
+field.onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) decoded();
+};
+q('.send').onclick = decoded;
+q('.shuffle').onclick = () => {
+  sample = (sample + 1) % examples.length;
+  setLine(examples[sample]);
+  handleInput();
+};
+q('.back').onclick = () => {
+  const prev = trail.pop();
+  if (prev) visit(prev, undefined, undefined, false);
+};
+q('.brand').onclick = () => {
+  trail.length = 0;
+  sample = 0;
+  visit(first, undefined, examples[0], false);
+};
+q('.audio').onclick = () => {
+  sound = !sound;
+  const b = q('.audio');
+  b.replaceChildren();
+  icon(b, sound ? 'volume-2' : 'volume-x');
+  b.setAttribute('aria-label', sound ? '소리 끄기' : '소리 켜기');
+  b.setAttribute('aria-pressed', String(sound));
+  tone(2);
+  refresh();
+};
+q('.overview').onclick = () => show('home', !sky.overview);
+root
+  .querySelectorAll<HTMLElement>('.navitem')
+  .forEach((b) => (b.onclick = () => show(b.dataset.place as Page)));
+root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
+logo(q<HTMLCanvasElement>('.brandstar'));
+setLine(focus === first ? examples[0] : focus.links[0][3]);
+sky.resize();
+show('home');
+new ResizeObserver(() => {
+  sky.resize();
+  draw();
+}).observe(q('.wvworld'));

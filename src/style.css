@@ -1,22 +1,979 @@
-:root {
-  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  color: #1f2937;
-  background: #f8fafc;
-}
-
+html,
 body {
   margin: 0;
-  min-height: 100vh;
+  background: #03071a;
+}
+body {
+  min-width: 320px;
+}
+main {
   display: grid;
   place-items: center;
 }
-
-main {
-  text-align: center;
-  padding: 2rem;
+#malbit-home {
+  width: 100%;
+  max-width: 1920px;
+}
+#malbit-home button {
+  cursor: pointer;
 }
 
-h1 {
-  font-size: 2rem;
-  margin: 0 0 0.75rem;
+#malbit-home {
+  isolation: isolate;
+  container-type: inline-size;
+  color-scheme: dark;
+  background: transparent;
+  font-family:
+    'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', system-ui, sans-serif;
+  color: #f6f8ff;
+  letter-spacing: -0.03em;
+  --gold: #ffdf94;
+  --glass: rgba(13, 20, 54, 0.91);
+  --fog: 0.92;
+  --type: 1;
+}
+#malbit-home * {
+  box-sizing: border-box;
+}
+#malbit-home [hidden] {
+  display: none !important;
+}
+#malbit-home .wvworld {
+  height: clamp(615px, 69cqw, 716px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #03071a;
+  border-radius: 20px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#malbit-home .wvworld:before,
+#malbit-home .wvworld:after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+#malbit-home .wvworld:before {
+  background: url(/space/sky.webp) center/cover no-repeat;
+  opacity: var(--fog);
+}
+#malbit-home .wvworld:after {
+  background: linear-gradient(180deg, #02031795 0%, transparent 25%, transparent 75%, #030516b8 100%);
+}
+#malbit-home .space,
+#malbit-home .stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#malbit-home .space {
+  cursor: grab;
+}
+#malbit-home .space:active {
+  cursor: grabbing;
+}
+#malbit-home .stars {
+  pointer-events: none;
+}
+#malbit-home button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  gap: 8px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+#malbit-home button:focus-visible,
+#malbit-home .field:focus-within {
+  outline: 2px solid #ffe5ad;
+  outline-offset: 3px;
+}
+#malbit-home button:hover {
+  filter: brightness(1.16);
+}
+#malbit-home button:not(.star):active {
+  scale: 0.97;
+}
+#malbit-home header,
+#malbit-home .tools,
+#malbit-home nav,
+#malbit-home .crumbs,
+#malbit-home .trail {
+  display: flex;
+  align-items: center;
+}
+#malbit-home header {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 18px 3.3%;
+  height: 86px;
+  justify-content: space-between;
+  pointer-events: none;
+  gap: 12px;
+  background: linear-gradient(#04071b80, transparent);
+}
+#malbit-home .brand {
+  gap: 6px;
+  text-shadow: 0 1px 22px #a9c6ff5c;
+}
+#malbit-home .brandstar {
+  width: 52px;
+  height: 52px;
+}
+#malbit-home .brand > span {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+}
+#malbit-home .brand b {
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: 0.13em;
+  margin-right: -0.13em;
+  line-height: 1.14;
+}
+#malbit-home .brand small {
+  font:
+    650 9px/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.25em;
+  margin-right: -0.25em;
+  color: #dce7ff;
+}
+#malbit-home nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: clamp(16px, 3.7cqw, 40px);
+}
+#malbit-home svg {
+  height: 20px;
+  width: 20px;
+  stroke-width: 1.8;
+  flex: none;
+}
+#malbit-home .navitem {
+  position: relative;
+  font-weight: 600;
+  font-size: 16px;
+  height: 46px;
+  color: #bdc6e5;
+  text-shadow: 0 2px 8px #000827;
+}
+#malbit-home .navitem[aria-pressed='true'] {
+  color: #fff;
+  font-weight: 750;
+}
+#malbit-home .navitem[aria-pressed='true'] svg {
+  color: #a8dcff;
+  filter: drop-shadow(0 0 7px #92b7ff);
+}
+#malbit-home .navitem[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  width: 80%;
+  height: 2px;
+  left: 10%;
+  background: linear-gradient(90deg, transparent, #83c6ff 20%, #f0f9ff 50%, #afa6ff 80%, transparent);
+  box-shadow: 0 1px 10px #709dff6e;
+}
+#malbit-home .tools,
+#malbit-home .crumbs {
+  gap: 9px;
+}
+#malbit-home .only {
+  height: 43px;
+  width: 43px;
+  border-radius: 50%;
+  background: #11193794;
+  border: 1px solid #bcd9ff2b;
+  backdrop-filter: blur(13px);
+  color: #e0e8ff;
+  flex: none;
+}
+#malbit-home .only:hover,
+#malbit-home .only[aria-pressed='true'] {
+  background: #334476bb;
+  color: white;
+}
+#malbit-home .crumbs {
+  position: absolute;
+  top: 85px;
+  left: 3.5%;
+  z-index: 4;
+  pointer-events: none;
+}
+#malbit-home .trail {
+  font-size: 15px;
+  font-weight: 600;
+  color: #dce6fc;
+  gap: 5px;
+  text-shadow: 0 1px 4px #020419;
+}
+#malbit-home .trail svg {
+  width: 13px;
+  color: #8ca0c5;
+}
+#malbit-home .star {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: var(--size);
+  height: var(--size);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.18;
+  z-index: 2;
+  text-align: center;
+  pointer-events: auto;
+}
+#malbit-home .glyph {
+  font-weight: 850;
+  display: block;
+  line-height: 1.17;
+  font-size: calc(var(--size) * 0.42 * var(--type));
+  color: var(--letter);
+  text-shadow:
+    0 1px 3px #010419,
+    0 0 7px #050827,
+    0 0 11px #070a25;
+  letter-spacing: -0.02em;
+  transition:
+    scale 0.2s,
+    color 0.38s ease;
+}
+#malbit-home .star:hover .glyph {
+  scale: 1.12;
+}
+#malbit-home .star:active .glyph {
+  scale: 0.92;
+}
+#malbit-home .star .label {
+  position: absolute;
+  top: calc(100% + 9px);
+  font-size: clamp(16px, 1.95cqw, 21px);
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-shadow:
+    0 1px 3px #030826,
+    0 1px 7px #030826,
+    0 0 10px #030826;
+}
+#malbit-home .label em {
+  font-size: 14px;
+  color: #e1eaff;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  font-style: normal;
+  margin-left: 6px;
+}
+#malbit-home .label b {
+  font-weight: 800;
+}
+#malbit-home .star .mystery {
+  font-size: 16px;
+  color: #f7e4b1;
+  letter-spacing: 0;
+}
+#malbit-home .star.focus .glyph {
+  font-size: calc(var(--size) * 0.385 * var(--type));
+  letter-spacing: 0;
+  line-height: 1.04;
+}
+#malbit-home .mainmeaning {
+  font-size: clamp(17px, 2.15cqw, 22px);
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.4;
+  text-shadow: 0 0 7px #030b29;
+}
+#malbit-home .star.smallstar {
+  z-index: 1;
+  justify-content: flex-end;
+  font-size: 15px;
+  color: #d2e3ff;
+  font-weight: 500;
+  text-shadow:
+    0 1px 4px #040621,
+    0 0 7px #02102e;
+}
+#malbit-home .star.smallstar:hover {
+  opacity: 1 !important;
+  color: #fff;
+}
+#malbit-home .star.smallstar.galaxy {
+  font-weight: 750;
+  font-size: 18px;
+}
+#malbit-home .star.sense-arrow {
+  background: transparent;
+  width: 44px;
+  height: 44px;
+  color: #e2eeff;
+  text-shadow: 0 0 6px #060412;
+  z-index: 5;
+}
+#malbit-home .sense-arrow svg {
+  width: 25px;
+  height: 25px;
+  filter: drop-shadow(0 1px 5px #000);
+}
+#malbit-home .star.dots {
+  flex-direction: row;
+  gap: 5px;
+  z-index: 3;
+  min-height: 0;
+  height: 35px;
+  padding: 0 12px;
+  border-radius: 18px;
+  width: auto;
+  filter: drop-shadow(0 0 5px #020625);
+}
+#malbit-home .dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--spot);
+  opacity: 0.85;
+}
+#malbit-home .dots .pick {
+  outline: 1.6px solid #fff;
+  outline-offset: 3px;
+  opacity: 1;
+  box-shadow: 0 0 12px var(--spot);
+  margin: 0 4px;
+}
+#malbit-home .dots span:nth-child(n + 9) {
+  box-shadow:
+    0 0 0 1px #fff9,
+    0 0 6px #fff5;
+}
+#malbit-home .pulse {
+  animation: wvfound 0.5s ease-out;
+}
+@keyframes wvfound {
+  0% {
+    scale: 0.82;
+  }
+  70% {
+    scale: 1.06;
+  }
+  100% {
+    scale: 1;
+  }
+}
+#malbit-home .graphite {
+  -webkit-text-stroke: 1.6px #e9f1ff;
+  paint-order: stroke fill;
+  text-shadow: 0 0 3px #f2f4ff;
+}
+#malbit-home .eclipse {
+  -webkit-text-stroke: 1.6px #fff;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 4px #fff,
+    0 0 9px #bfcaff;
+}
+#malbit-home footer {
+  position: absolute;
+  z-index: 5;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(612px, 80%);
+  padding: 0 0 17px;
+  pointer-events: none;
+}
+#malbit-home .field {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 66px;
+  border: 1px solid transparent;
+  border-radius: 25px;
+  background:
+    linear-gradient(110deg, #121b39f7, #101733f7) padding-box,
+    linear-gradient(95deg, #677db8a3, #6ec2ff85, #ada1e280, #bd9dff99) border-box;
+  padding: 7px 9px;
+  box-shadow:
+    0 3px 25px #02061760,
+    0 0 38px #6878ff17,
+    inset 0 2px 11px #9db5ff10;
+}
+#malbit-home .field .only {
+  height: 46px;
+  width: 46px;
+}
+#malbit-home .field .send {
+  background: linear-gradient(135deg, #c1e9ff, #c9b7ff);
+  color: #1b2350;
+  border: none;
+  box-shadow: 0 0 20px #8d9bff33;
+}
+#malbit-home .field .send svg {
+  stroke-width: 2.3;
+  width: 24px;
+  height: 24px;
+}
+#malbit-home .field .shuffle {
+  background: transparent;
+  border: 0;
+  color: #b6c3e8;
+}
+#malbit-home .writer {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+#malbit-home .input,
+#malbit-home .ink {
+  height: 46px;
+  line-height: 46px;
+  font-size: clamp(17px, 2.1cqw, 21px);
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: -0.014em;
+  white-space: pre;
+  text-align: left;
+  box-sizing: border-box;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+}
+#malbit-home .input {
+  width: 100%;
+  padding: 0;
+  position: relative;
+  display: block;
+  appearance: none;
+  background: transparent;
+  color: transparent;
+  caret-color: #acf2ff;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#malbit-home .input::placeholder {
+  color: #a6b3d3;
+  opacity: 1;
+}
+#malbit-home .input::selection {
+  background: #609fda45;
+  color: transparent;
+}
+#malbit-home .ink {
+  position: absolute;
+  pointer-events: none;
+  inset: 0 auto 0 0;
+  color: white;
+}
+#malbit-home .ink span {
+  transition: color 0.25s;
+}
+#malbit-home .bottomnote {
+  min-height: 31px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #bac6e4;
+  margin-top: 5px;
+  letter-spacing: 0.01em;
+}
+#malbit-home .bottomnote svg {
+  width: 15px;
+  height: 15px;
+}
+#malbit-home .drawer {
+  position: absolute;
+  z-index: 6;
+  inset: 83px 0 0;
+  background: linear-gradient(175deg, #060c25c9, #090d27dd);
+  backdrop-filter: blur(16px);
+  padding: 12px 4.5% 27px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+#malbit-home .floater {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  background: #03051ba8;
+  backdrop-filter: blur(9px);
+  padding: 14px;
+}
+#malbit-home .sheet {
+  width: min(100%, 504px);
+  padding: 26px;
+  isolation: isolate;
+  border-radius: 30px;
+  background: radial-gradient(ellipse at 50% 0, #283565, #101633 72%);
+  border: 1px solid #afcfff44;
+  position: relative;
+  box-shadow: 0 22px 90px #0006;
+  display: grid;
+  gap: 17px;
+  justify-items: center;
+}
+#malbit-home .close {
+  position: absolute;
+  right: 13px;
+  top: 13px;
+}
+#malbit-home .wvtitle {
+  font-size: clamp(22px, 3cqw, 30px);
+  font-weight: 800;
+  color: #fafbff;
+  line-height: 1.25;
+  word-break: keep-all;
+  letter-spacing: -0.04em;
+}
+#malbit-home .subtext {
+  color: #d2dcf5;
+  font-size: 16px;
+  font-weight: 500;
+  word-break: keep-all;
+  text-align: center;
+  line-height: 1.5;
+}
+#malbit-home .lead {
+  color: #abadf7;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+#malbit-home .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-width: 100%;
+}
+#malbit-home .chip {
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 44px;
+  border: 1px solid #b4bcfe36;
+  border-radius: 23px;
+  background: #1a244b;
+  color: #ecf1ff;
+  padding: 0 17px;
+}
+#malbit-home .chip[aria-pressed='true'],
+#malbit-home .chip.primary {
+  background: #d3e8ff;
+  color: #151e4a;
+}
+#malbit-home .chip:hover,
+#malbit-home .pickitem:hover,
+#malbit-home .tile:hover {
+  border-color: #a5bdff;
+}
+#malbit-home .pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 9px;
+}
+#malbit-home .pickitem {
+  border-radius: 18px;
+  min-height: 78px;
+  flex-direction: column;
+  gap: 5px;
+  background: #111938;
+  border: 1px solid #afc5ff36;
+  padding: 10px 6px;
+}
+#malbit-home .pickitem strong {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: 0.015em;
+}
+#malbit-home .pickitem small {
+  color: #d4dcfa;
+  font-size: 15px;
+  font-weight: 550;
+}
+#malbit-home .swatchgrid,
+#malbit-home .vault {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(100%, 740px);
+  gap: 11px;
+}
+#malbit-home .tile {
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 125px;
+  background: linear-gradient(160deg, #22315d92, #111634b8);
+  border: 1px solid #9eb5fa2e;
+}
+#malbit-home .tile .ball {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 47%, #111735 41%, var(--shade));
+  font-size: 27px;
+  line-height: 1.1;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--shade) 23%, transparent);
+}
+#malbit-home .tile b {
+  font-weight: 700;
+  font-size: 18px;
+}
+#malbit-home .tile small {
+  font-size: 14px;
+  color: #cddafa;
+}
+#malbit-home .tile[aria-pressed='true'] {
+  border-color: #a4caff;
+}
+#malbit-home .vault .tile {
+  min-height: 88px;
+}
+#malbit-home .quizball {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background-size: cover;
+  box-shadow:
+    0 0 9px #f7ecff,
+    0 0 42px #9a92ff96;
+  display: grid;
+  place-content: center;
+  font-size: 47px;
+  font-weight: 800;
+}
+#malbit-home .sheet .answer {
+  font-size: 20px;
+  min-height: 60px;
+}
+#malbit-home .reader {
+  gap: 11px;
+}
+#malbit-home .reader img {
+  height: auto;
+  max-width: 100%;
+  width: min(100%, 460px);
+  object-fit: contain;
+  border-radius: 16px;
+}
+#malbit-home .reading {
+  width: min(100%, 650px);
+  text-align: center;
+  font-size: clamp(16px, 2.2cqw, 21px);
+  font-weight: 650;
+  line-height: 1.6;
+  color: #a6b1d5;
+  word-break: keep-all;
+  min-height: 3.2em;
+}
+#malbit-home .reading .done {
+  color: white;
+}
+#malbit-home .field.readfield {
+  width: min(100%, 630px);
+  min-height: 58px;
+  padding-block: 4px;
+}
+#malbit-home .field.readfield .input,
+#malbit-home .field.readfield .ink {
+  font-size: 17px;
+}
+#malbit-home .mis {
+  color: #fff;
+  text-decoration: underline wavy #ff7884;
+}
+@container (max-width:740px) {
+  #malbit-home .brandstar {
+    width: 39px;
+    height: 39px;
+  }
+  #malbit-home .brand b {
+    font-size: 24px;
+  }
+  #malbit-home .brand small {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+  }
+  #malbit-home nav {
+    gap: 19px;
+  }
+  #malbit-home .navitem {
+    font-size: 15px;
+    gap: 5px;
+  }
+  #malbit-home .tools {
+    gap: 5px;
+  }
+  #malbit-home header {
+    height: 76px;
+  }
+  #malbit-home .stars .label {
+    font-size: 17px;
+  }
+  #malbit-home .stars .label em {
+    font-size: 13px;
+    display: block;
+    margin: 4px 0 0;
+  }
+  #malbit-home .swatchgrid,
+  #malbit-home .vault {
+    gap: 7px;
+  }
+  #malbit-home .drawer {
+    gap: 14px;
+  }
+  #malbit-home .reader img {
+    width: min(390px, 100%);
+  }
+  #malbit-home footer {
+    width: 88%;
+  }
+}
+@container (max-width:590px) {
+  #malbit-home .wvworld {
+    height: 645px;
+    border-radius: 16px;
+  }
+  #malbit-home header {
+    align-items: flex-start;
+    height: 113px;
+    padding: 11px 15px;
+  }
+  #malbit-home nav {
+    top: 66px;
+    gap: clamp(15px, 6cqw, 32px);
+  }
+  #malbit-home .navitem {
+    font-size: 14px;
+    gap: 5px;
+    height: 37px;
+  }
+  #malbit-home .navitem svg {
+    width: 17px;
+    height: 17px;
+  }
+  #malbit-home .brandstar {
+    width: 41px;
+    height: 41px;
+  }
+  #malbit-home .crumbs {
+    top: 111px;
+    left: 12px;
+  }
+  #malbit-home .back {
+    border: 0;
+    background: transparent;
+    width: 32px;
+  }
+  #malbit-home .trail {
+    font-size: 13px;
+  }
+  #malbit-home footer {
+    width: 94%;
+    padding-bottom: 9px;
+  }
+  #malbit-home .field {
+    gap: 2px;
+    padding: 6px;
+    min-height: 57px;
+    border-radius: 23px;
+  }
+  #malbit-home .field .only {
+    height: 42px;
+    width: 42px;
+  }
+  #malbit-home .field .input,
+  #malbit-home .field .ink {
+    font-size: 16px;
+    height: 43px;
+    line-height: 43px;
+  }
+  #malbit-home .bottomnote {
+    font-size: 12px;
+  }
+  #malbit-home .star .label {
+    top: calc(100% + 6px);
+  }
+  #malbit-home .star .label em {
+    display: none;
+  }
+  #malbit-home .star .mystery {
+    font-size: 14px;
+  }
+  #malbit-home .star .glyph {
+    font-size: calc(var(--size) * 0.465 * var(--type));
+  }
+  #malbit-home .star.focus .glyph {
+    font-size: calc(var(--size) * 0.425 * var(--type));
+  }
+  #malbit-home .star .mainmeaning {
+    font-size: 15px;
+  }
+  #malbit-home .dots span {
+    height: 7px;
+    width: 7px;
+  }
+  #malbit-home .star.dots {
+    gap: 4px;
+  }
+  #malbit-home .drawer {
+    inset: 108px 0 0;
+    padding: 10px 14px 20px;
+    gap: 12px;
+  }
+  #malbit-home .swatchgrid,
+  #malbit-home .vault {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #malbit-home .tile {
+    min-height: 79px;
+    border-radius: 13px;
+    gap: 2px;
+  }
+  #malbit-home .tile .ball {
+    height: 26px;
+    width: 26px;
+    font-size: 17px;
+  }
+  #malbit-home .tile b {
+    font-size: 16px;
+  }
+  #malbit-home .tile small {
+    font-size: 12px;
+  }
+  #malbit-home .subtext {
+    font-size: 14px;
+  }
+  #malbit-home .sheet {
+    padding: 22px 16px;
+    gap: 14px;
+  }
+  #malbit-home .reader img {
+    width: min(368px, 99%);
+  }
+  #malbit-home .chip {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #malbit-home * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#malbit-home .live {
+  position: absolute;
+  left: -10000px;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+}
+
+#malbit-home .wvworld {
+  border-radius: 0;
+  height: clamp(660px, 100svh, 1160px);
+}
+@container (max-width:590px) {
+  #malbit-home .wvworld {
+    min-height: 635px;
+    height: 100svh;
+  }
+}
+
+#malbit-home .sheet .tile {
+  min-height: 82px;
+  border-radius: 13px;
+}
+#malbit-home .sheet .tile b {
+  font-size: 17px;
+}
+#malbit-home .sheet .tile small {
+  font-size: 13px;
+}
+#malbit-home .mainmeaning {
+  position: relative;
+  top: -3px;
+}
+#malbit-home .star.focus .glyph {
+  position: relative;
+  top: -2px;
+}
+#malbit-home .star.focus .eclipse {
+  -webkit-text-stroke: 2px #fff;
+}
+#malbit-home .tile[aria-pressed='true'] {
+  background: #283969;
+}
+#malbit-home .wvworld .crumbs .back {
+  min-width: 44px;
+  min-height: 44px;
+}
+#malbit-home .star .label {
+  white-space: nowrap;
+}
+@container (max-width:590px) {
+  #malbit-home .sheet .swatchgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #malbit-home .sheet .tile {
+    min-height: 63px;
+  }
+  #malbit-home .sheet .tile b {
+    font-size: 15px;
+  }
+  #malbit-home .stars .mainmeaning {
+    font-size: 14px;
+  }
+  #malbit-home .field .only {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  #malbit-home .input {
+    color: CanvasText;
+  }
+  #malbit-home .ink {
+    display: none;
+  }
 }
