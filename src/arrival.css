@@ -343,7 +343,7 @@
 #malbit-home .motion span {
   display: none;
 }
-#malbit-home .opening .motion {
+#malbit-home .opening .tools .motion {
   width: auto;
   padding-inline: 15px;
   border-radius: 30px;
@@ -352,6 +352,42 @@
 #malbit-home .opening .motion span {
   display: block;
   font-size: 14px;
+}
+#malbit-home .audio span {
+  display: none;
+}
+#malbit-home .audio.listen {
+  color: #ffeab5;
+  border-color: #ffc87388;
+}
+#malbit-home .opening .tools .audio.listen {
+  width: auto;
+  padding-inline: 14px;
+  border-radius: 30px;
+  gap: 6px;
+  animation: wv-listen 2.8s ease-in-out infinite;
+}
+#malbit-home .opening .tools .audio.listen span {
+  display: block;
+  font-size: 14px;
+}
+@container (max-width: 380px) {
+  #malbit-home .opening .tools .audio.listen {
+    width: 40px;
+    padding-inline: 0;
+  }
+  #malbit-home .opening .tools .audio.listen span {
+    display: none;
+  }
+}
+@keyframes wv-listen {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #ffc87300;
+  }
+  50% {
+    box-shadow: 0 0 14px 1px #ffc87373;
+  }
 }
 #malbit-home.still .motion {
   color: #ffeab5;
@@ -506,6 +542,16 @@
     top: 61px;
     right: 16px;
     height: 38px;
+  }
+  #malbit-home .opening .tools .audio.listen {
+    min-height: 40px;
+    padding-inline: 10px;
+  }
+  #malbit-home .opening .tools .audio.listen span {
+    font-size: 13px;
+  }
+  #malbit-home .opening .tools .audio.listen svg {
+    width: 16px;
   }
   #malbit-home .waking .invitation {
     gap: 5px;

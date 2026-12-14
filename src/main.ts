@@ -1,6 +1,7 @@
 import { landscape } from './landscape';
 import { places, placeFor, viewFor, typedScene, type Place } from './places';
 import { setupMotion } from './motion';
+import { setupSound, tone } from './ambience';
 import './arrival.css';
 import { arrive } from './arrival';
 import { lake } from './lake';
@@ -58,9 +59,7 @@ let state = load(),
   page: Page = 'home';
 const discovered = new Set(state.found);
 const trail: Sense[] = [];
-let shineTimer = 0;
-let audio: AudioContext | undefined,
-  sound = false,
+let shineTimer = 0,
   sample = 0,
   timer = 0,
   lastWord: Word | undefined,
@@ -72,30 +71,6 @@ function save() {
     localStorage.setItem(storage, JSON.stringify(state));
   } catch {
     /* Keep this session usable. */
-  }
-}
-function tone(rank = 0, win = false) {
-  if (!sound || !window.AudioContext) return;
-  try {
-    const a = audio ?? (audio = new AudioContext());
-    if (a.state === 'suspended') void a.resume();
-    const notes = win
-      ? [523, 659, 784, 1046]
-      : [330, 392, 440, 523, 587, 660, 784, 880, 988, 1046].slice(rank, rank + 1);
-    notes.forEach((n, i) => {
-      const osc = a.createOscillator(),
-        gain = a.createGain(),
-        t = a.currentTime + i * 0.1;
-      osc.frequency.value = n;
-      gain.gain.setValueAtTime(0.001, t);
-      gain.gain.exponentialRampToValueAtTime(0.085, t + 0.018);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.82);
-      osc.connect(gain).connect(a.destination);
-      osc.start(t);
-      osc.stop(t + 0.86);
-    });
-  } catch {
-    sound = false;
   }
 }
 function note(text: string, symbol = '') {
@@ -735,22 +710,13 @@ q('.back').onclick = () => {
 };
 q('.brand').onclick = () => show('arrival');
 q('.skip').onclick = () => show('home');
-q('.audio').onclick = () => {
-  sound = !sound;
-  const b = q('.audio');
-  b.replaceChildren();
-  icon(b, sound ? 'volume-2' : 'volume-x');
-  b.setAttribute('aria-label', sound ? '소리 끄기' : '소리 켜기');
-  b.setAttribute('aria-pressed', String(sound));
-  tone(2);
-  refresh();
-};
 q('.overview').onclick = () => show('home', !sky.overview);
 root
   .querySelectorAll<HTMLElement>('.navitem')
   .forEach((b) => (b.onclick = () => show(b.dataset.place as Page)));
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
 setupMotion(root);
+setupSound(root);
 logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(focus === first ? examples[0] : focus.links[0][3]);
 sky.resize();
