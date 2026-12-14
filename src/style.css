@@ -977,3 +977,12 @@ main {
     display: none;
   }
 }
+#malbit-home .wording > span {
+  font-weight: 800;
+}
+#malbit-home .wording > .eclipse {
+  -webkit-text-stroke: 0.1em white;
+  text-shadow:
+    0 0 4px white,
+    0 0 9px #bbceff;
+}

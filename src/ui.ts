@@ -1,4 +1,5 @@
-import { colors } from './lexicon';
+import { lessonText } from './lesson';
+import { colors, type Hit } from './lexicon';
 export function make(parent: HTMLElement, tag: string, cls = '', text = '') {
   const el = document.createElement(tag);
   el.className = cls;
@@ -31,4 +32,23 @@ export function colorWord(el: HTMLElement, text: string, ranks: number[]) {
     const g = make(el, 'span', '', ch);
     if (ranks[i] != null && ranks[i] >= 0) tint(g, ranks[i]);
   });
+}
+
+export function spell(el: HTMLElement, text: string, hits: Hit[]) {
+  let pos = 0;
+  el.replaceChildren();
+  for (const h of hits) {
+    el.append(text.slice(pos, h.at));
+    colorWord(el, h.word, h.tones);
+    pos = h.at + h.word.length;
+  }
+  el.append(text.slice(pos));
+}
+
+// Keep prose in a single inline container even inside flex buttons with icons.
+export function lesson<T extends HTMLElement>(el: T, source: string) {
+  const { text, hits } = lessonText(source);
+  spell(el, text, hits);
+  el.classList.add('wording');
+  return el;
 }

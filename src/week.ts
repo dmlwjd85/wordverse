@@ -2,10 +2,11 @@ import './week.css';
 import { moving } from './motion';
 import { fly } from './flight';
 import { refresh } from './icons';
-import { analyze, type Sense } from './lexicon';
+import type { Sense } from './lexicon';
+import { reading } from './lesson';
 import { nextDay, pathFor, readLog, week, type Mission } from './expedition';
 import { art } from './sky';
-import { btn, icon, make, tint } from './ui';
+import { btn, icon, make, tint, lesson } from './ui';
 import boat from './boat.svg';
 import fish from './fish.svg';
 
@@ -64,7 +65,7 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     return area;
   }
   function title(parent: HTMLElement, label: string) {
-    const h = make(parent, 'h1', 'trip-title', label);
+    const h = lesson(make(parent, 'h1', 'trip-title'), label);
     h.tabIndex = -1;
     h.focus({ preventScroll: true });
     return h;
@@ -142,7 +143,7 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     }
     const share = make(area, 'div', 'tell');
     make(share, 'strong', '', '이야기를 들려줘');
-    make(share, 'p', '', week[index].speak);
+    lesson(make(share, 'p'), week[index].speak);
     const go = make(area, 'div', 'camp-actions');
     navigate('탐험 지도 보기', go, chart);
     const s = week[index].missions[0].stars[0];
@@ -167,7 +168,7 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       const track = top(area, index, n);
       const vista = make(area, 'div', 'orb-scene');
       const pair = make(vista, 'div', 'pair');
-      for (const ch of mission.prompt) make(pair, 'span', 'rune', ch);
+      illuminate(pair, mission, mission.prompt);
       if (index === 0 && n < 2) {
         const friend = document.createElement('img');
         friend.className = 'friend';
@@ -182,53 +183,50 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
         make(guide, 'i');
       }
       const action = make(area, 'div', 'story');
-      make(action, 'p', 'phrase', mission.scene);
+      lesson(make(action, 'p', 'phrase'), mission.scene);
       title(action, mission.ask);
       const choices = make(action, 'div', 'decide');
       const help = make(action, 'div', 'help');
       function suggest(retry = false) {
         help.replaceChildren();
         if (retry) make(help, 'b', '', '한 번 더 생각해 봐.');
-        make(help, 'span', '', mission.clue);
+        lesson(make(help, 'span'), mission.clue);
         feedback.textContent = help.textContent;
       }
       const hint = btn(help, 'hint', '단서 보기', () => suggest());
       icon(hint, 'lightbulb');
       hint.append('단서 보기');
       for (const [j, option] of mission.choices.entries()) {
-        const pick = btn(
-          choices,
-          'option',
-          option,
-          () => {
-            if (j !== mission.answer) {
-              suggest(true);
-              pick.classList.add('tried');
-              return;
-            }
-            record(index, n + 1);
-            actions.collect(mission.stars);
-            const rare = mission.stars.some((star) => star.rank === 9);
-            actions.tone(mission.stars[0].rank, rare);
-            track.children[n].classList.add('lit');
-            track.setAttribute('aria-label', n + 1 + '개 완료, 모두 ' + missions.length + '개');
-            pair.replaceChildren();
-            illuminate(pair, mission);
-            area.classList.add('found');
-            action.replaceChildren();
-            const ribbon = make(action, 'div', 'trip-caption');
-            icon(ribbon, 'sparkles');
-            ribbon.append(rare ? '검은 별 · 나무 수' : mission.word + '의 빛을 찾았어!');
-            title(action, mission.discovery);
-            navigate(n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로', action, () =>
-              play(n + 1),
-            );
-            refresh();
-            panel.scrollTop = 0;
-            if (moving()) collectLight(vista, track.children[n], rare);
-          },
-          option,
-        );
+        const pick = btn(choices, 'option', '', () => {
+          if (j !== mission.answer) {
+            suggest(true);
+            pick.classList.add('tried');
+            return;
+          }
+          record(index, n + 1);
+          actions.collect(mission.stars);
+          const rare = mission.stars.some((star) => star.rank === 9);
+          actions.tone(mission.stars[0].rank, rare);
+          track.children[n].classList.add('lit');
+          track.setAttribute('aria-label', n + 1 + '개 완료, 모두 ' + missions.length + '개');
+          pair.replaceChildren();
+          illuminate(pair, mission);
+          area.classList.add('found');
+          action.replaceChildren();
+          const ribbon = make(action, 'div', 'trip-caption');
+          icon(ribbon, 'sparkles');
+          lesson(
+            make(ribbon, 'span'),
+            rare ? '검은 별 · 나무 [수/나무]' : '[' + mission.target + ']의 빛을 찾았어!',
+          );
+          title(action, mission.discovery);
+          navigate(n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로', action, () => play(n + 1));
+          refresh();
+          panel.scrollTop = 0;
+          if (moving()) collectLight(vista, track.children[n], rare);
+        });
+        lesson(make(pick, 'span'), option);
+        pick.setAttribute('aria-label', pick.textContent!);
       }
       refresh();
     }
@@ -238,9 +236,12 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
   else launch(day);
 }
 
-function illuminate(parent: HTMLElement, m: Mission) {
-  const tones = m.word.length === 2 ? m.stars.map((s) => s.rank) : analyze(m.word)[0].tones;
-  [...m.word].forEach((ch, i) => tint(make(parent, 'span', 'rune', ch), tones[i]));
+function illuminate(parent: HTMLElement, m: Mission, text = m.word) {
+  const tones = reading(m.target);
+  [...text].forEach((ch, i) => {
+    const star = make(parent, 'span', 'rune', ch);
+    if (ch !== '?') tint(star, tones[i]);
+  });
 }
 
 // The point of light that leaves the joined word lands in the child's own constellation.

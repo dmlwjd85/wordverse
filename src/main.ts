@@ -4,7 +4,8 @@ import './arrival.css';
 import { arrive } from './arrival';
 import { lake } from './lake';
 import { mountWeek, progress, destination } from './week';
-import { make, btn, icon, tint, colorWord } from './ui';
+import { lessonText, senseRef, wordRef } from './lesson';
+import { make, btn, icon, tint, colorWord, lesson, spell } from './ui';
 import { refresh } from './icons';
 import {
   colors,
@@ -17,7 +18,6 @@ import {
   analyze,
   trees,
   type Sense,
-  type Hit,
 } from './lexicon';
 import { art, Sky, logo } from './sky';
 import science from './reader.json';
@@ -39,7 +39,7 @@ const examples = [
   '수학 시간에 수량을 세어 봐요.',
   '깊은 바다로 떠나는 수중 탐험',
 ];
-const question = '길을 따라 가로수가 줄지어 서 있어.';
+const question = '길을 따라 [가로수]가 줄지어 서 있어.';
 type Page = 'arrival' | 'week' | 'home' | 'collection' | 'read';
 type State = { found: string[]; rare: boolean; current: string; loop?: boolean };
 const storage = 'malbit:discovery:v1';
@@ -62,7 +62,7 @@ let audio: AudioContext | undefined,
   sound = false,
   sample = 0,
   timer = 0,
-  lastWord = '',
+  lastWord: Word | undefined,
   returnFocus: HTMLElement | null = null;
 function save() {
   state = { found: Array.from(discovered), rare: state.rare, current: focus.id, loop: state.loop };
@@ -96,21 +96,11 @@ function tone(rank = 0, win = false) {
     sound = false;
   }
 }
-function spell(el: HTMLElement, text: string, hits: Hit[]) {
-  let pos = 0;
-  el.replaceChildren();
-  for (const h of hits) {
-    el.append(text.slice(pos, h.at));
-    colorWord(el, h.word, h.tones);
-    pos = h.at + h.word.length;
-  }
-  el.append(text.slice(pos));
-}
 function note(text: string, symbol = '') {
   const n = q('.bottomnote');
   n.replaceChildren();
   if (symbol) icon(n, symbol);
-  n.append(text);
+  lesson(make(n, 'span'), text);
 }
 function setLine(text: string) {
   field.value = text;
@@ -165,28 +155,32 @@ function reveal(tree = '가로수') {
   make(card, 'div', 'lead', state.rare ? '발견한 검은 별' : '숨은 검은 별');
   const ball = make(card, 'div', 'quizball', '수');
   ball.style.backgroundImage = 'url(' + art[6] + ')';
-  const title = make(card, 'div', 'wvtitle', '‘' + tree + '’의 수는 무슨 뜻일까?');
-  const clue = make(
-    card,
-    'div',
-    'subtext',
-    tree === '가로수' ? question : tree + '의 잎사귀가 바람에 흔들려.',
+  tint(ball, 9);
+  const title = lesson(make(card, 'div', 'wvtitle'), '‘[' + tree + ']’의 [수/나무]는 무슨 뜻일까?');
+  const clue = lesson(
+    make(card, 'div', 'subtext'),
+    tree === '가로수' ? question : '[' + tree + ']의 잎사귀가 바람에 흔들려.',
   );
   const answers = make(card, 'div', 'pairs');
   function solved() {
-    tint(ball, 9);
-    title.textContent = '나무 수를 발견했어!';
-    clue.textContent = '가로수, 과수원, 수목원의 ‘수’가 모두 나무라는 뜻이야.';
+    lesson(title, '나무 [수/나무]를 발견했어!');
+    lesson(clue, '[가로수], [과수원], [수목원]의 ‘[수/나무]’가 모두 나무라는 뜻이야.');
     answers.replaceChildren();
     answers.className = 'choices';
     for (const word of trees.filter((t) => t !== tree).slice(0, 2)) {
-      btn(answers, 'chip', word, () => visit(findSense('수나무'), undefined, word), word);
+      lesson(
+        make(
+          btn(answers, 'chip', word, () => visit(findSense('수나무'), undefined, word)),
+          'span',
+        ),
+        '[' + word + ']',
+      );
     }
     btn(
       answers,
       'chip primary',
       '나무 수로 이동',
-      () => visit(findSense('수나무'), undefined, tree + '에서 나무 수를 찾았어.'),
+      () => visit(findSense('수나무'), undefined, tree + '에 나무가 숨어 있어.'),
       '나무 별로 가기',
     );
     refresh();
@@ -221,9 +215,9 @@ function goRow(w: Word) {
   visit(a, w, w[3]);
 }
 function choices(rows: Word[], title: string) {
-  const card = sheet(title);
+  const card = sheet(lessonText(title).text);
   make(card, 'div', 'lead', '낱말의 빛깔');
-  make(card, 'div', 'wvtitle', title);
+  lesson(make(card, 'div', 'wvtitle'), title);
   const opts = make(card, 'div', 'pairs');
   rows.slice(0, 6).forEach((row) => {
     const pick = btn(opts, 'pickitem', row[0] + ' ' + row[1] + ' ' + row[2], () => goRow(row));
@@ -239,7 +233,9 @@ function choices(rows: Word[], title: string) {
 function meanings(s: Sense) {
   const card = sheet(s.char + '의 여러 뜻');
   make(card, 'div', 'lead', '말빛 · 뜻 고르기');
-  make(card, 'div', 'wvtitle', '‘' + s.char + '’의 빛깔');
+  const heading = make(card, 'div', 'wvtitle');
+  const paintHeading = (sense: Sense) => lesson(heading, '‘' + senseRef(sense) + '’의 빛깔');
+  paintHeading(s);
   const list = s.char === '수' ? waterSenses : byLetter.get(s.char)!;
   const grid = make(card, 'div', list.length > 4 ? 'swatchgrid' : 'pairs');
   const pulse = make(card, 'div', 'subtext', '뜻마다 빛깔이 달라져.');
@@ -253,7 +249,8 @@ function meanings(s: Sense) {
       const item = visible[index++];
       for (const [i, b] of Array.from(grid.children).entries())
         b.setAttribute('aria-pressed', String(list[i] === item));
-      pulse.textContent = item.gloss + ' ' + item.char + ' · ' + item.links[0][0];
+      paintHeading(item);
+      lesson(pulse, item.gloss + ' ' + senseRef(item) + ' · ' + wordRef(item.links[0]));
       tone(item.rank);
       if (index < visible.length) shineTimer = window.setTimeout(hop, 950 + item.links.length * 330);
     }
@@ -265,8 +262,8 @@ function meanings(s: Sense) {
     );
     const word =
       m.rank === 9 ? '수목원' : m.id === '수손' ? '수건' : m.id === '수물' ? '수영' : m.links[0][0];
-    const t = make(b, 'b', '', word);
-    tint(t, m.rank);
+    const row = m.links.find((w) => w[0] === word);
+    lesson(make(b, 'b'), row ? wordRef(row) : '[' + word + ']');
     make(b, 'small', '', m.rank === 9 && !state.rare ? '미발견' : m.gloss);
   }
   refresh();
@@ -290,16 +287,16 @@ function visit(s: Sense, w?: Word, text?: string, push = true) {
       .join('/') === '수물/상위/공하늘/중속';
   if (circle) state.loop = true;
   focus = s;
-  lastWord = w?.[0] ?? '';
+  lastWord = w;
   discovered.add(s.id);
   save();
   tone(s.rank, circle);
   setLine(text ?? w?.[3] ?? s.links[0][3]);
   show('home');
   sky.burst();
-  if (circle) note('수상 · 상공 · 공중 · 수중, 별자리가 완성됐어!', 'sparkles');
+  if (circle) note('[수상/물] · [상공] · [공중] · [수중], 별자리가 완성됐어!', 'sparkles');
   refresh();
-  q('.live').textContent = (lastWord ? lastWord + ' · ' : '') + s.gloss + ' ' + s.char;
+  q('.live').textContent = (lastWord ? lastWord[0] + ' · ' : '') + s.gloss + ' ' + s.char;
 }
 function position(b: HTMLElement, x: number, y: number, size?: number) {
   b.style.left = x + 'px';
@@ -343,13 +340,15 @@ function draw() {
       possible = byLetter.get(focus.char)!;
     const list = neighbors(focus);
     sky.connected = focus.id === '수나무' ? 3 : Math.min(3, list.length);
-    if (list.length > 1 && list[0].word[0] === lastWord && focus.id !== '중속') list.push(list.shift()!);
+    if (list.length > 1 && list[0].word[0] === lastWord?.[0] && focus.id !== '중속')
+      list.push(list.shift()!);
     const main = marker(
       center,
       focus.char,
       focus.rank,
       focus.gloss + ' ' + focus.char + ' · 뜻과 낱말',
-      () => (possible.length > 1 ? meanings(focus) : choices(focus.links, focus.gloss + ' ' + focus.char)),
+      () =>
+        possible.length > 1 ? meanings(focus) : choices(focus.links, focus.gloss + ' ' + senseRef(focus)),
       true,
     );
     make(main, 'span', 'mainmeaning', focus.gloss);
@@ -371,7 +370,7 @@ function draw() {
       const rare = i === 3;
       if (rare) {
         const b = marker(v, state.rare ? '수' : '?', state.rare ? 9 : -1, '검은 별 찾기', () => reveal());
-        make(b, 'span', 'label mystery', state.rare ? '나무 수' : '검은 별');
+        lesson(make(b, 'span', 'label mystery'), state.rare ? '나무 [수/나무]' : '검은 별');
         return;
       }
       const n = list[i];
@@ -418,7 +417,11 @@ function updateNote() {
   else if (!trail.length && focus === first) note('모든 말에는 빛이 있다', 'sparkles');
   else
     note(
-      (lastWord ? lastWord + '  ·  ' : '') + focus.gloss + ' ' + focus.char + '에서 다음 별을 골라 봐',
+      (lastWord ? wordRef(lastWord) + '  ·  ' : '') +
+        focus.gloss +
+        ' ' +
+        senseRef(focus) +
+        '에서 다음 별을 골라 봐',
       'sparkles',
     );
 }
@@ -443,17 +446,15 @@ function collection(all = false) {
       const orb = make(b, 'div', 'ball', '수');
       orb.style.setProperty('--shade', colors[i]);
       tint(orb, i);
-      colorWord(
-        make(b, 'b'),
-        samples[i],
-        Array.from(samples[i], (ch) => (ch === '수' ? s.rank : -1)),
-      );
+      const row = s.links.find((w) => w[0] === samples[i]);
+      lesson(make(b, 'b'), row ? wordRef(row) : '[' + samples[i] + ']');
       make(b, 'small', '', s.rank === 9 && !state.rare ? '검은 별' : s.gloss);
     }
     make(panel, 'div', 'subtext', '자주 만나는 빨강부터 보기 드문 검정까지 · 예시 순서');
   } else {
     make(panel, 'div', 'wvtitle', '내가 만난 별 ' + discovered.size + '개');
-    if (state.loop) make(panel, 'div', 'lead', '완성한 별자리 · 수상 → 상공 → 공중 → 수중');
+    if (state.loop)
+      lesson(make(panel, 'div', 'lead'), '완성한 별자리 · [수상/물] → [상공] → [공중] → [수중]');
     const items = Array.from(discovered).reverse().map(findSense);
     const grid = make(panel, 'div', 'vault'),
       nav = make(panel, 'div', 'choices');
@@ -533,12 +534,16 @@ function read(k = 0) {
     }
     if (playing) input.scrollLeft = input.scrollWidth;
     mirror.style.transform = 'translateX(' + -input.scrollLeft + 'px)';
-    hint.textContent =
-      n < typed.length
-        ? '밑줄 친 곳을 다시 봐'
-        : latest
-          ? latest.word + ' · ' + latest.meaning
-          : '타자 재생을 누르거나 직접 써 봐';
+    if (n < typed.length) hint.textContent = '밑줄 친 곳을 다시 봐';
+    else if (latest) {
+      hint.replaceChildren();
+      colorWord(
+        hint,
+        latest.word,
+        latest.colors.map((c) => c ?? -1),
+      );
+      hint.append(' · ' + latest.meaning);
+    } else hint.textContent = '타자 재생을 누르거나 직접 써 봐';
     if (!playing && n === s.text.length && n === typed.length) {
       for (const h of analyze(s.text))
         if (h.row && s.marks.some((m) => m.from === h.at && m.word === h.word))
@@ -661,7 +666,7 @@ function decoded() {
     hits = analyze(text);
   if (!text) {
     field.focus();
-    note('수상, 수면, 가로수 같은 낱말을 써 봐');
+    note('[수상/물], [수면/자다], [가로수] 같은 낱말을 써 봐');
     return;
   }
   if (byLetter.has(text)) {
@@ -683,7 +688,7 @@ function decoded() {
     choices(rows, '어떤 뜻을 만나 볼까?');
     return;
   }
-  note('아직 모르는 낱말이야. 수상이나 수면을 써 봐.');
+  note('아직 모르는 낱말이야. [수상/물]이나 [수면/자다]을 써 봐.');
 }
 function handleInput() {
   const hits = analyze(field.value);
@@ -696,12 +701,12 @@ function handleInput() {
   }
   if (hit.tree) note('검은 별의 단서를 찾았어. 화살표를 눌러 봐.');
   else if (hit.ambiguous) note('여러 뜻이 있어. 문장을 더 이어 봐.');
-  else if (hit.row) note(hit.word + '  ·  ' + hit.row[1] + ' + ' + hit.row[2]);
+  else if (hit.row) note(wordRef(hit.row) + '  ·  ' + hit.row[1] + ' + ' + hit.row[2]);
   if (hit.row && page === 'home' && !sky.overview) {
     const s = parts(hit.row)[0];
     if (s !== focus) {
       focus = s;
-      lastWord = '';
+      lastWord = undefined;
       draw();
       sky.burst();
     }
