@@ -1,3 +1,4 @@
+import paletteRanks from './ranks.json';
 import { words, type Word } from './words';
 export const colors = [
   '#ff716e',
@@ -14,35 +15,16 @@ export const colors = [
 const waterOrder = ['물', '셈', '손', '목숨', '지키다', '뛰어나다', '받다', '머리', '짐승', '나무'];
 export type Sense = { char: string; gloss: string; id: string; rank: number; links: Word[] };
 export const byLetter = new Map<string, Sense[]>();
-const ranks: Record<string, number> = {
-  상위: 0,
-  '상상 받기': 1,
-  상다침: 2,
-  상늘: 3,
-  공하늘: 0,
-  공함께: 1,
-  공만들기: 2,
-  '공빈 곳': 3,
-  중속: 2,
-  중가운데: 0,
-  중무게: 1,
-  온온도: 1,
-  온따뜻함: 0,
-  전전기: 0,
-  전돌다: 3,
-  수자다: 4,
-  면잠들다: 1,
-  구공: 1,
-  식심다: 1,
-};
+// Editorial palette v1. Adding a new word must not recolor existing books.
+const ranks: Record<string, number> = paletteRanks;
 for (const row of words) {
   for (const k of [0, 1]) {
     const char = row[0][k],
       gloss = row[k + 1],
       id = char + gloss;
     const list = byLetter.get(char) ?? [];
-    const ix = waterOrder.indexOf(gloss);
-    const rank = ranks[id] ?? (char === '수' && ix >= 0 ? ix : list.length);
+    const rank = ranks[id];
+    if (!colors[rank]) throw Error('뜻별 색을 등록해 주세요. ' + id);
     let item = list.find((s) => s.id === id);
     if (!item) {
       item = { char, gloss, id, rank, links: [] };
@@ -96,6 +78,18 @@ function interpret(word: string, text: string, at: number) {
     .slice(at + word.length)
     .split(/[.!?。]/)[0]
     .slice(0, 18);
+  if (word === '사과') {
+    if (
+      /미안|잘못|용서|진심/.test(left + right) ||
+      /^(를? *(좀 *)?(해|했|하|받|듣|드|건네)|할게)/.test(right)
+    )
+      return rows[1];
+    if (/빨간|과일|껍질|나무|과수원|달콤|아삭|한입|깎|먹|베어|조각/.test(left + right)) return rows[0];
+  }
+  if (word === '수도') {
+    if (/나라|서울|한국|도시|프랑스|일본/.test(left + right)) return rows[0];
+    if (/물|부엌|싱크대|잠그|틀어/.test(left + right)) return rows[1];
+  }
   if (word === '수상') {
     if (/^ *(스키|보트|택시|무대|안전|버스|스포츠|레저|비행기|자전거|에서)/.test(right)) return rows[0];
     if (/^(했|하였|자|작|을|의 기쁨| 소감| 경력|한 작품|한 선수)/.test(right)) return rows[1];
@@ -137,6 +131,9 @@ export function analyze(text: string): Hit[] {
     if (
       !groups.has(word) ||
       // A particle or ending can look like the start of a word.
+      (word === '사서' && /^사서(?![ ]?(선생님|선생|가 |는 ))/.test(text.slice(i)) && i > 0) ||
+      (word === '지면' && /[어아꺼지]/.test(text[i - 1] ?? '')) ||
+      (word === '상하' && text[i - 1] === '이') ||
       (word === '심해' && text[i - 1] === '조') ||
       (word === '지진' &&
         text[i - 1] === '어' &&

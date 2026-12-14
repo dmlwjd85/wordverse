@@ -1,3 +1,4 @@
+import { letterWords } from './letterWords.ts';
 import { later, discoveries } from './chapters.ts';
 export type Word = [string, string, string, string];
 export const words: Word[] = [
@@ -102,3 +103,5 @@ for (const [word, , a, b, image, note] of discoveries) {
   words.push([word, a, b, note]);
   extras.set(word, image);
 }
+
+for (const [word, , first, second, , example] of letterWords) words.push([word, first, second, example]);

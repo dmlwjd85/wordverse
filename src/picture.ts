@@ -2,7 +2,7 @@ import { make } from './ui';
 
 // The browser loads and decodes just the current panel, including in the word trail.
 export function sceneFile(frame: number) {
-  return 'scenes/' + String(frame).padStart(3, '0') + '.webp';
+  return 'scenes/' + String(frame).padStart(3, '0') + (frame>=180 ? '.svg' : '.webp');
 }
 
 export function picture(layer: HTMLElement, frame: number) {

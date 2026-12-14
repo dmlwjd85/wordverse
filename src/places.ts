@@ -1,3 +1,4 @@
+import { letterWords } from './letterWords';
 import { later } from './chapters';
 import { words, extras, type Word } from './words';
 import type { Hit } from './lexicon';
@@ -55,7 +56,12 @@ const firstPlaces = {
   surf: view('sea', '파도가 밀려오는 모래사장', ['spiral-shell', -48, 53, 75], ['crab', 42, 54, 77]),
   turtle: view('reef', '물살을 따라 헤엄치는 바다거북', ['turtle', 0, 0, 177, 'swim']),
   beach: view('sea', '파도에 떠 있는 주황색 튜브', ['ring-buoy', 0, 19, 136, 'sail']),
-  waterTemp: view('sea', '바닷물에 담근 온도계', ['thermometer', 0, 3, 177], ['fish', -96, 53, 67, 'swim']),
+  waterTemp: view(
+    'sea',
+    '바닷물에 담근 온도계',
+    ['thermometer', 0, 3, 177],
+    ['fish', -96, 53, 67, 'swim'],
+  ),
   bodyTemp: view('studio', '열이 나서 체온을 재는 얼굴', ['face-with-thermometer', 0, 0, 148, 'float']),
   weather: view(
     'air',
@@ -63,7 +69,12 @@ const firstPlaces = {
     ['sun-behind-small-cloud', -60, -11, 132, 'float'],
     ['thermometer', 55, 11, 119],
   ),
-  bath: view('studio', '따뜻한 물과 거품이 든 욕조', ['bathtub', 0, 5, 186], ['soap', 92, 27, 53, 'float']),
+  bath: view(
+    'studio',
+    '따뜻한 물과 거품이 든 욕조',
+    ['bathtub', 0, 5, 186],
+    ['soap', 92, 27, 53, 'float'],
+  ),
   oven: view('studio', '뜨거운 오븐 안에서 노릇노릇 구워지는 빵', ['oven', 0, 2, 194]),
   heights: view('ridge', '구름 위로 솟은 눈 덮인 산봉우리'),
   reflection: view('moon', '잔잔한 호수 위에 비친 달빛'),
@@ -186,6 +197,28 @@ for (const [word, frame] of extras) {
   places[word] = picture;
   bookViews.set(word, word);
 }
+const letterArt: [Habitat, string][] = [
+  ['wood', '미안한 마음으로 토끼 앞에 선 콩별이'],
+  ['wood', '과수원의 빨간 사과와 토끼'],
+  ['lake', '손바닥 위에 뜬 작은 돛단배'],
+  ['lake', '아이의 손바닥을 찾아온 물방울'],
+  ['moon', '펼친 책에서 반짝이는 콩별이'],
+  ['lake', '별빛 호수 위의 작은 돛단배'],
+  ['wood', '눈밭에서 만난 눈사람과 콩별이'],
+  ['lake', '눈 녹은 물에 비친 노란 꽃'],
+  ['studio', '부엌의 수도꼭지 아래로 떨어지는 물방울'],
+  ['reef', '빛나는 바다에서 만난 고래'],
+];
+letterArt.forEach(([habitat, description], i) => {
+  const frame = 180 + i;
+  places['letter' + frame] = { habitat, description, frame, features: [] };
+  pictures.set(frame, places['letter' + frame]);
+});
+for (const [word, , a, , frame, example] of letterWords) {
+  const id = word + '/' + a;
+  places[id] = { ...pictures.get(frame)!, description: example };
+  bookViews.set(id, id);
+}
 const wordViews: Record<string, ViewId> = {
   수상: 'sail',
   수중: 'reef',
@@ -297,7 +330,9 @@ for (const row of words) {
   const name = objects[row[0]];
   if (!name) continue;
   const space = ['지구', '공전', '자전', '태양'].includes(row[0]);
-  objectViews.set(row, view(space ? 'orbit' : 'studio', row[3], [name, 0, 0, 159, 'float']));
+  const place = view(space ? 'orbit' : 'studio', row[3], [name, 0, 0, 159, 'float']);
+  objectViews.set(row, place);
+  places[row[0] + '/' + row[1]] = place;
 }
 
 export function placeFor(row: Word, text = ''): Place | undefined {
@@ -317,10 +352,13 @@ export function placeFor(row: Word, text = ''): Place | undefined {
 export function typedScene(text: string, hits: Hit[]) {
   let hit = hits.at(-1);
   const previous = hits.at(-2);
-  // In 수면 시간, 시간 is the clue to the sense of 수면.
+  // Keep the preceding sense when a second word selects a particular illustration.
   if (
-    hit?.word === '시간' &&
-    previous?.row?.[1] === '자다' &&
+    hit &&
+    previous &&
+    ((hit.word === '시간' && previous.row?.[1] === '자다') ||
+      (hit.word === '무대' && previous.row?.[0] === '수상' && previous.row[1] === '물') ||
+      (hit.word === '동굴' && previous.row?.[0] === '수중')) &&
     !text.slice(previous.at + previous.word.length, hit.at).trim()
   )
     hit = previous;
