@@ -8,7 +8,7 @@ import { setupSound, tone } from './ambience';
 import './arrival.css';
 import { arrive } from './arrival';
 import { lake } from './lake';
-import { days } from './expedition';
+import { chapters, days } from './expedition';
 import { mountWeek, progress, setWeekLog } from './week';
 import { lessonText, senseRef, wordRef } from './lesson';
 import { make, btn, icon, tint, colorWord, lesson, spell } from './ui';
@@ -260,7 +260,9 @@ function meanings(s: Sense) {
   }
   for (const m of list) {
     const b = btn(grid, list.length > 4 ? 'tile' : 'pickitem', m.gloss + ' ' + m.char, () =>
-      m.rank === 9 && !state.rare ? reveal() : visit(m, m.links.find((w) => w[0] === word) ?? m.links[0]),
+      m.rank === 9 && !state.rare
+        ? reveal()
+        : visit(m, m.links.find((w) => w[0] === word) ?? m.links[0]),
     );
     const word =
       m.rank === 9 ? '수목원' : m.id === '수손' ? '수건' : m.id === '수물' ? '수영' : m.links[0][0];
@@ -323,7 +325,8 @@ function marker(
   return b;
 }
 function cycle(step: number) {
-  const list = focus.char === '수' && waterSenses.includes(focus) ? waterSenses : byLetter.get(focus.char)!;
+  const list =
+    focus.char === '수' && waterSenses.includes(focus) ? waterSenses : byLetter.get(focus.char)!;
   const next = list[(list.indexOf(focus) + step + list.length) % list.length];
   visit(next);
 }
@@ -353,7 +356,9 @@ function draw() {
       focus.rank,
       focus.gloss + ' ' + focus.char + ' · 뜻과 낱말',
       () =>
-        possible.length > 1 ? meanings(focus) : choices(focus.links, focus.gloss + ' ' + senseRef(focus)),
+        possible.length > 1
+          ? meanings(focus)
+          : choices(focus.links, focus.gloss + ' ' + senseRef(focus)),
       true,
     );
     make(main, 'span', 'mainmeaning', focus.gloss);
@@ -379,7 +384,9 @@ function draw() {
     sky.sites.forEach((v, i) => {
       const rare = i === 3;
       if (rare) {
-        const b = marker(v, state.rare ? '수' : '?', state.rare ? 9 : -1, '검은 별 찾기', () => reveal());
+        const b = marker(v, state.rare ? '수' : '?', state.rare ? 9 : -1, '검은 별 찾기', () =>
+          reveal(),
+        );
         lesson(make(b, 'span', 'label mystery'), state.rare ? '나무 [수/나무]' : '검은 별');
         return;
       }
@@ -400,7 +407,9 @@ function draw() {
         make(b, 'span', 'label', '다른 길');
         return;
       }
-      const b = marker(v, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.gloss, () => visit(n.to, n.word));
+      const b = marker(v, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.gloss, () =>
+        visit(n.to, n.word),
+      );
       const cap = make(b, 'span', 'label');
       colorWord(
         make(cap, 'b'),
@@ -616,7 +625,13 @@ function read(k = 0) {
   render();
   refresh();
 }
-function show(next: Page, wide = false, day?: number, below?: boolean) {
+function show(
+  next: Page,
+  wide = false,
+  day?: number,
+  below?: boolean,
+  entry?: { month: number; book: boolean },
+) {
   close();
   clearTimeout(timer);
   page = next;
@@ -668,6 +683,7 @@ function show(next: Page, wide = false, day?: number, below?: boolean) {
       },
       day,
       below,
+      entry,
     );
   if (home) {
     draw();
@@ -747,7 +763,7 @@ q('.back').onclick = () => {
   if (prev) visit(prev, undefined, undefined, false);
 };
 q('.brand').onclick = () => show('arrival');
-q('.skip').onclick = () => show('home');
+q('.skip').onclick = () => show('week');
 q('.overview').onclick = () => show('home', !sky.overview);
 root
   .querySelectorAll<HTMLElement>('.navitem')
@@ -760,7 +776,14 @@ const persist = setupFamily(root, switchBook);
 logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(focus === first ? examples[0] : focus.links[0][3]);
 sky.resize();
-show('arrival');
+const requested = new URLSearchParams(location.search);
+const dayNumber = Number(requested.get('day'));
+const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
+if (Number.isInteger(dayNumber) && days[dayNumber - 1]) show('week', false, dayNumber - 1);
+else if (Number.isInteger(chapterNumber) && chapters[chapterNumber - 1])
+  show('week', false, undefined, undefined, { month: chapterNumber - 1, book: requested.has('book') });
+else if (requested.has('map')) show('week');
+else show('arrival');
 new ResizeObserver(() => {
   sky.resize();
   if (page === 'arrival') lake(q<HTMLCanvasElement>('.lake'));

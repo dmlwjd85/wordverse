@@ -1,9 +1,9 @@
 import { places } from './places';
 import { findSense, parts, trees, type Sense } from './lexicon';
 import { words } from './words';
-import type { buildSchedule } from './schedule';
+import type { Letter, yearIndex } from './year';
 
-type Card = {
+export type Card = {
   target: string;
   view: string;
   prompt: string;
@@ -15,11 +15,11 @@ type Card = {
   discovery: string;
 };
 export type Mission = Card & { word: string; stars: Sense[] };
-export type Day = { id: number; name: string; speak: string; missions: Mission[] };
-type Source = { days: (Omit<Day, 'missions'> & { missions: Card[] })[] };
+export type Day = { id: number; name: string; speak: string; line: string; missions: Mission[] };
+type Source = { days: (Omit<Day, 'missions' | 'line'> & { missions: Card[] })[] };
 
-declare const __SCHEDULE__: ReturnType<typeof buildSchedule>;
-export const { days, regions, firstLesson } = __SCHEDULE__;
+declare const __SCHEDULE__: ReturnType<typeof yearIndex>;
+export const { days, regions, firstLesson, chapters } = __SCHEDULE__;
 const sources = import.meta.glob<Source>('./course/*.json', { import: 'default' });
 export const entriesByKey = new Map(words.map((row) => [row[0] + '/' + row[1], row]));
 function meet(card: Card): Mission {
@@ -32,14 +32,38 @@ function meet(card: Card): Mission {
   return { ...card, word, stars };
 }
 
-// Each import covers at most six days. The module cache is reused by the
-// map and word trail. A stale response cannot replace a newer child's lesson.
+const books = import.meta.glob<Letter>('./letters/*.json', { import: 'default' });
+export const loadLetter = (month: number) =>
+  books['./letters/' + String(month + 1).padStart(2, '0') + '.json']();
+export function monthFor(index: number) {
+  return chapters.findIndex((c) => index >= c.start && index < c.end);
+}
 export async function loadDay(index: number): Promise<Day> {
-  const { region, offset } = days[index];
-  const source = await sources['./course/' + String(region + 1).padStart(3, '0') + '.json']();
-  const day = source.days[offset];
-  if (day.id !== index + 1) throw Error('탐험 날짜를 확인해 주세요.');
-  return { ...day, missions: day.missions.map(meet) };
+  const month = monthFor(index);
+  if (month < 0) throw Error('없는 날짜예요.');
+  const book = await loadLetter(month);
+  const page = book.days[index - chapters[month].start];
+  if (page.id !== index + 1) throw Error('원고 날짜를 확인해 주세요.');
+  if (page.targets) {
+    const { questions } = await import('./questions');
+    const refs = page.targets.map((k) => {
+      const row = entriesByKey.get(k);
+      if (!row) throw Error('사전에 없는 낱말 ' + k);
+      return row;
+    });
+    return {
+      id: page.id,
+      name: page.name!,
+      speak: page.speak!,
+      line: page.line,
+      missions: questions(page, refs).map(meet),
+    };
+  }
+  const source =
+    await sources['./course/' + String(Math.floor(index / 6) + 1).padStart(3, '0') + '.json']();
+  const day = source.days[index % 6];
+  if (day.id !== index + 1) throw Error('수업 날짜를 확인해 주세요.');
+  return { ...day, line: page.line, missions: day.missions.map(meet) };
 }
 export function orderMissions(day: Day, below: boolean) {
   const list = day.missions;

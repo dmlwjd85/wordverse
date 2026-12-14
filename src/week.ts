@@ -5,9 +5,13 @@ import { moving } from './motion';
 import { fly } from './flight';
 import { refresh } from './icons';
 import type { Sense } from './lexicon';
-import { reading, readAloud } from './lesson';
-import { regionPage, regionsPerPage } from './schedule';
+import { reading, readAloud, lessonText } from './lesson';
+
 import {
+  chapters,
+  monthFor,
+  loadLetter,
+  firstLesson,
   nextDay,
   orderMissions,
   loadDay,
@@ -56,7 +60,13 @@ function planet(parent: HTMLElement, day: number) {
   return orb;
 }
 
-export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number, below?: boolean) {
+export function mountWeek(
+  panel: HTMLElement,
+  actions: WeekActions,
+  day?: number,
+  below?: boolean,
+  entry?: { month: number; book: boolean },
+) {
   const host = panel.parentElement!;
   const feedback = host.querySelector<HTMLElement>('.live')!;
   function scene(mode: string, index?: number) {
@@ -89,33 +99,123 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       from,
     );
   }
-  let region = days[progress.next ?? log.last].region;
+  let region = entry ? chapters[entry.month].region : days[progress.next ?? log.last].region;
+  function chapterBar(area: HTMLElement, month: number, visit: (month: number) => void) {
+    const bar = make(area, 'div', 'chapter-bar');
+    const prev = btn(bar, 'only', '이전 챕터', () => visit(month - 1));
+    prev.disabled = month === 0;
+    icon(prev, 'chevron-left');
+    const range = make(bar, 'select', 'trip-range') as HTMLSelectElement;
+    range.setAttribute('aria-label', '챕터 선택');
+    chapters.forEach((c, j) => {
+      const label = j + 1 + '장 · ' + c.title;
+      range.add(new Option(label, String(j + 1), false, j === month));
+    });
+    range.onchange = () => visit(Number(range.value) - 1);
+    const next = btn(bar, 'only', '다음 챕터', () => visit(month + 1));
+    next.disabled = month === chapters.length - 1;
+    icon(next, 'chevron-right');
+  }
+  async function readBook(month: number, focus?: number) {
+    region = chapters[month].region;
+    const area = scene('letters');
+    const line = make(area, 'div', 'letter-actions');
+    btn(line, 'rewind', '탐험 지도로 돌아가기', chart, '‹ 탐험 지도');
+    make(line, 'span', 'trip-caption', '말빛 우주와 열두 개의 편지');
+    chapterBar(area, month, readBook);
+    const label = make(area, 'p', 'loading', '편지를 펼치는 중…');
+    refresh();
+    try {
+      const letter = await loadLetter(month);
+      if (!area.isConnected) return;
+      label.remove();
+      title(area, letter.title);
+      const toolbar = make(area, 'div', 'letter-actions');
+      function copy(text: string) {
+        if (!navigator.clipboard) return save(text, '말빛.txt', 'text/plain');
+        void navigator.clipboard
+          .writeText(text)
+          .then(() => (notice.textContent = '복사했어요.'))
+          .catch(() => save(text, '말빛.txt', 'text/plain'));
+      }
+      function save(data: string, name: string, type: string) {
+        const href = URL.createObjectURL(new Blob([data], { type: type + ';charset=utf-8' }));
+        const link = document.createElement('a');
+        link.download = name;
+        link.href = href;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(href), 30000);
+        notice.textContent = '파일을 준비했어요.';
+      }
+      btn(
+        toolbar,
+        'region',
+        '이 장 문장 복사',
+        () => copy(letter.days.map((p) => lessonText(p.line).text).join('\n')),
+        '이 장 복사',
+      );
+      async function bundle(all: boolean) {
+        notice.textContent = '열두 장을 모으고 있어요…';
+        try {
+          const { exportLetters } = await import('./bookExport');
+          const data = await exportLetters();
+          if (!area.isConnected) return;
+          if (all)
+            copy(
+              data.chapters
+                .map((c) => c.chapter + '장 ' + c.title + '\n' + c.pages.map((p) => p.text).join('\n'))
+                .join('\n\n'),
+            );
+          else save(JSON.stringify(data, null, 2), 'wordverse-picbook-v1.json', 'application/json');
+        } catch {
+          notice.textContent = '파일을 만들지 못했어요. 연결을 확인해 주세요.';
+        }
+      }
+      btn(toolbar, 'region', '365일 전체 원고 복사', () => void bundle(true), '전체 복사');
+      btn(toolbar, 'region', '픽북용 낱말과 문장 데이터 받기', () => void bundle(false), '픽북용 JSON');
+      const notice = make(area, 'small', 'copy-notice', '읽고 싶은 문장을 누르면 그날의 탐험이 열려.');
+      notice.setAttribute('role', 'status');
+      const story = make(area, 'div', 'letter-pages');
+      for (const page of letter.days) {
+        const row = btn(story, 'letter-page', page.id + '일 차 탐험', () => void launch(page.id - 1));
+        make(row, 'small', '', page.id + '일');
+        const text = lesson(make(row, 'span'), page.line);
+        row.setAttribute('aria-label', page.id + '일 차 ' + text.textContent);
+        if (complete(page.id - 1)) row.classList.add('read');
+        if (page.id === focus) row.setAttribute('aria-current', 'true');
+      }
+      if (month < 11) navigate('다음 편지', area, () => void readBook(month + 1));
+      else
+        lesson(
+          make(area, 'p', 'afterword'),
+          '책을 펼친 아이가 ‘[수평선]’에서 손을 멈췄어. 첫날 돛단배 옆에서 들렸던 물소리가 찰랑였어. “여기에도 네가 있네.”',
+        );
+      refresh();
+      if (focus) story.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+    } catch {
+      if (!area.isConnected) return;
+      label.textContent = '편지를 불러오지 못했어.';
+      navigate('다시 열기', area, () => void readBook(month, focus));
+    }
+  }
   const allDone = '모든 별을 밝혔어!';
   function chart() {
     const area = scene('chart');
     const count = days.filter((_, i) => complete(i)).length;
     make(area, 'p', 'trip-caption', days.length + '일 탐험  ✦  ' + count + ' / ' + days.length);
     title(area, count === days.length ? allDone : regions[region].title);
-    const page = regionPage(region, regions.length);
-    if (regions.length > regionsPerPage) {
-      const range = make(area, 'select', 'trip-range') as HTMLSelectElement;
-      range.setAttribute('aria-label', '탐험할 날짜 범위');
-      for (let j = 0; j < regions.length; j += regionsPerPage) {
-        const end = regionPage(j, regions.length).end;
-        const label = regions[j].start + 1 + '~' + regions[end - 1].end + '일 차';
-        range.add(new Option(label, String(j), false, j === page.start));
-      }
-      range.onchange = () => {
-        region = Number(range.value);
-        chart();
-      };
-    }
-    const chapters = make(area, 'div', 'regions');
-    for (let j = page.start; j < page.end; j++) {
+    const month = monthFor(regions[region].start);
+    const chapter = chapters[month];
+    chapterBar(area, month, (m) => {
+      region = chapters[m].region;
+      chart();
+    });
+    const tabs = make(area, 'div', 'regions');
+    for (let j = chapter.region; j < chapter.limit; j++) {
       const { start, end, title: name } = regions[j];
       const label = start + 1 + (end - start > 1 ? '~' + end : '') + '일';
       const chip = btn(
-        chapters,
+        tabs,
         'region',
         label + ' · ' + name,
         () => {
@@ -148,16 +248,26 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       if (log.steps[i] && !done) make(b, 'span', 'stepcount', log.steps[i] + ' / ' + d.count);
       return b;
     });
-    if (next !== undefined) {
-      const go = btn(
-        area,
-        'launch',
-        progress.resume || '1일 차 시작하기',
-        () => travel(next, nodes[next - start] ?? go),
-        progress.resume || '1일 차 시작하기',
+    const i = next !== undefined && next >= start && next < end ? next : start;
+    const label =
+      i + 1 + '일 차 ' + (complete(i) ? '다시 탐험하기' : log.steps[i] ? '이어서 탐험하기' : '시작하기');
+    const go = btn(area, 'launch', label, () => travel(i, nodes[i - start]), label);
+    icon(go, 'chevron-right');
+    const nav = make(area, 'div', 'letter-actions');
+    const book = btn(nav, 'rewind', '이 장의 편지 모아 읽기', () => void readBook(month));
+    icon(book, 'book-open');
+    book.append('편지 모아 읽기');
+    if (next !== undefined && i !== next)
+      btn(
+        nav,
+        'rewind',
+        '내 진도로 돌아가기',
+        () => {
+          region = days[next].region;
+          chart();
+        },
+        '내 진도 · ' + (next + 1) + '일',
       );
-      icon(go, 'chevron-right');
-    } else make(area, 'p', 'trip-caption', '다시 가고 싶은 별을 골라 봐.');
     refresh();
   }
   function top(area: HTMLElement, index: number, step: number) {
@@ -174,7 +284,7 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     return stars;
   }
   function finish(index: number, day: Day) {
-    region = days[progress.next ?? index].region;
+    region = days[index === days.length - 1 ? index : (progress.next ?? index)].region;
     const area = scene('camp', index);
     top(area, index, days[index].count);
     const world = planet(area, index);
@@ -190,10 +300,27 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       illuminate(word, m);
     }
     const share = make(area, 'div', 'tell');
+    make(share, 'strong', '', monthFor(index) + 1 + '장 · 콩별이의 편지');
+    lesson(make(share, 'p', 'camp-letter'), day.line);
+    if (day.id === 365)
+      lesson(
+        make(share, 'p', 'afterword'),
+        '책을 펼친 아이가 ‘[수평선]’에서 손을 멈췄어. 첫날 돛단배 옆에서 들렸던 물소리가 찰랑였어. “여기에도 네가 있네.”',
+      );
     make(share, 'strong', '', '이야기를 들려줘');
     lesson(make(share, 'p'), day.speak);
     const go = make(area, 'div', 'camp-actions');
-    navigate('탐험 지도 보기', go, chart);
+    if (index + 1 < days.length) navigate(index + 2 + '일 차로', go, () => void launch(index + 1));
+    else navigate('마지막 편지 읽기', go, () => void readBook(11, 365));
+    if (index + 1 < days.length)
+      btn(
+        go,
+        'rewind',
+        '편지 모아 읽기',
+        () => void readBook(monthFor(index), index + 1),
+        '편지 모아 읽기',
+      );
+    btn(go, 'rewind', '탐험 지도 보기', chart, '탐험 지도 보기');
     const s = day.missions[0].stars[0];
     const see = btn(go, 'rewind', s.char + ' 별에서 자유 탐험', () => actions.explore(s));
     icon(see, 'orbit');
@@ -235,6 +362,16 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       const pair = make(vista, 'div', 'pair');
       illuminate(pair, mission, mission.prompt);
       const action = make(area, 'div', 'story');
+      if (n === 0 && index >= 30)
+        make(
+          action,
+          'small',
+          'scene-chapter',
+          monthFor(index) + 1 + '장 · ' + chapters[monthFor(index)].title,
+        );
+      const first = firstLesson[mission.target];
+      if (n >= 4 && index >= 30 && first < index)
+        make(action, 'small', 'scene-chapter', first + 1 + '일 차에 만난 낱말');
       lesson(make(action, 'p', 'phrase'), mission.scene);
       title(action, mission.ask);
       const choices = make(action, 'div', 'decide');
@@ -289,7 +426,9 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
               () => actions.follow(tail),
               row ? '꼬리 낱말' : '나무 별 잇기',
             );
-          navigate(n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로', paths, () => play(n + 1));
+          navigate(n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로', paths, () =>
+            play(n + 1),
+          );
           refresh();
           panel.scrollTop = 0;
           if (moving()) collectLight(vista, track.children[n], rare);
@@ -302,7 +441,8 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     }
     play(step);
   }
-  if (day === undefined) chart();
+  if (entry?.book) void readBook(entry.month);
+  else if (day === undefined) chart();
   else void launch(day);
 }
 

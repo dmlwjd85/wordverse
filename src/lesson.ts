@@ -1,10 +1,15 @@
+import { compounds } from './compounds';
 import { analyze, byLetter, parts, trees, type Hit, type Sense } from './lexicon';
 import { words, type Word } from './words';
 
 // Authored examples name each reading explicitly. In "물 [수/물]에 위 [상/위]",
 // only the two sounds are marked. A gloss can be omitted for an unambiguous entry.
-export function reading(ref: string) {
+export function reading(ref: string): number[] {
   const [word, gloss] = ref.split('/');
+  if (!gloss && Object.hasOwn(compounds, word)) {
+    const [, , root, before, after] = compounds[word];
+    return [...before, ...(root ? reading(root) : []), ...after];
+  }
   if (trees.includes(word) && !gloss) return analyze(word)[0].tones;
   const matches =
     word.length === 1
@@ -40,6 +45,40 @@ export function lessonText(source: string) {
 // Keep dictionary keys stable for saved stars. Say the Korean gloss naturally
 // when it is read straight into a sound, e.g. 떨어질 낙 rather than 떨어지다 낙.
 const readings: Record<string, string> = {
+  갈다: '갈',
+  깨끗하다: '깨끗할',
+  잇다: '이을',
+  맡기다: '맡길',
+  돌이키다: '돌이킬',
+  맡다: '맡을',
+  들다: '들',
+  치다: '칠',
+  시험하다: '시험할',
+  합하다: '합할',
+  베끼다: '베낄',
+  사과하다: '사례할',
+  숨기다: '숨길',
+  찌다: '찔',
+  길다: '길',
+  펼치다: '펼',
+  편안하다: '편안할',
+  온전하다: '온전할',
+  적다: '적을',
+  궁리하다: '궁리할',
+  세우다: '세울',
+  그러하다: '그럴',
+  느끼다: '느낄',
+  쏘다: '쏠',
+  마주하다: '마주할',
+  바뀌다: '바뀔',
+  부탁하다: '부탁할',
+  믿다: '믿을',
+  부르다: '부를',
+  향하다: '향할',
+  묶다: '묶을',
+  잡다: '잡을',
+  보다: '볼',
+  연주하다: '연주할',
   갖추다: '갖출',
   같다: '같을',
   곧다: '곧을',
@@ -116,4 +155,5 @@ const readings: Record<string, string> = {
   '흉내 내다': '흉내 낼',
   흔들리다: '흔들릴',
 };
-export const readAloud = (s: Sense) => (readings[s.gloss] ?? s.gloss) + ' ' + senseRef(s);
+export const readAloud = (s: Sense) =>
+  (s.id === '강세다' ? '강할' : (readings[s.gloss] ?? s.gloss)) + ' ' + senseRef(s);

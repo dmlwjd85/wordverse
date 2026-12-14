@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
-import { buildSchedule, type RegionFile } from './src/schedule.ts';
+import { yearIndex, type Letter } from './src/year.ts';
+import { type RegionFile } from './src/schedule.ts';
 import { skyLayout } from './tools/sky-layout.ts';
 
 // Ship the index and static coordinates, leaving the stories in lazy chunks.
@@ -13,10 +14,14 @@ const packs = files.map((file, i) => {
     throw Error('탐험 지역의 이름과 순서를 확인해 주세요. ' + file);
   return JSON.parse(readFileSync(new URL(file, source), 'utf8')) as RegionFile;
 });
+const letters = Array.from({ length: 12 }, (_, i) => {
+  const path = new URL('../letters/' + String(i + 1).padStart(2, '0') + '.json', source);
+  return JSON.parse(readFileSync(path, 'utf8')) as Letter;
+});
 export default defineConfig({
   base: '/wordverse/',
   define: {
-    __SCHEDULE__: JSON.stringify(buildSchedule(packs)),
+    __SCHEDULE__: JSON.stringify(yearIndex(packs, letters)),
     __SKY_LAYOUT__: JSON.stringify(skyLayout()),
   },
   test: { environment: 'node', include: ['src/**/*.test.{ts,js}'] },

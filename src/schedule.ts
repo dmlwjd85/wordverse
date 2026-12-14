@@ -6,7 +6,7 @@ export function buildSchedule(packs: RegionFile[]) {
   const days: { name: string; count: number; region: number; offset: number }[] = [];
   const firstLesson: Record<string, number> = {};
   const regions = packs.map(({ title, days: items }, region) => {
-    if (!title || !items.length || items.length > 6) throw Error('탐험 지역은 1~6일로 구성해 주세요.');
+    if (!title || !items.length || items.length > 8) throw Error('탐험 지역은 1~8일로 구성해 주세요.');
     const start = days.length;
     for (const [offset, d] of items.entries()) {
       if (d.id !== days.length + 1 || !d.name || d.missions.length !== 6)

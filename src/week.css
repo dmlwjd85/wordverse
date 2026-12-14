@@ -38,7 +38,11 @@
   background:
     radial-gradient(ellipse at 50% 113%, #060924 15%, transparent 67%),
     linear-gradient(0deg, #030921c9, transparent 90%),
-    radial-gradient(ellipse at 50% 62%, color-mix(in srgb, var(--aurora) 40%, transparent), transparent 65%);
+    radial-gradient(
+      ellipse at 50% 62%,
+      color-mix(in srgb, var(--aurora) 40%, transparent),
+      transparent 65%
+    );
 }
 #malbit-home .expedition {
   flex: none;
@@ -569,4 +573,167 @@
   border-radius: 16px;
   background: #1e3560;
   color: white;
+}
+
+/* Chapter navigation stays visible even on a compact screen. */
+#malbit-home .chapter-bar,
+#malbit-home .letter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 10px;
+}
+#malbit-home .chapter-bar .only {
+  flex: none;
+  background: #162955;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #aedaff4f;
+}
+#malbit-home .chapter-bar .only:disabled {
+  opacity: 0.32;
+}
+#malbit-home .chapter-bar .trip-range {
+  height: 46px;
+  font-size: 17px;
+  max-width: calc(100% - 98px);
+  min-width: 0;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#malbit-home .letter-actions {
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+#malbit-home .star-path {
+  margin: clamp(40px, 6vh, 68px) 0;
+}
+#malbit-home .chart .stop {
+  min-width: 0;
+  flex: 1;
+  --diameter: clamp(72px, 9cqw, 118px);
+}
+#malbit-home .stop strong {
+  padding: 0 3px;
+  text-wrap: balance;
+}
+#malbit-home .story .trip-title {
+  white-space: pre-line;
+}
+#malbit-home .scene-chapter {
+  font-size: 14px;
+  color: #ffdb96;
+}
+#malbit-home .story .option {
+  text-wrap: balance;
+}
+#malbit-home .story .option span {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#malbit-home .tell .camp-letter {
+  font-size: 1.1em;
+  margin: 8px 0 20px;
+}
+#malbit-home .letters {
+  gap: 18px;
+  max-width: 760px;
+}
+#malbit-home .letters .letter-actions {
+  gap: 8px 14px;
+}
+#malbit-home .letters .trip-caption {
+  font-size: 16px;
+}
+#malbit-home .letter-pages {
+  width: 100%;
+  padding: 14px 24px;
+  background: linear-gradient(135deg, #192b57eb, #0a1236e6);
+  border: 1px solid #b7d8ff36;
+  border-radius: 28px;
+}
+#malbit-home .copy-notice {
+  font-size: 15px;
+  color: #c2d7ff;
+}
+#malbit-home .letter-page {
+  display: grid;
+  grid-template-columns: 55px 1fr;
+  width: 100%;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px 10px;
+  text-align: left;
+  white-space: normal;
+  font-weight: 600;
+  font-size: 1em;
+  line-height: 1.7;
+  border-bottom: 1px solid #aaccff24;
+  text-wrap: pretty;
+}
+#malbit-home .letter-page:last-child {
+  border-bottom: none;
+}
+#malbit-home .letter-page small {
+  font-size: 14px;
+  font-weight: 600;
+  color: #a4bae2;
+}
+#malbit-home .letter-page.read small {
+  color: var(--gold);
+}
+#malbit-home .letter-page:is(:hover, [aria-current]) {
+  background: #6b9af222;
+  border-radius: 12px;
+}
+#malbit-home .afterword {
+  color: var(--gold);
+  max-width: 510px;
+  text-wrap: balance;
+  padding-block: 16px;
+}
+@container (max-width:790px) {
+  #malbit-home .star-path {
+    margin: 10px 0;
+    gap: 4px;
+  }
+  #malbit-home .chart .stop {
+    --diameter: 46px;
+    width: 100%;
+  }
+  #malbit-home .letter-pages {
+    padding: 8px;
+  }
+  #malbit-home .letter-page {
+    grid-template-columns: 44px 1fr;
+    gap: 6px;
+    padding: 15px 6px;
+    font-size: 18px;
+  }
+  #malbit-home .letters .region {
+    max-width: none;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  #malbit-home .letters .letter-actions {
+    gap: 5px;
+  }
+  #malbit-home .chapter-bar {
+    gap: 5px;
+  }
+  #malbit-home .chapter-bar .trip-range {
+    font-size: 15px;
+    padding: 6px 8px;
+    max-width: calc(100% - 92px);
+  }
+  #malbit-home .story .long-answer {
+    flex-direction: column;
+    gap: 8px;
+  }
+  #malbit-home .story .long-answer .option {
+    max-width: none;
+    min-height: 45px;
+  }
 }

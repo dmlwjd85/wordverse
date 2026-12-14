@@ -44,7 +44,10 @@ describe('낱말의 풍경', () => {
     const panels = week.flatMap((d) => d.missions.map((m) => places[m.view].frame));
     expect(panels.slice(0, 180)).toEqual(Array.from({ length: 180 }, (_, i) => i));
     const images = [...new Set(panels.filter((f) => f != null))].map(sceneFile);
-    expect(new Set(images).size).toBe(panels.length);
+    // A returning word revisits its illustration. The original 180 still have distinct files.
+    expect(new Set(panels.slice(0,180)).size).toBe(180);
+    expect(new Set(images).size).toBe(190);
+    for (const place of scenes) expect(place.frame != null || place.features.length > 0).toBe(true);
     for (const image of images) expect(existsSync('public/' + image), image).toBe(true);
     const files = new Set(['jellyfish', 'coral']);
     for (const scene of scenes) {

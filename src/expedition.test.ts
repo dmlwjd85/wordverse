@@ -4,7 +4,7 @@ import { analyze, colors, findSense } from './lexicon';
 
 const week = await Promise.all(days.map((_, i) => loadDay(i)));
 
-describe('30일 탐험', () => {
+describe('365일 탐험', () => {
   it('매일 여섯 장면과 마무리 이야기가 있고 각 문항의 선택지와 별이 유효하다', () => {
     expect(week.length).toBeGreaterThanOrEqual(30);
     for (const day of week) {
@@ -63,7 +63,7 @@ describe('30일 탐험', () => {
   });
   it('손상된 기록이나 범위 밖 번호는 안전한 초깃값으로 바꾼다', () => {
     expect(nextDay(readLog('['))).toBe(0);
-    expect(readLog('{"steps":[99,-1,"b",2.5,6],"last":39}')).toEqual({
+    expect(readLog('{"steps":[99,-1,"b",2.5,6],"last":390}')).toEqual({
       steps: [0, 0, 0, 0, 6, ...Array(days.length - 5).fill(0)],
       last: 0,
       below: false,
