@@ -1,3 +1,4 @@
+import { chapters } from './chapters';
 import { viewFor, type ViewId } from './places';
 import { findSense, parts, trees, type Sense } from './lexicon';
 import { words } from './words';
@@ -517,11 +518,32 @@ export const week: Day[] = [
         0,
         '‘[수면/자다]을 취하다’는 잠을 잔다는 말이야. 호수는 이야기의 배경이야.',
         '물을 떠올리게 하는 호숫가에서도 이번 [수면/자다]은 잠이야. 별도 눈을 감았어. 잘 자, 작은 별!',
+        'cabin',
       ),
     ],
   },
 ];
 
+for (const [day, chapter] of chapters.entries()) {
+  const missions = chapter.cards.map(([word, , first, , scene, ask, options, clue, discovery], i) => {
+    const ref = word === '기상' ? word + '/' + first : word;
+    const choices = [...options];
+    const answer = (day * 2 + i + Math.floor(i / 2) + word.charCodeAt(1)) % 3;
+    [choices[0], choices[answer]] = [choices[answer], choices[0]];
+    const prompt = options[0] === '[' + ref + ']' ? (i % 2 ? '?' + word[1] : word[0] + '?') : word;
+    return meet(
+      ref,
+      prompt,
+      scene,
+      ask,
+      choices,
+      answer,
+      clue,
+      discovery.includes('[') ? discovery : '[' + ref + ']! ' + discovery,
+    );
+  });
+  week.push({ name: chapter.name, speak: chapter.speak, missions });
+}
 export function pathFor(day: number, below: boolean) {
   const list = week[day].missions;
   return day === 0 && below ? [list[1], list[0], ...list.slice(2)] : list;

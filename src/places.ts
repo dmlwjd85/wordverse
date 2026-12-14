@@ -1,4 +1,5 @@
-import { words, type Word } from './words';
+import { later } from './chapters';
+import { words, extras, type Word } from './words';
 import type { Hit } from './lexicon';
 
 export type Habitat =
@@ -18,14 +19,14 @@ export type Habitat =
   | 'orbit';
 type Movement = 'sail' | 'float' | 'swim' | 'soar' | 'rest' | 'sway';
 type Feature = [name: string, x: number, y: number, size: number, motion?: Movement];
-export type Place = { habitat: Habitat; description: string; features: Feature[] };
+export type Place = { frame?: number; habitat: Habitat; description: string; features: Feature[] };
 
 function view(habitat: Habitat, description: string, ...features: Feature[]): Place {
   return { habitat, description, features };
 }
 
 // Positions are relative to the clear area between the navigation and story.
-export const places = {
+const firstPlaces = {
   sail: view('lake', '물 위를 미끄러지는 돛단배', ['yacht', 0, -5, 210, 'sail']),
   reef: view(
     'reef',
@@ -114,7 +115,103 @@ export const places = {
   ),
 } satisfies Record<string, Place>;
 
-export type ViewId = keyof typeof places;
+// Frames are in story order. Each free exploration word uses the same illustration.
+const firstViews = [
+  'sail',
+  'reef',
+  'swimmer',
+  'sub',
+  'stage',
+  'cave',
+  'balloon',
+  'glide',
+  'sunk',
+  'land',
+  'subway',
+  'bob',
+  'source',
+  'delta',
+  'sunrise',
+  'surf',
+  'turtle',
+  'beach',
+  'waterTemp',
+  'bodyTemp',
+  'weather',
+  'bath',
+  'oven',
+  'heights',
+  'reflection',
+  'dream',
+  'petals',
+  'artPrize',
+  'ferry',
+  'medal',
+  'linen',
+  'count',
+  'lane',
+  'apples',
+  'garden',
+  'rain',
+  'ship',
+  'bird',
+  'tracks',
+  'cottage',
+  'winter',
+] as const;
+export const places: Record<string, Place> = firstPlaces;
+firstViews.forEach((id, frame) => {
+  places[id].frame = frame;
+});
+places.cabin = { ...places.dream, description: '호숫가 오두막에서 잠든 작은 별', frame: 41 };
+export type ViewId = string;
+const habitats: Habitat[][] = [
+  ['field', 'field', 'field', 'field', 'wood', 'ridge'],
+  ['ridge', 'ridge', 'ridge', 'river', 'ridge', 'studio'],
+  ['tunnel', 'tunnel', 'tunnel', 'sea', 'ridge', 'sea'],
+  ['sea', 'sea', 'reef', 'reef', 'reef', 'reef'],
+  ['sea', 'sea', 'sea', 'sea', 'sea', 'sea'],
+  ['field', 'field', 'river', 'field', 'studio', 'bed'],
+  ['studio', 'studio', 'studio', 'studio', 'wood', 'bed'],
+  ['wood', 'moon', 'wood', 'bed', 'orbit', 'orbit'],
+  ['orbit', 'orbit', 'orbit', 'orbit', 'orbit', 'orbit'],
+  ['orbit', 'field', 'orbit', 'wood', 'air', 'wood'],
+  ['field', 'wood', 'wood', 'studio', 'studio', 'studio'],
+  ['wood', 'wood', 'river', 'river', 'studio', 'bed'],
+  ['wood', 'wood', 'wood', 'reef', 'wood', 'reef'],
+  ['wood', 'ridge', 'orbit', 'field', 'studio', 'lake'],
+  ['tunnel', 'field', 'studio', 'studio', 'studio', 'studio'],
+  ['studio', 'studio', 'studio', 'field', 'studio', 'studio'],
+  ['studio', 'studio', 'studio', 'studio', 'studio', 'field'],
+  ['studio', 'studio', 'studio', 'studio', 'air', 'reef'],
+  ['field', 'bed', 'sea', 'ridge', 'moon', 'studio'],
+  ['field', 'field', 'studio', 'field', 'field', 'studio'],
+  ['field', 'river', 'field', 'river', 'field', 'river'],
+  ['studio', 'studio', 'studio', 'studio', 'studio', 'field'],
+  ['orbit', 'air', 'air', 'air', 'orbit', 'field'],
+];
+const bookViews = new Map<string, string>();
+const pictures = new Map<number, Place>(
+  Object.values(places)
+    .filter((p) => p.frame != null)
+    .map((p) => [p.frame!, p]),
+);
+later.forEach(([word, , a, , scene], i) => {
+  const frame = i + 42,
+    id = 'panel' + frame;
+  const habitat = habitats[Math.floor(i / 6)][i % 6];
+  const description = scene.replace(/\[([^/\]]+)(?:\/[^\]]+)?\]/g, '$1');
+  const picture = { habitat, description, frame, features: [] };
+  pictures.set(frame, picture);
+  places[id] = picture;
+  bookViews.set(word === '기상' ? word + a : word, id);
+});
+for (const [word, frame] of extras) {
+  const picture = pictures.get(frame);
+  if (!picture) throw new Error('그림을 찾을 수 없어요. ' + word);
+  places[word] = picture;
+  bookViews.set(word, word);
+}
 const wordViews: Record<string, ViewId> = {
   수상: 'sail',
   수중: 'reef',
@@ -159,6 +256,8 @@ const wordViews: Record<string, ViewId> = {
   해양: 'turtle',
 };
 export function viewFor(word: string, first?: string): ViewId | undefined {
+  const page = bookViews.get(word === '기상' ? word + first : word);
+  if (page) return page;
   if (word === '수상' && first === '받다') return 'artPrize';
   if (word === '수면' && first === '자다') return 'dream';
   return Object.hasOwn(wordViews, word) ? wordViews[word] : undefined;

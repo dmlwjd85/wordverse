@@ -1,9 +1,11 @@
+import { rowFor } from './connections';
+import type { Word } from './words';
 import './week.css';
 import { moving } from './motion';
 import { fly } from './flight';
 import { refresh } from './icons';
 import type { Sense } from './lexicon';
-import { reading } from './lesson';
+import { reading, readAloud } from './lesson';
 import { nextDay, pathFor, readLog, week, type Mission } from './expedition';
 import { art } from './sky';
 import { btn, icon, make, tint, lesson } from './ui';
@@ -11,20 +13,16 @@ import { landscape } from './landscape';
 import { places } from './places';
 
 interface WeekActions {
-  collect: (stars: Sense[]) => void;
+  collect: (stars: Sense[], row?: Word) => void;
+  follow: (row: Word) => void;
   explore: (star: Sense) => void;
   tone: (rank: number, win?: boolean) => void;
 }
 
-const key = 'malbit:week:1';
-function load() {
-  try {
-    return readLog(localStorage.getItem(key));
-  } catch {
-    return readLog(null);
-  }
+let log = readLog(null);
+export function setWeekLog(book: typeof log) {
+  log = book;
 }
-const log = load();
 export const progress = {
   get next() {
     return nextDay(log);
@@ -39,13 +37,8 @@ export const progress = {
 function record(day: number, count: number) {
   log.last = day;
   log.steps[day] = Math.max(count, log.steps[day]);
-  try {
-    localStorage.setItem(key, JSON.stringify(log));
-  } catch {
-    /* continue in memory */
-  }
 }
-const skins = [0, 1, 2, 4, 3, 6, 5];
+const skins = week.map((_, i) => [0, 1, 2, 4, 3, 6, 5][i % 7]);
 const complete = (day: number) => log.steps[day] === week[day].missions.length;
 function planet(parent: HTMLElement, day: number) {
   const orb = make(parent, 'span', 'satellite');
@@ -79,19 +72,33 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     actions.tone(2, true);
     fly(host, skins[i], () => launch(i), from);
   }
+  const regionNames = ['물에서 숲까지', '눈과 바다', '빛과 별', '생명과 소리', '시간과 여행'];
+  let region = Math.floor((progress.next ?? log.last) / 6);
   function chart() {
     const area = scene('chart');
     const count = week.filter((_, i) => complete(i)).length;
-    make(
-      area,
-      'p',
-      'trip-caption',
-      count === 7 ? '별자리 완성  ✦  7 / 7' : '첫 번째 여행  ✦  ' + count + ' / 7',
-    );
-    title(area, count === 7 ? '일곱 별을 모두 밝혔어!' : '어느 별로 떠날까?');
+    make(area, 'p', 'trip-caption', '30일 탐험  ✦  ' + count + ' / ' + week.length);
+    title(area, count === week.length ? '서른 별을 모두 밝혔어!' : regionNames[region]);
+    const chapters = make(area, 'div', 'regions');
+    for (let j = 0; j < regionNames.length; j++) {
+      const label = j * 6 + 1 + '~' + (j * 6 + 6) + '일';
+      const chip = btn(
+        chapters,
+        'region',
+        label + ' · ' + regionNames[j],
+        () => {
+          region = j;
+          chart();
+        },
+        label,
+      );
+      chip.setAttribute('aria-pressed', String(region === j));
+      if (week.slice(j * 6, j * 6 + 6).every((_, k) => complete(j * 6 + k))) chip.classList.add('done');
+    }
     const path = make(area, 'div', 'star-path');
     const next = progress.next;
-    const nodes = week.map((d, i) => {
+    const nodes = week.slice(region * 6, region * 6 + 6).map((d, k) => {
+      const i = region * 6 + k;
       const current = i === next;
       const done = complete(i);
       const when = i + 1 + '일 차';
@@ -109,7 +116,14 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       return b;
     });
     if (next !== undefined)
-      navigate(progress.resume || '1일 차 시작하기', area, () => travel(next, nodes[next]));
+      navigate(progress.resume || '1일 차 시작하기', area, () =>
+        travel(
+          next,
+          region === Math.floor(next / 6)
+            ? nodes[next % 6]
+            : (chapters.children[Math.floor(next / 6)] as HTMLElement),
+        ),
+      );
     else make(area, 'p', 'trip-caption', '다시 가고 싶은 별을 골라 봐.');
     refresh();
   }
@@ -127,11 +141,12 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
     return stars;
   }
   function finish(index: number) {
+    region = Math.floor((progress.next ?? index) / 6);
     const area = scene('camp', index);
     top(area, index, week[index].missions.length);
     const world = planet(area, index);
     icon(world, 'check');
-    title(area, progress.next === undefined ? '일곱 별을 모두 밝혔어!' : week[index].name + ' 탐험 완료!');
+    title(area, progress.next === undefined ? '서른 별을 모두 밝혔어!' : week[index].name + ' 탐험 완료!');
     const memory = make(area, 'div', 'memory');
     const seen = new Set<string>();
     for (const m of pathFor(index, log.below)) {
@@ -155,6 +170,7 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
   }
 
   function launch(index: number) {
+    region = Math.floor(index / 6);
     const missions = pathFor(index, below ?? log.below);
     const step = below !== undefined || complete(index) ? 0 : log.steps[index];
     if (below !== undefined && log.steps[0] <= 1) log.below = below;
@@ -174,6 +190,8 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
       lesson(make(action, 'p', 'phrase'), mission.scene);
       title(action, mission.ask);
       const choices = make(action, 'div', 'decide');
+      if (mission.choices.some((s) => s.replace(/\[[^\]]+\]/g, '글자').length > 6))
+        choices.classList.add('long-answer');
       const help = make(action, 'div', 'help');
       function suggest(retry = false) {
         help.replaceChildren();
@@ -192,7 +210,8 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
             return;
           }
           record(index, n + 1);
-          actions.collect(mission.stars);
+          const row = rowFor(mission.word, mission.stars[0].gloss);
+          actions.collect(mission.stars, row);
           const rare = mission.stars.some((star) => star.rank === 9);
           actions.tone(mission.stars[0].rank, rare);
           track.children[n].classList.add('lit');
@@ -205,10 +224,24 @@ export function mountWeek(panel: HTMLElement, actions: WeekActions, day?: number
           icon(ribbon, 'sparkles');
           lesson(
             make(ribbon, 'span'),
-            rare ? '검은 별 · 나무 [수/나무]' : '[' + mission.target + ']의 빛을 찾았어!',
+            rare
+              ? '검은 별 · 나무 [수/나무]'
+              : row
+                ? mission.stars.map(readAloud).join(' + ')
+                : '[' + mission.target + ']의 빛을 찾았어!',
           );
           title(action, mission.discovery);
-          navigate(n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로', action, () => play(n + 1));
+          const paths = make(action, 'div', 'after-answer');
+          const tail = row ?? (rare ? rowFor('수목', '나무') : undefined);
+          if (tail)
+            btn(
+              paths,
+              'branch-off',
+              '꼬리 낱말 더 보기',
+              () => actions.follow(tail),
+              row ? '꼬리 낱말' : '나무 별 잇기',
+            );
+          navigate(n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로', paths, () => play(n + 1));
           refresh();
           panel.scrollTop = 0;
           if (moving()) collectLight(vista, track.children[n], rare);

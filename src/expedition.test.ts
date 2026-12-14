@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { nextDay, pathFor, readLog, week } from './expedition';
 import { analyze, colors, findSense } from './lexicon';
 
-describe('첫 주 탐험', () => {
+describe('30일 탐험', () => {
   it('매일 여섯 장면과 마무리 이야기가 있고 각 문항의 선택지와 별이 유효하다', () => {
-    expect(week).toHaveLength(7);
+    expect(week).toHaveLength(30);
     for (const day of week) {
       expect(day.speak).toBeTruthy();
       expect(day.missions).toHaveLength(6);
@@ -41,7 +41,7 @@ describe('첫 주 탐험', () => {
     expect(analyze('상록수')[0].tones).toEqual([findSense('상늘').rank, 0, 9]);
     expect(findSense('상늘').rank).not.toBe(findSense('상위').rank);
   });
-  it('마지막 날 앞 네 낱말은 앞선 날의 글자 뜻을 새로 조합한다', () => {
+  it('7일 차 앞 네 낱말은 앞선 날의 글자 뜻을 새로 조합한다', () => {
     const earlier = week.slice(0, 6).flatMap((d) => d.missions);
     for (const m of week[6].missions.slice(0, 4)) {
       expect(earlier.map((old) => old.word)).not.toContain(m.word);
@@ -52,14 +52,17 @@ describe('첫 주 탐험', () => {
     const log = readLog('{"steps":[6,0,1,6,6,6,6],"last":2,"below":true}');
     expect(nextDay(log)).toBe(2);
     log.steps[2] = 6;
+    expect(nextDay(log)).toBe(7);
+    log.steps.fill(6, 7);
     expect(nextDay(log)).toBe(1);
     log.steps[1] = 6;
+    log.steps.fill(6);
     expect(nextDay(log)).toBeUndefined();
   });
   it('손상된 기록이나 범위 밖 번호는 안전한 초깃값으로 바꾼다', () => {
     expect(nextDay(readLog('['))).toBe(0);
-    expect(readLog('{"steps":[99,-1,"b",2.5,6],"last":9}')).toEqual({
-      steps: [0, 0, 0, 0, 6, 0, 0],
+    expect(readLog('{"steps":[99,-1,"b",2.5,6],"last":39}')).toEqual({
+      steps: [0, 0, 0, 0, 6, ...Array(25).fill(0)],
       last: 0,
       below: false,
     });

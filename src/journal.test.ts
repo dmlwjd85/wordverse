@@ -1,0 +1,99 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { journal, parseFamily, loginEmail, completed, combine, type Child, type Journal } from './journal';
+import { Outbox } from './sync';
+
+const child = (id: string, book = journal()): Child => ({
+  id,
+  name: '반짝',
+  planet: 1,
+  createdAt: 1,
+  book,
+});
+const id = 'a'.repeat(32);
+const bookAt = (n: number) => journal({ week: { steps: [n] }, updatedAt: n });
+
+describe('픽북과 연결한 아이의 우주', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('픽북의 아이디 규칙을 따르고 잘못된 프로필과 자유 입력은 무시한다', () => {
+    expect(loginEmail(' Sky7 ')).toBe('sky7@picbook.example.com');
+    expect(loginEmail('누구@test.test')).toBeNull();
+    const data = parseFamily({
+      nickname: '부모',
+      wordverseV1: {
+        [id]: {
+          ...child(id),
+          book: { input: '보내지 않기', stars: { found: ['수나무', 'abcdef', '수나무'] } },
+        },
+        bad: child(id),
+        ['c'.repeat(32)]: { ...child(id), planet: 9 },
+      },
+    });
+    expect(data.children).toHaveLength(1);
+    expect(data.children[0].book.stars.found).toEqual(['수물', '수나무']);
+    expect(JSON.stringify(data)).not.toContain('보내지 않기');
+  });
+  it('7일 기록을 살리고 서로 다른 기기에서 모은 별, 숨은 낱말과 진도를 합친다', () => {
+    const old = journal({
+      week: { steps: [6, 6, 6, 6, 6, 6, 6], below: true },
+      stars: { rare: true },
+      updatedAt: 2,
+    });
+    const newer = journal({
+      week: { steps: [1, 0, 0, 0, 0, 0, 0, 2], last: 7 },
+      treasures: ['강풍/세다'],
+      stars: { found: ['상위'], current: '상위' },
+      updatedAt: 3,
+    });
+    const merged = combine(old, newer);
+    expect(merged.week.steps).toHaveLength(30);
+    expect(completed(merged)).toBe(44);
+    expect(merged.week.below).toBe(true);
+    expect(merged.week.last).toBe(7);
+    expect(merged.stars.found).toEqual(['수물', '수나무', '상위']);
+    expect(merged.stars.current).toBe('상위');
+    expect(merged.treasures).toEqual(newer.treasures);
+    expect(combine(merged, old)).toEqual(merged);
+  });
+  it('저장에 실패한 기록은 같은 부모와 아이의 우주에서만 복구한다', async () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => mem.get(key),
+      setItem: (key: string, val: string) => mem.set(key, val),
+      removeItem: (key: string) => mem.delete(key),
+    });
+    const status = vi.fn();
+    const queue = new Outbox(
+      'A',
+      async () => {
+        throw Error('offline');
+      },
+      status,
+    );
+    queue.stage(id, bookAt(3));
+    await vi.waitFor(() => expect(status).toHaveBeenLastCalledWith('waiting'));
+    queue.close();
+    const send = vi.fn(async (i: string, b: Journal) => child(i, b));
+    new Outbox('B', send, status).recover([child(id)]);
+    const fresh = new Outbox('A', send, status);
+    fresh.recover([child('b'.repeat(32))]);
+    expect(send).not.toHaveBeenCalled();
+    fresh.recover([child(id)]);
+    await vi.waitFor(() => expect(mem.size).toBe(0));
+    expect(send).toHaveBeenCalledWith(id, bookAt(3));
+  });
+  it('저장 중 추가로 푼 문제와 다른 아이의 진도를 모두 보낸다', async () => {
+    const saved: string[] = [];
+    const queue = new Outbox(
+      'A',
+      async (i, b) => {
+        saved.push(i + ' ' + completed(b));
+        return child(i, b);
+      },
+      () => {},
+    );
+    queue.stage('하늘', bookAt(1));
+    queue.stage('하늘', bookAt(2));
+    queue.stage('바다', bookAt(4));
+    await vi.waitFor(() => expect(saved).toEqual(['하늘 1', '하늘 2', '바다 4']));
+  });
+});

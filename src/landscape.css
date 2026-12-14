@@ -478,3 +478,56 @@
     transform: none;
   }
 }
+/* Three depths keep the subject in focus while the scene continues to the edges. */
+#malbit-home .diorama[data-frame] {
+  background: #112449;
+}
+#malbit-home .page-field,
+#malbit-home .page-field canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#malbit-home .page-field {
+  opacity: 0;
+  transition: opacity 0.26s ease-out;
+}
+#malbit-home .page-field.visible {
+  opacity: 1;
+}
+#malbit-home .page-cover {
+  transform: scale(1.17);
+  filter: blur(29px) brightness(0.61) saturate(0.67);
+}
+#malbit-home .page-focus {
+  position: absolute;
+  aspect-ratio: 2.02;
+  translate: -50% -50%;
+}
+#malbit-home .page-soft {
+  filter: blur(3.2px) saturate(0.82) brightness(0.89);
+  mask-image: radial-gradient(ellipse 50% 56%, black 58%, #000b 78%, transparent 100%);
+}
+#malbit-home .page-subject {
+  mask-image: radial-gradient(ellipse 45% 55%, black 50%, #000d 61%, transparent 89%);
+}
+#malbit-home .diorama[data-frame]::after {
+  background: linear-gradient(#040f38c7, transparent 26%, transparent 51%, #06143982 76%, #060d2de0);
+}
+#malbit-home .wvworld[data-place='map'] .page-cover {
+  filter: blur(22px) brightness(0.46) saturate(0.62);
+}
+#malbit-home .wvworld[data-place='map'] .page-focus {
+  filter: brightness(1.12);
+}
+#malbit-home .wvworld[data-place='study'] .diorama[data-frame] .airborne {
+  opacity: 0.38;
+}
+
+#malbit-home .page-focus {
+  mask-image:
+    linear-gradient(transparent, black 11%, black 89%, transparent),
+    linear-gradient(to right, transparent, black 9%, black 91%, transparent);
+  mask-composite: intersect;
+}

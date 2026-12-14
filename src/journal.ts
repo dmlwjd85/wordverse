@@ -1,0 +1,137 @@
+import { extras, words } from './words';
+import { readLog, type Log } from './expedition';
+import { findSense, first, senses } from './lexicon';
+
+export type Discovery = { found: string[]; rare: boolean; current: string; loop: boolean };
+export type Journal = { treasures: string[]; week: Log; stars: Discovery; updatedAt: number };
+export type Child = { id: string; name: string; planet: number; createdAt: number; book: Journal };
+export type Family = { parent: string; children: Child[] };
+export type Profile = Pick<Child, 'name' | 'planet'>;
+
+const validTreasures = new Set(words.filter((w) => extras.has(w[0])).map((w) => w[0] + '/' + w[1]));
+const validStars = new Set(senses.map((s) => s.id));
+const keys = { treasures: 'malbit:treasures:1', stars: 'malbit:discovery:v1', week: 'malbit:week:1' };
+const object = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+const time = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 8640000000000000
+    ? value
+    : 0;
+function parse(text: string | null) {
+  try {
+    return JSON.parse(text ?? 'null') as unknown;
+  } catch {
+    return null;
+  }
+}
+
+export function journal(data?: unknown): Journal {
+  const src = object(data),
+    stars = object(src.stars);
+  const found = Array.isArray(stars.found) ? stars.found.filter((id) => validStars.has(id)) : [];
+  if (stars.rare === true) found.push('수나무');
+  const ids = new Set<string>([first.id, ...found]);
+  const current = typeof stars.current === 'string' ? findSense(stars.current).id : first.id;
+  return {
+    treasures: Array.isArray(src.treasures)
+      ? [...new Set<string>(src.treasures.filter((key) => validTreasures.has(key)))]
+      : [],
+    week: readLog(JSON.stringify(src.week ?? null)),
+    stars: {
+      found: Array.from(ids),
+      rare: ids.has('수나무'),
+      current: ids.has(current) ? current : first.id,
+      loop: stars.loop === true,
+    },
+    updatedAt: time(src.updatedAt),
+  };
+}
+
+// Never replace a completed day with an older device's partial progress.
+export function combine(left: Journal, right: Journal): Journal {
+  const latest = left.updatedAt > right.updatedAt ? left : right;
+  const firstDay =
+    left.week.steps[0] === right.week.steps[0]
+      ? latest
+      : left.week.steps[0] > right.week.steps[0]
+        ? left
+        : right;
+  return {
+    treasures: Array.from(new Set([...left.treasures, ...right.treasures])),
+    week: {
+      steps: left.week.steps.map((n, i) => Math.max(n, right.week.steps[i])),
+      last: latest.week.last,
+      below: firstDay.week.below,
+    },
+    stars: {
+      found: Array.from(new Set([...left.stars.found, ...right.stars.found])),
+      rare: left.stars.rare || right.stars.rare,
+      current: latest.stars.current,
+      loop: left.stars.loop || right.stars.loop,
+    },
+    updatedAt: latest.updatedAt,
+  };
+}
+
+export function completed(book: Journal) {
+  return book.week.steps.reduce((sum, n) => sum + n, 0);
+}
+export function hasProgress(book: Journal) {
+  return completed(book) > 0 || book.stars.found.length > 1 || book.stars.loop;
+}
+export function guestBook() {
+  try {
+    return journal({
+      treasures: parse(localStorage.getItem(keys.treasures)),
+      week: parse(localStorage.getItem(keys.week)),
+      stars: parse(localStorage.getItem(keys.stars)),
+    });
+  } catch {
+    return journal();
+  }
+}
+export function saveGuest(book: Journal) {
+  try {
+    localStorage.setItem(keys.treasures, JSON.stringify(book.treasures));
+    localStorage.setItem(keys.week, JSON.stringify(book.week));
+    localStorage.setItem(keys.stars, JSON.stringify(book.stars));
+  } catch {
+    /* A private window may only have in-memory progress. */
+  }
+}
+
+export const cleanName = (value: string) => value.normalize('NFC').trim().replace(/\s+/gu, ' ');
+export const validName = (name: string) =>
+  name.length >= 1 && [...name].length <= 10 && !/[\p{Cc}\p{Cf}]/u.test(name);
+export const validPlanet = (planet: unknown): planet is number =>
+  typeof planet === 'number' && Number.isInteger(planet) && planet >= 0 && planet < 7;
+export const validId = (id: string) => /^[a-f0-9]{32}$/.test(id);
+export function parseFamily(data: unknown): Family {
+  const user = object(data),
+    profiles = object(user.wordverseV1);
+  const children: Child[] = [];
+  for (const [id, value] of Object.entries(profiles)) {
+    const child = object(value);
+    if (
+      !validId(id) ||
+      typeof child.name !== 'string' ||
+      !validName(child.name) ||
+      !validPlanet(child.planet)
+    )
+      continue;
+    children.push({
+      id,
+      name: child.name,
+      planet: child.planet,
+      createdAt: time(child.createdAt),
+      book: journal(child.book),
+    });
+  }
+  children.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  return { parent: typeof user.nickname === 'string' ? user.nickname.slice(0, 24) : '픽북', children };
+}
+
+export function loginEmail(raw: string) {
+  const id = raw.trim().toLowerCase();
+  return /^[a-z0-9]{4,16}$/.test(id) ? id + '@picbook.example.com' : null;
+}
