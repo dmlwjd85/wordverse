@@ -1,3 +1,4 @@
+import { startFeed, subscribeFeed } from './malbitFeed';
 import { followWord, keyOf, specialKeys } from './connections';
 import type { Access } from './access';
 import { setupFamily } from './family';
@@ -12,10 +13,11 @@ import { lake } from './lake';
 import { chapters, days } from './expedition';
 import { mountWeek, progress, setWeekLog } from './week';
 import { lessonText, senseRef, wordRef } from './lesson';
-import { make, btn, icon, tint, colorWord, lesson, spell } from './ui';
+import { make, btn, icon, tint, colorWord, lesson, spell, refreshInk } from './ui';
 import { refresh } from './icons';
 import {
   colors,
+  wordRanks,
   findSense,
   byLetter,
   first,
@@ -30,6 +32,8 @@ import { art, Sky, logo } from './sky';
 import science from './reader.json';
 import { words, type Word } from './words';
 
+// Load cached approvals synchronously. A slow first request never blocks a lesson.
+await Promise.race([startFeed(), new Promise(resolve => setTimeout(resolve, 1000))]);
 const root = document.querySelector<HTMLElement>('#malbit-home')!;
 const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
 const field = q<HTMLInputElement>('.input'),
@@ -154,11 +158,11 @@ root.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape' && (sky.overview || page !== 'home')) show('home');
 });
 function reveal(tree = '가로수') {
-  const card = sheet('검은 별 찾기');
-  make(card, 'div', 'lead', state.rare ? '발견한 검은 별' : '숨은 검은 별');
+  const card = sheet('나무 별 찾기');
+  make(card, 'div', 'lead', state.rare ? '발견한 나무 별' : '숨은 나무 별');
   const ball = make(card, 'div', 'quizball', '수');
   ball.style.backgroundImage = 'url(' + art[6] + ')';
-  tint(ball, 9);
+  tint(ball, findSense('수나무').rank);
   const title = lesson(make(card, 'div', 'wvtitle'), '‘[' + tree + ']’의 [수/나무]는 무슨 뜻일까?');
   const clue = lesson(
     make(card, 'div', 'subtext'),
@@ -223,13 +227,13 @@ function choices(rows: Word[], title: string) {
   lesson(make(card, 'div', 'wvtitle'), title);
   const opts = make(card, 'div', 'pairs scroll-pairs');
   rows.forEach((row) => {
-    const pick = btn(opts, 'pickitem', row[0] + ' ' + row[1] + ' ' + row[2], () => goRow(row));
+    const pick = btn(opts, 'pickitem', row[0] + ' ' + parts(row).map(s => s.displayGloss).join(' '), () => goRow(row));
     colorWord(
       make(pick, 'strong'),
       row[0],
       parts(row).map((s) => s.rank),
     );
-    make(pick, 'small', '', row[1] + ' + ' + row[2]);
+    make(pick, 'small', '', parts(row).map(s => s.displayGloss).join(' + '));
   });
   refresh();
 }
@@ -245,7 +249,7 @@ function meanings(s: Sense) {
   const replay = btn(card, 'chip', '빛깔 차례로 보기', playSenses, '빛깔 차례로 보기');
   function playSenses() {
     clearTimeout(shineTimer);
-    const visible = list.filter((m) => m.rank !== 9 || state.rare);
+    const visible = list.filter((m) => m.id !== '수나무' || state.rare);
     let index = 0;
     replay.textContent = '처음부터 다시 보기';
     function hop() {
@@ -253,28 +257,28 @@ function meanings(s: Sense) {
       for (const [i, b] of Array.from(grid.children).entries())
         b.setAttribute('aria-pressed', String(list[i] === item));
       paintHeading(item);
-      lesson(pulse, item.gloss + ' ' + senseRef(item) + ' · ' + wordRef(item.links[0]));
+      lesson(pulse, item.displayGloss + ' ' + senseRef(item) + ' · ' + wordRef(item.links[0]));
       tone(item.rank);
       if (index < visible.length) shineTimer = window.setTimeout(hop, 950 + item.links.length * 330);
     }
     hop();
   }
   for (const m of list) {
-    const b = btn(grid, list.length > 4 ? 'tile' : 'pickitem', m.gloss + ' ' + m.char, () =>
-      m.rank === 9 && !state.rare
+    const b = btn(grid, list.length > 4 ? 'tile' : 'pickitem', m.displayGloss + ' ' + m.char, () =>
+      m.id === '수나무' && !state.rare
         ? reveal()
         : visit(m, m.links.find((w) => w[0] === word) ?? m.links[0]),
     );
     const word =
-      m.rank === 9 ? '수목원' : m.id === '수손' ? '수건' : m.id === '수물' ? '수영' : m.links[0][0];
+      m.id === '수나무' ? '수목원' : m.id === '수손' ? '수건' : m.id === '수물' ? '수영' : m.links[0][0];
     const row = m.links.find((w) => w[0] === word);
     lesson(make(b, 'b'), row ? wordRef(row) : '[' + word + ']');
-    make(b, 'small', '', m.rank === 9 && !state.rare ? '미발견' : m.gloss);
+    make(b, 'small', '', m.id === '수나무' && !state.rare ? '미발견' : m.displayGloss);
   }
   refresh();
 }
 function visit(s: Sense, w?: Word, text?: string, push = true) {
-  if (s.rank === 9 && !state.rare) {
+  if (s.id === '수나무' && !state.rare) {
     reveal();
     return;
   }
@@ -304,7 +308,7 @@ function visit(s: Sense, w?: Word, text?: string, push = true) {
   sky.burst();
   if (circle) note('[수상/물] · [상공] · [공중] · [수중], 별자리가 완성됐어!', 'sparkles');
   refresh();
-  q('.live').textContent = (lastWord ? lastWord[0] + ' · ' : '') + s.gloss + ' ' + s.char;
+  q('.live').textContent = (lastWord ? lastWord[0] + ' · ' : '') + s.displayGloss + ' ' + s.char;
 }
 function position(b: HTMLElement, x: number, y: number, size?: number) {
   b.style.left = x + 'px';
@@ -343,7 +347,7 @@ function draw() {
     tint(t, entry.rank);
   }
   sky.select =
-    focus.rank === 9 ? 6 : focus === first ? 0 : [0, 5, 1, 3, 2, 4][focus.char.charCodeAt(0) % 6];
+    focus.id === '수나무' ? 6 : focus === first ? 0 : [0, 5, 1, 3, 2, 4][focus.char.charCodeAt(0) % 6];
   if (!sky.overview) {
     const center = sky.focus,
       possible = byLetter.get(focus.char)!;
@@ -355,14 +359,14 @@ function draw() {
       center,
       focus.char,
       focus.rank,
-      focus.gloss + ' ' + focus.char + ' · 뜻과 낱말',
+      focus.displayGloss + ' ' + focus.char + ' · 뜻과 낱말',
       () =>
         possible.length > 1
           ? meanings(focus)
-          : choices(focus.links, focus.gloss + ' ' + senseRef(focus)),
+          : choices(focus.links, focus.displayGloss + ' ' + senseRef(focus)),
       true,
     );
-    make(main, 'span', 'mainmeaning', focus.gloss);
+    make(main, 'span', 'mainmeaning', focus.displayGloss);
     if (lastWord) {
       const word = lastWord;
       const more = btn(layer, 'more-link', '꼬리 낱말 더 보기', () => follow(word), '꼬리 낱말');
@@ -385,10 +389,10 @@ function draw() {
     sky.sites.forEach((v, i) => {
       const rare = i === 3;
       if (rare) {
-        const b = marker(v, state.rare ? '수' : '?', state.rare ? 9 : -1, '검은 별 찾기', () =>
+        const b = marker(v, state.rare ? '수' : '?', state.rare ? findSense('수나무').rank : -1, '나무 별 찾기', () =>
           reveal(),
         );
-        lesson(make(b, 'span', 'label mystery'), state.rare ? '나무 [수/나무]' : '검은 별');
+        lesson(make(b, 'span', 'label mystery'), state.rare ? '나무 [수/나무]' : '나무 별');
         return;
       }
       const n = list[i];
@@ -402,13 +406,13 @@ function draw() {
         }
         const extras = possible.filter((m) => m !== focus);
         const other = extras[i - list.length] ?? [first, findSense('공하늘'), findSense('지땅')][i];
-        const b = marker(v, other.char, other.rank, '다른 길 · ' + other.gloss + ' ' + other.char, () =>
+        const b = marker(v, other.char, other.rank, '다른 길 · ' + other.displayGloss + ' ' + other.char, () =>
           visit(other),
         );
         make(b, 'span', 'label', '다른 길');
         return;
       }
-      const b = marker(v, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.gloss, () =>
+      const b = marker(v, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.displayGloss, () =>
         visit(n.to, n.word),
       );
       const cap = make(b, 'span', 'label');
@@ -438,14 +442,16 @@ function updateNote() {
   else
     note(
       (lastWord ? wordRef(lastWord) + '  ·  ' : '') +
-        focus.gloss +
+        focus.displayGloss +
         ' ' +
         senseRef(focus) +
         '에서 다음 별을 골라 봐',
       'sparkles',
     );
 }
+let showAll = false;
 function collection(all = false) {
+  showAll = all;
   panel.replaceChildren();
   const bar = make(panel, 'div', 'choices');
   for (const [label, mode] of [
@@ -460,17 +466,17 @@ function collection(all = false) {
     const grid = make(panel, 'div', 'swatchgrid');
     const samples = ['수영', '수학', '수건', '수명', '수비', '우수', '수상', '수도', '맹수', '수목원'];
     for (const [i, s] of waterSenses.entries()) {
-      const b = btn(grid, 'tile', samples[i] + ' · ' + s.gloss, () =>
-        s.rank === 9 ? reveal() : visit(s, s.links.find((w) => w[0] === samples[i]) ?? s.links[0]),
+      const b = btn(grid, 'tile', samples[i] + ' · ' + s.displayGloss, () =>
+        s.id === '수나무' ? reveal() : visit(s, s.links.find((w) => w[0] === samples[i]) ?? s.links[0]),
       );
       const orb = make(b, 'div', 'ball', '수');
-      orb.style.setProperty('--shade', colors[i]);
-      tint(orb, i);
+      orb.style.setProperty('--shade', colors[s.rank]);
+      tint(orb, s.rank);
       const row = s.links.find((w) => w[0] === samples[i]);
       lesson(make(b, 'b'), row ? wordRef(row) : '[' + samples[i] + ']');
-      make(b, 'small', '', s.rank === 9 && !state.rare ? '검은 별' : s.gloss);
+      make(b, 'small', '', s.id === '수나무' && !state.rare ? '나무 별' : s.displayGloss);
     }
-    make(panel, 'div', 'subtext', '자주 만나는 빨강부터 보기 드문 검정까지 · 예시 순서');
+    make(panel, 'div', 'subtext', '같은 소리의 열 가지 뜻 · 예시 순서');
   } else {
     make(panel, 'div', 'wvtitle', '내가 만난 별 ' + discovered.size + '개');
     const hidden = words.filter((row) => treasures.has(keyOf(row)));
@@ -496,9 +502,9 @@ function collection(all = false) {
       grid.replaceChildren();
       nav.replaceChildren();
       for (const s of items.slice(start, start + step)) {
-        const b = btn(grid, 'tile', s.gloss + ' ' + s.char, () => visit(s));
+        const b = btn(grid, 'tile', s.displayGloss + ' ' + s.char, () => visit(s));
         tint(make(b, 'b', '', s.char), s.rank);
-        make(b, 'small', '', s.gloss);
+        make(b, 'small', '', s.displayGloss);
       }
       if (start > 0) btn(nav, 'chip', '이전', () => fill(start - step), '이전');
       if (start + step < items.length) btn(nav, 'chip', '다음', () => fill(start + step), '다음');
@@ -506,7 +512,9 @@ function collection(all = false) {
     fill(0);
   }
 }
+let updateReader: (() => void) | undefined;
 function read(k = 0) {
+  updateReader = render;
   clearTimeout(timer);
   panel.replaceChildren();
   const s = science[k];
@@ -551,9 +559,9 @@ function read(k = 0) {
     const marks = s.marks.filter((m) => m.end <= n),
       latest = marks.at(-1);
     const tones = new Map<number, number>();
-    for (const m of marks)
-      m.colors.forEach((c, j) => {
-        if (c != null) tones.set(m.from + j, c);
+    for (const m of s.marks)
+      wordRanks(m.word, m.hanja, m.colors).forEach((c, j) => {
+        if (c >= 0) tones.set(m.from + j, c);
       });
     source.replaceChildren();
     mirror.replaceChildren();
@@ -563,7 +571,7 @@ function read(k = 0) {
     }
     for (const [j, ch] of typed.split('').entries()) {
       const t = make(mirror, 'span', '', ch);
-      if (tones.has(j)) tint(t, tones.get(j)!);
+      if (j < n && tones.has(j)) tint(t, tones.get(j)!);
     }
     if (playing) input.scrollLeft = input.scrollWidth;
     mirror.style.transform = 'translateX(' + -input.scrollLeft + 'px)';
@@ -573,7 +581,7 @@ function read(k = 0) {
       colorWord(
         hint,
         latest.word,
-        latest.colors.map((c) => c ?? -1),
+        wordRanks(latest.word, latest.hanja, latest.colors),
       );
       hint.append(' · ' + latest.meaning);
     } else hint.textContent = '타자 재생을 누르거나 직접 써 봐';
@@ -635,6 +643,7 @@ function show(
 ) {
   close();
   clearTimeout(timer);
+  updateReader = undefined;
   page = next;
   sky.overview = wide;
   const opening = page === 'arrival';
@@ -741,9 +750,9 @@ function handleInput() {
     }
   }
   if (!hit) note('낱말이나 문장을 쓰고 화살표를 눌러 봐');
-  else if (hit.tree) note('검은 별의 단서를 찾았어. 화살표를 눌러 봐.');
+  else if (hit.tree) note('나무 별의 단서를 찾았어. 화살표를 눌러 봐.');
   else if (hit.ambiguous) note('여러 뜻이 있어. 문장을 더 이어 봐.');
-  else if (hit.row) note(wordRef(hit.row) + '  ·  ' + hit.row[1] + ' + ' + hit.row[2]);
+  else if (hit.row) note(wordRef(hit.row) + '  ·  ' + parts(hit.row).map(s => s.displayGloss).join(' + '));
 }
 field.onfocus = () => {
   if (examples.includes(field.value)) field.select();
@@ -788,6 +797,17 @@ function openRequested(preview = false) {
   else show('arrival');
 }
 openRequested();
+subscribeFeed(() => {
+  // Keep the active question and keyboard composition intact.
+  if (page === 'home') {
+    spell(ink, field.value, analyze(field.value));
+    draw();
+    updateNote();
+  }
+  if (page === 'collection') collection(showAll);
+  refreshInk(root);
+  updateReader?.();
+});
 new ResizeObserver(() => {
   sky.resize();
   if (page === 'arrival') lake(q<HTMLCanvasElement>('.lake'));

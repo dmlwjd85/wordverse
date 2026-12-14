@@ -1,3 +1,4 @@
+import { first } from './lexicon';
 import { btn, icon, make, tint, lesson } from './ui';
 import { refresh } from './icons';
 import boat from './boat.svg';
@@ -51,8 +52,8 @@ export function arrive(
       star.disabled = true;
       star.setAttribute('aria-hidden', 'true');
       const drop = make(star, 'span', 'drop');
-      tint(make(drop, 'b', '', '수'), 0);
-      make(drop, 'small', '', '물');
+      tint(make(drop, 'b', '', '수'), first.rank);
+      make(drop, 'small', '', first.displayGloss);
       const splashes = make(stage, 'div', 'splashes');
       for (let i = 0; i < 24; i++) {
         const bead = make(splashes, 'i');

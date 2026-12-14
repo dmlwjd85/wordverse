@@ -22,7 +22,7 @@ import {
   type Mission,
 } from './expedition';
 import { art } from './sky';
-import { btn, icon, make, tint, lesson } from './ui';
+import { btn, icon, make, tint, lesson, liveInk } from './ui';
 import { landscape } from './landscape';
 import { places } from './places';
 
@@ -452,7 +452,7 @@ export function mountWeek(
           record(index, n + 1);
           const row = rowFor(mission.word, mission.stars[0].gloss);
           actions.collect(mission.stars, row);
-          const rare = mission.stars.some((star) => star.rank === 9);
+          const rare = mission.stars.some((star) => star.id === '수나무');
           actions.tone(mission.stars[0].rank, rare);
           track.children[n].classList.add('lit');
           track.setAttribute('aria-label', n + 1 + '개 완료, 모두 ' + missions.length + '개');
@@ -465,7 +465,7 @@ export function mountWeek(
           lesson(
             make(ribbon, 'span'),
             rare
-              ? '검은 별 · 나무 [수/나무]'
+              ? '나무 별 · ' + readAloud(mission.stars[0])
               : row
                 ? mission.stars.map(readAloud).join(' + ')
                 : '[' + mission.target + ']의 빛을 찾았어!',
@@ -502,10 +502,12 @@ export function mountWeek(
 }
 
 function illuminate(parent: HTMLElement, m: Mission, text = m.word) {
-  const tones = reading(m.target);
-  [...text].forEach((ch, i) => {
-    const star = make(parent, 'span', 'rune', ch);
-    if (ch !== '?') tint(star, tones[i]);
+  const stars = [...text].map(ch => make(parent, 'span', 'rune', ch));
+  liveInk(parent, () => {
+    const tones = reading(m.target);
+    stars.forEach((star, i) => {
+      if (text[i] !== '?') tint(star, tones[i]);
+    });
   });
 }
 
