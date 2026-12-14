@@ -1,19 +1,33 @@
 import { moving } from './motion';
-import { byLetter } from './lexicon';
+import { byLetter, type Sense } from './lexicon';
+import type { Word } from './words';
+import {
+  branches,
+  framing,
+  overlaps,
+  project,
+  routesFrom,
+  type Route,
+  type Box,
+  type Point,
+  type View,
+} from './universe';
 
 const tau = Math.PI * 2,
   cos = Math.cos,
   sin = Math.sin;
 type C = CanvasRenderingContext2D;
-type P = { x: number; y: number };
-type Star = P & { z: number };
-type View = P & { r: number };
 const shades = ['#59caff', '#ffc170', '#64ffe3', '#c792ff', '#ff84d0', '#77afff', '#f2dfff'];
 const rand = (seed: number) => () => {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed / 4294967296;
 };
 function dot(c: C, x: number, y: number, r: number, col: string) {
+  if (r < 0.95) {
+    c.fillStyle = col;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+    return;
+  }
   c.beginPath();
   c.arc(x, y, r, 0, tau);
   c.fillStyle = col;
@@ -76,7 +90,10 @@ export function logo(cv: HTMLCanvasElement) {
   glint(c, 32, -32, 20, '#ffdc8b');
   dot(c, 32, -32, 6, '#ffe099');
 }
-export const art = Array.from({ length: 7 }, (_, i) => import.meta.env.BASE_URL + 'space/p' + i + '.webp');
+export const art = Array.from(
+  { length: 7 },
+  (_, i) => import.meta.env.BASE_URL + 'space/p' + i + '.webp',
+);
 // Positions come from the same dictionary as the network, computed by Vite.
 declare const __SKY_LAYOUT__: {
   letters: string[];
@@ -84,16 +101,10 @@ declare const __SKY_LAYOUT__: {
   cloud: [number, number, number][];
 };
 const { letters, links, cloud: positions } = __SKY_LAYOUT__;
-const cloud = positions.map(([x, y, z]) => ({ x, y, z }));
+
 const brightness = letters.map((letter) =>
   Math.min(1, Math.sqrt(byLetter.get(letter)!.reduce((sum, s) => sum + s.links.length, 0) / 12)),
 );
-function rotate(p: Star, a: number, b: number) {
-  const x = p.x * cos(a) + p.z * sin(a),
-    z = p.z * cos(a) - p.x * sin(a);
-  return { x, y: p.y * cos(b) - z * sin(b), z: p.y * sin(b) + z * cos(b) };
-}
-
 export const appearance = { dust: 100, haze: 0.92, type: 1, lines: true };
 export class Sky {
   canvas: HTMLCanvasElement;
@@ -128,27 +139,46 @@ export class Sky {
   frame = 0;
   focus: View = { x: 0, y: 0, r: 1 };
   sites: View[] = [];
-  connected = 3;
-  backgroundButtons: HTMLButtonElement[] = [];
-  action: (id: string) => void;
-  constructor(canvas: HTMLCanvasElement, action: (id: string) => void) {
+
+  private backgroundButtons: HTMLButtonElement[] = [];
+  action: (id: string, route?: Route) => void;
+  constructor(canvas: HTMLCanvasElement, action: (id: string, route?: Route) => void) {
     this.canvas = canvas;
     this.c = canvas.getContext('2d')!;
     this.action = action;
-    let drag: { x: number; y: number; a: number; b: number } | null = null;
-    canvas.onpointerdown = (e) => {
+    // A child can start a drag on a letter as well as in empty space.
+    // Capture on the canvas only after a clear drag, leaving taps as clicks.
+    const world = canvas.parentElement!;
+    let drag: { id: number; x: number; y: number; a: number; b: number } | null = null;
+    world.addEventListener('pointerdown', (e) => {
+      if (
+        this.backdrop ||
+        !e.isPrimary ||
+        e.button !== 0 ||
+        !(e.target instanceof Element) ||
+        !e.target.closest('.space, .stars .star')
+      )
+        return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: this.yaw, b: this.pitch };
+    });
+    world.addEventListener('pointermove', (e) => {
+      if (!drag || drag.id !== e.pointerId || !e.buttons) return;
+      const dx = e.clientX - drag.x,
+        dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) < 7 && !canvas.hasPointerCapture(e.pointerId)) return;
       canvas.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, a: this.yaw, b: this.pitch };
-    };
-    canvas.onpointermove = (e) => {
-      if (!drag) return;
-      this.yaw = drag.a + (e.clientX - drag.x) * 0.007;
-      this.pitch = drag.b + (drag.y - e.clientY) * 0.007;
+      this.hover = '';
+      this.distant = undefined;
+      this.yaw = drag.a + dx * 0.007;
+      this.pitch = drag.b - dy * 0.007;
       this.repaint();
+    });
+    const stop = (e: PointerEvent) => {
+      if (drag?.id === e.pointerId) drag = null;
     };
-    canvas.onlostpointercapture = () => {
-      drag = null;
-    };
+    world.addEventListener('pointerup', stop);
+    world.addEventListener('pointercancel', stop);
+    canvas.onlostpointercapture = stop;
   }
   resize() {
     const w = this.canvas.clientWidth,
@@ -169,24 +199,9 @@ export class Sky {
       c.height = Math.round(h * d);
       c.getContext('2d')!.setTransform(d, 0, 0, d, 0, 0);
     }
-    const compact = w <= 590,
-      center = (h + (compact ? 112 : 80) - (compact ? 115 : 155)) / 2;
-    const r = Math.max(48, Math.min(w * 0.104, (h - 210) * 0.191, 116));
-    this.focus = { x: w / 2, y: center, r };
-    const dx = Math.min(w * 0.293, 354),
-      dy = Math.min((h - (compact ? 215 : 209)) * 0.27, 193);
-    this.sites = [
-      [-0.91, -1.1, 0.49],
-      [0.99, -0.92, 0.445],
-      [-1.03, 0.8, 0.432],
-      [0.87, 0.94, 0.435],
-    ].map(([x, y, k]) => ({
-      x: w / 2 + dx * x,
-      y: center + dy * y,
-      r: Math.max(compact ? 25 : 30, r * k),
-    }));
+    this.points = [];
     this.bake();
-    this.paint();
+    if (this.backdrop) this.paint();
   }
   bake() {
     const w = this.w,
@@ -210,7 +225,9 @@ export class Sky {
     for (let i = 0; i < (0.006 * area * appearance.dust) / 100; i++) {
       const x = random() * w,
         t = x / w,
-        y = h * (0.82 - 0.68 * t - 0.064 * sin(t * 7 + 2) + (random() + random() + random() - 1.5) * 0.146);
+        y =
+          h *
+          (0.82 - 0.68 * t - 0.064 * sin(t * 7 + 2) + (random() + random() + random() - 1.5) * 0.146);
       c.globalAlpha = 0.12 + random() * 0.57;
       dot(c, x, y, 0.21 + random() ** 5 * 0.54, i % 3 ? '#bdb6ff' : '#9edcff');
     }
@@ -237,90 +254,211 @@ export class Sky {
     }
     c.globalAlpha = 1;
   }
-  mount(layer: HTMLElement) {
-    // Only the visible stars need accessible buttons. The size of this pool
-    // is bounded even as additional courses expand the dictionary.
-    const capacity = this.overview ? 60 : this.w <= 590 ? 4 : 14;
-    this.backgroundButtons = Array.from({ length: capacity }, () => {
+  private layout = framing(0, 0, false);
+  private pinned = new Map<string, View>();
+  private blocked: Box[] = [];
+  private points: Point[] = [];
+  private distant?: HTMLCanvasElement;
+  private selected = '';
+  private routes: Route[] = [];
+  private satellites: ReturnType<typeof branches>['next'] = [];
+  private hover = '';
+  private origin?: Point;
+  private main?: HTMLElement;
+
+  mystery: View = { x: 0, y: 0, r: 0 };
+
+  arrange(s: Sense, previous?: Word) {
+    const world = this.canvas.parentElement!;
+    const layout = framing(this.w, this.h, !!world.dataset.scenery);
+    this.layout = layout;
+    this.distant = undefined;
+    this.focus = layout.focus;
+    this.mystery = layout.mystery;
+    this.routes = routesFrom(s, previous);
+    const count = s.id === '수나무' ? 3 : this.routes.length;
+    const { sites, next, blocked } = branches(layout, s, this.routes, count);
+    this.sites = sites;
+    this.satellites = next;
+    this.blocked = this.overview ? [] : blocked;
+    this.pinned.clear();
+    this.hover = '';
+    if (layout.scene) {
+      world.style.setProperty('--scene-width', layout.scene.halfWidth * 2 + 'px');
+      world.style.setProperty('--scene-x', layout.scene.x + 'px');
+      world.style.setProperty('--scene-y', layout.scene.y + 'px');
+    }
+    if (!this.overview) {
+      sites.forEach((v, i) => {
+        const route = this.routes[i];
+        if (route) this.pinned.set(route.to.char, v);
+      });
+      for (const { route, view } of next) this.pinned.set(route.to.char, view);
+      this.pinned.set(s.char, this.focus);
+    }
+    return { routes: this.routes, next };
+  }
+  mount(layer: HTMLElement, s: Sense) {
+    this.main = layer.querySelector<HTMLElement>('.focus') ?? undefined;
+    const id = this.overview ? '' : s.char;
+    this.origin = this.selected !== id ? this.points[letters.indexOf(id)] : undefined;
+    this.selected = id;
+    // One pool for visible labels. Unlabelled points are rendered on the
+    // canvas only, regardless of the number of connections they carry.
+    const limit = this.overview ? 110 : this.layout.phone ? 22 : 56;
+    this.backgroundButtons = Array.from({ length: limit }, () => {
       const b = document.createElement('button');
-      b.className = 'star smallstar cursor-interaction' + (this.overview ? ' galaxy' : '');
+      b.className = 'star smallstar cursor-interaction';
       b.hidden = true;
-      b.onclick = () => this.action(b.textContent!);
+      b.onclick = () => {
+        const ch = b.textContent!;
+        this.action(ch, this.overview ? undefined : this.routes.find((r) => r.to.char === ch));
+      };
       layer.append(b);
       return b;
     });
-  }
-  net() {
-    const c = this.c,
-      w = this.w,
-      h = this.h,
-      center = this.focus,
-      all = this.overview,
-      compact = w <= 590;
-    const pts = cloud.map((p) => {
-      const v = rotate(p, this.yaw, this.pitch);
-      const f = 3 / (3 - v.z);
-      return {
-        x: w * 0.5 + v.x * f * w * (all ? 0.46 : 0.69),
-        y: center.y + v.y * f * (h - 177) * (all ? 0.48 : 0.65),
-        z: v.z,
-        f,
+    for (const el of Array.from(layer.querySelectorAll<HTMLButtonElement>('.star'))) {
+      const highlight = (active: boolean) => {
+        const glyph = el.querySelector('.glyph')?.textContent ?? el.textContent!;
+        this.hover = active ? glyph : '';
+        this.repaint();
       };
-    });
+      el.onpointerenter = (e) => {
+        if (e.pointerType === 'mouse') highlight(true);
+      };
+      el.onpointerleave = () => highlight(false);
+      el.onfocus = () => highlight(true);
+      el.onblur = () => highlight(false);
+    }
+    cancelAnimationFrame(this.frame);
+    this.phase = 1;
+    if (this.origin) this.burst();
+    else this.paint();
+  }
+  private net(c: C) {
+    const all = this.overview,
+      { w, phone, top, bottom, scene } = this.layout;
+    const pts = project(positions, this.layout, this.yaw, this.pitch, all);
+    for (const [letter, v] of this.pinned) {
+      const p = pts[letters.indexOf(letter)];
+      p.x = v.x;
+      p.y = v.y;
+    }
+    this.points = pts;
+    const taken = this.blocked.slice();
+    const order = pts.map((_, i) => i).sort((a, b) => pts[b].depth - pts[a].depth);
+    const labels = new Set<number>();
+    let shown = 0;
+    for (const i of order) {
+      if (shown === this.backgroundButtons.length) break;
+      const p = pts[i],
+        ch = letters[i];
+      if (this.pinned.has(ch)) continue;
+      const room = phone ? 22 : all ? 25 : 30;
+      const box = { x: p.x, y: p.y, halfWidth: room, halfHeight: phone ? 22 : 25 };
+      if (
+        p.x < 23 ||
+        p.x > w - 23 ||
+        p.y < top + 22 ||
+        p.y > bottom - 17 ||
+        taken.some((a) => overlaps(a, box))
+      )
+        continue;
+      const b = this.backgroundButtons[shown++];
+      const route = !all && this.routes.find((r) => r.to.char === ch);
+      const size = Math.round((phone ? 12 : 13) + p.depth ** 2 * (phone ? 10 : 15) + (all ? 3 : 0));
+      if (b.textContent !== ch) {
+        b.textContent = ch;
+        b.setAttribute('aria-label', (route ? route.word[0] + ' · ' : '') + ch + ' 별로 이동');
+        b.title = route ? route.word[0] : ch + ' 별';
+      }
+      b.style.fontSize = size + 'px';
+      b.style.left = p.x + 'px';
+      b.style.top = p.y + 'px';
+      b.style.opacity = String(Math.min(1, (all ? 0.61 : 0.46) + 0.53 * p.depth));
+      b.hidden = false;
+      taken.push(box);
+      labels.add(i);
+    }
+    for (let i = shown; i < this.backgroundButtons.length; i++) this.backgroundButtons[i].hidden = true;
+    c.save();
+    if (scene) {
+      c.beginPath();
+      c.rect(0, 0, w, this.h);
+      c.roundRect(
+        scene.x - scene.halfWidth,
+        scene.y - scene.halfHeight,
+        scene.halfWidth * 2,
+        scene.halfHeight * 2,
+        phone ? 14 : 24,
+      );
+      c.clip('evenodd');
+    }
     c.globalCompositeOperation = 'lighter';
+    const hover = letters.indexOf(this.hover);
+    const current = letters.indexOf(this.selected);
     if (appearance.lines)
       for (const [i, j] of links) {
         const a = pts[i],
-          b = pts[j];
-        c.globalAlpha = (all ? 0.42 : 0.2) * Math.min(1, (a.f + b.f) / 2);
-        c.lineWidth = Math.min(1.1, a.f * 0.72);
-        c.strokeStyle = i % 3 === 0 ? '#ba9aff' : '#74b5ff';
+          b = pts[j],
+          depth = (a.depth + b.depth) / 2;
+        const active = i === hover || j === hover;
+        const close = i === current || j === current;
+        const branch = this.pinned.has(letters[i]) || this.pinned.has(letters[j]);
+        const known = close && this.routes.some((r) => r.to.char === letters[i === current ? j : i]);
+        if (close && (!known || this.phase < 1)) continue;
+        c.globalAlpha = active
+          ? 0.73
+          : known
+            ? 0.42
+            : (all ? 0.17 : branch ? 0.09 : 0.12) + depth * (all ? 0.32 : 0.21);
+        c.strokeStyle = active ? '#fff1a6' : known ? '#9feaff' : i % 3 === 0 ? '#bc98ff' : '#77bbff';
+        c.lineWidth = active ? 1.7 : known ? 1.2 : 0.48 + 0.57 * depth;
         c.beginPath();
         c.moveTo(a.x, a.y);
-        c.lineTo(b.x, b.y);
+        if (i === j) c.arc(a.x + 15, a.y - 10, 18, 0, tau);
+        else c.lineTo(b.x, b.y);
         c.stroke();
       }
-    const taken: P[] = [];
-    const order = pts.map((_, i) => i).sort((a, b) => pts[b].z - pts[a].z);
-    let shown = 0;
-    for (const i of order) {
-      const p = pts[i],
-        bright = brightness[i];
-      const size = p.f * (0.53 + 0.94 * bright);
-      const safe =
-        p.x > 25 && p.x < w - 25 && p.y > (compact ? 138 : 107) && p.y < h - (compact ? 145 : 166);
-      const label =
-        shown < this.backgroundButtons.length &&
-        safe &&
-        !(p.x < 210 && p.y < (compact ? 163 : 149)) &&
-        !taken.some(
-          (a) => Math.abs(p.x - a.x) < (all ? 48 : 78) && Math.abs(p.y - a.y) < (all ? 49 : 62),
-        ) &&
-        (all ||
-          (![center, ...this.sites].some(
-            (a) => Math.hypot(a.x - p.x, a.y + 12 - p.y) < a.r + (compact ? 47 : 67),
-          ) &&
-            Math.abs(p.x - w / 2) > center.r + 41));
-      if (label) {
-        const b = this.backgroundButtons[shown++];
-        if (b.textContent !== letters[i]) {
-          b.textContent = letters[i];
-          b.setAttribute('aria-label', letters[i] + ' 별로 이동');
-        }
-        b.hidden = false;
-        b.style.left = p.x + 'px';
-        b.style.top = p.y + 9 + 'px';
-        b.style.opacity = String(all ? 0.95 : Math.min(0.91, 0.48 + size * 0.21));
-        taken.push(p);
+    for (const [i, p] of pts.entries()) {
+      if (this.pinned.has(letters[i])) continue;
+      const size = (0.46 + 0.95 * p.depth) * (0.65 + 0.72 * brightness[i]);
+      const col = i % 3 ? '#72bdff' : '#c6a6ff';
+      c.globalAlpha = 0.48 + p.depth * 0.48;
+      if (labels.has(i)) {
+        const r = (phone ? 9 : 11) + p.depth ** 2 * (phone ? 7 : 10);
+        glow(c, p.x, p.y, r * 1.85, col, 0.67);
+        c.globalCompositeOperation = 'source-over';
+        dot(c, p.x, p.y, r, '#0b194add');
+        c.lineWidth = 0.7 + 0.5 * p.depth;
+        c.strokeStyle = hover === i ? '#fff4b4' : col + 'bd';
+        c.stroke();
+        c.globalCompositeOperation = 'lighter';
+        if (p.depth > 0.55) glint(c, p.x - r * 0.66, p.y - r * 0.74, r * 0.45, col);
+      } else {
+        glow(c, p.x, p.y, 13 * size, col, 0.61);
+        if (size > 1.03) glint(c, p.x, p.y, 9 * size, col);
+        dot(c, p.x, p.y, 1.75 * size, '#e5f3ff');
       }
-      c.globalAlpha = Math.min(1, (all ? 0.91 : 0.63) * p.f);
-      const col = i % 3 ? '#75adff' : '#b594ff';
-      glow(c, p.x, p.y, 20 * size, col, 0.61);
-      if (size > 0.77 || label) glint(c, p.x, p.y, 12 * size, col);
-      dot(c, p.x, p.y, 1.78 * size, '#e5f3ff');
     }
-    for (let i = shown; i < this.backgroundButtons.length; i++) this.backgroundButtons[i].hidden = true;
-    c.globalAlpha = 1;
+    if (!all)
+      for (const { from, view } of this.satellites) {
+        c.globalAlpha = 0.89;
+        c.lineWidth = 1.45;
+        c.strokeStyle = '#a0cfff';
+        c.beginPath();
+        c.moveTo(from.x, from.y);
+        c.lineTo(view.x, view.y);
+        c.stroke();
+        glow(c, view.x, view.y, view.r * 2, '#84baff', 0.8);
+        c.globalCompositeOperation = 'source-over';
+        dot(c, view.x, view.y, view.r, '#0b1d48');
+        c.strokeStyle = '#b6e7ff';
+        c.stroke();
+        c.globalCompositeOperation = 'lighter';
+        glint(c, view.x - view.r * 0.7, view.y - view.r * 0.7, view.r * 0.62, '#b5dcff');
+      }
+    c.restore();
   }
   filament(a: View, b: View, i: number, tone: string) {
     const c = this.c,
@@ -429,22 +567,54 @@ export class Sky {
     if (!this.w || !this.h) return;
     const c = this.c;
     c.clearRect(0, 0, this.w, this.h);
-    const hasPlace = this.canvas.parentElement?.dataset.place === 'map';
-    if (!hasPlace) c.drawImage(this.base, 0, 0, this.w, this.h);
-    if (this.backdrop) return;
-    if (!hasPlace) this.net();
+    if (this.backdrop) {
+      cancelAnimationFrame(this.frame);
+      this.phase = 1;
+      this.points = [];
+      this.distant = undefined;
+      c.drawImage(this.base, 0, 0, this.w, this.h);
+      return;
+    }
+    c.globalAlpha = 0.55;
+    c.drawImage(this.base, 0, 0, this.w, this.h);
+    c.globalAlpha = 1;
+    const f = this.focus;
+    const t = this.origin ? (1 - this.phase) ** 3 : 0;
+    const x = ((this.origin?.x ?? f.x) - f.x) * t,
+      y = ((this.origin?.y ?? f.y) - f.y) * t;
+    const center = { x: f.x + x, y: f.y + y, r: f.r * (1 - 0.7 * t) };
+    if (this.main) {
+      this.main.style.translate = t ? x + 'px ' + y + 'px' : '';
+      this.main.style.scale = t ? String(1 - 0.7 * t) : '';
+    }
+    // During a short flight the far stars stay still. Project them once,
+    // then release the temporary canvas as soon as the planet arrives.
+    if (this.phase < 1) {
+      if (!this.distant) {
+        const layer = document.createElement('canvas');
+        layer.width = this.canvas.width;
+        layer.height = this.canvas.height;
+        const ctx = layer.getContext('2d')!;
+        ctx.setTransform(c.getTransform());
+        this.net(ctx);
+        this.distant = layer;
+      }
+      c.drawImage(this.distant, 0, 0, this.w, this.h);
+    } else {
+      this.distant = undefined;
+      this.net(c);
+    }
     if (!this.overview) {
-      const themes = [1, 2, 3, 6];
-      this.sites.forEach((b, i) => {
-        if (i < this.connected || i === 3) this.filament(this.focus, b, i, shades[themes[i]]);
-      });
+      const themes = [1, 2, 3, 4, 5, 0];
+      c.globalCompositeOperation = 'lighter';
+      this.sites.forEach((b, i) => this.filament(center, b, i, shades[themes[i]]));
       this.sites.forEach((b, i) => this.planet(b, themes[i]));
-      this.planet(this.focus, this.select, true);
+      this.planet(this.mystery, 6);
+      this.planet(center, this.select, true);
     }
     c.globalCompositeOperation = 'source-over';
   }
-  burst() {
-    cancelAnimationFrame(this.frame);
+  private burst() {
     if (!moving()) {
       this.phase = 1;
       this.paint();
@@ -452,7 +622,7 @@ export class Sky {
     }
     const start = performance.now();
     const pulse = (now: number) => {
-      this.phase = Math.min(1, (now - start) / 460);
+      this.phase = moving() ? Math.min(1, Math.max(0, (now - start) / 560)) : 1;
       this.paint();
       if (this.phase < 1) this.frame = requestAnimationFrame(pulse);
     };

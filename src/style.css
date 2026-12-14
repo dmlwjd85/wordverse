@@ -39,12 +39,12 @@ main {
   display: none !important;
 }
 #malbit-home .wvworld {
-  height: clamp(615px, 69cqw, 716px);
+  height: 100vh;
+  height: 100dvh;
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: #03071a;
-  border-radius: 20px;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -234,6 +234,7 @@ main {
   color: #8ca0c5;
 }
 #malbit-home .star {
+  touch-action: none;
   position: absolute;
   transform: translate(-50%, -50%);
   width: var(--size);
@@ -310,9 +311,7 @@ main {
 }
 #malbit-home .star.smallstar {
   z-index: 1;
-  justify-content: flex-end;
-  font-size: 15px;
-  color: #d2e3ff;
+  color: #c4e0ff;
   font-weight: 500;
   text-shadow:
     0 1px 4px #040621,
@@ -322,10 +321,30 @@ main {
   opacity: 1 !important;
   color: #fff;
 }
-#malbit-home .star.smallstar.galaxy {
-  font-weight: 750;
-  font-size: 18px;
+#malbit-home .star.next-star .glyph {
+  font-size: max(18px, calc(var(--size) * 0.55));
 }
+#malbit-home .next-star .label {
+  display: none;
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: #0a163e;
+  font-size: 16px;
+  border: 1px solid #9edbff80;
+}
+#malbit-home .next-star:is(:hover,:focus-visible) {
+  z-index: 6;
+}
+#malbit-home .next-star:is(:hover,:focus-visible) .label {
+  display: block;
+}
+#malbit-home .star.secret .glyph {
+  color: #ffeaac;
+}
+#malbit-home .star.focus {
+  z-index: 3;
+}
+
 #malbit-home .star.sense-arrow {
   background: transparent;
   width: 44px;
@@ -749,9 +768,7 @@ main {
     font-size: 17px;
   }
   #malbit-home .stars .label em {
-    font-size: 13px;
-    display: block;
-    margin: 4px 0 0;
+    display: none;
   }
   #malbit-home .swatchgrid,
   #malbit-home .vault {
@@ -768,10 +785,6 @@ main {
   }
 }
 @container (max-width:590px) {
-  #malbit-home .wvworld {
-    height: 645px;
-    border-radius: 16px;
-  }
   #malbit-home header {
     align-items: flex-start;
     height: 113px;
@@ -831,9 +844,6 @@ main {
   }
   #malbit-home .star .label {
     top: calc(100% + 6px);
-  }
-  #malbit-home .star .label em {
-    display: none;
   }
   #malbit-home .star .mystery {
     font-size: 14px;
@@ -907,17 +917,6 @@ main {
   overflow: hidden;
   width: 1px;
   height: 1px;
-}
-
-#malbit-home .wvworld {
-  border-radius: 0;
-  height: clamp(660px, 100svh, 1160px);
-}
-@container (max-width:590px) {
-  #malbit-home .wvworld {
-    min-height: 635px;
-    height: 100svh;
-  }
 }
 
 #malbit-home .sheet .tile {

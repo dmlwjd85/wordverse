@@ -6,6 +6,7 @@ import { setupFamily } from './family';
 import { guestBook, type Journal } from './journal';
 import { landscape } from './landscape';
 import { places, placeFor, viewFor, typedScene, type Place } from './places';
+import { setupFullscreen } from './fullscreen';
 import { setupMotion } from './motion';
 import { setupSound, tone } from './ambience';
 import './arrival.css';
@@ -24,7 +25,6 @@ import {
   meaningsFor,
   first,
   parts,
-  neighbors,
   waterSenses,
   analyze,
   trees,
@@ -43,7 +43,9 @@ const field = q<HTMLInputElement>('.input'),
   layer = q('.stars'),
   panel = q('.drawer'),
   pop = q('.floater');
-const sky = new Sky(q<HTMLCanvasElement>('.space'), (ch) => visit(meaningsFor(ch)[0]));
+const sky = new Sky(q<HTMLCanvasElement>('.space'), (ch, route) =>
+  route ? visit(route.to, route.word) : visit(meaningsFor(ch)[0]),
+);
 const examples = [
   '수상 스키 대회에서 수상했어요.',
   '수면 위로 물고기가 뛰어요.',
@@ -157,7 +159,13 @@ root.addEventListener('keydown', (e) => {
         e.preventDefault();
       }
     }
-  } else if (e.key === 'Escape' && (sky.overview || page !== 'home')) show('home');
+  } else if (
+    e.key === 'Escape' &&
+    !document.fullscreenElement &&
+    !document.documentElement.classList.contains('window-fit') &&
+    (sky.overview || page !== 'home')
+  )
+    show('home');
 });
 function reveal(tree = '가로수') {
   const card = sheet('나무 별 찾기');
@@ -323,7 +331,6 @@ function visit(s: Sense, w?: Word, text?: string, push = true) {
   tone(s.rank, circle);
   setLine(text ?? w?.[3] ?? s.links[0][3]);
   show('home');
-  sky.burst();
   if (circle) note('[수상/물] · [상공] · [공중] · [수중], 별자리가 완성됐어!', 'sparkles');
   refresh();
   q('.live').textContent = (lastWord ? lastWord[0] + ' · ' : '') + s.displayGloss + ' ' + s.char;
@@ -365,13 +372,10 @@ function draw() {
   }
   sky.select =
     focus.id === '수나무' ? 6 : focus === first ? 0 : [0, 5, 1, 3, 2, 4][focus.char.charCodeAt(0) % 6];
+  const { routes: list, next } = sky.arrange(focus, lastWord);
   if (!sky.overview) {
     const center = sky.focus,
       possible = byLetter.get(focus.char)!;
-    const list = neighbors(focus);
-    sky.connected = focus.id === '수나무' ? 3 : Math.min(3, list.length);
-    if (list.length > 1 && list[0].word[0] === lastWord?.[0] && focus.id !== '중속')
-      list.push(list.shift()!);
     const main = marker(
       center,
       focus.char,
@@ -404,18 +408,6 @@ function draw() {
       }
     }
     sky.sites.forEach((v, i) => {
-      const rare = i === 3;
-      if (rare) {
-        const b = marker(
-          v,
-          state.rare ? '수' : '?',
-          state.rare ? findSense('수나무').rank : -1,
-          '나무 별 찾기',
-          () => reveal(),
-        );
-        lesson(make(b, 'span', 'label mystery'), state.rare ? '나무 [수/나무]' : '나무 별');
-        return;
-      }
       const n = list[i];
       if (!n) {
         if (focus.id === '수나무') {
@@ -425,16 +417,6 @@ function draw() {
           colorWord(label, tree, analyze(tree)[0].tones);
           return;
         }
-        const extras = possible.filter((m) => m !== focus);
-        const other = extras[i - list.length] ?? [first, findSense('공하늘'), findSense('지땅')][i];
-        const b = marker(
-          v,
-          other.char,
-          other.rank,
-          '다른 길 · ' + other.displayGloss + ' ' + other.char,
-          () => visit(other),
-        );
-        make(b, 'span', 'label', '다른 길');
         return;
       }
       const b = marker(v, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.displayGloss, () =>
@@ -456,14 +438,34 @@ function draw() {
       };
       if (simple[n.word[0]]) make(cap, 'em', '', simple[n.word[0]]);
     });
+    for (const { route: n, view } of next) {
+      const b = marker(view, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.displayGloss, () =>
+        visit(n.to, n.word),
+      );
+      b.classList.replace('direct', 'next-star');
+      colorWord(
+        make(b, 'span', 'label'),
+        n.word[0],
+        parts(n.word).map((s) => s.rank),
+      );
+    }
+    const rare = marker(
+      sky.mystery,
+      state.rare ? '수' : '?',
+      state.rare ? findSense('수나무').rank : -1,
+      '나무 별 찾기',
+      () => reveal(),
+    );
+    rare.classList.replace('direct', 'secret');
+    lesson(make(rare, 'span', 'label mystery'), state.rare ? '나무 [수/나무]' : '나무 별');
   }
-  sky.mount(layer);
-  sky.paint();
+  sky.mount(layer, focus);
   refresh();
 }
 function updateNote() {
   if (sky.overview) note('밀어서 돌리고, 가고 싶은 별을 골라 봐', 'move-3d');
-  else if (!trail.length && focus === first) note('모든 말에는 빛이 있다', 'sparkles');
+  else if (!trail.length && focus === first)
+    note('밀어서 우주를 돌려 봐. 먼 별도 누르면 가까이 와!', 'move-3d');
   else
     note(
       (lastWord ? wordRef(lastWord) + '  ·  ' : '') +
@@ -679,7 +681,7 @@ function show(
   sky.overview = wide;
   const opening = page === 'arrival';
   if (page !== 'week') landscape(q('.wvworld'), page === 'home' && !wide ? mapPlace : undefined);
-  sky.backdrop = opening || page === 'week';
+  sky.backdrop = page !== 'home';
   if (page !== 'home') sky.paint(); // The map paints after placing its labels.
   q('.wvworld').classList.toggle('opening', opening);
   const welcome = q('.welcome');
@@ -704,7 +706,10 @@ function show(
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.place === page)));
   const toggle = q('.overview');
   toggle.setAttribute('aria-pressed', String(wide));
-  toggle.setAttribute('aria-label', wide ? '가까이 보기' : '전체 별지도');
+  toggle.title = wide ? '가까이 보기' : '전체 별지도';
+  toggle.setAttribute('aria-label', toggle.title);
+  toggle.replaceChildren();
+  icon(toggle, wide ? 'zoom-in' : 'zoom-out');
   const home = page === 'home';
   q('footer').hidden = !home;
   layer.hidden = !home;
@@ -773,11 +778,8 @@ function handleInput() {
     mapPlace = place;
     if (!sky.overview) {
       landscape(q('.wvworld'), mapPlace);
-      if (row) {
-        focus = parts(row)[0];
-        draw();
-        sky.burst();
-      } else sky.paint();
+      if (row) focus = parts(row)[0];
+      draw();
     }
   }
   if (!hit) note('낱말이나 문장을 쓰고 화살표를 눌러 봐');
@@ -819,6 +821,7 @@ root
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
 setupMotion(root);
 setupSound(root);
+setupFullscreen(root);
 q('[data-place="week"] span').textContent = days.length + '일 탐험';
 const persist = setupFamily(root, switchBook);
 logo(q<HTMLCanvasElement>('.brandstar'));
@@ -828,7 +831,8 @@ function openRequested(preview = false) {
   const requested = new URLSearchParams(location.search);
   const dayNumber = Number(requested.get('day'));
   const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
-  if (requested.has('dictionary')) {
+  if (requested.has('universe')) show('home', requested.get('universe') === 'all');
+  else if (requested.has('dictionary')) {
     show('collection');
     collection('dictionary', requested.get('dictionary')?.slice(0, 32) || '수상');
   } else if (Number.isInteger(dayNumber) && days[dayNumber - 1]) show('week', false, dayNumber - 1);

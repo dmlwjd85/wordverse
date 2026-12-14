@@ -10,7 +10,7 @@ export function skyLayout() {
   function cluster() {
     const rnd = rand(7822),
       v = letters.map(() => ({ x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd() * 2 - 1 }));
-    for (let t = 0; t < 125; t++) {
+    for (let t = 0; t < 230; t++) {
       const f = v.map((p) => ({ x: -p.x * 0.14, y: -p.y * 0.14, z: -p.z * 0.14 }));
       function spring(i: number, j: number, join = false) {
         const a = v[i],
@@ -32,9 +32,11 @@ export function skyLayout() {
       });
       links.forEach(([a, b]) => spring(a, b, true));
       v.forEach((p, i) => {
-        p.x += f[i].x * 0.12;
-        p.y += f[i].y * 0.12;
-        p.z += f[i].z * 0.12;
+        // A hub with many springs can overshoot and flatten the whole cloud.
+        const dt = Math.min(0.05, 0.09 / Math.hypot(f[i].x, f[i].y, f[i].z));
+        p.x += f[i].x * dt;
+        p.y += f[i].y * dt;
+        p.z += f[i].z * dt;
       });
     }
     const far = Math.max(...v.map((p) => Math.hypot(p.x, p.y, p.z)));

@@ -28,6 +28,15 @@ export function reading(ref: string): number[] {
 export const senseRef = (s: Sense) => '[' + s.char + '/' + s.id.slice(1) + ']';
 export const wordRef = (row: Word) => '[' + row[0] + '/' + row[1] + ']';
 
+// A single sound can be authored with a short clue or supplied by the
+// generated course. Resolve it by its full id, including the root if needed.
+export function soundChoice(option: string) {
+  const m = /^\[([가-힣])\/([^\]]+)\](?:\s*·\s*(.+))?$/.exec(option);
+  if (!m) return;
+  const sense = byLetter.get(m[1])?.find((s) => s.id === m[1] + m[2]);
+  if (sense) return { sense, gloss: m[3] ?? sense.displayGloss };
+}
+
 export function lessonText(source: string) {
   const hits: Hit[] = [];
   let text = '',
