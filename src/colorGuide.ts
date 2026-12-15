@@ -1,4 +1,6 @@
-import { colors, rankFor } from './lexicon';
+import { colors } from './lexicon';
+import { sceneFile } from './picture';
+import { places } from './places';
 import { dictionaryEntries, publishedHun } from './malbitFeed';
 import { btn, make, lesson, liveInk, tint } from './ui';
 import './colorGuide.css';
@@ -30,36 +32,36 @@ const tutorials = [
   {
     title: '같은 ‘수’인데 왜 색이 다를까?',
     example: '[수영/물]을 할 수 있어요.',
-    info: '글자의 뜻을 색으로 알려 줘요. 수영의 ‘수’는 물을 뜻해요. ‘할 수’의 ‘수’는 한자어가 아니라서 기본 글자색이에요.',
+    info: '물에 풍덩! 두 팔로 물을 가르며 헤엄쳐요.',
     ask: '‘물’이라는 뜻이 있는 곳은?',
     options: ['[수영/물]', '할 수'],
     correct: 0,
     hint: '물에서 헤엄치는 모습을 떠올려 보세요.',
-    answer: '맞아요! 수영의 ‘수’는 물을 뜻해요.',
+    answer: '[수영/물]에는 물 [수/물]가 있어요. ‘할 수’는 그대로 읽어요.',
   },
   {
     title: '같은 소리와 뜻은 같은 색이에요',
     example: '[수영/물]　[수학/셈]　[수중/물]',
-    info: '수영과 수중은 ‘물’이라는 뜻이라 첫 글자의 색이 같아요. 수학의 ‘수’는 수를 세는 ‘셈’의 뜻이라 색이 달라요.',
-    ask: '수영과 첫 글자의 뜻이 같은 말은?',
+    info: '물고기가 물속에서 헤엄쳐요.',
+    ask: '[수영/물]과 같은 뜻의 ‘[수/물]’가 어디 있을까요?',
     options: ['[수학/셈]', '[수중/물]'],
     correct: 1,
     hint: '물속에 있는 물고기를 떠올려 보세요.',
-    answer: '맞아요! 수중은 물속이라는 뜻이에요.',
+    answer: '[수영/물]과 [수중/물]에는 물 [수/물], [수학/셈]에는 셈 [수/셈]가 있어요.',
   },
   {
     title: '문장을 읽으면 뜻이 보여요',
     example: '[수상/물] 스키 대회에서 [수상/받다]했어요.',
-    info: '앞의 수상은 ‘물 위’, 뒤의 수상은 ‘상을 받음’이에요. 한 글자씩 뜻에 맞는 색을 입혀요.',
+    info: '물 위를 씽씽 달렸어요. 대회가 끝나자 상을 받았어요.',
     ask: '상을 받았다는 뜻은 어느 쪽일까요?',
     options: ['앞의 [수상/물]', '뒤의 [수상/받다]'],
     correct: 1,
-    hint: '스키를 타는 곳과 대회의 결과를 구분해 보세요.',
-    answer: '맞아요! 뒤의 수상은 상을 받았다는 뜻이에요.',
+    hint: '스키를 타고 나서 상을 받았어요.',
+    answer: '앞의 [수상/물]은 물 위, 뒤의 [수상/받다]은 상을 받는 일이에요.',
   },
 ];
 
-export function openColorGuide(root: HTMLElement, intro = false) {
+export function openColorGuide(root: HTMLElement) {
   if (root.querySelector('.color-guide[open]')) return;
   const dialog = make(root, 'dialog', 'family color-guide') as HTMLDialogElement;
   dialog.setAttribute('aria-label', '말빛 색 안내');
@@ -75,28 +77,19 @@ export function openColorGuide(root: HTMLElement, intro = false) {
     h.focus({ preventScroll: true });
   }
   function guide(resumeAt?: number) {
-    heading('말빛 사용법', '글자마다 색이 다른 이유');
-    make(
-      dialog,
-      'p',
-      '',
-      '한자어는 한 글자씩 뜻을 살펴봐요. 같은 소리에 같은 뜻이면 어떤 낱말에서도 같은 색이에요.',
-    );
+    heading('말빛 사용법', '두 장면에서 ‘수’를 찾아봐요');
+    make(dialog, 'p', '', '솔방울은 하나, 둘, 셋! 물속으로 풍덩!');
     const samples = make(dialog, 'div', 'guide-examples');
-    for (const [word, root, meaning] of [
-      ['수영/물', '水', '물에서 헤엄쳐요'],
-      ['수학/셈', '數', '수를 세고 계산해요'],
+    for (const [view, reading, words] of [
+      ['count', '셈 [수/셈]', '[개수/낱개]　[수학/셈]'],
+      ['swimmer', '물 [수/물]', '[수영/물]　[수중/물]'],
     ]) {
       const sample = make(samples, 'div');
-      lesson(make(sample, 'strong'), '[' + word + ']');
-      const label = make(sample, 'span');
-      liveInk(label, () => {
-        const rank = rankFor('수', root);
-        label.textContent =
-          rank >= 0 ? '수 · ' + (rank + 1) + '단계 ' + colorNames[rank] : '수 · 기본색';
-        tint(label, rank);
-      });
-      make(sample, 'small', '', meaning);
+      const picture = make(sample, 'img') as HTMLImageElement;
+      picture.alt = places[view].description;
+      picture.src = import.meta.env.BASE_URL + sceneFile(places[view].frame!);
+      lesson(make(sample, 'strong'), reading);
+      lesson(make(sample, 'span'), words);
     }
     make(dialog, 'h3', '', '열 가지 색상표');
     make(
@@ -134,7 +127,7 @@ export function openColorGuide(root: HTMLElement, intro = false) {
       '[수영/물]을 할 수 있어요. → ‘할 수’처럼 한자어가 아닌 부분은 기본 글자색으로 읽어요.',
     );
     const actions = make(dialog, 'div', 'guide-actions');
-    const practiceLabel = resumeAt == null ? '연습 다시 하기' : '연습 이어 하기';
+    const practiceLabel = resumeAt == null ? '연습해 보기' : '연습 이어 하기';
     btn(actions, 'guide-neutral', practiceLabel, () => practice(resumeAt ?? 0), practiceLabel);
     btn(actions, 'guide-next', '닫고 돌아가기', () => dialog.close(), '돌아가기');
   }
@@ -143,9 +136,7 @@ export function openColorGuide(root: HTMLElement, intro = false) {
     heading('처음 만나는 말빛　' + (i + 1) + ' / 3', page.title);
     lesson(make(dialog, 'p', 'guide-example'), page.example);
     make(dialog, 'p', '', page.info);
-    if (i === 1)
-      make(dialog, 'p', '', '‘수’의 뜻 중 가장 자주 쓰는 뜻은 빨강, 그다음은 주황으로 표시해요.');
-    make(dialog, 'h3', '', page.ask);
+    lesson(make(dialog, 'h3'), page.ask);
     const choices = make(dialog, 'div', 'guide-actions');
     const result = make(dialog, 'p', 'guide-result');
     result.setAttribute('role', 'status');
@@ -163,7 +154,7 @@ export function openColorGuide(root: HTMLElement, intro = false) {
         'guide-option',
         text.replace(/\[([^/]+)\/[^\]]+\]/g, '$1'),
         () => {
-          result.textContent = j === page.correct ? page.answer : page.hint;
+          lesson(result, j === page.correct ? page.answer : page.hint);
           if (j !== page.correct) return;
           option.classList.add('matched');
           for (const b of choices.querySelectorAll('button')) b.disabled = true;
@@ -178,8 +169,7 @@ export function openColorGuide(root: HTMLElement, intro = false) {
     btn(links, 'guide-link', '연습 건너뛰기', () => dialog.close(), '건너뛰기');
   }
   dialog.showModal();
-  if (intro) practice(0);
-  else guide();
+  guide();
 }
 export function setupColorGuide(root: HTMLElement) {
   const tools = root.querySelector<HTMLElement>('.tools')!;

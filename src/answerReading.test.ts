@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { days, loadDay } from './expedition';
 import { readingTimer } from './answerReading';
 import { audioFile, readingsFor } from './readings';
-import { lessonText, readAloud } from './lesson';
+import { lessonText, readAloud, readingLinks } from './lesson';
 
 const cards = (await Promise.all(days.map((_, i) => loadDay(i)))).flatMap((d) => d.missions);
 
@@ -65,5 +65,34 @@ describe('정답을 읽는 시간', () => {
       }
     }
     expect(names.size).toBeGreaterThan(300);
+  });
+});
+
+describe('같은 소리를 문장 속에서 다시 만날 때', () => {
+  it('물 수만 세 번 짚고 모은 별의 수와 할 수는 따라가지 않는다', () => {
+    const swimmer = cards[2];
+    const { hits } = lessonText(swimmer.discovery + ' 모은 별의 [수/셈]를 셀 수 있어.');
+    expect(hits.map((h) => h.word)).toEqual(['수상', '수중', '수영', '수']);
+    expect(hits.map((h) => h.tones[0])).toEqual([1, 1, 1, 0]);
+    expect(readingLinks(hits, swimmer.stars)).toEqual([0, -1, 0, -1, 0, 1, -1]);
+  });
+
+  it('솔방울의 개수와 모은 별의 수를 같은 셈 수로 묶는다', () => {
+    const count = cards.find((c) => c.view === 'count')!;
+    const { hits } = lessonText(count.discovery);
+    expect(hits.map((h) => h.word)).toEqual(['개수', '수']);
+    expect(hits[0].tones[1]).toBe(0);
+    expect(hits[1].tones[0]).toBe(0);
+    expect(readingLinks(hits, count.stars)).toEqual([0, 1, 1]);
+  });
+
+  it('같은 수상도, 같은 금빛 수도 각각 뜻에 맞춰 따로 짚는다', () => {
+    const prize = cards.find((c) => c.target === '수상/받다')!;
+    const { hits } = lessonText('[수상/물] 스키 대회에서 [수상/받다]했어.');
+    expect(readingLinks(hits, prize.stars)).toEqual([-1, -1, 0, 1]);
+    const tree = cards.find((c) => c.word === '가로수')!;
+    const gold = lessonText('[수면/자다] [가로수]').hits;
+    expect(gold[0].tones[0]).toBe(gold[1].tones[2]);
+    expect(readingLinks(gold, tree.stars)).toEqual([-1, -1, -1, -1, 0]);
   });
 });

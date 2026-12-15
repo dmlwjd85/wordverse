@@ -1,5 +1,4 @@
 import { answerReading, prepareAnswer, stopAnswerReading } from './answerReading';
-import { openColorGuide, colorNames } from './colorGuide';
 import { confirmAnswer, markRetry, recall, sentenceGuide, shuffled } from './answers';
 import { definitionFor } from './expedition';
 import { generalCourse } from './general';
@@ -45,7 +44,6 @@ interface WeekActions {
   tone: (rank: number, win?: boolean) => void;
 }
 
-const introduced = new WeakSet<object>();
 let log = readLog(null);
 let access: Access = 'sequential';
 let previewing = false;
@@ -439,7 +437,7 @@ export function mountWeek(
     const target = nextMilestone(count);
     if (!previewing) {
       const recap = make(area, 'div', 'growth-recap');
-      make(recap, 'strong', '', '✦ 모은 별 ' + count + ' / ' + totalStars);
+      lesson(make(recap, 'strong'), '✦ 모은 별의 [수/셈] ' + count + ' / ' + totalStars);
       const scale = make(recap, 'progress') as HTMLProgressElement;
       scale.max = totalStars;
       scale.value = count;
@@ -586,37 +584,23 @@ export function mountWeek(
           const ribbon = make(action, 'div', 'trip-caption reading');
           icon(ribbon, 'sparkles');
           if (rare) make(ribbon, 'span', '', '나무 별 ·');
-          title(action, mission.discovery);
-          if (index === 0 && n < 3) {
-            const first = mission.stars[0];
-            const label = make(action, 'div', 'first-color-tip');
-            liveInk(label, () => {
-              label.replaceChildren();
-              lesson(make(label, 'span'), readAloud(first));
-              if (colorNames[first.rank])
-                label.append(
-                  ' · ' +
-                    (first.rank + 1) +
-                    '단계 ' +
-                    colorNames[first.rank] +
-                    ' · 같은 뜻의 ‘' +
-                    first.char +
-                    '’는 같은 색이에요.',
-                );
-            });
-          }
-          if (gain.added.length && !previewing) {
+          const example = title(action, mission.discovery);
+          const countScene = (index === 0 && n < 3) || mission.view === 'count';
+          const gained = gain.added.length > 0 && !previewing;
+          if (gained || countScene) {
             const badge = make(action, 'div', 'earned-now');
-            badge.setAttribute('role', 'status');
-            make(badge, 'strong', '', '✦ 새 별 +' + gain.added.length);
-            for (const star of gain.added) {
-              const label = make(badge, 'span', '', star.displayGloss + ' ');
-              tint(make(label, 'b', '', star.char), star.rank);
+            if (gained) {
+              const newStars = make(badge, 'div', 'new-stars');
+              newStars.setAttribute('role', 'status');
+              make(newStars, 'strong', '', '✦ 새 별 +' + gain.added.length);
+              for (const star of gain.added) lesson(make(newStars, 'span'), readAloud(star));
+              const goal = nextMilestone(gain.count - gain.added.length);
+              if (goal && gain.count >= goal) {
+                badge.classList.add('milestone');
+                make(newStars, 'strong', '', '목표 달성!');
+              }
             }
-            const goal = nextMilestone(gain.count - gain.added.length);
-            const hit = goal && gain.count >= goal;
-            if (hit) badge.classList.add('milestone');
-            make(badge, 'span', '', '총 ' + gain.count + '개' + (hit ? ' · 목표 달성!' : ''));
+            starCount(badge, gain.count);
           }
           const paths = make(action, 'div', 'after-answer');
           const tail = row ?? (rare && progress.general ? rowFor('수목', '나무') : undefined);
@@ -633,7 +617,7 @@ export function mountWeek(
             make(paths, 'div', 'reading-slot'),
             () => play(n + 1),
           );
-          answerReading(mission, ribbon, pair, next);
+          answerReading(mission, ribbon, pair, example, next);
           refresh();
           panel.scrollTop = 0;
           if (moving()) {
@@ -674,24 +658,40 @@ export function mountWeek(
       refresh();
     }
     play(step);
-    if (
-      index === 0 &&
-      !log.steps.some(Boolean) &&
-      !log.retry?.length &&
-      !introduced.has(log) &&
-      !previewing
-    ) {
-      const root = panel.closest<HTMLElement>('#malbit-home');
-      if (root && !root.querySelector('dialog[open]')) {
-        introduced.add(log);
-        openColorGuide(root, true);
-      }
-    }
   }
   if (openGeneral) general();
   else if (entry?.book) void readBook(entry.month);
   else if (day === undefined) chart();
   else void launch(day);
+}
+
+// The counter is an example, not a discovery. Let the child look closer
+// without awarding 數, changing the lesson progress or delaying the next word.
+function starCount(parent: HTMLElement, count: number) {
+  const numbers = ['하나', '둘', '셋', '넷', '다섯'];
+  const small = count > 0 && count <= numbers.length;
+  const tally = small ? numbers.slice(0, count).join(', ') + '!' : '별이 ' + count + '개야!';
+  const prompt = '모은 별의 수 ' + count + '개, 뜻 보기';
+  const toggle = btn(parent, 'star-count', prompt, () => {
+    const show = toggle.getAttribute('aria-pressed') !== 'true';
+    toggle.setAttribute('aria-pressed', String(show));
+    lesson(label, show ? '셈 [수/셈]' : '모은 별의 [수/셈]');
+    value.textContent = show ? tally : count + '개';
+    toggle.setAttribute(
+      'aria-label',
+      show ? label.textContent + ', ' + tally + ' 다시 접기' : prompt,
+    );
+  });
+  toggle.setAttribute('aria-pressed', 'false');
+  const label = lesson(make(toggle, 'span'), '모은 별의 [수/셈]');
+  if (small) {
+    const stars = make(toggle, 'span', 'count-stars');
+    stars.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < count; i++)
+      make(stars, 'span', '', '★').style.animationDelay = i * 160 + 'ms';
+  }
+  const value = make(toggle, 'b', '', count + '개');
+  icon(toggle, 'hand');
 }
 
 function illuminate(parent: HTMLElement, m: Mission, text = m.word) {

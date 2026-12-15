@@ -87,14 +87,17 @@
 #malbit-home .guide-examples > div {
   display: grid;
   gap: 4px;
-  font-size: 15px;
+  padding-top: 8px;
+  color: #f4f8ff;
+  font-size: clamp(16px, 4.8vw, 19px);
 }
 #malbit-home .guide-examples strong {
   font-size: 27px;
 }
-#malbit-home .guide-examples small {
-  color: #c9d8f5;
-  font-size: 13px;
+#malbit-home .guide-examples img {
+  width: 100%;
+  aspect-ratio: 500 / 244;
+  border-radius: 10px;
 }
 #malbit-home .tier-list {
   padding: 0;
@@ -253,15 +256,6 @@
   }
 }
 
-#malbit-home .first-color-tip {
-  line-height: 1.55;
-  text-wrap: balance;
-  color: #e2eeff;
-  font-size: 15px;
-}
-#malbit-home .first-color-tip .wording {
-  font-weight: 700;
-}
 #malbit-home .guide-result {
   text-wrap: balance;
 }
