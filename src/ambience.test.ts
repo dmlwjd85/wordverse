@@ -207,9 +207,12 @@ describe('말빛 소리', () => {
     expect(player.ramps.at(-1)?.gain).toBe(DUCKED_LEVEL);
     await speaker.say('물-수.mp3');
     await speaker.say('속-중.mp3');
-    expect(player.clips.slice(-2).map((c) => [c.url, c.stopped])).toEqual([
+    const word = await speaker.say('수중.mp3');
+    expect(word).toBe(player.clips.at(-1));
+    expect(player.clips.slice(-3).map((c) => [c.url, c.stopped])).toEqual([
       ['물-수.mp3', true],
-      ['속-중.mp3', false],
+      ['속-중.mp3', true],
+      ['수중.mp3', false],
     ]);
     speaker.stop();
     expect(player.clips.at(-1)?.stopped).toBe(true);

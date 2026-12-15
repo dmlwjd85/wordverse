@@ -13,6 +13,11 @@ export function readingsFor({ word, stars }: Pick<Mission, 'word' | 'stars'>) {
     .sort((a, b) => a.index - b.index);
 }
 
+// The final cue is spoken as a word, including any syllables without a study star.
+export function readingScript(mission: Pick<Mission, 'word' | 'stars'>) {
+  return [...readingsFor(mission).map((part) => part.text), mission.word];
+}
+
 export function audioFile(text: string) {
   return text.normalize('NFC').replaceAll(' ', '-') + '.mp3';
 }

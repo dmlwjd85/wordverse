@@ -116,18 +116,18 @@ npm run preview
 - `src/reader.json`은 픽북 원문과 구간별 뜻, 그림 주소를 담습니다. 원문을 수정하면 한글 글자 위치와 그림 전환 지점도 함께 검토해야 합니다.
 - 움직임과 소리 설정은 현재 브라우저에 저장됩니다. 아이 우주를 고르면 진도와 별을 픽북 계정과 동기화합니다. 문장 입력 내용은 저장하거나 외부로 전송하지 않습니다. 소리는 처음에는 꺼져 있습니다. 소리를 켤 때 음원을 받아 짧은 인사가 한 번 나오고, 자장가가 낮게 반복됩니다. 소리 설정은 이 브라우저에 남습니다.
 
-## 정답을 읽는 3초
+## 정답에서 훈음과 완성된 낱말 읽기
 
-365일 탐험에서 상단의 **소리 켜기**를 누르고 정답을 맞히면 화면에 강조되는 순서대로 훈음을 한 번씩 읽습니다. 예를 들어 수중은 “물 수, 속 중”으로 읽습니다. 소리가 꺼져 있으면 음성 파일을 요청하지 않고 글자만 짚습니다. 다음 별로 넘어가는 버튼은 화면을 보고 있는 시간이 3초가 되면 나타납니다.
+365일 탐험에서 상단의 **소리 켜기**를 누르고 정답을 맞히면 각 훈음을 순서대로 읽은 뒤 글자 전체를 함께 밝히며 완성된 낱말을 읽습니다. 예를 들어 “물 수, 속 중, 수중”으로 읽습니다. 학습 글자가 하나인 가로수도 마지막에는 세 글자 모두 읽습니다. 소리가 꺼져 있으면 음성 파일을 요청하지 않고 글자만 짚습니다. 다음 별로 넘어가는 버튼은 최소 3초 동안 숨겨 두며 마지막 낱말까지 재생한 뒤 나타납니다.
 
-훈음은 [Supertone의 Supertonic 3](https://huggingface.co/Supertone/supertonic-3) 한국어 F1 목소리로 미리 만든 AI 합성 음성입니다. [모델 라이선스](https://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE)를 참고하세요. 사이트는 필요한 MP3만 불러오며 음성 합성 API와 키를 사용하지 않습니다. 음성 모델은 제작 환경에만 설치합니다.
+훈음과 완성된 낱말은 [Supertone의 Supertonic 3](https://huggingface.co/Supertone/supertonic-3) 한국어 F1 목소리로 미리 만든 AI 합성 음성입니다. [모델 라이선스](https://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE)를 참고하세요. 사이트는 필요한 MP3만 불러오며 음성 합성 API와 키를 사용하지 않습니다. 음성 모델은 제작 환경에만 설치합니다.
 
-### 훈음을 추가할 때
+### 훈음과 낱말을 추가할 때
 
-1. `npm ci` 후 `node scripts/record-readings.mjs --plan`으로 누락된 훈음 수를 확인합니다. 일상적인 테스트와 배포에는 Python이나 모델이 필요 없습니다.
+1. `npm ci` 후 `node scripts/record-readings.mjs --plan`으로 누락된 음성 수를 확인합니다. 일상적인 테스트와 배포에는 Python이나 모델이 필요 없습니다.
 2. 누락이 있으면 FFmpeg와 Python 3.12 가상 환경을 준비하고 `python3 -m pip install -r scripts/requirements-readings.txt`를 실행합니다.
-3. `node scripts/record-readings.mjs --day-one`은 첫날, `node scripts/record-readings.mjs --all`은 전체 수업에서 빠진 훈음만 만듭니다. 처음에는 모델을 내려받습니다. 이미 내려받은 모델로 오프라인에서 작업하려면 `SUPERTONIC_MODEL_DIR`에 해당 모델의 `onnx`와 `voice_styles`가 들어 있는 상위 폴더를 지정합니다.
+3. `node scripts/record-readings.mjs --day-one`은 첫날, `node scripts/record-readings.mjs --all`은 전체 수업에서 빠진 음성만 만듭니다. 처음에는 모델을 내려받습니다. 이미 내려받은 모델로 오프라인에서 작업하려면 `SUPERTONIC_MODEL_DIR`에 해당 모델의 `onnx`와 `voice_styles`가 들어 있는 상위 폴더를 지정합니다.
 4. 새 파일은 반드시 들어 보고 화면의 훈음, 마지막 음절, 시작과 끝의 여백을 확인합니다. 짧은 발음을 안정시키기 위해 덧붙인 문장은 합성 뒤 잘라냅니다. 그 문장이 남거나 발음이 어색하면 대본의 끊어 읽기를 조정해 다시 생성합니다.
-5. `npm test`와 `npm run build`로 확인하고 검토한 `src/reading-audio/*.mp3`를 함께 커밋합니다. 사전의 훈이 바뀌면 파일명도 달라집니다. 같은 훈음은 여러 문제에서 재사용합니다.
+5. `npm test`와 `npm run build`로 확인하고 검토한 `src/reading-audio/*.mp3`를 함께 커밋합니다. 사전의 훈이 바뀌면 파일명도 달라집니다. 훈음은 `물-수.mp3`, 낱말은 `수중.mp3`처럼 저장해 여러 문제에서 재사용합니다.
 
 GitHub Actions의 **Record Korean readings**에서도 같은 작업을 실행할 수 있습니다. `day-one`과 `all`의 결과는 검토용 `korean-readings` 아티팩트에 저장됩니다. 자동으로 배포되지는 않습니다.
