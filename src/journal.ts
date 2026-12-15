@@ -67,6 +67,9 @@ export function combine(left: Journal, right: Journal): Journal {
   // A pre-reset offline queue must never reintroduce previously earned stars.
   if (!!left.afterReset !== !!right.afterReset) return journal(left.afterReset ? left : right);
   const latest = left.updatedAt > right.updatedAt ? left : right;
+  const day100Word = [left.week.day100Word, right.week.day100Word].includes('귀가')
+    ? '귀가'
+    : left.week.day100Word ?? right.week.day100Word;
   const firstDay =
     left.week.steps[0] === right.week.steps[0]
       ? latest
@@ -85,6 +88,7 @@ export function combine(left: Journal, right: Journal): Journal {
       last: latest.week.last,
       ...(latest.week.retry?.length ? { retry: [...latest.week.retry] } : {}),
       below: firstDay.week.below,
+      ...(day100Word ? { day100Word } : {}),
       ...adultRecord(left.week.adultV1, right.week.adultV1),
       ...generalRecord([...(left.week.general ?? []), ...(right.week.general ?? [])]),
     },

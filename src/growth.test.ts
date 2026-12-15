@@ -119,3 +119,17 @@ it('기존 일반인 과정의 진도와 성인편의 새 정답은 같은 어�
   expect(readLog(JSON.stringify(joined.week))).toEqual(joined.week);
   expect(joined.week.steps).toEqual(old.week.steps);
 });
+
+it('100일 차 교정 전에 실제로 푼 귀가 문제의 별은 유지하고 새 기록은 동물로 구분한다', () => {
+  const steps = Array(100).fill(6);
+  const old = journal({ week: { steps } });
+  const now = journal({ week: { steps, day100Word: '동물' } });
+  expect(earnedFrom(old.week).stars.size).toBe(278);
+  expect(earnedFrom(old.week).learned.has('귀가/돌아가다')).toBe(true);
+  expect(earnedFrom(now.week).learned.has('귀가/돌아가다')).toBe(false);
+  expect(earnedFrom(now.week).learned.has('동물/움직임')).toBe(true);
+  expect(earnedFrom(combine(old, now).week).stars.size).toBe(278);
+  expect(journal(combine(journal(), now)).week.day100Word).toBe('동물');
+  steps[99] = 2;
+  expect(journal({ week: { steps } }).week.day100Word).toBeUndefined();
+});

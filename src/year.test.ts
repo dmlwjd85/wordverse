@@ -68,3 +68,46 @@ it('사과, 수도의 뜻을 말에 따라 고른다', () => {
     expect(analyze(text).find((h) => h.word === ref.split('/')[0])?.tones).toEqual(reading(ref));
   }
 });
+
+it('100일 차 토끼의 귀는 고유어로 두고 동물 문제와 편지 내보내기를 일치시킨다', async () => {
+  const day = full[99];
+  expect(day.line).toBe('토끼의 두 귀가 아래로 축 처졌어.');
+  expect(day.missions[0].scene).toBe(day.line);
+  expect(day.missions[2].target).toBe('동물/움직임');
+  expect(day.missions.map((m) => m.word)).not.toContain('귀가');
+  const page = (await exportLetters()).chapters[3].pages[9];
+  expect(page.marks).toEqual([]);
+  expect(page.targets).not.toContain('귀가-歸家');
+  expect(page.targets).toContain('동물-動物');
+  expect(full[127].missions[4].target).toBe('귀가/돌아가다');
+});
+
+it('365일 편지와 문제에서 직접 지정한 뜻과 자유 입력에서 확정한 뜻이 충돌하지 않는다', () => {
+  const checked = new Set<string>();
+  for (const day of full) {
+    const fields = [
+      day.line,
+      day.speak,
+      ...day.missions.flatMap((m) => [m.scene, m.ask, m.clue, m.discovery, ...m.choices]),
+    ];
+    for (const source of fields) {
+      if (source !== day.line && checked.has(source)) continue;
+      checked.add(source);
+      const { text, hits } = lessonText(source);
+      const found = analyze(text);
+      // A lesson may mark part of a longer compound (수[증기]). 수도꼭지
+      // deliberately has just the reviewed 수도 in print, no free-input hit.
+      for (const h of hits) {
+        if (h.word.length === 1 || (h.word === '수도' && text.startsWith('수도꼭지', h.at))) continue;
+        const covered = found.some((m) => m.at <= h.at && m.at + m.word.length >= h.at + h.word.length);
+        expect(covered, day.id + '일 ' + source).toBe(true);
+      }
+      for (const match of found) {
+        if (!match.tones.length) continue;
+        const annotation = hits.find((h) => h.at === match.at && h.word === match.word);
+        if (source === day.line || annotation)
+          expect(annotation?.tones, day.id + '일 ' + text).toEqual(match.tones);
+      }
+    }
+  }
+});
