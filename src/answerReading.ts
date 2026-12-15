@@ -15,7 +15,7 @@ const recordings = import.meta.glob<string>('./reading-audio/*.mp3', {
 
 // No request if a reviewed phrase has changed and has not been dubbed yet.
 // The glob includes asset URLs only, never a child's answers or API credentials.
-function audioFor(text: string): string | undefined {
+export function audioFor(text: string): string | undefined {
   return recordings['./reading-audio/' + audioFile(text)];
 }
 
@@ -54,7 +54,7 @@ export function answerReading(
   const urls = parts.map((p) => audioFor(p.text));
   const speaker = urls.every(Boolean) ? beginReading() : undefined;
   icon(hint, speaker ? 'volume-2' : 'book-open');
-  hint.append(speaker ? 'AI 음성' : '같이 읽어 봐');
+  hint.append(speaker ? 'AI 합성 음성' : '같이 읽어 봐');
 
   function light(index: number) {
     // Ink can be repainted by a dictionary update while this answer is open.

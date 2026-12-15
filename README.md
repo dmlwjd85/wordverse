@@ -118,9 +118,16 @@ npm run preview
 
 ## 정답을 읽는 3초
 
-365일 탐험 정답 화면은 훈음을 차례로 강조합니다. 다음 별과 오늘의 별 모으기 버튼은 화면을 보고 있는 시간이 3초가 되면 나타납니다. 녹음이 준비된 낱말은 소리를 켰을 때 한 번 읽습니다. 녹음이 없거나 음소거 상태이면 같은 시간 동안 글자를 짚어 줍니다.
+365일 탐험에서 상단의 **소리 켜기**를 누르고 정답을 맞히면 화면에 강조되는 순서대로 훈음을 한 번씩 읽습니다. 예를 들어 수중은 “물 수, 속 중”으로 읽습니다. 소리가 꺼져 있으면 음성 파일을 요청하지 않고 글자만 짚습니다. 다음 별로 넘어가는 버튼은 화면을 보고 있는 시간이 3초가 되면 나타납니다.
 
-- `node scripts/record-readings.mjs --plan`으로 필요한 녹음 수를 확인합니다. API를 호출하지 않습니다.
-- GitHub Actions의 **Record Korean readings**에서 `day-one`으로 첫날의 녹음을 먼저 들어 보고, `all`로 나머지를 생성할 수 있습니다. 두 모드는 Actions 비밀값 `OPENAI_API_KEY`가 필요하고 OpenAI API 사용료가 발생합니다. 실행 결과의 `korean-readings` 아티팩트에 MP3 파일이 들어 있습니다.
-- 검토한 MP3만 `src/reading-audio/`에 추가하고 빌드합니다. 이미 있는 훈음은 생성할 때 건너뜁니다. 파일 이름은 화면의 훈음을 따라 `물-수.mp3`와 `속-중.mp3`처럼 정합니다. 사전의 훈이 달라지면 그에 맞는 새 파일이 필요합니다.
-- 로컬에서 녹음할 때도 같은 스크립트에 `--day-one` 또는 `--all`을 사용합니다. FFmpeg와 서버 환경 변수 `OPENAI_API_KEY`가 필요합니다. 키에 `VITE_`를 붙이거나 소스와 함께 저장하지 마세요. 녹음할 때는 수업용 훈음만 OpenAI에 보냅니다. 앱은 배포된 음성 파일을 재생합니다.
+훈음은 [Supertone의 Supertonic 3](https://huggingface.co/Supertone/supertonic-3) 한국어 F1 목소리로 미리 만든 AI 합성 음성입니다. [모델 라이선스](https://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE)를 참고하세요. 사이트는 필요한 MP3만 불러오며 음성 합성 API와 키를 사용하지 않습니다. 음성 모델은 제작 환경에만 설치합니다.
+
+### 훈음을 추가할 때
+
+1. `npm ci` 후 `node scripts/record-readings.mjs --plan`으로 누락된 훈음 수를 확인합니다. 일상적인 테스트와 배포에는 Python이나 모델이 필요 없습니다.
+2. 누락이 있으면 FFmpeg와 Python 3.12 가상 환경을 준비하고 `python3 -m pip install -r scripts/requirements-readings.txt`를 실행합니다.
+3. `node scripts/record-readings.mjs --day-one`은 첫날, `node scripts/record-readings.mjs --all`은 전체 수업에서 빠진 훈음만 만듭니다. 처음에는 모델을 내려받습니다. 이미 내려받은 모델로 오프라인에서 작업하려면 `SUPERTONIC_MODEL_DIR`에 해당 모델의 `onnx`와 `voice_styles`가 들어 있는 상위 폴더를 지정합니다.
+4. 새 파일은 반드시 들어 보고 화면의 훈음, 마지막 음절, 시작과 끝의 여백을 확인합니다. 짧은 발음을 안정시키기 위해 덧붙인 문장은 합성 뒤 잘라냅니다. 그 문장이 남거나 발음이 어색하면 대본의 끊어 읽기를 조정해 다시 생성합니다.
+5. `npm test`와 `npm run build`로 확인하고 검토한 `src/reading-audio/*.mp3`를 함께 커밋합니다. 사전의 훈이 바뀌면 파일명도 달라집니다. 같은 훈음은 여러 문제에서 재사용합니다.
+
+GitHub Actions의 **Record Korean readings**에서도 같은 작업을 실행할 수 있습니다. `day-one`과 `all`의 결과는 검토용 `korean-readings` 아티팩트에 저장됩니다. 자동으로 배포되지는 않습니다.
