@@ -568,6 +568,8 @@ export function mountWeek(
             if (log.steps[0] === 1 && log.below !== below) record(0, 2);
             if (!log.steps[0]) log.below = below;
           }
+          // Sound may have been switched on since the question appeared.
+          prepareAnswer(mission);
           record(index, n + 1);
           const row = rowFor(mission.word, mission.stars[0].gloss);
           const gain = actions.collect(mission.stars, row);

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { days, loadDay } from './expedition';
-import { readingTimer } from './answerReading';
+import { audioFor, readingTimer } from './answerReading';
 import { audioFile, readingsFor } from './readings';
 import { lessonText, readAloud, readingLinks } from './lesson';
 
@@ -49,6 +49,18 @@ describe('정답을 읽는 시간', () => {
     const twin = cards.filter((c) => c.word === '수상');
     expect(new Set(twin.map((c) => readingsFor(c)[0].text)).size).toBe(2);
   });
+  it('365일 수업의 모든 훈음에 해당하는 음성 파일을 서로 구별해 불러온다', () => {
+    const texts = new Set(cards.flatMap((card) => readingsFor(card).map((part) => part.text)));
+    const urls = new Set<string>();
+    for (const text of texts) {
+      const url = audioFor(text);
+      expect(url, text).toMatch(/\.mp3(?:\?|$)/);
+      if (url) urls.add(url);
+    }
+    expect(urls.size).toBe(texts.size);
+    expect(audioFor('없는 훈음')).toBeUndefined();
+  });
+
   it('일 년 전체에서 화면의 훈음, 글자 순서와 녹음 대본이 일치한다', () => {
     const names = new Map<string, string>();
     for (const card of cards) {
