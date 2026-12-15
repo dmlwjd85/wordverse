@@ -6,12 +6,13 @@ export type View = Point & { r: number };
 export type Route = { word: Word; to: Sense };
 export type Box = Point & { halfWidth: number; halfHeight: number };
 export const overlaps = (a: Box, b: Box) =>
-  Math.abs(a.x - b.x) < a.halfWidth + b.halfWidth && Math.abs(a.y - b.y) < a.halfHeight + b.halfHeight;
+  Math.abs(a.x - b.x) < a.halfWidth + b.halfWidth &&
+  Math.abs(a.y - b.y) < a.halfHeight + b.halfHeight;
 
 // One coordinate per sound in the wide view. Only the chosen meaning gets
 // bright paths in the foreground. Keep homophones available in the picker.
-export function routesFrom(s: Sense, previous?: Word) {
-  const options = neighbors(s);
+export function routesFrom(s: Sense, previous?: Word, learned?: ReadonlySet<Word>) {
+  const options = neighbors(s, learned);
   if (options.length > 1 && options[0].word === previous && s.id !== '중속')
     options.push(options.shift()!);
   return options.filter((r, i) => options.findIndex((a) => a.to.char === r.to.char) === i);
@@ -54,7 +55,13 @@ export type Framing = ReturnType<typeof framing>;
 
 // A few real second hops stay readable even when the phone is too small
 // to show every name. Look for free space extending away from each planet.
-export function branches(frame: Framing, s: Sense, routes: Route[], count: number) {
+export function branches(
+  frame: Framing,
+  s: Sense,
+  routes: Route[],
+  count: number,
+  learned?: ReadonlySet<Word>,
+) {
   const { focus, slots, scene, mystery, top, bottom, phone, w } = frame;
   const sites = slots.slice(0, count);
   const blocked: Box[] = [
@@ -78,7 +85,7 @@ export function branches(frame: Framing, s: Sense, routes: Route[], count: numbe
   for (let turn = 0; turn < (phone || w < 950 ? 1 : 2); turn++) {
     for (const [i, from] of sites.entries()) {
       if (!routes[i]) continue;
-      const route = neighbors(routes[i].to).find((r) => !used.has(r.to.char));
+      const route = neighbors(routes[i].to, learned).find((r) => !used.has(r.to.char));
       if (!route) continue;
       const angle = Math.atan2(from.y - focus.y, from.x - focus.x);
       const length = from.r + (phone ? 60 : Math.min(w * 0.083, 123));
@@ -105,7 +112,13 @@ export function branches(frame: Framing, s: Sense, routes: Route[], count: numbe
   return { sites, blocked, next };
 }
 
-export function project(cloud: number[][], frame: Framing, yaw: number, pitch: number, wide: boolean) {
+export function project(
+  cloud: number[][],
+  frame: Framing,
+  yaw: number,
+  pitch: number,
+  wide: boolean,
+) {
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw),
     cp = Math.cos(pitch),

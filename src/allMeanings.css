@@ -1,0 +1,140 @@
+#malbit-home .sheet.all-meanings {
+  width: min(700px, 100%);
+  height: min(750px, calc(100dvh - 36px));
+  min-width: 0;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 26px);
+}
+#malbit-home .meaning-head .lead {
+  margin-bottom: 5px;
+}
+#malbit-home .meaning-list,
+#malbit-home .meaning-info {
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-color: #6985be transparent;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+#malbit-home .meaning-list {
+  align-content: start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#malbit-home button.meaning-option {
+  min-height: 74px;
+  white-space: normal;
+  border: 1px solid #97bafd42;
+  background: #0c1b3ba1;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 16px;
+  gap: 13px;
+  justify-content: flex-start;
+}
+#malbit-home .meaning-option[aria-pressed='true'] {
+  border-color: #ffe2a2;
+  background: #30416a;
+}
+#malbit-home .meaning-option .dict-orb {
+  width: 44px;
+  height: 44px;
+  font-size: 26px;
+}
+#malbit-home .meaning-option small,
+#malbit-home .meaning-info small {
+  color: #c0cfeb;
+  font-size: 14px;
+}
+#malbit-home .meaning-option small {
+  display: block;
+  margin-top: 3px;
+}
+#malbit-home .meaning-root {
+  display: none;
+}
+#malbit-home .show-roots .meaning-root {
+  display: inline;
+}
+#malbit-home .meaning-option .meaning-root {
+  margin-left: auto;
+  font-size: 24px;
+}
+#malbit-home .meaning-info {
+  max-height: min(190px, 24dvh);
+  border-top: 1px solid #97bafd42;
+}
+#malbit-home .meaning-title {
+  font-size: 19px;
+  margin: 4px 0 8px;
+}
+#malbit-home .meaning-example {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  text-align: left;
+  gap: 12px;
+  font-size: 16px;
+  padding: 10px;
+  white-space: normal;
+}
+#malbit-home .meaning-example strong,
+#malbit-home .meaning-example small {
+  flex: none;
+}
+#malbit-home .meaning-example > small {
+  margin-left: auto;
+  color: var(--gold);
+}
+#malbit-home button.meaning-example:hover {
+  background: #49689a4d;
+  border-radius: 12px;
+}
+#malbit-home .dots b {
+  font-size: 13px;
+  margin-left: 4px;
+}
+@container (max-width: 560px) {
+  #malbit-home .meaning-list {
+    grid-template-columns: 1fr;
+  }
+  #malbit-home .all-meanings .chip {
+    font-size: 13px;
+    min-height: 38px;
+  }
+  #malbit-home button.meaning-option {
+    min-height: 64px;
+  }
+  #malbit-home .meaning-example {
+    gap: 8px;
+    padding: 8px 2px;
+  }
+}
+@media (max-height: 495px) {
+  #malbit-home .sheet.all-meanings {
+    gap: 4px;
+    padding: 10px;
+  }
+  #malbit-home .meaning-head .lead {
+    display: none;
+  }
+  #malbit-home .all-meanings .chip {
+    min-height: 32px;
+    font-size: 13px;
+  }
+}
+
+#malbit-home .sheet.learned-list {
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+}
+#malbit-home .learned-list .swatchgrid {
+  max-height: 43dvh;
+  overflow-y: auto;
+  padding: 3px;
+}

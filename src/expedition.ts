@@ -1,6 +1,7 @@
+import { generalRecord } from './generalTerms';
 import { places } from './places';
 import { findSense, parts, trees, type Sense } from './lexicon';
-import { words } from './words';
+import { words, type Word } from './words';
 import type { Letter, yearIndex } from './year';
 
 export type Card = {
@@ -22,14 +23,48 @@ declare const __SCHEDULE__: ReturnType<typeof yearIndex>;
 export const { days, regions, firstLesson, chapters } = __SCHEDULE__;
 const sources = import.meta.glob<Source>('./course/*.json', { import: 'default' });
 export const entriesByKey = new Map(words.map((row) => [row[0] + '/' + row[1], row]));
-function meet(card: Card): Mission {
-  const word = card.target.split('/')[0];
-  const row = entriesByKey.get(card.target);
-  if (!row && !trees.includes(word)) throw Error('뜻을 확인해 주세요. ' + card.target);
-  if (!Object.hasOwn(places, card.view)) throw Error('장면을 확인해 주세요. ' + card.view);
+function targetStars(target: string) {
+  const word = target.split('/')[0];
+  const row = entriesByKey.get(target);
+  if (!row && !trees.includes(word)) throw Error('뜻을 확인해 주세요. ' + target);
   const stars = row ? parts(row) : [findSense('수나무')];
   if (word === '상록수') stars.push(findSense('상늘'));
-  return { ...card, word, stars };
+  return stars;
+}
+function meet(card: Card): Mission {
+  if (!Object.hasOwn(places, card.view)) throw Error('장면을 확인해 주세요. ' + card.view);
+  return { ...card, word: card.target.split('/')[0], stars: targetStars(card.target) };
+}
+
+const course = __SCHEDULE__.targets;
+const targetMap = new Map(
+  [...new Set(course.flat())].map((target) => [target, targetStars(target)]),
+);
+export const totalStars = new Set([...targetMap.values()].flat().map((s) => s.id)).size;
+export function earnedFrom(log: Log) {
+  const stars = new Set<Sense>();
+  const rows = new Set<Word>();
+  const learned = new Set<string>();
+  for (const [day, count] of log.steps.entries()) {
+    if (!count) continue;
+    const targets =
+      day === 0 && log.below ? [course[0][1], course[0][0], ...course[0].slice(2)] : course[day];
+    for (const target of targets.slice(0, count)) {
+      learned.add(target);
+      const row = entriesByKey.get(target);
+      if (row) rows.add(row);
+      for (const star of targetMap.get(target)!) stars.add(star);
+    }
+  }
+  const letters = new Set([...stars].map((star) => star.char));
+  const edges = new Set([...rows].map((row) => row[0]));
+  return { stars, rows, learned, letters, edges };
+}
+export type Earned = ReturnType<typeof earnedFrom>;
+export function nextMilestone(count: number) {
+  return [5, 10, 20, 30, 50, 75, 100, 150, 200, 250, 300, totalStars].find(
+    (n) => n > count && n <= totalStars,
+  );
 }
 
 const books = import.meta.glob<Letter>('./letters/*.json', { import: 'default' });
@@ -70,7 +105,7 @@ export function orderMissions(day: Day, below: boolean) {
   return day.id === 1 && below ? [list[1], list[0], ...list.slice(2)] : list;
 }
 
-export type Log = { steps: number[]; last: number; below: boolean };
+export type Log = { general?: string[]; steps: number[]; last: number; below: boolean };
 export function readLog(raw: string | null, calendar = days): Log {
   const empty = { steps: calendar.map(() => 0), last: 0, below: false };
   try {
@@ -84,6 +119,7 @@ export function readLog(raw: string | null, calendar = days): Log {
       steps,
       last: Number.isInteger(data.last) && calendar[data.last] ? data.last : 0,
       below: data.below === true,
+      ...generalRecord(data.general),
     };
   } catch {
     return empty;

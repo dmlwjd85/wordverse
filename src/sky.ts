@@ -1,5 +1,7 @@
 import { moving } from './motion';
-import { byLetter, type Sense } from './lexicon';
+import type { Earned } from './expedition';
+import { dictionaryEntries } from './malbitFeed';
+import { byLetter, colors, type Sense } from './lexicon';
 import type { Word } from './words';
 import {
   branches,
@@ -226,8 +228,7 @@ export class Sky {
       const x = random() * w,
         t = x / w,
         y =
-          h *
-          (0.82 - 0.68 * t - 0.064 * sin(t * 7 + 2) + (random() + random() + random() - 1.5) * 0.146);
+          h * (0.82 - 0.68 * t - 0.064 * sin(t * 7 + 2) + (random() + random() + random() - 1.5) * 0.146);
       c.globalAlpha = 0.12 + random() * 0.57;
       dot(c, x, y, 0.21 + random() ** 5 * 0.54, i % 3 ? '#bdb6ff' : '#9edcff');
     }
@@ -268,16 +269,42 @@ export class Sky {
 
   mystery: View = { x: 0, y: 0, r: 0 };
 
-  arrange(s: Sense, previous?: Word) {
+  private learned?: Earned;
+  private starColors = new Map<string, string>();
+  private visible = new Set<string>();
+  arrange(s: Sense, previous?: Word, learned?: Earned) {
+    this.learned = learned;
+    this.starColors.clear();
+    this.visible = learned ? learned.letters : new Set(letters.filter((ch) => byLetter.has(ch)));
+    if (learned) {
+      for (const star of learned.stars)
+        if (!this.starColors.has(star.char)) this.starColors.set(star.char, colors[star.rank]);
+    } else {
+      // Keep the original 365-day coordinates stable. Place extra dictionary
+      // sounds on an outer shell, without inventing any word connections.
+      for (const [key, entry] of dictionaryEntries()) {
+        const ch = key[0];
+        if (entry.grade === 1) this.starColors.set(ch, entry.color);
+        if (this.visible.has(ch)) continue;
+        this.visible.add(ch);
+        if (letters.includes(ch)) continue;
+        const n = ch.charCodeAt(0),
+          z = ((n * 0.754877666) % 1) * 2 - 1;
+        const radius = Math.sqrt(1 - z * z) * 0.78;
+        letters.push(ch);
+        positions.push([cos(n * 2.4) * radius, sin(n * 2.4) * radius, z * 0.78]);
+        brightness.push(0.45);
+      }
+    }
     const world = this.canvas.parentElement!;
     const layout = framing(this.w, this.h, !!world.dataset.scenery);
     this.layout = layout;
     this.distant = undefined;
     this.focus = layout.focus;
     this.mystery = layout.mystery;
-    this.routes = routesFrom(s, previous);
-    const count = s.id === '수나무' ? 3 : this.routes.length;
-    const { sites, next, blocked } = branches(layout, s, this.routes, count);
+    this.routes = routesFrom(s, previous, learned?.rows);
+    const count = !learned && s.id === '수나무' ? 3 : this.routes.length;
+    const { sites, next, blocked } = branches(layout, s, this.routes, count, learned?.rows);
     this.sites = sites;
     this.satellites = next;
     this.blocked = this.overview ? [] : blocked;
@@ -353,7 +380,7 @@ export class Sky {
       if (shown === this.backgroundButtons.length) break;
       const p = pts[i],
         ch = letters[i];
-      if (this.pinned.has(ch)) continue;
+      if (!this.visible.has(ch) || this.pinned.has(ch)) continue;
       const room = phone ? 22 : all ? 25 : 30;
       const box = { x: p.x, y: p.y, halfWidth: room, halfHeight: phone ? 22 : 25 };
       if (
@@ -372,6 +399,7 @@ export class Sky {
         b.setAttribute('aria-label', (route ? route.word[0] + ' · ' : '') + ch + ' 별로 이동');
         b.title = route ? route.word[0] : ch + ' 별';
       }
+      b.style.color = route ? colors[route.to.rank] : (this.starColors.get(ch) ?? '');
       b.style.fontSize = size + 'px';
       b.style.left = p.x + 'px';
       b.style.top = p.y + 'px';
@@ -399,6 +427,7 @@ export class Sky {
     const current = letters.indexOf(this.selected);
     if (appearance.lines)
       for (const [i, j] of links) {
+        if (this.learned && !this.learned.edges.has(letters[i] + letters[j])) continue;
         const a = pts[i],
           b = pts[j],
           depth = (a.depth + b.depth) / 2;
@@ -421,7 +450,7 @@ export class Sky {
         c.stroke();
       }
     for (const [i, p] of pts.entries()) {
-      if (this.pinned.has(letters[i])) continue;
+      if (!this.visible.has(letters[i]) || this.pinned.has(letters[i])) continue;
       const size = (0.46 + 0.95 * p.depth) * (0.65 + 0.72 * brightness[i]);
       const col = i % 3 ? '#72bdff' : '#c6a6ff';
       c.globalAlpha = 0.48 + p.depth * 0.48;
@@ -609,7 +638,7 @@ export class Sky {
       c.globalCompositeOperation = 'lighter';
       this.sites.forEach((b, i) => this.filament(center, b, i, shades[themes[i]]));
       this.sites.forEach((b, i) => this.planet(b, themes[i]));
-      this.planet(this.mystery, 6);
+      if (!this.learned) this.planet(this.mystery, 6);
       this.planet(center, this.select, true);
     }
     c.globalCompositeOperation = 'source-over';

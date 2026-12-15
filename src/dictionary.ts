@@ -1,3 +1,4 @@
+import { contrasts } from './generalTerms';
 import { dictionaryEntries, feedVersion, publishedHun } from './malbitFeed';
 import { malbitKey, treeRoots } from './malbitKeys';
 import { compounds } from './compounds';
@@ -25,10 +26,22 @@ for (const { marks } of reader)
       terms.push({ word, roots: m.hanja, meaning: m.meaning });
   }
 
-export function lookup(input: string) {
+// Only add vocabulary for the post-course stage. Original lessons retain
+// their own context and route when the same term appears in both collections.
+const extended = [...terms];
+for (const pair of contrasts)
+  for (const term of pair)
+    if (!terms.some((t) => t.word === term.word && t.roots === term.roots)) extended.push(term);
+
+export function connectionsFor(sound: string, root: string) {
+  const key = malbitKey(sound, root);
+  return extended.filter((t) => [...t.word].some((ch, i) => malbitKey(ch, t.roots[i]) === key));
+}
+
+export function lookup(input: string, general = false) {
   const query = input.normalize('NFC').replace(/\s/g, '');
   const all = dictionaryEntries();
-  const cards = terms.filter((t) => t.word === query || t.roots === query);
+  const cards = (general ? extended : terms).filter((t) => t.word === query || t.roots === query);
   const normalized = malbitKey('', query);
   const matches = all
     .filter(([key]) => key[0] === query || key[1] === normalized || key === query)
@@ -36,7 +49,12 @@ export function lookup(input: string) {
   return { query, cards, matches, total: all.length };
 }
 
-export function dictionary(panel: HTMLElement, initial: string, follow: (row: Word) => void) {
+export function dictionary(
+  panel: HTMLElement,
+  initial: string,
+  follow: (row: Word) => void,
+  general = false,
+) {
   const box = make(panel, 'section', 'dictionary');
   const top = make(box, 'div', 'dict-search');
   const field = make(top, 'input') as HTMLInputElement;
@@ -62,7 +80,7 @@ export function dictionary(panel: HTMLElement, initial: string, follow: (row: Wo
   const grid = make(box, 'div', 'dict-grid');
   const note = make(box, 'small', 'dict-source');
   function paint() {
-    const { query, cards, matches, total } = lookup(field.value);
+    const { query, cards, matches, total } = lookup(field.value, general);
     for (const b of shortcuts.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.textContent === query));
     grid.replaceChildren();
@@ -76,6 +94,7 @@ export function dictionary(panel: HTMLElement, initial: string, follow: (row: Wo
       for (const { word, roots, meaning, row } of cards) {
         const card = make(grid, 'article', 'dict-card dict-term');
         colorWord(make(card, 'strong'), word, wordRanks(word, roots));
+        if (general) make(card, 'small', 'dict-source', roots);
         if (meaning) make(card, 'div', 'dict-definition', meaning);
         const pair = make(card, 'div', 'dict-pair');
         for (const [i, ch] of [...word].entries()) {
@@ -109,7 +128,13 @@ export function dictionary(panel: HTMLElement, initial: string, follow: (row: Wo
         const sense: Sense | undefined = byLetter
           .get(sound)
           ?.find((s) => malbitKey(sound, s.root) === key);
-        if (sense) {
+        if (general) {
+          const sample = connectionsFor(sound, root)[0];
+          if (sample) {
+            const link = btn(card, 'dict-chip', sample.word + ' 찾기', () => select(sample.word));
+            colorWord(link, sample.word, wordRanks(sample.word, sample.roots));
+          }
+        } else if (sense) {
           const word = sense.links[0][0];
           const link = btn(card, 'dict-chip', word + ' 찾기', () => select(word));
           lesson(link, wordRef(sense.links[0]));

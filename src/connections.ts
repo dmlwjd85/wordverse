@@ -64,6 +64,7 @@ export function followWord(
   collect: (stars: Sense[], row: Word) => void,
   treasures: Set<string>,
   canOpen: (day: number) => boolean,
+  learned?: ReadonlySet<Word>,
 ) {
   const modal = make(root, 'dialog', 'family follow') as HTMLDialogElement;
   modal.setAttribute('aria-label', '꼬리 낱말');
@@ -118,7 +119,7 @@ export function followWord(
           /* keep the local example */
         });
     }
-    const all = connections(row);
+    const all = connections(row).filter((word) => !learned || learned.has(word));
     const links = all.length === 1 ? all : all.filter((w) => w !== prev);
     if (links.length) {
       const bar = make(modal, 'div', 'branch-heading', '어떤 말로 이어 볼까?');

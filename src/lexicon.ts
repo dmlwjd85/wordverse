@@ -117,12 +117,13 @@ export function parts(row: Word) {
 }
 export const findSense = (id: string) => senses.find((s) => s.id === id) ?? first;
 export const waterSenses = waterOrder.map((meaning) => findSense('수' + meaning));
-export function neighbors(s: Sense) {
+export function neighbors(s: Sense, learned?: ReadonlySet<Word>) {
   const same = s.links.slice().sort((a, b) => Number(b[0][0] === s.char) - Number(a[0][0] === s.char));
   if (s.id === '중속') same.sort((a, b) => Number(b[0] === '수중') - Number(a[0] === '수중'));
   const seen = new Set<string>();
   const result: { word: Word; to: Sense }[] = [];
   for (const word of same) {
+    if (learned && !learned.has(word)) continue;
     const to = parts(word).find((t) => t !== s);
     if (!to || seen.has(to.id)) continue;
     result.push({ word, to });

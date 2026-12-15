@@ -1,3 +1,4 @@
+import { generalRecord } from './generalTerms';
 import { extras, words } from './words';
 import { readLog, type Log } from './expedition';
 import { findSense, first, senses } from './lexicon';
@@ -59,9 +60,14 @@ export function combine(left: Journal, right: Journal): Journal {
   return {
     treasures: Array.from(new Set([...left.treasures, ...right.treasures])),
     week: {
-      steps: left.week.steps.map((n, i) => Math.max(n, right.week.steps[i])),
+      steps: left.week.steps.map((n, i) => {
+        if (i === 0 && n === 1 && right.week.steps[0] === 1 && left.week.below !== right.week.below)
+          return 2;
+        return Math.max(n, right.week.steps[i]);
+      }),
       last: latest.week.last,
       below: firstDay.week.below,
+      ...generalRecord([...(left.week.general ?? []), ...(right.week.general ?? [])]),
     },
     stars: {
       found: Array.from(new Set([...left.stars.found, ...right.stars.found])),

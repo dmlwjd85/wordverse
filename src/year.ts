@@ -31,10 +31,15 @@ export function yearIndex(original: RegionFile[], letters: Letter[]) {
       groups.push({
         title: part.name,
         days: days.slice(part.start - start, end - start).map((page) => {
-          if (page.id !== ++cursor || !page.line) throw Error('원고의 일차를 확인해 주세요. ' + page.id);
+          if (page.id !== ++cursor || !page.line)
+            throw Error('원고의 일차를 확인해 주세요. ' + page.id);
           if (page.id <= saved.length) return saved[page.id - 1];
           if (!page.name || !page.speak || !page.targets) throw Error('수업 누락 ' + page.id);
-          return { id: page.id, name: page.name, missions: page.targets.map((target) => ({ target })) };
+          return {
+            id: page.id,
+            name: page.name,
+            missions: page.targets.map((target) => ({ target })),
+          };
         }),
       });
     }
@@ -42,5 +47,10 @@ export function yearIndex(original: RegionFile[], letters: Letter[]) {
   });
   const schedule = buildSchedule(groups);
   if (schedule.days.length !== 365) throw Error('탐험 일차를 확인해 주세요.');
-  return { ...schedule, chapters };
+  // Store only the answer keys so older journals can recover their learned
+  // meanings from per-day steps without loading every question or illustration.
+  const targets = groups.flatMap((group) =>
+    group.days.map((day) => day.missions.map((m) => m.target)),
+  );
+  return { ...schedule, chapters, targets };
 }

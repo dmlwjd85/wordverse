@@ -31,5 +31,7 @@ export function courseAccess(access: Access, log: Log) {
     finished,
     completed: full ? days.filter((d, i) => log.steps[i] === d.count).length : frontier,
     canEnd: full || finished,
+    // Existing accounts can revisit any day. Only an actual full run counts here.
+    generalUnlocked: finished,
   };
 }

@@ -1,0 +1,228 @@
+#malbit-home .expedition.general {
+  width: min(100%, 695px);
+  gap: 18px;
+  text-wrap: pretty;
+}
+#malbit-home .general-nav,
+#malbit-home .general-unit,
+#malbit-home .general-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+#malbit-home .general-nav b,
+#malbit-home .general-unit b,
+#malbit-home .general-feedback > strong {
+  color: var(--gold);
+  font-size: 16px;
+}
+#malbit-home .general-units,
+#malbit-home .general-options,
+#malbit-home .general-feedback {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+#malbit-home .general-unit,
+#malbit-home .general-option,
+#malbit-home .general-feedback article,
+#malbit-home .general-passage {
+  width: 100%;
+  background: linear-gradient(118deg, #1d3359e6, #101836ed);
+  border-radius: 21px;
+  border: 1px solid #9ab9f648;
+  padding: clamp(14px, 3vw, 24px);
+  text-align: left;
+  white-space: normal;
+}
+#malbit-home .general-unit > div {
+  display: grid;
+  flex: 1;
+  min-width: 110px;
+  margin: 0 1.2%;
+}
+#malbit-home .general-unit small,
+#malbit-home .general-feedback small {
+  color: #b5ccea;
+  font-size: 15px;
+}
+#malbit-home .general-unit progress {
+  width: 96%;
+  height: 9px;
+  margin-top: 7px;
+  accent-color: #8adccc;
+}
+#malbit-home .general-number {
+  font-size: 24px;
+  color: #94b3ff;
+  font-weight: 700;
+}
+#malbit-home .general-option {
+  justify-content: flex-start;
+  gap: 16px;
+  font-size: 18px;
+}
+#malbit-home .general-option b {
+  color: #a6c2fd;
+}
+#malbit-home .general-option.right {
+  background: #0f4145;
+  border-color: #67d5c5;
+}
+#malbit-home .general-option:disabled {
+  cursor: default;
+}
+#malbit-home .general-option.wrong {
+  opacity: 0.62;
+}
+#malbit-home .general-passage {
+  font-size: clamp(19px, 3.1cqw, 24px);
+  line-height: 1.75;
+  background: #080f2bd9;
+}
+#malbit-home .general-passage strong {
+  border-bottom: 2px solid var(--gold);
+  padding-bottom: 2px;
+}
+#malbit-home .general-links {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+#malbit-home .general-feedback article {
+  font-size: 17px;
+}
+#malbit-home .general-feedback article strong {
+  font-size: 22px;
+}
+#malbit-home .general-feedback article p {
+  margin-top: 5px;
+}
+#malbit-home .general-links .dict-chip {
+  gap: 3px;
+}
+#malbit-home .new-sky {
+  position: absolute;
+  inset: 100px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 17px;
+  text-align: center;
+  padding: 0 12px 5vh;
+  text-shadow: 0 2px 9px #000;
+}
+#malbit-home .new-sky strong {
+  font-size: clamp(23px, 4vw, 36px);
+}
+#malbit-home .new-sky p {
+  white-space: pre-line;
+  color: #d0ddff;
+  font-size: clamp(15px, 2.1vw, 19px);
+  line-height: 1.7;
+  margin: 0 0 10px;
+}
+#malbit-home .first-orbit {
+  width: clamp(76px, 14vh, 155px);
+  aspect-ratio: 1;
+  font-size: clamp(38px, 7vh, 68px);
+  display: grid;
+  place-items: center;
+  color: #fff2c8;
+  border-radius: 50%;
+  border: 1px solid #a4c9fd66;
+  background: radial-gradient(circle, #fcdd8180, #3854ab58 55%, #456ff31c);
+  box-shadow:
+    inset 1px 1px 20px #9ebffa52,
+    0 0 75px #6689fe85;
+}
+#malbit-home .sky-count {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--gold);
+  border: 1px solid #99bcef50;
+  background: #091537dc;
+  border-radius: 16px;
+  padding: 8px 14px 11px;
+  overflow: hidden;
+  z-index: 4;
+}
+#malbit-home .sky-count::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(90deg, #88aff9, #fff0af);
+  width: var(--collected);
+  height: 3px;
+}
+#malbit-home .sky-count small {
+  color: #d0dcff;
+  font-size: 13px;
+}
+#malbit-home .earned-now,
+#malbit-home .growth-recap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 13px;
+  font-size: 15px;
+  line-height: 1.4;
+  background: #0a183bc4;
+  border: 1px solid #9ebaea50;
+  border-radius: 18px;
+  padding: 9px 16px;
+  color: #d4e2ff;
+}
+#malbit-home .earned-now strong,
+#malbit-home .growth-recap strong {
+  color: var(--gold);
+}
+#malbit-home .growth-recap progress {
+  accent-color: #ffdf90;
+}
+@container (max-width: 720px) {
+  #malbit-home .sky-count {
+    top: 144px;
+    font-size: 13px;
+    padding: 6px 9px 8px;
+  }
+  #malbit-home .sky-count small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) {
+  #malbit-home .first-orbit {
+    display: none;
+  }
+  #malbit-home .new-sky {
+    gap: 8px;
+  }
+}
+#malbit-home .earned-now.milestone {
+  background: linear-gradient(110deg, #523921, #122047);
+  border-color: #ffdc8c;
+  color: #fff0c0;
+}
+#malbit-home .drawer.collection {
+  overflow-y: auto;
+  justify-content: safe center;
+}
+#malbit-home .collection-goal {
+  width: min(430px, 100%);
+  display: grid;
+  gap: 7px;
+  text-align: center;
+  color: var(--gold);
+}
+#malbit-home .collection-goal progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #ffd57b;
+}

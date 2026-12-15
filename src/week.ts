@@ -1,3 +1,4 @@
+import { generalCourse } from './general';
 import { courseAccess, type Access } from './access';
 import { rowFor } from './connections';
 import type { Word } from './words';
@@ -11,6 +12,9 @@ import { reading, readAloud, lessonText, soundChoice } from './lesson';
 
 import {
   chapters,
+  earnedFrom,
+  nextMilestone,
+  totalStars,
   monthFor,
   loadLetter,
   firstLesson,
@@ -28,7 +32,9 @@ import { landscape } from './landscape';
 import { places } from './places';
 
 interface WeekActions {
-  collect: (stars: Sense[], row?: Word) => void;
+  save: () => void;
+  allMeanings: (ch: string, root: string) => void;
+  collect: (stars: Sense[], row?: Word) => { added: Sense[]; count: number };
   follow: (row: Word) => void;
   explore: (star: Sense) => void;
   tone: (rank: number, win?: boolean) => void;
@@ -45,6 +51,9 @@ export function setWeekLog(book: typeof log, mode: Access = 'sequential', previe
 }
 export const progress = {
   canOpen: (i: number) => permissions().canOpen(i),
+  get general() {
+    return permissions().generalUnlocked || (access === 'master' && previewing);
+  },
   get next() {
     return permissions().next;
   },
@@ -73,6 +82,7 @@ export function mountWeek(
   day?: number,
   below?: boolean,
   entry?: { month: number; book: boolean },
+  openGeneral = false,
 ) {
   const host = panel.parentElement!;
   const feedback = host.querySelector<HTMLElement>('.live')!;
@@ -156,7 +166,7 @@ export function mountWeek(
         'copy-notice',
         gate.full || gate.finished
           ? '읽고 싶은 문장을 누르면 그날의 탐험이 열려.'
-          : '별을 여섯 개씩 모을 때마다 편지가 한 줄 더 열려.',
+          : '여섯 문제를 맞힐 때마다 편지가 한 줄 더 열려.',
       );
       notice.setAttribute('role', 'status');
       if (toolbar) {
@@ -204,13 +214,7 @@ export function mountWeek(
           }
         }
         btn(toolbar, 'region', '365일 전체 원고 복사', () => void bundle(true), '전체 복사');
-        btn(
-          toolbar,
-          'region',
-          '픽북용 낱말과 문장 데이터 받기',
-          () => void bundle(false),
-          '픽북용 JSON',
-        );
+        btn(toolbar, 'region', '픽북용 낱말과 문장 데이터 받기', () => void bundle(false), '픽북용 JSON');
       }
       const story = make(area, 'div', 'letter-pages');
       for (const page of letter.days) {
@@ -237,6 +241,10 @@ export function mountWeek(
     }
   }
   const allDone = '모든 별을 밝혔어!';
+  function general() {
+    if (!progress.general) return chart();
+    generalCourse(scene('general'), log, previewing, actions.save, chart, actions.allMeanings);
+  }
   function chart() {
     const gate = permissions();
     if (!gate.canOpen(regions[region].start)) region = homeRegion();
@@ -248,9 +256,14 @@ export function mountWeek(
     else if (!gate.full && next !== undefined) {
       const message =
         next === days.length - 1
-          ? '마지막 별을 모으면 편지가 완성돼!'
-          : next + 1 + '일 차 별 ' + days[next].count + '개를 모으면 ' + (next + 2) + '일 차가 열려!';
+          ? '마지막 문제를 맞히면 편지가 완성돼!'
+          : next + 1 + '일 차 ' + days[next].count + '문제를 맞히면 ' + (next + 2) + '일 차가 열려!';
       make(area, 'p', 'chart-note', message);
+    }
+    if (progress.general) {
+      navigate(previewing ? '일반인 단계 미리보기' : '일반인 단계', area, general);
+    } else {
+      make(area, 'small', 'lead', '365일을 모두 마치면 일반인 단계가 열려요.');
     }
     const month = monthFor(regions[region].start);
     const chapter = chapters[month];
@@ -362,7 +375,25 @@ export function mountWeek(
       );
     make(share, 'strong', '', '이야기를 들려줘');
     lesson(make(share, 'p'), day.speak);
+    const earned = earnedFrom(log);
+    const count = earned.stars.size;
+    const target = nextMilestone(count);
+    if (!previewing) {
+      const recap = make(area, 'div', 'growth-recap');
+      make(recap, 'strong', '', '✦ 모은 별 ' + count + ' / ' + totalStars);
+      const scale = make(recap, 'progress') as HTMLProgressElement;
+      scale.max = totalStars;
+      scale.value = count;
+      scale.setAttribute('aria-label', '모은 별');
+      make(
+        recap,
+        'small',
+        '',
+        target ? target + '개까지 ' + (target - count) + '개 남았어요' : '모든 별을 모았어요',
+      );
+    }
     const go = make(area, 'div', 'camp-actions');
+    if (progress.general) navigate(previewing ? '일반인 단계 미리보기' : '일반인 단계', go, general);
     if (progress.canOpen(index + 1)) navigate(index + 2 + '일 차로', go, () => void launch(index + 1));
     else if (permissions().canEnd)
       navigate('마지막 편지 읽기', go, () => void readBook(chapters.length - 1, days.length));
@@ -403,7 +434,7 @@ export function mountWeek(
     if (!waiting.isConnected) return;
     const missions = orderMissions(day, below ?? log.below);
     const step = below !== undefined || complete(index) ? 0 : log.steps[index];
-    if (below !== undefined && log.steps[0] <= 1) log.below = below;
+
     function play(n: number) {
       if (n === missions.length) {
         finish(index, day);
@@ -453,11 +484,18 @@ export function mountWeek(
             pick.classList.add('tried');
             return;
           }
+          // Replaying the opening along the other route can finish both
+          // first questions. Never trade a previously earned star for one.
+          if (index === 0 && n === 0 && below !== undefined) {
+            if (log.steps[0] === 1 && log.below !== below) record(0, 2);
+            if (!log.steps[0]) log.below = below;
+          }
           record(index, n + 1);
           const row = rowFor(mission.word, mission.stars[0].gloss);
-          actions.collect(mission.stars, row);
+          const gain = actions.collect(mission.stars, row);
           const rare = mission.stars.some((star) => star.id === '수나무');
-          actions.tone(mission.stars[0].rank, rare);
+          const firstRare = gain.added.some((star) => star.rank >= 8);
+          actions.tone(mission.stars[0].rank, firstRare);
           track.children[n].classList.add('lit');
           track.setAttribute('aria-label', n + 1 + '개 완료, 모두 ' + missions.length + '개');
           const start = pick.querySelector('.sound')?.getBoundingClientRect();
@@ -477,8 +515,21 @@ export function mountWeek(
                 : '[' + mission.target + ']의 빛을 찾았어!',
           );
           title(action, mission.discovery);
+          if (gain.added.length && !previewing) {
+            const badge = make(action, 'div', 'earned-now');
+            badge.setAttribute('role', 'status');
+            make(badge, 'strong', '', '✦ 새 별 +' + gain.added.length);
+            for (const star of gain.added) {
+              const label = make(badge, 'span', '', star.displayGloss + ' ');
+              tint(make(label, 'b', '', star.char), star.rank);
+            }
+            const goal = nextMilestone(gain.count - gain.added.length);
+            const hit = goal && gain.count >= goal;
+            if (hit) badge.classList.add('milestone');
+            make(badge, 'span', '', '총 ' + gain.count + '개' + (hit ? ' · 목표 달성!' : ''));
+          }
           const paths = make(action, 'div', 'after-answer');
-          const tail = row ?? (rare ? rowFor('수목', '나무') : undefined);
+          const tail = row ?? (rare && progress.general ? rowFor('수목', '나무') : undefined);
           if (tail)
             btn(
               paths,
@@ -506,7 +557,7 @@ export function mountWeek(
                 { duration: 390, easing: 'cubic-bezier(.18,.75,.25,1)' },
               );
             }
-            collectLight(vista, track.children[n], rare);
+            collectLight(vista, track.children[n], firstRare);
           }
         });
         const sound = soundChoice(option);
@@ -530,7 +581,8 @@ export function mountWeek(
     }
     play(step);
   }
-  if (entry?.book) void readBook(entry.month);
+  if (openGeneral) general();
+  else if (entry?.book) void readBook(entry.month);
   else if (day === undefined) chart();
   else void launch(day);
 }
