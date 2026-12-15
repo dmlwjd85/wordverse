@@ -1,3 +1,4 @@
+import { studyDelay, cancelStudy } from './activity';
 import { connectionsFor, lookup } from './dictionary';
 import { wordRanks } from './lexicon';
 import { malbitKey } from './malbitKeys';
@@ -58,7 +59,7 @@ export function renderMeanings(
       const next = () => {
         select(cursor, true);
         if (++cursor === entries.length) stop();
-        else timer = window.setTimeout(next, 1550);
+        else timer = studyDelay(next, 1550);
       };
       listen.textContent = '멈추기';
       listen.setAttribute('aria-label', '멈추기');
@@ -71,7 +72,7 @@ export function renderMeanings(
   detail.setAttribute('aria-live', 'polite');
   let timer = 0;
   function stop() {
-    clearTimeout(timer);
+    cancelStudy(timer);
     timer = 0;
     listen.textContent = '빛깔 차례로 보기';
     listen.setAttribute('aria-label', listen.textContent);

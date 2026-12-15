@@ -1,3 +1,4 @@
+import { activityNow, studyFrame, cancelStudy } from './activity';
 import { moving } from './motion';
 import type { Earned } from './expedition';
 import { dictionaryEntries } from './malbitFeed';
@@ -116,7 +117,7 @@ export class Sky {
   private pendingPaint = 0;
   private repaint() {
     if (this.pendingPaint || this.backdrop) return;
-    this.pendingPaint = requestAnimationFrame(() => {
+    this.pendingPaint = studyFrame(() => {
       this.pendingPaint = 0;
       if (!this.backdrop) this.paint();
     });
@@ -357,7 +358,7 @@ export class Sky {
       el.onfocus = () => highlight(true);
       el.onblur = () => highlight(false);
     }
-    cancelAnimationFrame(this.frame);
+    cancelStudy(this.frame);
     this.phase = 1;
     if (this.origin) this.burst();
     else this.paint();
@@ -597,7 +598,7 @@ export class Sky {
     const c = this.c;
     c.clearRect(0, 0, this.w, this.h);
     if (this.backdrop) {
-      cancelAnimationFrame(this.frame);
+      cancelStudy(this.frame);
       this.phase = 1;
       this.points = [];
       this.distant = undefined;
@@ -649,11 +650,11 @@ export class Sky {
       this.paint();
       return;
     }
-    const start = performance.now();
+    const start = activityNow();
     const pulse = (now: number) => {
       this.phase = moving() ? Math.min(1, Math.max(0, (now - start) / 560)) : 1;
       this.paint();
-      if (this.phase < 1) this.frame = requestAnimationFrame(pulse);
+      if (this.phase < 1) this.frame = studyFrame(pulse);
     };
     pulse(start);
   }

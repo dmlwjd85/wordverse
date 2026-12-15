@@ -1,3 +1,4 @@
+import { activityNow, studyFrame } from './activity';
 import { moving } from './motion';
 import { art } from './sky';
 
@@ -39,7 +40,7 @@ export function fly(host: HTMLElement, destination: number, arrive: () => void, 
   fog.addColorStop(0.16, '#4957bf');
   fog.addColorStop(0.53, '#1c1c56');
   fog.addColorStop(1, '#050720');
-  const start = performance.now();
+  const start = activityNow();
   let arrived = false;
   function change() {
     if (!arrived) {
@@ -84,7 +85,7 @@ export function fly(host: HTMLElement, destination: number, arrive: () => void, 
     c.restore();
     if (t > 0.7) change();
     canvas.style.opacity = String(clamp((1 - t) * 4.5));
-    requestAnimationFrame(frame);
+    studyFrame(frame);
   }
-  requestAnimationFrame(frame);
+  studyFrame(frame);
 }

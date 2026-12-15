@@ -1,3 +1,4 @@
+import { openColorGuide, colorNames } from './colorGuide';
 import { confirmAnswer, markRetry, recall, sentenceGuide, shuffled } from './answers';
 import { definitionFor } from './expedition';
 import { generalCourse } from './general';
@@ -43,6 +44,7 @@ interface WeekActions {
   tone: (rank: number, win?: boolean) => void;
 }
 
+const introduced = new WeakSet<object>();
 let log = readLog(null);
 let access: Access = 'sequential';
 let previewing = false;
@@ -588,6 +590,24 @@ export function mountWeek(
                 : '[' + mission.target + ']의 빛을 찾았어!',
           );
           title(action, mission.discovery);
+          if (index === 0 && n < 3) {
+            const first = mission.stars[0];
+            const label = make(action, 'div', 'first-color-tip');
+            liveInk(label, () => {
+              label.replaceChildren();
+              lesson(make(label, 'span'), readAloud(first));
+              if (colorNames[first.rank])
+                label.append(
+                  ' · ' +
+                    (first.rank + 1) +
+                    '단계 ' +
+                    colorNames[first.rank] +
+                    ' · 같은 뜻의 ‘' +
+                    first.char +
+                    '’는 같은 색이에요.',
+                );
+            });
+          }
           if (gain.added.length && !previewing) {
             const badge = make(action, 'div', 'earned-now');
             badge.setAttribute('role', 'status');
@@ -654,6 +674,19 @@ export function mountWeek(
       refresh();
     }
     play(step);
+    if (
+      index === 0 &&
+      !log.steps.some(Boolean) &&
+      !log.retry?.length &&
+      !introduced.has(log) &&
+      !previewing
+    ) {
+      const root = panel.closest<HTMLElement>('#malbit-home');
+      if (root && !root.querySelector('dialog[open]')) {
+        introduced.add(log);
+        openColorGuide(root, true);
+      }
+    }
   }
   if (openGeneral) general();
   else if (entry?.book) void readBook(entry.month);

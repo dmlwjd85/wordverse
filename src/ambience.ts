@@ -1,3 +1,4 @@
+import { activityNow, cancelStudy, isInactive, setupActivity, studyDelay } from './activity';
 import { refresh } from './icons';
 import { icon, make } from './ui';
 
@@ -231,19 +232,15 @@ function createBed() {
 
   function animateHtml(el: HTMLAudioElement, to: number, seconds: number) {
     const previous = htmlTimers.get(el);
-    if (previous) window.clearInterval(previous);
+    if (previous) cancelStudy(previous);
     const from = el.volume;
-    const t0 = performance.now();
+    const t0 = activityNow();
     const step = () => {
-      const p = seconds <= 0 ? 1 : Math.min(1, (performance.now() - t0) / (seconds * 1000));
+      const p = seconds <= 0 ? 1 : Math.min(1, (activityNow() - t0) / (seconds * 1000));
       el.volume = from + (to - from) * p;
-      if (p >= 1) {
-        const timer = htmlTimers.get(el);
-        if (timer) window.clearInterval(timer);
-        htmlTimers.delete(el);
-      }
+      if (p >= 1) htmlTimers.delete(el);
+      else htmlTimers.set(el, studyDelay(step, 40));
     };
-    htmlTimers.set(el, window.setInterval(step, 40));
     step();
   }
 
@@ -259,7 +256,7 @@ function createBed() {
       htmlVoice?.pause();
       htmlVoice = el;
     }
-    void el.play().catch(() => {});
+    if (!isInactive()) void el.play().catch(() => {});
     const clip: Clip = {
       onended: null,
       stop(after = 0) {
@@ -337,10 +334,22 @@ function createBed() {
 
   return {
     context: () => ctx,
+    pause() {
+      if (ctx && ctx.state !== 'closed') void ctx.suspend().catch(() => {});
+      htmlBgm?.pause();
+      htmlVoice?.pause();
+    },
+    restore() {
+      if (ctx && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+      for (const el of [htmlBgm, htmlVoice]) {
+        if (el && el.paused && !el.ended) void el.play().catch(() => {});
+      }
+    },
     resume() {
+      if (isInactive()) return;
       const context = ensureContext();
-      if (!context) return;
-      if (context.state === 'suspended') void context.resume().catch(() => {});
+      if (!context) return this.restore();
+      if (context.state !== 'running' || mode === 'html') this.restore();
       if (unlocked) return;
       unlocked = true;
       try {
@@ -375,7 +384,8 @@ const bed = createBed();
 const ambience = createAmbience(bed, memory);
 
 export function tone(rank = 0, win = false) {
-  if (!ambience.sound || typeof window === 'undefined' || !window.AudioContext) return;
+  if (isInactive() || !ambience.sound || typeof window === 'undefined' || !window.AudioContext)
+    return;
   try {
     bed.resume();
     const context = bed.context();
@@ -401,6 +411,10 @@ export function tone(rank = 0, win = false) {
 }
 
 export function setupSound(root: HTMLElement) {
+  setupActivity(root, (paused) => {
+    if (paused) bed.pause();
+    else if (ambience.sound) bed.restore();
+  });
   const toggle = root.querySelector<HTMLButtonElement>('.audio')!;
   function apply() {
     const on = ambience.sound;
@@ -427,7 +441,7 @@ export function setupSound(root: HTMLElement) {
     'pointerdown',
     (e) => {
       if ((e.target as Element | null)?.closest?.('.audio')) return;
-      ambience.unlock();
+      if (!isInactive()) ambience.unlock();
     },
     true,
   );
@@ -436,7 +450,7 @@ export function setupSound(root: HTMLElement) {
     (e) => {
       if (e.repeat) return;
       if ((e.target as Element | null)?.closest?.('.audio')) return;
-      ambience.unlock();
+      if (!isInactive()) ambience.unlock();
     },
     true,
   );

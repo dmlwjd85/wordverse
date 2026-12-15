@@ -1,3 +1,5 @@
+import { studyDelay, cancelStudy } from './activity';
+import { openColorGuide, setupColorGuide } from './colorGuide';
 import { confirmAnswer, shuffled, recall, markRetry } from './answers';
 import { adultStatus } from './adultProgress';
 import { entriesFor, renderMeanings } from './allMeanings';
@@ -122,6 +124,7 @@ function save() {
 function switchBook(next: Journal, access: Access, preview = false) {
   q('.flight')?.remove();
   q<HTMLDialogElement>('.follow')?.close();
+  q<HTMLDialogElement>('.color-guide')?.close();
   treasures.clear();
   for (const t of next.treasures) treasures.add(t);
   book = next;
@@ -178,7 +181,7 @@ function sheet(title: string) {
 }
 function close() {
   clearMeanings();
-  clearTimeout(shineTimer);
+  cancelStudy(shineTimer);
   pop.hidden = true;
   pop.replaceChildren();
   if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
@@ -343,7 +346,7 @@ function meanings(s: Sense) {
   const pulse = make(card, 'div', 'subtext', '같은 소리에 어떤 뜻이 숨어 있을까?');
   const replay = btn(card, 'chip', '빛깔 차례로 보기', playSenses, '빛깔 차례로 보기');
   function playSenses() {
-    clearTimeout(shineTimer);
+    cancelStudy(shineTimer);
     let index = 0;
     replay.textContent = '처음부터 다시 보기';
     function hop() {
@@ -357,7 +360,7 @@ function meanings(s: Sense) {
         item.displayGloss + ' ' + senseRef(item) + (sample ? ' · ' + wordRef(sample) : ''),
       );
       tone(item.rank);
-      if (index < list.length) shineTimer = window.setTimeout(hop, 1550);
+      if (index < list.length) shineTimer = studyDelay(hop, 1550);
     }
     hop();
   }
@@ -730,7 +733,7 @@ function collection(tab: Shelf = 'samples', query = '수상') {
 let updateReader: (() => void) | undefined;
 function read(k = 0) {
   updateReader = render;
-  clearTimeout(timer);
+  cancelStudy(timer);
   panel.replaceChildren();
   const s = science[k];
   const bar = make(panel, 'div', 'choices');
@@ -808,7 +811,7 @@ function read(k = 0) {
     }
   }
   function stop() {
-    clearTimeout(timer);
+    cancelStudy(timer);
     playing = false;
     play.setAttribute('aria-label', '타자 재생');
     play.replaceChildren();
@@ -833,10 +836,7 @@ function read(k = 0) {
         stop();
         return;
       }
-      timer = window.setTimeout(
-        step,
-        s.marks.some((m) => m.end === input.value.length) ? 400 : 100,
-      );
+      timer = studyDelay(step, s.marks.some((m) => m.end === input.value.length) ? 400 : 100);
     }
     step();
   }
@@ -860,7 +860,7 @@ function show(
   general = false,
 ) {
   close();
-  clearTimeout(timer);
+  cancelStudy(timer);
   updateReader = undefined;
   refreshDictionary = undefined;
   page = next;
@@ -1045,6 +1045,7 @@ root.querySelectorAll<HTMLElement>('.navitem').forEach((b) => {
   } else b.onclick = () => show(b.dataset.place as Page);
 });
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
+setupColorGuide(root);
 setupMotion(root);
 setupSound(root);
 setupFullscreen(root);
@@ -1071,6 +1072,7 @@ function openRequested(preview = false) {
     });
   else if (preview || requested.has('map')) show('week');
   else show('arrival');
+  if (requested.has('guide')) openColorGuide(root);
 }
 openRequested();
 subscribeFeed(() => {

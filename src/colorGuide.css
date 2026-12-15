@@ -1,0 +1,283 @@
+#malbit-home .tools .color-help {
+  height: 42px;
+  flex: none;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 13px;
+  border: 1px solid #b3cfff50;
+  border-radius: 24px;
+  background: #13204a;
+  color: #f6f9ff;
+}
+#malbit-home .guide-dots {
+  display: flex;
+  align-items: center;
+  transform: rotate(-18deg);
+}
+#malbit-home .guide-dots i {
+  width: 4px;
+  height: 15px;
+  border-radius: 3px;
+  margin: 0 0.5px;
+}
+#malbit-home .guide-dots i:first-child,
+#malbit-home .guide-dots i:last-child {
+  height: 9px;
+}
+#malbit-home .guide-dots i:nth-child(3) {
+  height: 20px;
+}
+#malbit-home .family.color-guide {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  overflow: auto;
+  max-height: 91vh;
+  max-height: min(91dvh, 880px);
+  padding: 24px clamp(16px, 4vw, 28px);
+  width: min(480px, calc(100% - 24px));
+  line-height: 1.5;
+}
+#malbit-home .color-guide .close-family {
+  font-size: 27px;
+  line-height: 1;
+  top: 12px;
+  right: 12px;
+}
+#malbit-home .color-guide h2 {
+  font-size: clamp(21px, 4.8vw, 26px);
+  margin: 16px 0 10px;
+  outline: none;
+  line-height: 1.35;
+}
+#malbit-home .color-guide h3 {
+  font-size: 18px;
+  margin: 18px 0 8px;
+}
+#malbit-home .color-guide p {
+  font-size: 16px;
+  color: #dae5ff;
+}
+#malbit-home .color-guide .guide-example,
+#malbit-home .guide-examples > div {
+  background: #080f2c;
+  text-align: center;
+  padding: 17px 8px;
+  border: 1px solid #b3cfff33;
+  border-radius: 16px;
+}
+#malbit-home .color-guide .guide-example {
+  font-size: clamp(21px, 5vw, 25px);
+  color: white;
+  font-weight: 700;
+  margin: 16px 0;
+}
+#malbit-home .guide-actions,
+#malbit-home .guide-examples {
+  display: flex;
+  gap: 9px;
+  margin-top: 14px;
+}
+#malbit-home .guide-actions button,
+#malbit-home .guide-examples > div {
+  flex: 1;
+  min-width: 0;
+}
+#malbit-home .guide-examples > div {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+}
+#malbit-home .guide-examples strong {
+  font-size: 27px;
+}
+#malbit-home .guide-examples small {
+  color: #c9d8f5;
+  font-size: 13px;
+}
+#malbit-home .tier-list {
+  padding: 0;
+  list-style: none;
+  margin: 12px 0;
+  display: grid;
+  gap: 4px;
+}
+#malbit-home .tier-list li {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr 1.4fr;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 11px;
+  background: #070e29;
+}
+#malbit-home .tier-list li > b {
+  border-radius: 10px;
+  color: #070e29;
+  background: var(--tier);
+  line-height: 31px;
+  text-align: center;
+}
+#malbit-home .tier-list li > strong {
+  color: var(--tier);
+}
+#malbit-home .tier-list li > span {
+  text-align: right;
+}
+#malbit-home .tier-list li > small {
+  font-size: 14px;
+  color: #cdd9f4;
+}
+#malbit-home .color-guide .guide-actions button,
+#malbit-home .color-guide .guide-next {
+  min-height: 46px;
+  border-radius: 14px;
+  white-space: normal;
+  font-weight: 700;
+}
+#malbit-home .color-guide .guide-option,
+#malbit-home .color-guide .guide-neutral {
+  background: #203568;
+  border: 1px solid #739bd4;
+  padding: 10px 5px;
+}
+#malbit-home .color-guide .guide-option {
+  font-size: 20px;
+}
+#malbit-home .color-guide .guide-option.matched {
+  border-color: #68f4a3;
+  background: #174445;
+}
+#malbit-home .color-guide .guide-result {
+  color: #a6f1e1;
+  font-weight: 600;
+  margin-top: 14px;
+}
+#malbit-home .color-guide .guide-result:empty {
+  display: none;
+}
+#malbit-home .color-guide .guide-next {
+  color: #092436;
+  background: #a3f4e1;
+  width: 100%;
+  font-size: 16px;
+}
+#malbit-home .color-guide .guide-link {
+  color: #ccdcfd;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@container (min-width:591px) {
+  #malbit-home .wvworld:not(.opening) nav {
+    position: static;
+    transform: none;
+    gap: clamp(10px, 1.7cqw, 36px);
+  }
+}
+@container (max-width:1380px) {
+  #malbit-home .tools {
+    gap: 6px;
+  }
+}
+@container (max-width:1050px) {
+  #malbit-home .tools .color-help {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  #malbit-home .tools .guide-dots {
+    display: none;
+  }
+  #malbit-home .wvworld:not(.opening) .account {
+    width: 38px;
+  }
+}
+@container (min-width:591px) and (max-width:810px) {
+  #malbit-home .wvworld:not(.opening) .brand > span {
+    display: none;
+  }
+  #malbit-home .wvworld:not(.opening) .tools {
+    gap: 4px;
+  }
+  #malbit-home .wvworld:not(.opening) .tools .only {
+    height: 36px;
+    width: 36px;
+  }
+  #malbit-home .wvworld:not(.opening) nav {
+    gap: 10px;
+  }
+}
+@container (max-width:870px) {
+  #malbit-home .opening .tools .motion span,
+  #malbit-home .opening .tools .audio.listen span {
+    display: none;
+  }
+  #malbit-home .opening .tools .motion,
+  #malbit-home .opening .tools .audio.listen {
+    width: 40px;
+    padding: 0;
+  }
+  #malbit-home .opening .tools {
+    gap: 6px;
+  }
+}
+@container (max-width:590px) {
+  #malbit-home .wvworld:not(.opening) nav {
+    position: absolute;
+    transform: translateX(-50%);
+    gap: clamp(14px, 5cqw, 28px);
+  }
+  #malbit-home .tools {
+    gap: 5px;
+  }
+  #malbit-home .tools .color-help {
+    height: 38px;
+  }
+}
+@container (max-width:445px) {
+  #malbit-home .wvworld:not(.opening) .brand > span {
+    display: none;
+  }
+  #malbit-home .wvworld:not(.opening) header {
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  #malbit-home .wvworld:not(.opening) .tools .only,
+  #malbit-home .wvworld:not(.opening) .tools .account {
+    width: 36px;
+    height: 36px;
+  }
+  #malbit-home .opening .brand > span {
+    display: none;
+  }
+}
+
+#malbit-home .first-color-tip {
+  line-height: 1.55;
+  text-wrap: balance;
+  color: #e2eeff;
+  font-size: 15px;
+}
+#malbit-home .first-color-tip .wording {
+  font-weight: 700;
+}
+#malbit-home .guide-result {
+  text-wrap: balance;
+}
+#malbit-home .color-guide {
+  overscroll-behavior: contain;
+}
+#malbit-home .color-guide .guide-next[hidden] {
+  display: none;
+}
+@container (max-width:365px) {
+  #malbit-home .tier-list li {
+    gap: 4px;
+    padding-right: 6px;
+    font-size: 15px;
+  }
+  #malbit-home .tier-list li > small {
+    font-size: 13px;
+  }
+}
