@@ -504,9 +504,10 @@ export function mountWeek(
       const area = scene('encounter', index);
       const track = top(area, index, n);
       const attempt = 'basic-' + index + '-' + day.missions.indexOf(mission);
+      const meaning = mission.sentence ? mission.clue : definitionFor(mission.target);
       if (!recalled && log.retry?.includes(attempt)) {
         area.classList.add('without-picture');
-        recall(area, mission.word, definitionFor(mission.target), () => play(n, true));
+        recall(area, mission.word, meaning, () => play(n, true));
         refresh();
         return;
       }
@@ -542,7 +543,7 @@ export function mountWeek(
         help.replaceChildren();
         if (retry) {
           help.classList.add('retry');
-          lesson(make(help, 'b'), '[' + mission.target + '] · ' + definitionFor(mission.target));
+          lesson(make(help, 'b'), '[' + mission.target + '] · ' + meaning);
           btn(help, 'chip', '낱말 만들고 다시 풀기', () => play(n), '낱말 만들고 다시 풀기');
           help.scrollIntoView({ block: 'nearest' });
         } else lesson(make(help, 'span'), mission.clue);

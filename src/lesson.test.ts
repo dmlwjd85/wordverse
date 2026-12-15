@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { days, loadDay } from './expedition';
+import { chapters, days, definitionFor, loadDay } from './expedition';
 import { lessonText, reading, wordRef, soundChoice } from './lesson';
 import { colors, parts, senses } from './lexicon';
 import { words } from './words';
@@ -78,5 +78,33 @@ describe('설명에서 뜻과 한자음 구분하기', () => {
         }
       }
     }
+  });
+});
+
+describe('첫 두 장의 문장 문제', () => {
+  const cards = week.map((day) => day.missions.find((m) => m.sentence)!);
+  const first = cards.slice(0, chapters[1].end);
+
+  it('하루 한 장면씩 짧게 읽고, 단서와 같은 풀이로 완성된 문장을 읽는다', () => {
+    const scenes = new Set<string>();
+    for (const m of first) {
+      const { text } = lessonText(m.scene);
+      scenes.add(text);
+      expect(text.length).toBeLessThanOrEqual(30);
+      expect(text.split(/\s+/).length).toBeLessThanOrEqual(8);
+      expect(text.match(/□+/g)).toEqual(['□'.repeat(m.word.length)]);
+      expect(m.clue).not.toContain(m.word);
+      expect(m.clue.length).toBeLessThanOrEqual(20);
+      expect(lessonText(m.discovery).text).toBe(
+        m.word + ' · ' + m.clue + '\n' + text.replace(/□+/, m.word),
+      );
+    }
+    expect(scenes.size).toBe(first.length);
+  });
+
+  it('처음 만나는 말의 쉬운 단서가 이후 장의 같은 낱말에 섞이지 않는다', () => {
+    expect(first[0].scene).toContain('물속에서 찰칵!');
+    expect(first[8].scene).toBe('바위도 돌도 모두 □□이야.');
+    for (const m of cards.slice(first.length)) expect(m.clue).toBe(definitionFor(m.target));
   });
 });

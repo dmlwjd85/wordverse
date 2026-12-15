@@ -1,3 +1,4 @@
+import { earlySentence } from './earlySentences';
 import type { Card } from './expedition';
 
 // Each blank is bound to a particular sense, even for identical spellings.
@@ -774,8 +775,10 @@ const contexts: Record<string, [string, string, string]> = {
 export function contextCard(card: Card, day: number, meaning: string): Card {
   const { target } = card;
   const word = target.split('/')[0];
-  const [a, b, scene] = contexts[target];
-  const choices = [a, b];
+  const [a, b, standardScene] = contexts[target];
+  const starter = earlySentence(day, target);
+  const [scene, gloss, alternatives] = starter ?? [standardScene, meaning];
+  const choices = alternatives ? [...alternatives] : [a, b];
   const answer = day % 3;
   choices.splice(answer, 0, target);
   return {
@@ -784,10 +787,10 @@ export function contextCard(card: Card, day: number, meaning: string): Card {
     sentence: true,
     prompt: '?'.repeat(word.length),
     scene,
-    ask: '빈칸에 들어갈 낱말은?',
+    ask: starter ? '빈칸에 맞는 말은?' : '빈칸에 들어갈 낱말은?',
     choices: choices.map((k) => '[' + k + ']'),
     answer,
-    clue: meaning,
-    discovery: '[' + target + '] · ' + meaning + '\n' + scene.replace(/□+/, '[' + target + ']'),
+    clue: gloss,
+    discovery: '[' + target + '] · ' + gloss + '\n' + scene.replace(/□+/, '[' + target + ']'),
   };
 }
