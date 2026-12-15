@@ -87,7 +87,11 @@ export function earnedFrom(log: Log) {
     if (!count) continue;
     const targets =
       day === 0 && log.below ? [course[0][1], course[0][0], ...course[0].slice(2)] : course[day];
-    for (const target of targets.slice(0, count)) {
+    const solved = targets.slice(0, count);
+    // An earlier edition had a real 歸家 cloze in slot 3. Keep the credit
+    // for that answer, independently of the corrected story and future play.
+    if (day === 99 && count >= 3 && log.day100Word === '귀가') solved[2] = '귀가/돌아가다';
+    for (const target of solved) {
       learned.add(target);
       const row = entriesByKey.get(target);
       if (row) rows.add(row);
@@ -150,6 +154,7 @@ export function orderMissions(day: Day, below: boolean) {
 export type Log = AdultRecord & {
   general?: string[];
   retry?: string[];
+  day100Word?: '귀가' | '동물';
   steps: number[];
   last: number;
   below: boolean;
@@ -163,10 +168,13 @@ export function readLog(raw: string | null, calendar = days): Log {
       const n = data.steps[i];
       return Number.isInteger(n) && n >= 0 && n <= count ? n : 0;
     });
+    // Logs saved before the correction have no discriminator for the old quiz.
+    const day100Word: Log['day100Word'] = data.day100Word === '동물' ? '동물' : '귀가';
     return {
       steps,
       last: Number.isInteger(data.last) && calendar[data.last] ? data.last : 0,
       below: data.below === true,
+      ...(steps[99] >= 3 ? { day100Word } : {}),
       ...(Array.isArray(data.retry) && data.retry.length
         ? {
             retry: [

@@ -70,6 +70,7 @@ export const progress = {
 
 function record(day: number, count: number) {
   log.last = day;
+  if (day === 99 && count === 3) log.day100Word ??= '동물';
   log.steps[day] = Math.max(count, log.steps[day]);
 }
 const skins = days.map((_, i) => [0, 1, 2, 4, 3, 6, 5][i % 7]);

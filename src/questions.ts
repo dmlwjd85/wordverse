@@ -129,6 +129,14 @@ export function questions(page: Page, rows: Word[]): Card[] {
           '토끼가 키운 당근 잎이 납작해졌어.',
           '미안한 마음을 전하는 [사과/사과하다]야. 과수원에서 딴 [사과/모래]와는 빛깔도 다르지?',
         ],
+        100: [
+          '토끼는 어떤 [감정/느끼다]을 느꼈을까?',
+          '속상했어',
+          '신이 났어',
+          '뿌듯했어',
+          '토끼는 미안하다는 말을 듣고 싶었어.',
+          '두 귀가 축 처졌네. 토끼가 속상했나 봐. 이런 마음을 [감정/느끼다]이라고 해.',
+        ],
         183: [
           '서울을 가리키는 이 말의 뜻은?',
           '나라의 중심 도시',
@@ -242,6 +250,7 @@ export function questions(page: Page, rows: Word[]): Card[] {
       const candidates = stars.filter((s) => s.links.length > 1);
       if (candidates.length) {
         const shared = candidates[rand(candidates.length)];
+        const batchim = (shared.char.charCodeAt(0) - 44032) % 28;
         const anchor = sample(shared.links.filter((w) => w !== row));
         const other = [a, b, ...rows, ...words].filter(
           (w) => !w[0].includes(shared.char) && w[0] !== word,
@@ -250,15 +259,18 @@ export function questions(page: Page, rows: Word[]): Card[] {
         return quiz(
           '??',
           definition(anchor),
-          '‘' +
-            readAloud(shared) +
-            '’' +
-            ((shared.char.charCodeAt(0) - 44032) % 28 ? '이' : '가') +
-            ' 또 들어간 말은?',
+          '‘' + readAloud(shared) + '’' + (batchim ? '이' : '가') + ' 또 들어간 말은?',
           ref,
           [wordRef(other[0]), wordRef(second)],
           correct,
-          wordRef(anchor) + ' ↔ ' + ref + '\n' + readAloud(shared) + '로 이어졌어. ' + hint,
+          wordRef(anchor) +
+            ' ↔ ' +
+            ref +
+            '\n' +
+            readAloud(shared) +
+            (batchim && batchim !== 8 ? '으로' : '로') +
+            ' 이어졌어. ' +
+            hint,
         );
       }
     }
