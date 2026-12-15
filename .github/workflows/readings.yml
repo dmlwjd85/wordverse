@@ -1,0 +1,47 @@
+name: Record Korean readings
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: '녹음 범위 (OpenAI API 사용료 발생)'
+        type: choice
+        options: [day-one, all]
+        default: day-one
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: korean-readings
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - name: Record missing readings
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SCOPE: ${{ inputs.scope }}
+        run: node scripts/record-readings.mjs "--$SCOPE"
+      - name: Save clips for review
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: korean-readings
+          path: src/reading-audio/*.mp3
+          if-no-files-found: warn
+          retention-days: 14
