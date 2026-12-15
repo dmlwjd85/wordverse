@@ -1,0 +1,52 @@
+name: Record Korean readings
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'plan은 설정만 확인합니다. day-one과 all은 OpenAI API 사용료가 발생합니다.'
+        type: choice
+        options: [plan, day-one, all]
+        default: plan
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: korean-readings
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+        if: inputs.scope != 'plan'
+      - name: Record missing readings
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          if [ "$SCOPE" = plan ] && [ -z "$OPENAI_API_KEY" ]; then
+            echo "::notice::OPENAI_API_KEY is not configured for this job."
+          fi
+          node scripts/record-readings.mjs "--$SCOPE"
+      - name: Save clips for review
+        if: always() && inputs.scope != 'plan'
+        uses: actions/upload-artifact@v5
+        with:
+          name: korean-readings
+          path: src/reading-audio/*.mp3
+          if-no-files-found: warn
+          retention-days: 14

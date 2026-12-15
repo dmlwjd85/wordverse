@@ -1,0 +1,57 @@
+#malbit-home .reading-slot {
+  display: inline-grid;
+  place-items: center;
+}
+#malbit-home .reading-slot > * {
+  grid-area: 1 / 1;
+}
+/* Reserve the button's exact width so the neighbouring control never shifts. */
+#malbit-home .reading-slot .launch:disabled {
+  visibility: hidden;
+  pointer-events: none;
+}
+#malbit-home .read-together {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #e1edff;
+  font-weight: 600;
+  font-size: 15px;
+}
+#malbit-home .read-together svg {
+  width: 18px;
+  color: #a9dcff;
+}
+#malbit-home .trip-caption.reading {
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: clamp(18px, 2.3cqw, 22px);
+}
+#malbit-home .reading .reading-part {
+  color: #f1f5ff;
+  border-radius: 14px;
+  padding: 3px 9px;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+#malbit-home .reading .reading-now {
+  box-shadow:
+    inset 0 0 0 1px #ffe49cba,
+    0 0 14px #8ad3ff35;
+  background: #0b183e;
+}
+#malbit-home .encounter.found .pair .rune.reading-now::before {
+  border-color: #ffdf90;
+  box-shadow:
+    0 0 17px #ffde8599,
+    inset 0 0 14px #89ceffa8;
+}
+@container (max-width: 400px) {
+  #malbit-home .reading .reading-part {
+    padding: 2px 5px;
+  }
+  #malbit-home .read-together {
+    font-size: 13px;
+  }
+}

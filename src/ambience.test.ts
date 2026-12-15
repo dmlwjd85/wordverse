@@ -193,4 +193,44 @@ describe('말빛 소리', () => {
     expect(player.clips).toHaveLength(2);
     expect(player.clips.every((clip) => clip.stopped)).toBe(true);
   });
+
+  it('인사와 겹치지 않게 한 번씩 읽고, 끝나면 배경음이 돌아온다', async () => {
+    const player = bed();
+    const sound = createAmbience(player, store());
+    expect(sound.reading()).toBeUndefined();
+    sound.enable();
+    await flush();
+    const greeting = player.clips.find((c) => !c.loop)!;
+    const speaker = sound.reading()!;
+    expect(greeting.stopped).toBe(true);
+    greeting.finish();
+    expect(player.ramps.at(-1)?.gain).toBe(DUCKED_LEVEL);
+    await speaker.say('물-수.mp3');
+    await speaker.say('속-중.mp3');
+    expect(player.clips.slice(-2).map((c) => [c.url, c.stopped])).toEqual([
+      ['물-수.mp3', true],
+      ['속-중.mp3', false],
+    ]);
+    speaker.stop();
+    expect(player.clips.at(-1)?.stopped).toBe(true);
+    expect(player.ramps.at(-1)?.gain).toBe(BGM_LEVEL);
+    expect(player.clips.find((c) => c.loop)?.stopped).toBe(false);
+  });
+
+  it('문제를 떠나거나 음소거하면 뒤늦게 도착한 소리와 남은 음을 재생하지 않는다', async () => {
+    for (const mute of [false, true]) {
+      const player = bed(true);
+      const sound = createAmbience(player, store());
+      sound.enable();
+      const speaker = sound.reading()!;
+      const pending = speaker.say('물-수.mp3');
+      if (mute) sound.disable();
+      else speaker.stop();
+      for (let i = 0; i < 3; i++) player.release();
+      await pending;
+      await speaker.say('속-중.mp3');
+      expect(player.clips.filter((c) => !c.loop).every((c) => c.stopped)).toBe(true);
+      expect(player.clips.map((clip) => clip.url)).toEqual([greetingUrl(), bgmUrl(), '물-수.mp3']);
+    }
+  });
 });

@@ -1,3 +1,4 @@
+import { answerReading, prepareAnswer, stopAnswerReading } from './answerReading';
 import { openColorGuide, colorNames } from './colorGuide';
 import { confirmAnswer, markRetry, recall, sentenceGuide, shuffled } from './answers';
 import { definitionFor } from './expedition';
@@ -92,6 +93,7 @@ export function mountWeek(
   const host = panel.parentElement!;
   const feedback = host.querySelector<HTMLElement>('.live')!;
   function scene(mode: string, index?: number) {
+    stopAnswerReading();
     landscape(host);
     panel.replaceChildren();
     panel.scrollTop = 0;
@@ -508,6 +510,7 @@ export function mountWeek(
         refresh();
         return;
       }
+      prepareAnswer(mission);
       const place = mission.view ? places[mission.view] : undefined;
       area.classList.toggle('without-picture', !place);
       const slot = place ? make(area, 'div', 'openview') : undefined;
@@ -579,16 +582,9 @@ export function mountWeek(
           illuminate(pair, mission);
           area.classList.add('found');
           action.replaceChildren();
-          const ribbon = make(action, 'div', 'trip-caption');
+          const ribbon = make(action, 'div', 'trip-caption reading');
           icon(ribbon, 'sparkles');
-          lesson(
-            make(ribbon, 'span'),
-            rare
-              ? '나무 별 · ' + readAloud(mission.stars[0])
-              : row
-                ? mission.stars.map(readAloud).join(' + ')
-                : '[' + mission.target + ']의 빛을 찾았어!',
-          );
+          if (rare) make(ribbon, 'span', '', '나무 별 ·');
           title(action, mission.discovery);
           if (index === 0 && n < 3) {
             const first = mission.stars[0];
@@ -631,9 +627,12 @@ export function mountWeek(
               () => actions.follow(tail),
               row ? '꼬리 낱말' : '나무 별 잇기',
             );
-          navigate(n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로', paths, () =>
-            play(n + 1),
+          const next = navigate(
+            n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로',
+            make(paths, 'div', 'reading-slot'),
+            () => play(n + 1),
           );
+          answerReading(mission, ribbon, pair, next);
           refresh();
           panel.scrollTop = 0;
           if (moving()) {

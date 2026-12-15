@@ -22,7 +22,7 @@ export type Clip = {
 export type Bed = {
   resume: () => void;
   ramp: (gain: number, seconds: number) => void;
-  play: (url: string, loop: boolean) => Promise<Clip | undefined>;
+  play: (url: string, loop: boolean, current?: () => boolean) => Promise<Clip | undefined>;
 };
 
 export type SoundStore = {
@@ -50,9 +50,11 @@ export function createAmbience(bed: Bed, store: SoundStore) {
   let generation = 0;
   let music: Clip | undefined;
   let voice: Clip | undefined;
+  let speech = 0;
 
   function halt() {
     generation += 1;
+    speech += 1;
     active = false;
     greetingPending = false;
     const fading = music;
@@ -69,19 +71,16 @@ export function createAmbience(bed: Bed, store: SoundStore) {
   }
 
   async function speak(ticket: number) {
+    const id = ++speech;
     greetingPending = true;
     let clip: Clip | undefined;
     try {
-      clip = await bed.play(greetingUrl(), false);
+      clip = await bed.play(greetingUrl(), false, () => id === speech);
     } catch {
       clip = undefined;
     }
-    if (ticket !== generation || !sound) {
+    if (id !== speech || ticket !== generation || !sound) {
       clip?.stop();
-      if (ticket === generation) {
-        greetingPending = false;
-        if (sound) bed.ramp(BGM_LEVEL, DUCK_OUT);
-      }
       return;
     }
     if (!clip) {
@@ -94,7 +93,7 @@ export function createAmbience(bed: Bed, store: SoundStore) {
     voice = clip;
     clip.onended = () => {
       if (voice === clip) voice = undefined;
-      if (sound && ticket === generation) bed.ramp(BGM_LEVEL, DUCK_OUT);
+      if (sound && id === speech) bed.ramp(BGM_LEVEL, DUCK_OUT);
     };
   }
 
@@ -124,6 +123,42 @@ export function createAmbience(bed: Bed, store: SoundStore) {
   }
 
   return {
+    // A single review owns the voice channel for both syllables. A late
+    // greeting or a slow download must not interrupt a newer reading.
+    reading() {
+      if (!sound) return;
+      const id = ++speech;
+      let part = 0;
+      greeted = true;
+      greetingPending = false;
+      voice?.stop();
+      voice = undefined;
+      bed.resume();
+      bed.ramp(DUCKED_LEVEL, 0.1);
+      return {
+        async say(url: string) {
+          if (speech !== id) return;
+          const index = ++part;
+          const current = () => speech === id && part === index;
+          voice?.stop();
+          voice = undefined;
+          try {
+            const clip = await bed.play(url, false, current);
+            if (current()) voice = clip;
+            else clip?.stop();
+          } catch {
+            // The visual cue and the next button work even without audio.
+          }
+        },
+        stop() {
+          if (speech !== id) return;
+          speech++;
+          voice?.stop();
+          voice = undefined;
+          bed.ramp(BGM_LEVEL, DUCK_OUT);
+        },
+      };
+    },
     get sound() {
       return sound;
     },
@@ -216,6 +251,11 @@ function createBed() {
         })
         .then((bytes) => context.decodeAudioData(bytes));
       pending.catch(() => decoded.delete(url));
+      // Keep only the recent questions, the greeting and the music decoded.
+      if (decoded.size >= 16) {
+        const oldest = [...decoded.keys()].find((key) => key !== bgmUrl() && key !== greetingUrl());
+        if (oldest) decoded.delete(oldest);
+      }
       decoded.set(url, pending);
     }
     return pending;
@@ -273,11 +313,16 @@ function createBed() {
     return clip;
   }
 
-  async function webPlay(url: string, loop: boolean): Promise<Clip | undefined> {
+  async function webPlay(
+    url: string,
+    loop: boolean,
+    current?: () => boolean,
+  ): Promise<Clip | undefined> {
     const context = ensureContext();
     if (!context || !bgmGain || !voiceGain) return htmlPlay(url, loop);
     try {
       const buffer = await decode(context, url);
+      if (current && !current()) return;
       if (mode === 'html' || !bgmGain || !voiceGain) return htmlPlay(url, loop);
       const src = context.createBufferSource();
       src.buffer = buffer;
@@ -324,6 +369,9 @@ function createBed() {
       src.onended = () => clip.onended?.();
       return clip;
     } catch {
+      if (current && !current()) return;
+      // One missing reading should never switch off Web Audio for the music.
+      if (!loop && url !== greetingUrl()) return;
       mode = 'html';
       stopNode(loop ? loopNode : voiceNode, 0);
       if (loop) loopNode = undefined;
@@ -373,15 +421,25 @@ function createBed() {
       }
       if (htmlBgm) animateHtml(htmlBgm, level, seconds);
     },
-    play(url: string, loop: boolean) {
+    prepare(url: string) {
+      const context = ensureContext();
+      if (context && mode === 'web') void decode(context, url).catch(() => {});
+    },
+    play(url: string, loop: boolean, current?: () => boolean) {
       if (mode === 'html') return Promise.resolve(htmlPlay(url, loop));
-      return webPlay(url, loop);
+      return webPlay(url, loop, current);
     },
   };
 }
 
 const bed = createBed();
 const ambience = createAmbience(bed, memory);
+
+export function prepareReadings(urls: string[]) {
+  if (ambience.sound) for (const url of urls) bed.prepare(url);
+}
+
+export const beginReading = () => ambience.reading();
 
 export function tone(rank = 0, win = false) {
   if (isInactive() || !ambience.sound || typeof window === 'undefined' || !window.AudioContext)
