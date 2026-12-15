@@ -55,3 +55,86 @@
     font-size: 13px;
   }
 }
+
+/* Echo the active sound in the sentence without moving the surrounding text. */
+#malbit-home .found .trip-title .reading-match {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.11em;
+  text-shadow: 0 0 12px color-mix(in srgb, currentColor 50%, transparent);
+}
+
+#malbit-home .found .earned-now {
+  max-width: 100%;
+  gap: 4px 12px;
+  padding: 6px 10px;
+}
+#malbit-home .new-stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 10px;
+}
+#malbit-home .star-count {
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 12px;
+  background: #233867;
+  box-shadow: inset 0 0 0 1px #aad4ff47;
+  border-radius: 14px;
+  font-size: 16px;
+  color: #f0f6ff;
+}
+#malbit-home .star-count .wording span {
+  font-size: 1.22em;
+}
+#malbit-home .star-count svg {
+  width: 16px;
+  height: 16px;
+  color: #b5d7ff;
+}
+#malbit-home .star-count b {
+  text-wrap: balance;
+  line-height: 1.3;
+}
+#malbit-home .star-count b,
+#malbit-home .count-stars {
+  color: #ffe099;
+}
+#malbit-home .count-stars {
+  display: flex;
+  font-size: 18px;
+}
+#malbit-home:not(.still) .star-count[aria-pressed='true'] .count-stars span {
+  animation: count-star 0.38s ease-out;
+}
+@keyframes count-star {
+  50% {
+    transform: translateY(-4px) scale(1.2);
+    color: white;
+  }
+}
+
+@container (max-width: 365px) {
+  #malbit-home .star-count {
+    gap: 5px;
+    padding-inline: 7px;
+    font-size: 15px;
+  }
+  #malbit-home .count-stars {
+    font-size: 14px;
+  }
+}
+@media (max-height: 710px) {
+  #malbit-home .expedition.encounter.found .story {
+    padding-block: 24px 10px;
+    gap: 7px;
+  }
+  #malbit-home .encounter.found .openview {
+    min-height: 110px;
+  }
+  #malbit-home .encounter.found .orb-scene {
+    --diameter: 54px;
+  }
+}

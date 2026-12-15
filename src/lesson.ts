@@ -1,28 +1,36 @@
 import { compounds } from './compounds';
-import { wordRanks, analyze, byLetter, parts, trees, type Hit, type Sense } from './lexicon';
+import { wordRanks, byLetter, parts, type Hit, type Sense } from './lexicon';
+import { malbitKey, treeRoots } from './malbitKeys';
 import { words, type Word } from './words';
 
 // Authored examples name each reading explicitly. In "물 [수/물]에 위 [상/위]",
 // only the two sounds are marked. A gloss can be omitted for an unambiguous entry.
-export function reading(ref: string): number[] {
+function readingRoots(ref: string): string {
   const [word, gloss, hanja] = ref.split('/');
-  if (!gloss && Object.hasOwn(compounds, word)) {
-    return wordRanks(word, compounds[word][0]);
-  }
-  if (trees.includes(word) && !gloss) return analyze(word)[0].tones;
+  if (!gloss && Object.hasOwn(compounds, word)) return compounds[word][0];
+  if (!gloss && Object.hasOwn(treeRoots, word)) return treeRoots[word];
   const matches =
     word.length === 1
       ? byLetter
           .get(word)
           ?.filter(
-            (s) => !gloss || (s.gloss === gloss && (hanja ? s.root === hanja : s.id === word + gloss)),
+            (s) =>
+              !gloss || (s.gloss === gloss && (hanja ? s.root === hanja : s.id === word + gloss)),
           )
-          .map((s) => [s.rank])
+          .map((s) => s.root)
       : words
           .filter((w) => w[0] === word && (!gloss || w[1] === gloss))
-          .map((w) => parts(w).map((s) => s.rank));
+          .map((w) =>
+            parts(w)
+              .map((s) => s.root)
+              .join(''),
+          );
   if (matches?.length !== 1) throw Error('설명에 쓰인 음과 뜻을 확인해 주세요. ' + ref);
   return matches[0];
+}
+
+export function reading(ref: string): number[] {
+  return wordRanks(ref.split('/')[0], readingRoots(ref));
 }
 
 export const senseRef = (s: Sense) => '[' + s.char + '/' + s.id.slice(1) + ']';
@@ -38,7 +46,7 @@ export function soundChoice(option: string) {
 }
 
 export function lessonText(source: string) {
-  const hits: Hit[] = [];
+  const hits: (Hit & { roots: string })[] = [];
   let text = '',
     pos = 0;
   for (const match of source.matchAll(/\[([^\[\]]+)\]/g)) {
@@ -60,11 +68,21 @@ export function lessonText(source: string) {
           text = text.slice(0, -prior.length) + update + ' ';
       }
     }
-    hits.push({ at: text.length, word, tones: reading(ref) });
+    const roots = readingRoots(ref);
+    hits.push({ at: text.length, word, roots, tones: wordRanks(word, roots) });
     text += word;
     pos = match.index + token.length;
   }
   return { text: text + source.slice(pos), hits };
+}
+
+// Only annotated sounds have a coloured span. Match the sound AND its root
+// even when two senses share a colour, e.g. at the last dictionary tier.
+export function readingLinks(hits: ReturnType<typeof lessonText>['hits'], cues: Sense[]) {
+  const keys = cues.map((sense) => malbitKey(sense.char, sense.root));
+  return hits.flatMap(({ word, roots }) =>
+    [...word].map((char, i) => keys.indexOf(malbitKey(char, roots[i]))),
+  );
 }
 
 // Keep dictionary keys stable for saved stars. Say the Korean gloss naturally

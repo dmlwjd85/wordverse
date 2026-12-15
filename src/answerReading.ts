@@ -1,7 +1,7 @@
 import { activityNow, cancelStudy, studyDelay } from './activity';
 import { beginReading, prepareReadings } from './ambience';
 import type { Mission } from './expedition';
-import { readAloud } from './lesson';
+import { lessonText, readAloud, readingLinks } from './lesson';
 import { audioFile, readingsFor } from './readings';
 import { icon, lesson, make } from './ui';
 import './answerReading.css';
@@ -33,12 +33,17 @@ export function answerReading(
   mission: Mission,
   ribbon: HTMLElement,
   pair: HTMLElement,
+  example: HTMLElement,
   next: HTMLButtonElement,
 ) {
   stopAnswerReading();
   next.disabled = true;
   next.setAttribute('aria-hidden', 'true');
   const parts = readingsFor(mission);
+  const links = readingLinks(
+    lessonText(mission.discovery).hits,
+    parts.map((p) => p.sense),
+  );
   const labels = parts.map(({ sense }, i) => {
     if (i) make(ribbon, 'span', 'reading-plus', '+');
     return lesson(make(ribbon, 'span', 'reading-part'), readAloud(sense));
@@ -52,6 +57,10 @@ export function answerReading(
   hint.append(speaker ? 'AI 음성' : '같이 읽어 봐');
 
   function light(index: number) {
+    // Ink can be repainted by a dictionary update while this answer is open.
+    links.forEach((link, i) => {
+      example.children[i]?.classList.toggle('reading-match', index >= 0 && link === index);
+    });
     labels.forEach((el, i) => {
       el.classList.toggle('reading-now', i === index);
       pair.children[parts[i].index]?.classList.toggle('reading-now', i === index);
