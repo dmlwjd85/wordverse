@@ -65,7 +65,9 @@ function meet(card: Card, day: number, step: number): Mission {
     card = {
       ...card,
       view: undefined,
-      scene: '시계에서 일 초마다 한 칸씩 움직이는 가느다란 바늘을 따라가 봐.',
+      scene: '똑딱! 1초마다 한 칸씩 가는 바늘이야.',
+      clue: '한 바퀴를 도는 데 60초가 걸려.',
+      discovery: '60초는 1분이야. [초침]이 한 바퀴 돌면 [분침]이 한 칸 가.',
     };
   if (card.view && !Object.hasOwn(places, card.view))
     throw Error('장면을 확인해 주세요. ' + card.view);
