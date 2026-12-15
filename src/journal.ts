@@ -1,3 +1,4 @@
+import { adultRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
 import { extras, words } from './words';
 import { readLog, type Log } from './expedition';
@@ -67,6 +68,7 @@ export function combine(left: Journal, right: Journal): Journal {
       }),
       last: latest.week.last,
       below: firstDay.week.below,
+      ...adultRecord(left.week.adultV1, right.week.adultV1),
       ...generalRecord([...(left.week.general ?? []), ...(right.week.general ?? [])]),
     },
     stars: {

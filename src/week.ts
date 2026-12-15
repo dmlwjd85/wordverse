@@ -1,5 +1,5 @@
 import { generalCourse } from './general';
-import { adultTotal } from './generalTerms';
+import { adultStatus } from './adultProgress';
 import { courseAccess, type Access } from './access';
 import { rowFor } from './connections';
 import type { Word } from './words';
@@ -247,8 +247,8 @@ export function mountWeek(
       const gate = permissions();
       const area = scene('general');
       make(area, 'p', 'trip-caption', '말빛 성인편');
-      title(area, '365일을 모두 마치면 성인편이 열립니다');
-      make(area, 'p', 'subtext', '어휘 구별 · 실무 문서 · 비판적 읽기');
+      title(area, '기본편 365일을 마치면 성인편이 열립니다');
+      make(area, 'p', 'subtext', '성인편 365일 · 12개 장 · 하루 6문제');
       make(
         area,
         'strong',
@@ -261,7 +261,15 @@ export function mountWeek(
       refresh();
       return;
     }
-    generalCourse(scene('general'), log, previewing, actions.save, chart, actions.allMeanings);
+    generalCourse(
+      scene('general'),
+      log,
+      previewing,
+      actions.save,
+      chart,
+      actions.allMeanings,
+      permissions().full,
+    );
   }
   function chart() {
     const gate = permissions();
@@ -280,8 +288,7 @@ export function mountWeek(
     }
     if (progress.general) {
       navigate(previewing ? '성인편 미리보기' : '성인편', area, general);
-      if (!previewing)
-        make(area, 'small', 'lead', '성인편 어휘　' + (log.general?.length ?? 0) + ' / ' + adultTotal);
+      if (!previewing) make(area, 'small', 'lead', '성인편　' + adultStatus(log).completed + ' / 365일');
     } else {
       make(area, 'small', 'lead', '365일을 모두 마치면 성인편이 열려요.');
     }

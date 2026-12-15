@@ -1,4 +1,4 @@
-import { adultTotal } from './generalTerms';
+import { adultStatus } from './adultProgress';
 import { entriesFor, renderMeanings } from './allMeanings';
 import { dictionary, lookup } from './dictionary';
 import { startFeed, subscribeFeed } from './malbitFeed';
@@ -617,7 +617,7 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       '한글 음 ' + earned.letters.size + '개 · 배운 낱말 ' + earned.learned.size + '개',
     );
     if (progress.general) {
-      const label = '성인편　' + (book.week.general?.length ?? 0) + ' / ' + adultTotal;
+      const label = '성인편　' + adultStatus(book.week).completed + ' / 365일';
       btn(
         panel,
         'chip',

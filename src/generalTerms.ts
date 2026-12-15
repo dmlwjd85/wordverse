@@ -1,3 +1,4 @@
+import { yearReadings } from './yearReadings';
 import { readings } from './adultTerms';
 
 // Opposing readings or concepts are paired, but each has its own context and progress key.
@@ -414,7 +415,13 @@ export const contrasts: [Concept, Concept][] = [
 ];
 
 export const readingByPair = new Map(readings.map((pair) => [pair.terms, pair]));
-export const adultTerms = new Map(contrasts.flat().map((term) => [conceptKey(term), term]));
+export const adultChapters = [...groups, '기술과 정보', '환경과 사회', '국제 관계와 시민 생활'];
+export const adultMonths = yearReadings.map((extra, i) => {
+  const original = contrasts.slice(i * pairsPerUnit, (i + 1) * pairsPerUnit).flat();
+  return [...original, ...extra];
+});
+export const adultCalendar = adultMonths.flat();
+export const adultTerms = new Map(adultCalendar.map((term) => [conceptKey(term), term]));
 export const adultTotal = adultTerms.size;
 
 export function generalRecord(raw: unknown): { general?: string[] } {

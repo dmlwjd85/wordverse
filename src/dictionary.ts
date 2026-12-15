@@ -1,4 +1,4 @@
-import { contrasts } from './generalTerms';
+import { adultCalendar } from './generalTerms';
 import { dictionaryEntries, feedVersion, publishedHun } from './malbitFeed';
 import { malbitKey, treeRoots } from './malbitKeys';
 import { compounds } from './compounds';
@@ -29,9 +29,8 @@ for (const { marks } of reader)
 // Only add vocabulary for the post-course stage. Original lessons retain
 // their own context and route when the same term appears in both collections.
 const extended = [...terms];
-for (const pair of contrasts)
-  for (const term of pair)
-    if (!terms.some((t) => t.word === term.word && t.roots === term.roots)) extended.push(term);
+for (const term of adultCalendar)
+  if (!terms.some((t) => t.word === term.word && t.roots === term.roots)) extended.push(term);
 
 export function connectionsFor(sound: string, root: string) {
   const key = malbitKey(sound, root);

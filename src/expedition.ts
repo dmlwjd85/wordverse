@@ -1,3 +1,4 @@
+import { adultRecord, type AdultRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
 import { places } from './places';
 import { findSense, parts, trees, type Sense } from './lexicon';
@@ -105,7 +106,12 @@ export function orderMissions(day: Day, below: boolean) {
   return day.id === 1 && below ? [list[1], list[0], ...list.slice(2)] : list;
 }
 
-export type Log = { general?: string[]; steps: number[]; last: number; below: boolean };
+export type Log = AdultRecord & {
+  general?: string[];
+  steps: number[];
+  last: number;
+  below: boolean;
+};
 export function readLog(raw: string | null, calendar = days): Log {
   const empty = { steps: calendar.map(() => 0), last: 0, below: false };
   try {
@@ -120,6 +126,7 @@ export function readLog(raw: string | null, calendar = days): Log {
       last: Number.isInteger(data.last) && calendar[data.last] ? data.last : 0,
       below: data.below === true,
       ...generalRecord(data.general),
+      ...adultRecord(data.adultV1),
     };
   } catch {
     return empty;

@@ -1,0 +1,249 @@
+#malbit-home .expedition.general:has(.year-map) {
+  width: min(100%, 580px);
+  gap: 16px;
+}
+#malbit-home .year-hero,
+#malbit-home .year-nav,
+#malbit-home .year-tools,
+#malbit-home .year-slots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+#malbit-home .year-hero {
+  gap: clamp(22px, 5cqw, 44px);
+  padding: 10px 0;
+}
+#malbit-home .year-intro {
+  text-align: left;
+}
+#malbit-home .year-intro h1 {
+  font-size: clamp(24px, 4cqw, 35px);
+  margin: 0 0 10px;
+  letter-spacing: -0.045em;
+}
+#malbit-home .year-intro small,
+#malbit-home .year-label,
+#malbit-home .year-help {
+  color: #bdd2ff;
+  font-size: 15px;
+}
+#malbit-home .year-intro .year-next {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 0 18px;
+}
+#malbit-home .year-orbit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border-radius: 50%;
+  width: clamp(96px, 22cqw, 132px);
+  aspect-ratio: 1;
+  isolation: isolate;
+  background: conic-gradient(#ffde94 var(--arc), #4d6096 0deg);
+  box-shadow: 0 0 24px #507bef4d;
+  line-height: 1.2;
+}
+#malbit-home .year-orbit::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  inset: 5px;
+  background: radial-gradient(circle at 32% 20%, #415889, #111a42 67%);
+}
+#malbit-home .year-orbit::after {
+  content: '✦';
+  position: absolute;
+  top: -0.47em;
+  color: #ffdf92;
+  text-shadow: 0 0 16px #ffcf76;
+}
+#malbit-home .year-orbit b {
+  font-size: clamp(29px, 5cqw, 39px);
+  color: #ffe39f;
+}
+#malbit-home .year-orbit small {
+  font-size: 14px;
+  color: #c0d3ff;
+}
+#malbit-home .year-map {
+  width: 100%;
+  padding: 16px 20px;
+  border: 1px solid #afc8ff3b;
+  background: linear-gradient(145deg, #182c54e8, #0d1533e6);
+  border-radius: 24px;
+}
+#malbit-home .year-nav {
+  justify-content: space-between;
+  gap: 4px;
+}
+#malbit-home .year-nav .chip {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 26px;
+}
+#malbit-home .year-nav .chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#malbit-home .year-select {
+  flex: 1;
+  min-width: 0;
+  max-width: 286px;
+  color: white;
+  background: #122449;
+  border: 1px solid #adc0ff33;
+  padding: 8px 4px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: clamp(15px, 2.3cqw, 18px);
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+#malbit-home .year-label {
+  display: block;
+  margin: 10px auto 12px;
+}
+#malbit-home .year-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+#malbit-home .year-grid .year-day {
+  border-radius: 13px;
+  height: 46px;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  background: #283d6999;
+  border: 1px solid #a7c2ff30;
+  font-weight: 600;
+}
+#malbit-home .year-grid .year-day:disabled {
+  color: #a2b4d8;
+  background: #18274499;
+  cursor: default;
+}
+#malbit-home .year-grid .year-day.done {
+  color: #91efd7;
+  background: #13434e;
+  border-color: #95e7e051;
+}
+#malbit-home .year-day.done::after {
+  content: '✓';
+  position: absolute;
+  right: 3px;
+  top: 0;
+  font-size: 10px;
+}
+#malbit-home .year-day[aria-current='step'] {
+  background: linear-gradient(140deg, #fff1bd, #ffce77);
+  color: #312548;
+  box-shadow: 0 0 14px #ffda7933;
+}
+#malbit-home .year-day i {
+  position: absolute;
+  bottom: 4px;
+  left: 11%;
+  height: 3px;
+  border-radius: 5px;
+  background: currentColor;
+}
+#malbit-home .year-map .year-info {
+  color: #bfd3eb;
+  font-size: 14px;
+  margin-top: 14px;
+}
+#malbit-home .year-tools {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+#malbit-home .year-slots {
+  max-width: 330px;
+  gap: 6px;
+}
+#malbit-home .year-slots i {
+  height: 5px;
+  flex: 1;
+  border-radius: 3px;
+  background: #6474a675;
+}
+#malbit-home .year-slots .lit {
+  background: #82e0c8;
+}
+#malbit-home .year-slots .current {
+  background: #ffdb87;
+  box-shadow: 0 0 9px #ffdb875e;
+}
+#malbit-home .year-medal {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  font-size: 34px;
+  border-radius: 50%;
+  border: 1px solid #ffda8380;
+  background: #ffda8314;
+  color: #ffda83;
+}
+@container (max-width:590px) {
+  #malbit-home .year-map {
+    padding: 12px 10px;
+  }
+  #malbit-home .year-grid {
+    gap: 5px;
+  }
+  #malbit-home .year-grid .year-day {
+    height: 41px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+  #malbit-home .year-orbit {
+    width: 88px;
+  }
+  #malbit-home .year-hero {
+    gap: 16px;
+    padding: 0;
+  }
+  #malbit-home .year-intro small,
+  #malbit-home .year-label,
+  #malbit-home .year-help {
+    font-size: 13px;
+  }
+  #malbit-home .year-intro .year-next {
+    font-size: 14px;
+    padding-inline: 14px;
+  }
+  #malbit-home .expedition.general:has(.year-map) {
+    gap: 12px;
+  }
+  #malbit-home .year-tools .chip {
+    padding-inline: 12px;
+  }
+  #malbit-home .year-day.done::after {
+    font-size: 9px;
+    right: 1px;
+    top: -2px;
+  }
+}
+#malbit-home .year-intro h1:focus {
+  outline: none;
+}
+#malbit-home .general-option .link-definition {
+  display: block;
+  color: #c5d6f4;
+  font-size: 15px;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+#malbit-home .general-option:has(.link-definition) {
+  padding-block: 13px;
+}
