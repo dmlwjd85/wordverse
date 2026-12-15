@@ -1,3 +1,4 @@
+import { stopAnswerReading } from './answerReading';
 import { studyDelay, cancelStudy } from './activity';
 import { openColorGuide, setupColorGuide } from './colorGuide';
 import { confirmAnswer, shuffled, recall, markRetry } from './answers';
@@ -860,6 +861,7 @@ function show(
   general = false,
 ) {
   close();
+  stopAnswerReading();
   cancelStudy(timer);
   updateReader = undefined;
   refreshDictionary = undefined;

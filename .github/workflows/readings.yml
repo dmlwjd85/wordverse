@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       scope:
-        description: '녹음 범위 (OpenAI API 사용료 발생)'
+        description: 'plan은 설정만 확인합니다. day-one과 all은 OpenAI API 사용료가 발생합니다.'
         type: choice
-        options: [day-one, all]
-        default: day-one
+        options: [plan, day-one, all]
+        default: plan
         required: true
 
 permissions:
@@ -32,13 +32,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+        if: inputs.scope != 'plan'
       - name: Record missing readings
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SCOPE: ${{ inputs.scope }}
-        run: node scripts/record-readings.mjs "--$SCOPE"
+        run: |
+          if [ "$SCOPE" = plan ] && [ -z "$OPENAI_API_KEY" ]; then
+            echo "::notice::OPENAI_API_KEY is not configured for this job."
+          fi
+          node scripts/record-readings.mjs "--$SCOPE"
       - name: Save clips for review
-        if: always()
+        if: always() && inputs.scope != 'plan'
         uses: actions/upload-artifact@v5
         with:
           name: korean-readings

@@ -115,3 +115,12 @@ npm run preview
 - `src/places.ts`가 각 낱말의 뜻과 그림을 연결합니다. 문제별 `view`로 같은 낱말도 다른 장면을 지정할 수 있습니다. `src/panorama.ts`에서 풍경을 그리고 `src/landscape.ts`에서 화면 크기에 맞춰 사물과 효과를 배치합니다. `public/story`에는 직접 그린 돛단배, 잠수함, 열기구 등이 있습니다. `public/places`의 사물과 동물은 Google [Noto Emoji](https://github.com/googlefonts/noto-emoji)의 SVG 그림입니다. [출처](public/places/NOTICE.txt)와 [Apache 2.0 라이선스](public/places/LICENSE.txt)를 함께 배포합니다.
 - `src/reader.json`은 픽북 원문과 구간별 뜻, 그림 주소를 담습니다. 원문을 수정하면 한글 글자 위치와 그림 전환 지점도 함께 검토해야 합니다.
 - 움직임과 소리 설정은 현재 브라우저에 저장됩니다. 아이 우주를 고르면 진도와 별을 픽북 계정과 동기화합니다. 문장 입력 내용은 저장하거나 외부로 전송하지 않습니다. 소리는 처음에는 꺼져 있습니다. 소리를 켤 때 음원을 받아 짧은 인사가 한 번 나오고, 자장가가 낮게 반복됩니다. 소리 설정은 이 브라우저에 남습니다.
+
+## 정답을 읽는 3초
+
+365일 탐험 정답 화면은 훈음을 차례로 강조합니다. 다음 별과 오늘의 별 모으기 버튼은 화면을 보고 있는 시간이 3초가 되면 나타납니다. 녹음이 준비된 낱말은 소리를 켰을 때 한 번 읽습니다. 녹음이 없거나 음소거 상태이면 같은 시간 동안 글자를 짚어 줍니다.
+
+- `node scripts/record-readings.mjs --plan`으로 필요한 녹음 수를 확인합니다. API를 호출하지 않습니다.
+- GitHub Actions의 **Record Korean readings**에서 `day-one`으로 첫날의 녹음을 먼저 들어 보고, `all`로 나머지를 생성할 수 있습니다. 두 모드는 Actions 비밀값 `OPENAI_API_KEY`가 필요하고 OpenAI API 사용료가 발생합니다. 실행 결과의 `korean-readings` 아티팩트에 MP3 파일이 들어 있습니다.
+- 검토한 MP3만 `src/reading-audio/`에 추가하고 빌드합니다. 이미 있는 훈음은 생성할 때 건너뜁니다. 파일 이름은 화면의 훈음을 따라 `물-수.mp3`와 `속-중.mp3`처럼 정합니다. 사전의 훈이 달라지면 그에 맞는 새 파일이 필요합니다.
+- 로컬에서 녹음할 때도 같은 스크립트에 `--day-one` 또는 `--all`을 사용합니다. FFmpeg와 서버 환경 변수 `OPENAI_API_KEY`가 필요합니다. 키에 `VITE_`를 붙이거나 소스와 함께 저장하지 마세요. 녹음할 때는 수업용 훈음만 OpenAI에 보냅니다. 앱은 배포된 음성 파일을 재생합니다.
