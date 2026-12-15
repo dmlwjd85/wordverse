@@ -40,7 +40,21 @@ def trim(wave, text):
     return wave[left * FRAME : right * FRAME]
 
 
-def synthesize(tts, style, text):
+def prompts(text):
+    # A whole word is a single utterance so Korean sound changes happen
+    # naturally across syllables. Its file name contains no gloss separator.
+    if " " not in text:
+        # Preserve the medial ㅎ in words where the voice can drop it.
+        prompt = " ".join(text) if text in {"심해", "잠항", "방향", "수학"} else text
+        preferred = {
+            "심해": 6, "잠항": 6, "방향": 6, "수학": 6,
+            "잠수": 3, "의태": 5, "정수": 1, "점수": 1, "맹수": 1,
+        }
+        for take in dict.fromkeys([preferred.get(text, 0), 0, 2, 1, 3, 5, 4, 6, 8, 7]):
+            end = ["!", ".", "..."][take % 3]
+            yield prompt + end, 1124 + take // 3, 6 if take < 3 else 8
+        return
+
     meaning, sound = text.rsplit(" ", 1)
     # Punctuation controls the pause and intonation. Retries use the same voice.
     # Keep the takes chosen in the listening pass, including a longer pause
@@ -59,13 +73,18 @@ def synthesize(tts, style, text):
         (".", "!", 1124, 8), ("...", ".", 1124, 8), (".", ".", 1124, 8),
     ]
     for pause, end, seed, steps in takes[preferred.get(text, 0):]:
+        yield f"{meaning}{pause} {sound}{end}", seed, steps
+
+
+def synthesize(tts, style, text):
+    for prompt, seed, steps in prompts(text):
         np.random.seed(seed)
         wave, _ = tts.synthesize(
-            text=f"{meaning}{pause} {sound}{end} 참 잘했어요.",
+            text=f"{prompt} 참 잘했어요.",
             voice_style=style,
             lang="ko",
             total_steps=steps,
-            speed=0.87,
+            speed=0.77 if text == "기억" else 0.87,
         )
         clip = trim(wave.flatten(), text)
         if clip is not None:
@@ -74,7 +93,7 @@ def synthesize(tts, style, text):
 
 
 def encode(clip, path):
-    # One cue has 1.36 s before the next highlight. Keep the original pitch.
+    # Limit long glosses while keeping the original pitch.
     speed = max(1, len(clip) / RATE / 1.24)
     temp = path.with_suffix(".mp3.part")
     try:

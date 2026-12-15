@@ -1,8 +1,8 @@
 import { activityNow, cancelStudy, studyDelay } from './activity';
-import { beginReading, prepareReadings } from './ambience';
+import { beginReading, prepareReadings, type Clip } from './ambience';
 import type { Mission } from './expedition';
-import { lessonText, readAloud, readingLinks } from './lesson';
-import { audioFile, readingsFor } from './readings';
+import { lessonText, readAloud, readingLinks, wordLinks } from './lesson';
+import { audioFile, readingScript, readingsFor } from './readings';
 import { icon, lesson, make } from './ui';
 import './answerReading.css';
 
@@ -20,7 +20,7 @@ export function audioFor(text: string): string | undefined {
 }
 
 export function prepareAnswer(mission: Mission) {
-  prepareReadings(readingsFor(mission).flatMap(({ text }) => audioFor(text) ?? []));
+  prepareReadings(readingScript(mission).flatMap((text) => audioFor(text) ?? []));
 }
 
 let cancel: (() => void) | undefined;
@@ -40,8 +40,10 @@ export function answerReading(
   next.disabled = true;
   next.setAttribute('aria-hidden', 'true');
   const parts = readingsFor(mission);
+  const { hits } = lessonText(mission.discovery);
+  const wholeLinks = wordLinks(hits, mission.target);
   const links = readingLinks(
-    lessonText(mission.discovery).hits,
+    hits,
     parts.map((p) => p.sense),
   );
   const labels = parts.map(({ sense }, i) => {
@@ -51,19 +53,25 @@ export function answerReading(
 
   const slot = next.parentElement!;
   const hint = make(slot, 'span', 'read-together');
-  const urls = parts.map((p) => audioFor(p.text));
-  const speaker = urls.every(Boolean) ? beginReading() : undefined;
+  const urls = readingScript(mission).map(audioFor);
+  const speaker = urls.some(Boolean) ? beginReading() : undefined;
   icon(hint, speaker ? 'volume-2' : 'book-open');
   hint.append(speaker ? 'AI 합성 음성' : '같이 읽어 봐');
 
   function light(index: number) {
+    const whole = index === parts.length;
     // Ink can be repainted by a dictionary update while this answer is open.
     links.forEach((link, i) => {
-      example.children[i]?.classList.toggle('reading-match', index >= 0 && link === index);
+      example.children[i]?.classList.toggle(
+        'reading-match',
+        whole ? wholeLinks[i] : index >= 0 && link === index,
+      );
     });
     labels.forEach((el, i) => {
       el.classList.toggle('reading-now', i === index);
-      pair.children[parts[i].index]?.classList.toggle('reading-now', i === index);
+    });
+    Array.from(pair.children).forEach((rune, i) => {
+      rune.classList.toggle('reading-now', whole || i === parts[index]?.index);
     });
   }
   const finish = () => {
@@ -78,32 +86,64 @@ export function answerReading(
     light(i);
     const url = urls[i];
     if (url && speaker && !pair.closest('#malbit-home')?.querySelector('dialog[open]'))
-      void speaker.say(url);
+      return speaker.say(url);
   }
   light(0);
-  const clear = readingTimer(parts.length, cue, stopAnswerReading);
+  const clear = readingTimer(urls.length, cue, stopAnswerReading);
   cancel = () => {
     clear();
     finish();
   };
 }
 
-// The last scheduled delay can fire just before the boundary when the browser
-// rounds fractional milliseconds. Never enable a button before 3 active seconds.
-export function readingTimer(count: number, cue: (i: number) => void, finish: () => void) {
-  const jobs: number[] = [];
+// Each highlight has a minimum dwell time. A slow clip extends its own turn
+// instead of being cut off by the next sound or the navigation button.
+export function readingTimer(
+  count: number,
+  cue: (i: number) => Promise<Clip | undefined> | void,
+  finish: () => void,
+) {
   const start = activityNow();
-  for (let i = 0; i < count; i++) {
-    // Leave room for the success chime before the first syllable.
-    jobs.push(studyDelay(() => cue(i), i === 0 ? 140 : (i * READING_MS) / count));
+  const slot = READING_MS / count;
+  let cancelled = false;
+  let job: number;
+
+  function play(i: number) {
+    const until = (i === 0 ? start : activityNow()) + slot;
+    let settled = false;
+    function advance() {
+      if (cancelled || settled) return;
+      settled = true;
+      cancelStudy(job);
+      const next = i + 1;
+      const deadline = Math.max(until, activityNow() + 180);
+      function release() {
+        const remaining = deadline - activityNow();
+        if (remaining > 0) job = studyDelay(release, Math.ceil(remaining));
+        else if (next === count) finish();
+        else play(next);
+      }
+      release();
+    }
+    const playback = cue(i);
+    if (cancelled) return;
+    if (!playback) return advance();
+
+    // Neither a stalled request nor a lost media event may strand the child.
+    job = studyDelay(advance, 2500);
+    void playback.then((clip) => {
+      if (!clip) return advance();
+      if (cancelled || settled) return clip.stop();
+      cancelStudy(job);
+      job = studyDelay(advance, 2000);
+      clip.onended = advance;
+    }, advance);
   }
-  function release() {
-    const remaining = READING_MS - (activityNow() - start);
-    if (remaining > 0) jobs.push(studyDelay(release, Math.ceil(remaining)));
-    else finish();
-  }
-  jobs.push(studyDelay(release, READING_MS));
+
+  // Leave room for the success chime before the first syllable.
+  job = studyDelay(() => play(0), 140);
   return () => {
-    for (const id of jobs) cancelStudy(id);
+    cancelled = true;
+    cancelStudy(job);
   };
 }

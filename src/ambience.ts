@@ -123,7 +123,7 @@ export function createAmbience(bed: Bed, store: SoundStore) {
   }
 
   return {
-    // A single review owns the voice channel for both syllables. A late
+    // A single review owns the voice channel through the final word. A late
     // greeting or a slow download must not interrupt a newer reading.
     reading() {
       if (!sound) return;
@@ -144,8 +144,11 @@ export function createAmbience(bed: Bed, store: SoundStore) {
           voice = undefined;
           try {
             const clip = await bed.play(url, false, current);
-            if (current()) voice = clip;
-            else clip?.stop();
+            if (current()) {
+              voice = clip;
+              return clip;
+            }
+            clip?.stop();
           } catch {
             // The visual cue and the next button work even without audio.
           }

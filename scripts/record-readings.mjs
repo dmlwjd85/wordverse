@@ -16,12 +16,13 @@ const pending = new Map();
 let total = 0;
 try {
   const { days, loadDay } = await app.ssrLoadModule('/src/expedition.ts');
-  const { readingsFor, audioFile } = await app.ssrLoadModule('/src/readings.ts');
+  const { readingScript, audioFile } = await app.ssrLoadModule('/src/readings.ts');
   const plan = new Map();
   for (let day = 0; day < (mode === '--day-one' ? 1 : days.length); day++) {
     for (const mission of (await loadDay(day)).missions) {
-      for (const { text } of readingsFor(mission)) {
-        if (!/^[가-힣 ]+ [가-힣]$/.test(text)) throw Error('Check the pronunciation of ' + text);
+      for (const text of readingScript(mission)) {
+        if (!/^(?:[가-힣 ]+ [가-힣]|[가-힣]{2,})$/.test(text))
+          throw Error('Check the pronunciation of ' + text);
         plan.set(audioFile(text), text);
       }
     }

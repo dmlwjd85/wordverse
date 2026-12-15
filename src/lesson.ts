@@ -85,6 +85,13 @@ export function readingLinks(hits: ReturnType<typeof lessonText>['hits'], cues: 
   );
 }
 
+// For the last cue, underline only the complete word in its intended sense.
+export function wordLinks(hits: ReturnType<typeof lessonText>['hits'], target: string) {
+  const word = target.split('/')[0];
+  const roots = readingRoots(target);
+  return hits.flatMap((hit) => [...hit.word].map(() => hit.word === word && hit.roots === roots));
+}
+
 // Keep dictionary keys stable for saved stars. Say the Korean gloss naturally
 // when it is read straight into a sound, e.g. 떨어질 낙 rather than 떨어지다 낙.
 const readings: Record<string, string> = {
