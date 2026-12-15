@@ -1,4 +1,5 @@
 import { generalCourse } from './general';
+import { adultTotal } from './generalTerms';
 import { courseAccess, type Access } from './access';
 import { rowFor } from './connections';
 import type { Word } from './words';
@@ -242,7 +243,24 @@ export function mountWeek(
   }
   const allDone = '모든 별을 밝혔어!';
   function general() {
-    if (!progress.general) return chart();
+    if (!progress.general) {
+      const gate = permissions();
+      const area = scene('general');
+      make(area, 'p', 'trip-caption', '말빛 성인편');
+      title(area, '365일을 모두 마치면 성인편이 열립니다');
+      make(area, 'p', 'subtext', '어휘 구별 · 실무 문서 · 비판적 읽기');
+      make(
+        area,
+        'strong',
+        'adult-lock',
+        '365일 탐험　' + gate.completed + ' / ' + days.length + '일 완료',
+      );
+      const next = gate.next;
+      if (next !== undefined) navigate(next + 1 + '일 차 탐험하기', area, () => void launch(next));
+      btn(area, 'chip', '탐험 지도', chart, '탐험 지도');
+      refresh();
+      return;
+    }
     generalCourse(scene('general'), log, previewing, actions.save, chart, actions.allMeanings);
   }
   function chart() {
@@ -261,9 +279,11 @@ export function mountWeek(
       make(area, 'p', 'chart-note', message);
     }
     if (progress.general) {
-      navigate(previewing ? '일반인 단계 미리보기' : '일반인 단계', area, general);
+      navigate(previewing ? '성인편 미리보기' : '성인편', area, general);
+      if (!previewing)
+        make(area, 'small', 'lead', '성인편 어휘　' + (log.general?.length ?? 0) + ' / ' + adultTotal);
     } else {
-      make(area, 'small', 'lead', '365일을 모두 마치면 일반인 단계가 열려요.');
+      make(area, 'small', 'lead', '365일을 모두 마치면 성인편이 열려요.');
     }
     const month = monthFor(regions[region].start);
     const chapter = chapters[month];
@@ -393,7 +413,7 @@ export function mountWeek(
       );
     }
     const go = make(area, 'div', 'camp-actions');
-    if (progress.general) navigate(previewing ? '일반인 단계 미리보기' : '일반인 단계', go, general);
+    if (progress.general) navigate(previewing ? '성인편 미리보기' : '성인편', go, general);
     if (progress.canOpen(index + 1)) navigate(index + 2 + '일 차로', go, () => void launch(index + 1));
     else if (permissions().canEnd)
       navigate('마지막 편지 읽기', go, () => void readBook(chapters.length - 1, days.length));

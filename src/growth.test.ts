@@ -72,7 +72,7 @@ it('완주 후 같은 금빛이라도 각각의 뜻이 한 번씩 목록에 나�
 
 it('일반인 어휘의 문맥과 색을 검증하고 동음이의어의 정답을 따로 합친다', () => {
   const terms = groups.flatMap((_, i) => questionsFor(i).map((q) => q.target));
-  expect(new Set(terms.map(conceptKey)).size).toBe(48);
+  expect(new Set(terms.map(conceptKey)).size).toBe(144);
   for (const term of terms) {
     expect(term.sentence.split('[' + term.word + ']')).toHaveLength(2);
     expect(term.word.length).toBe(term.roots.length);
@@ -84,4 +84,38 @@ it('일반인 어휘의 문맥과 색을 검증하고 동음이의어의 정답�
   const two = journal({ week: { steps: [], general: [b, 0] } });
   expect(combine(one, two).week.general).toEqual([a, b]);
   expect(lookup('채권').cards).toHaveLength(0);
+});
+
+it('성인편은 과정별로 48개씩 문맥 구별, 빈칸, 사례 문제를 제공한다', () => {
+  const expected = ['meaning', 'blank', 'case'];
+  expect(groups).toHaveLength(9);
+  groups.forEach((_, index) => {
+    const questions = questionsFor(index);
+    expect(questions).toHaveLength(16);
+    for (const q of questions) {
+      expect(q.mode).toEqual(expected[Math.floor(index / 3)]);
+      expect(q.guide?.length).toBeGreaterThan(15);
+      if (q.mode === 'case') {
+        expect(q.target.caseText).toMatch(/\?$/);
+        expect(q.alternative).toBeDefined();
+        expect(new Set([q.target.word, q.other.word, q.alternative?.word]).size).toBe(3);
+      } else if (q.mode === 'blank') {
+        expect(q.target.word).not.toBe(q.other.word);
+      } else expect(q.target.meaning).not.toBe(q.other.meaning);
+    }
+  });
+});
+
+it('기존 일반인 과정의 진도와 성인편의 새 정답은 같은 어휘장에서 합쳐진다', () => {
+  const keys = groups.flatMap((_, i) => questionsFor(i).map((q) => conceptKey(q.target)));
+  const old = journal({ week: { steps: days.map((d) => d.count), general: keys.slice(0, 48) } });
+  expect(old.week.general).toHaveLength(48);
+  expect(old.week.general).toContain('초안/草案');
+  expect(old.week.general).toContain('자율/自律');
+  expect(old.week.general).not.toContain('체결/締結');
+  const newer = journal({ week: { steps: [], general: keys.slice(40) } });
+  const joined = combine(old, newer);
+  expect(joined.week.general).toEqual(keys);
+  expect(readLog(JSON.stringify(joined.week))).toEqual(joined.week);
+  expect(joined.week.steps).toEqual(old.week.steps);
 });

@@ -1,3 +1,4 @@
+import { adultTotal } from './generalTerms';
 import { entriesFor, renderMeanings } from './allMeanings';
 import { dictionary, lookup } from './dictionary';
 import { startFeed, subscribeFeed } from './malbitFeed';
@@ -615,6 +616,16 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       'lead',
       '한글 음 ' + earned.letters.size + '개 · 배운 낱말 ' + earned.learned.size + '개',
     );
+    if (progress.general) {
+      const label = '성인편　' + (book.week.general?.length ?? 0) + ' / ' + adultTotal;
+      btn(
+        panel,
+        'chip',
+        '성인편 열기',
+        () => show('week', false, undefined, undefined, undefined, true),
+        label + ' ›',
+      );
+    }
     if (!earned.stars.size) {
       btn(panel, 'launch', '첫 탐험 시작하기', () => show('week', false, 0), '첫 탐험 시작하기');
       return;
@@ -990,7 +1001,8 @@ function openRequested(preview = false) {
   const requested = new URLSearchParams(location.search);
   const dayNumber = Number(requested.get('day'));
   const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
-  if (requested.has('general')) show('week', false, undefined, undefined, undefined, true);
+  if (requested.has('general') || requested.has('adult'))
+    show('week', false, undefined, undefined, undefined, true);
   else if (requested.has('universe')) show('home', requested.get('universe') === 'all');
   else if (requested.has('dictionary')) {
     show('collection');

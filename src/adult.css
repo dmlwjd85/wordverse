@@ -1,0 +1,196 @@
+#malbit-home .adult-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  background: #0a1230c9;
+  border: 1px solid #b1cbff38;
+  border-radius: 21px;
+  padding: 5px;
+  gap: 4px;
+}
+#malbit-home .adult-tab {
+  flex-direction: column;
+  gap: 2px;
+  font-size: clamp(14px, 2.1cqw, 17px);
+  font-weight: 700;
+  color: #c3d4f3;
+  padding: 12px 0;
+  border-radius: 16px;
+  border: 1px solid transparent;
+}
+#malbit-home .adult-tab small {
+  font-size: 13px;
+  opacity: 0.85;
+  font-weight: 500;
+}
+#malbit-home .adult-tab[aria-pressed='true'] {
+  color: #ffdf94;
+  border-color: #ffdd897d;
+  background: linear-gradient(130deg, #3b3855, #1e2e55);
+}
+#malbit-home .adult-description,
+#malbit-home .adult-summary {
+  font-size: 16px;
+  line-height: 1.65;
+  color: #ccdcfa;
+}
+#malbit-home .general-number {
+  background: radial-gradient(circle at 25% 15%, #547ce180, #162752 75%);
+  border: 1px solid #80bcff65;
+  color: #dbeaff;
+  width: 49px;
+  height: 49px;
+  border-radius: 100%;
+  font-size: 19px;
+  display: grid;
+  place-items: center;
+}
+#malbit-home .adult-strip {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  width: min(100%, 295px);
+}
+#malbit-home .adult-strip i {
+  height: 5px;
+  background: #93b6fa45;
+  flex: 1;
+  border-radius: 3px;
+}
+#malbit-home .adult-strip .lit {
+  background: linear-gradient(105deg, #ffe49e, #ffcb71);
+  box-shadow: 0 0 9px #ffcf6c60;
+}
+#malbit-home .adult-done {
+  background: radial-gradient(circle at 25% 15%, #daaa5166, #3f3550 75%);
+  border-color: #ffcf72a6;
+  color: #ffdf94;
+}
+#malbit-home .general-option.wrong.chosen {
+  border-color: #fe9f9b;
+  background: #5b2c45;
+  opacity: 1;
+}
+#malbit-home .adult-guide {
+  font-size: 17px;
+  text-align: left;
+  border-left: 3px solid #ffd98a;
+  padding: 6px 14px;
+  line-height: 1.8;
+  color: #f1f4ff;
+}
+#malbit-home .adult-blank {
+  font-size: 15px;
+  display: inline-block;
+  line-height: 1.65;
+  padding: 0 1.5em;
+  border-bottom: 2px solid #ffd98a;
+  color: #ffe1a5;
+  background: #ffc56418;
+  margin: 0 0.2em;
+}
+#malbit-home .adult-search {
+  width: 100%;
+  padding: 16px;
+  background: #0b1839;
+  border: 1px solid #91bef572;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 17px;
+  color: white;
+}
+#malbit-home .adult-search::placeholder {
+  color: #bbcaeb;
+}
+#malbit-home .adult-search:focus-visible {
+  outline: 2px solid var(--gold);
+}
+#malbit-home .adult-roots {
+  color: #d8e6ff;
+  font-size: 17px;
+}
+#malbit-home .general-feedback .adult-example {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.7;
+  color: #c8d6f3;
+  font-size: 16px;
+}
+#malbit-home .general-feedback .adult-example strong {
+  font-size: inherit;
+}
+#malbit-home .adult-lock,
+#malbit-home .adult-finish {
+  color: var(--gold);
+}
+#malbit-home .general-feedback > strong {
+  scroll-margin-top: 16px;
+  font-size: 21px;
+}
+#malbit-home .general-feedback small.adult-acquired {
+  color: #96eed1;
+}
+#malbit-home .general .adult-shelf {
+  padding-inline: 24px;
+}
+#malbit-home .general .general-unit {
+  flex-wrap: nowrap;
+}
+#malbit-home .general .general-unit > div {
+  min-width: 0;
+}
+@container (max-width: 590px) {
+  #malbit-home .expedition.general {
+    gap: 14px;
+  }
+  #malbit-home .general .general-unit {
+    gap: 8px;
+    padding: 14px;
+  }
+  #malbit-home .general-number {
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
+  }
+  #malbit-home .general-unit b {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  #malbit-home .general-unit small {
+    font-size: 13px;
+  }
+  #malbit-home .general-unit strong {
+    font-size: 16px;
+  }
+  #malbit-home .adult-strip {
+    gap: 3px;
+  }
+  #malbit-home .adult-description {
+    font-size: 15px;
+  }
+  #malbit-home .general-nav {
+    gap: 4px;
+  }
+  #malbit-home .general-nav b,
+  #malbit-home .general-nav .lead {
+    font-size: 14px;
+  }
+}
+/* Keep scrolling explanations and the notebook below the fixed navigation. */
+#malbit-home .weekly:has(> .general) {
+  top: 86px;
+  padding-top: 14px;
+  scroll-padding-top: 14px;
+}
+#malbit-home .general-feedback .adult-hun {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+#malbit-home .general-feedback > strong {
+  text-wrap: balance;
+}
+@container (max-width:590px) {
+  #malbit-home .weekly:has(> .general) {
+    top: 113px;
+  }
+}
