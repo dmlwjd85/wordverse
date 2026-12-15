@@ -65,3 +65,65 @@
     padding-inline: 9px;
   }
 }
+
+#malbit-home .tools .fullscreen {
+  color: #fff4cb;
+  border-color: #ffdc8d99;
+  background: #362e59;
+  box-shadow: 0 0 14px #ffdd8b24;
+}
+#malbit-home .opening .screen-guide:not([hidden]) {
+  position: absolute;
+  right: 3.3%;
+  top: calc(50% + 33px);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #fff0be;
+  color: #2b204a;
+  border-radius: 14px;
+  padding: 3px 4px 3px 13px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 5px 24px #08042566;
+  pointer-events: auto;
+}
+#malbit-home .screen-guide {
+  display: none;
+}
+#malbit-home .screen-guide::before {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: -5px;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: inherit;
+}
+#malbit-home .screen-start {
+  min-height: 34px;
+}
+#malbit-home .screen-dismiss {
+  font-size: 22px;
+  width: 34px;
+  height: 34px;
+}
+@container (min-width: 1150px) {
+  #malbit-home .screen-guide::before {
+    right: 53px;
+  }
+}
+@container (max-width: 430px) {
+  #malbit-home .opening .screen-guide:not([hidden]) {
+    padding-left: 9px;
+    font-size: 12px;
+  }
+  #malbit-home .opening .account {
+    max-width: calc(100cqw - 198px);
+  }
+  #malbit-home .opening .account-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
