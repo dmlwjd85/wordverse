@@ -27,7 +27,15 @@ const statusText = {
   waiting: '다시 저장 필요',
   memory: '연결 필요',
 };
-const planets = ['파란 바다', '살구빛 노을', '초록 숲', '자수정', '장밋빛 구름', '은빛 달', '검은 별'];
+const planets = [
+  '파란 바다',
+  '살구빛 노을',
+  '초록 숲',
+  '자수정',
+  '장밋빛 구름',
+  '은빛 달',
+  '검은 별',
+];
 function message(error: unknown) {
   const key = (error as { code?: string })?.code ?? (error as Error)?.message;
   if (key === 'input') return '픽북 아이디는 영문과 숫자로 4~16자예요. 비밀번호도 입력해 주세요.';
@@ -70,7 +78,9 @@ export function setupFamily(
         : uid
           ? '우주 선택'
           : '픽북 로그인';
-    const full = current ? current.name + '의 우주 · ' + statusText[status] + ' · 아이 변경' : label;
+    const full = current
+      ? current.name + '의 우주 · ' + statusText[status] + ' · 아이 변경'
+      : label;
     trigger.title = full;
     trigger.setAttribute('aria-label', full);
     trigger.dataset.sync = current ? status : '';
@@ -99,7 +109,13 @@ export function setupFamily(
   function action(parent: HTMLElement, cls: string, label: string, act: () => void) {
     return btn(parent, cls, label, act, label);
   }
-  function entry(form: HTMLElement, label: string, kind: string, auto: string, placeholder: string) {
+  function entry(
+    form: HTMLElement,
+    label: string,
+    kind: string,
+    auto: string,
+    placeholder: string,
+  ) {
     const block = make(form, 'label', 'entry', label);
     const input = make(block, 'input') as HTMLInputElement;
     input.type = kind;
@@ -147,7 +163,12 @@ export function setupFamily(
       await svc.login(id.value, password.value);
       password.value = '';
     });
-    const signup = make(dialog, 'a', 'family-link', '픽북에서 새 계정 만들기 ↗') as HTMLAnchorElement;
+    const signup = make(
+      dialog,
+      'a',
+      'family-link',
+      '픽북에서 새 계정 만들기 ↗',
+    ) as HTMLAnchorElement;
     signup.href = 'https://dmlwjd85.github.io/picbook/signup';
     signup.target = '_blank';
     signup.rel = 'noopener noreferrer';
@@ -348,6 +369,17 @@ export function setupFamily(
     frame('말빛 · 픽북', '우주를 찾고 있어요');
     make(dialog, 'p', 'family-copy', '잠시만 기다려 주세요.');
   }
+  let resetTimer: number | undefined;
+  function recheck(delay?: number) {
+    window.clearTimeout(resetTimer);
+    resetTimer =
+      delay === undefined
+        ? undefined
+        : window.setTimeout(() => {
+            if (loading) recheck(1000);
+            else void reload(false);
+          }, delay + 250);
+  }
   async function reload(restore: boolean) {
     if (!uid || loading) return;
     const epoch = version;
@@ -356,12 +388,17 @@ export function setupFamily(
     try {
       const result = await svc.family(uid);
       if (epoch !== version) return;
+      recheck(result.wait);
       const changed = data && result.access !== data.access;
       data = result;
       queue?.recover(data.children);
       const selected = data.children.find((c) => c.id === current?.id);
-      if (selected && current) selected.book = combine(selected.book, current.book);
-      if (changed && (current || previewing)) {
+      const restarted = selected?.book.afterReset && current && !current.book.afterReset;
+      if (selected && current) {
+        selected.book = combine(selected.book, current.book);
+        current = selected;
+      }
+      if ((changed || restarted) && (current || previewing)) {
         if (current && selected) select(journal(selected.book), data.access);
         else {
           previewing = false;
@@ -391,6 +428,7 @@ export function setupFamily(
       if (restore || dialog.open) choose();
     } catch (e) {
       if (epoch !== version) return;
+      if (resetTimer !== undefined) recheck(15000);
       if (dialog.open || restore) {
         frame('픽북 계정', '우주를 불러오지 못했어요');
         make(dialog, 'p', 'family-alert', message(e));
@@ -406,6 +444,7 @@ export function setupFamily(
     const initial = !ready;
     ready = true;
     version++;
+    recheck();
     queue?.close();
     queue = undefined;
     if (!initial && uid) remember();

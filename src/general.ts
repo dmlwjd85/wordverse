@@ -1,3 +1,4 @@
+import { confirmAnswer, markRetry, recall, sentenceGuide } from './answers';
 import {
   adultTerms,
   adultTotal,
@@ -225,24 +226,10 @@ export function generalCourse(
     const all = practiceFor(day);
     const pending = all.filter((q) => replay || !(mask & (1 << q.slot)));
     function round(queue: Drill[]) {
-      const missed: Drill[] = [];
-      function play(index: number) {
+      function play(index: number, recalled = false) {
         reset('365일 목록', menu);
         const q = queue[index];
         if (!q) {
-          if (missed.length) {
-            heading(day + 1 + '일 차 · 다시 풀기');
-            make(
-              area,
-              'p',
-              'adult-description',
-              '헷갈린 문제를 다시 풀어 보세요. 맞힌 문제는 그대로 남습니다.',
-            );
-            const label = '틀린 ' + missed.length + '문제 다시 풀기';
-            btn(area, 'launch', label, () => round(missed), label);
-            btn(area, 'chip', '365일 목록', menu, '365일 목록');
-            return;
-          }
           const now = status();
           const ended = now.finished && !replay;
           make(area, 'div', 'year-medal', ended ? '✦' : '✓');
@@ -284,6 +271,12 @@ export function generalCourse(
         const now = status().masks[day];
         for (const item of all)
           make(strip, 'i', item === q ? 'current' : now & (1 << item.slot) ? 'lit' : '');
+        const attempt = 'adult-' + day + '-' + q.slot;
+        if (!recalled && progressLog.retry?.includes(attempt)) {
+          const term = q.answer.term ?? q.target;
+          return recall(area, term.word, term.meaning, () => play(index, true));
+        }
+        if (['blank', 'meaning', 'case'].includes(q.kind)) sentenceGuide(area);
         heading(q.ask);
         const passage = make(area, 'p', 'general-passage');
         if (q.prompt) passage.textContent = q.prompt;
@@ -304,16 +297,16 @@ export function generalCourse(
               if (el === b) el.classList.add('chosen');
             });
             const fresh = correct && q.slot === 0 && !mastered.has(key);
-            if (!correct) missed.push(q);
-            else if (!replay) {
+            markRetry(progressLog, attempt, !correct);
+            if (correct && !replay) {
               if (fresh) {
                 mastered.add(key);
                 progressLog.general = [...mastered];
               }
               const marks = (progressLog.adultV1 ??= {});
               marks[key] = (marks[key] ?? 0) | (1 << q.slot);
-              if (!preview) save();
             }
+            if (!preview) save();
             area.querySelector('.general-nav b')!.textContent = score();
             const feedback = make(area, 'div', 'general-feedback');
             const result = make(
@@ -339,8 +332,12 @@ export function generalCourse(
                 'adult-description',
                 choice.term.word + ' (' + choice.term.roots + ') · ' + choice.term.meaning,
               );
-            const label = index + 1 === queue.length ? '결과 보기' : '다음 문제';
-            btn(area, 'launch', label, () => play(index + 1), label);
+            const label = !correct
+              ? '낱말 만들고 다시 풀기'
+              : index + 1 === queue.length
+                ? '결과 보기'
+                : '다음 문제';
+            btn(area, 'launch', label, () => play(correct ? index + 1 : index), label);
             result.tabIndex = -1;
             result.focus({ preventScroll: true });
             result.scrollIntoView({ block: 'start' });
@@ -354,6 +351,7 @@ export function generalCourse(
           } else span.textContent = choice.label;
           return b;
         });
+        confirmAnswer(list);
       }
       play(0);
     }
@@ -420,33 +418,23 @@ export function generalCourse(
     open.title = '맞힌 어휘와 예문 다시 보기';
   }
   function start(group: number, items: Session) {
-    const missed: Session = [];
-    function play(index: number) {
+    function play(index: number, recalled = false) {
       reset('단원 목록', topics);
       if (index === items.length) {
-        heading(groups[group] + (missed.length ? ' · 복습' : ' 완료'));
-        make(
-          area,
-          'p',
-          'subtext',
-          '이번 학습에서 ' +
-            items.length +
-            '문제 중 ' +
-            (items.length - missed.length) +
-            '문제를 맞혔습니다.',
-        );
-        if (missed.length) {
-          const label = '틀린 ' + missed.length + '문제 다시 풀기';
-          btn(area, 'launch', label, () => start(group, missed), label);
-        } else {
-          if (mastered.size === adultTotal)
-            make(area, 'strong', 'adult-finish', '성인편의 어휘를 모두 모았습니다.');
-          btn(area, 'launch', '단원 목록으로', topics, '단원 목록으로');
-          btn(area, 'chip', '내 어휘장', shelf, '내 어휘장');
-        }
+        heading(groups[group] + ' 완료');
+        make(area, 'p', 'subtext', items.length + '문제를 모두 맞혔습니다.');
+        if (mastered.size === adultTotal)
+          make(area, 'strong', 'adult-finish', '성인편의 어휘를 모두 모았습니다.');
+        btn(area, 'launch', '단원 목록으로', topics, '단원 목록으로');
+        btn(area, 'chip', '내 어휘장', shelf, '내 어휘장');
         return;
       }
       const { target, other, mode, alternative, guide } = items[index];
+      const attempt =
+        'adult-' + adultCalendar.findIndex((t) => conceptKey(t) === conceptKey(target)) + '-0';
+      if (!recalled && progressLog.retry?.includes(attempt))
+        return recall(area, target.word, target.meaning, () => play(index, true));
+      sentenceGuide(area);
       make(area, 'p', 'trip-caption', groups[group] + '　' + (index + 1) + ' / ' + items.length);
       heading(
         mode === 'case'
@@ -469,6 +457,7 @@ export function generalCourse(
         else colored(b, option);
         return b;
       });
+      confirmAnswer(choices);
       function grade(selected: Concept) {
         if (answers[0].disabled || !area.isConnected) return;
         const correct = selected === target;
@@ -478,14 +467,14 @@ export function generalCourse(
           button.classList.add(options[i] === target ? 'right' : 'wrong');
           if (options[i] === selected) button.classList.add('chosen');
         });
-        if (!correct) missed.push(items[index]);
+        markRetry(progressLog, attempt, !correct);
         if (fresh) {
           mastered.add(conceptKey(target));
           if (!preview) {
             log.general = [...mastered];
-            save();
           }
         }
+        if (!preview) save();
         area.querySelector('.general-nav b')!.textContent = score();
         const feedback = make(area, 'div', 'general-feedback');
         const answer = mode === 'meaning' ? target.meaning : target.word;
@@ -507,8 +496,12 @@ export function generalCourse(
         termCard(feedback, target);
         termCard(feedback, other);
         if (alternative && selected === alternative) termCard(feedback, alternative);
-        const label = index + 1 === items.length ? '결과 보기' : '다음 문제';
-        btn(area, 'launch', label, () => play(index + 1), label);
+        const label = !correct
+          ? '낱말 만들고 다시 풀기'
+          : index + 1 === items.length
+            ? '결과 보기'
+            : '다음 문제';
+        btn(area, 'launch', label, () => play(correct ? index + 1 : index), label);
         result.tabIndex = -1;
         result.focus({ preventScroll: true });
         result.scrollIntoView({ block: 'start' });

@@ -1,3 +1,4 @@
+import { confirmAnswer, shuffled, recall, markRetry } from './answers';
 import { adultStatus } from './adultProgress';
 import { entriesFor, renderMeanings } from './allMeanings';
 import { dictionary, lookup } from './dictionary';
@@ -208,7 +209,7 @@ root.addEventListener('keydown', (e) => {
   )
     show('home');
 });
-function reveal(tree = '가로수') {
+function reveal(tree = '가로수', recalled = false) {
   const card = sheet('나무 별 찾기');
   make(card, 'div', 'lead', state.rare ? '발견한 나무 별' : '숨은 나무 별');
   const ball = make(card, 'div', 'quizball', '수');
@@ -244,17 +245,24 @@ function reveal(tree = '가로수') {
     refresh();
   }
   if (state.rare) solved();
-  else
-    ['물', '셈', '나무', '손'].forEach((answer) =>
+  else if (!recalled && book.week.retry?.includes('tree-0-0')) {
+    card.replaceChildren(card.firstElementChild!);
+    recall(card, '나무', '뿌리를 내리고 자라서 가지에 잎이 나는 식물', () => reveal(tree, true));
+  } else {
+    shuffled(['물', '셈', '나무', '손']).forEach((answer) =>
       btn(
         answers,
         'pickitem answer',
         answer,
         () => {
           if (answer !== '나무') {
-            clue.textContent = '뿌리를 내리고, 여름에는 그늘을 만들어 줘.';
+            markRetry(book.week, 'tree-0-0', true);
+            save();
+            clue.textContent = '나무는 뿌리를 내리고, 여름에는 그늘을 만들어 줘.';
+            btn(card, 'chip', '다시 풀기', () => reveal(tree), '낱말 만들고 다시 풀기');
             return;
           }
+          markRetry(book.week, 'tree-0-0', false);
           state.rare = true;
           discovered.add('수나무');
           save();
@@ -265,6 +273,8 @@ function reveal(tree = '가로수') {
         answer,
       ),
     );
+    confirmAnswer(answers);
+  }
   refresh();
 }
 function goRow(w: Word, text = w[3]) {
@@ -342,7 +352,10 @@ function meanings(s: Sense) {
         b.setAttribute('aria-pressed', String(list[i] === item));
       paintHeading(item);
       const sample = item.links.find(usable);
-      lesson(pulse, item.displayGloss + ' ' + senseRef(item) + (sample ? ' · ' + wordRef(sample) : ''));
+      lesson(
+        pulse,
+        item.displayGloss + ' ' + senseRef(item) + (sample ? ' · ' + wordRef(sample) : ''),
+      );
       tone(item.rank);
       if (index < list.length) shineTimer = window.setTimeout(hop, 1550);
     }
@@ -431,7 +444,12 @@ function draw() {
     const invitation = make(layer, 'div', 'new-sky');
     make(invitation, 'div', 'first-orbit', '✦');
     make(invitation, 'strong', '', '첫 별을 만나러 갈까요?');
-    make(invitation, 'p', '', '낱말을 맞히면 배운 글자가 별이 되고,\n같이 배운 글자 사이에 길이 생겨요.');
+    make(
+      invitation,
+      'p',
+      '',
+      '낱말을 맞히면 배운 글자가 별이 되고,\n같이 배운 글자 사이에 길이 생겨요.',
+    );
     btn(invitation, 'launch', '첫 탐험 시작하기', () => show('week', false, 0), '첫 탐험 시작하기');
     return;
   }
@@ -449,8 +467,16 @@ function draw() {
     tint(t, entry.rank);
   }
   sky.select =
-    focus.id === '수나무' ? 6 : focus === first ? 0 : [0, 5, 1, 3, 2, 4][focus.char.charCodeAt(0) % 6];
-  const { routes: list, next } = sky.arrange(focus, lastWord, progress.general ? undefined : earned);
+    focus.id === '수나무'
+      ? 6
+      : focus === first
+        ? 0
+        : [0, 5, 1, 3, 2, 4][focus.char.charCodeAt(0) % 6];
+  const { routes: list, next } = sky.arrange(
+    focus,
+    lastWord,
+    progress.general ? undefined : earned,
+  );
   if (!sky.overview) {
     const center = sky.focus;
     const possible = available(focus.char);
@@ -474,7 +500,9 @@ function draw() {
     }
     if (possible.length > 1) {
       for (const step of [-1, 1]) {
-        const arr = btn(layer, 'star sense-arrow', step < 0 ? '이전 뜻' : '다음 뜻', () => cycle(step));
+        const arr = btn(layer, 'star sense-arrow', step < 0 ? '이전 뜻' : '다음 뜻', () =>
+          cycle(step),
+        );
         position(arr, center.x + step * (center.r + 23), center.y);
         icon(arr, step < 0 ? 'chevron-left' : 'chevron-right');
       }
@@ -592,7 +620,18 @@ function collection(tab: Shelf = 'samples', query = '수상') {
   if (tab === 'samples') {
     make(panel, 'div', 'wvtitle', '같은 글자, 다른 빛깔');
     const grid = make(panel, 'div', 'swatchgrid');
-    const samples = ['수영', '수학', '수건', '수명', '수비', '우수', '수상', '수도', '맹수', '수목원'];
+    const samples = [
+      '수영',
+      '수학',
+      '수건',
+      '수명',
+      '수비',
+      '우수',
+      '수상',
+      '수도',
+      '맹수',
+      '수목원',
+    ];
     for (const [i, s] of [...waterSenses.entries()].sort(([, a], [, b]) => a.rank - b.rank)) {
       if (!progress.general && !earned.stars.has(s)) continue;
       const row = s.links.find((w) => w[0] === samples[i] && usable(w)) ?? s.links.find(usable);
@@ -606,7 +645,13 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       make(b, 'small', '', s.id === '수나무' && !state.rare ? '나무 별' : s.displayGloss);
     }
     if (!grid.children.length)
-      btn(panel, 'launch', '탐험 시작하기', () => show('week', false, progress.next), '탐험 시작하기');
+      btn(
+        panel,
+        'launch',
+        '탐험 시작하기',
+        () => show('week', false, progress.next),
+        '탐험 시작하기',
+      );
     else make(panel, 'div', 'subtext', '자주 쓰는 뜻부터 살펴봐. 10위부터는 금빛을 함께 써.');
   } else {
     make(panel, 'div', 'wvtitle', '내가 모은 별 ' + earned.stars.size + ' / ' + totalStars);
@@ -690,7 +735,10 @@ function read(k = 0) {
   const s = science[k];
   const bar = make(panel, 'div', 'choices');
   science.forEach((c, i) =>
-    btn(bar, 'chip', c.concept, () => read(i), c.concept).setAttribute('aria-pressed', String(i === k)),
+    btn(bar, 'chip', c.concept, () => read(i), c.concept).setAttribute(
+      'aria-pressed',
+      String(i === k),
+    ),
   );
   const img = make(panel, 'img') as HTMLImageElement;
   img.alt = s.concept;
@@ -785,7 +833,10 @@ function read(k = 0) {
         stop();
         return;
       }
-      timer = window.setTimeout(step, s.marks.some((m) => m.end === input.value.length) ? 400 : 100);
+      timer = window.setTimeout(
+        step,
+        s.marks.some((m) => m.end === input.value.length) ? 400 : 100,
+      );
     }
     step();
   }
@@ -895,7 +946,8 @@ function decoded() {
     note('배운 글자나 낱말을 써 봐');
     return;
   }
-  if (progress.general && /^[가-힣]$/.test(text) && entriesFor(text).length) return allMeanings(text);
+  if (progress.general && /^[가-힣]$/.test(text) && entriesFor(text).length)
+    return allMeanings(text);
   const options = available(text);
   if (options.length) {
     if (options.length > 1) meanings(options[0]);
@@ -915,9 +967,9 @@ function decoded() {
     reveal(tree.word);
     return;
   }
-  const rows = Array.from(new Set(hits.flatMap((h) => h.ambiguous ?? (h.row ? [h.row] : [])))).filter(
-    usable,
-  );
+  const rows = Array.from(
+    new Set(hits.flatMap((h) => h.ambiguous ?? (h.row ? [h.row] : []))),
+  ).filter(usable);
   if (rows.length === 1) {
     goRow(rows[0], text);
     return;
@@ -985,9 +1037,13 @@ q('.back').onclick = () => {
 q('.brand').onclick = () => show('arrival');
 q('.skip').onclick = () => show('week');
 q('.overview').onclick = () => show('home', !sky.overview);
-root
-  .querySelectorAll<HTMLElement>('.navitem')
-  .forEach((b) => (b.onclick = () => show(b.dataset.place as Page)));
+root.querySelectorAll<HTMLElement>('.navitem').forEach((b) => {
+  if (b.dataset.place === 'read') {
+    b.setAttribute('aria-label', '픽북 (새 탭에서 열기)');
+    b.onclick = () =>
+      window.open('https://dmlwjd85.github.io/picbook/', '_blank', 'noopener,noreferrer');
+  } else b.onclick = () => show(b.dataset.place as Page);
+});
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
 setupMotion(root);
 setupSound(root);
@@ -1009,7 +1065,10 @@ function openRequested(preview = false) {
     collection('dictionary', requested.get('dictionary')?.slice(0, 32) || '수상');
   } else if (Number.isInteger(dayNumber) && days[dayNumber - 1]) show('week', false, dayNumber - 1);
   else if (Number.isInteger(chapterNumber) && chapters[chapterNumber - 1])
-    show('week', false, undefined, undefined, { month: chapterNumber - 1, book: requested.has('book') });
+    show('week', false, undefined, undefined, {
+      month: chapterNumber - 1,
+      book: requested.has('book'),
+    });
   else if (preview || requested.has('map')) show('week');
   else show('arrival');
 }

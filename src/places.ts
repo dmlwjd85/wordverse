@@ -1,6 +1,6 @@
-import { letterWords } from './letterWords';
+import { reviewedScenes } from './reviewedScenes';
 import { later } from './chapters';
-import { words, extras, type Word } from './words';
+import { words, type Word } from './words';
 import type { Hit } from './lexicon';
 
 export type Habitat =
@@ -53,7 +53,12 @@ const firstPlaces = {
   source: view('river', '산 사이로 흘러내리는 작은 강', ['maple-leaf', 0, 55, 49, 'sail']),
   delta: view('river', '바다 앞에서 넓어지는 강', ['maple-leaf', 0, 43, 69, 'sail']),
   sunrise: view('sea', '바다 위로 떠오르는 해', ['dolphin', -69, 19, 93, 'float']),
-  surf: view('sea', '파도가 밀려오는 모래사장', ['spiral-shell', -48, 53, 75], ['crab', 42, 54, 77]),
+  surf: view(
+    'sea',
+    '파도가 밀려오는 모래사장',
+    ['spiral-shell', -48, 53, 75],
+    ['crab', 42, 54, 77],
+  ),
   turtle: view('reef', '물살을 따라 헤엄치는 바다거북', ['turtle', 0, 0, 177, 'swim']),
   beach: view('sea', '파도에 떠 있는 주황색 튜브', ['ring-buoy', 0, 19, 136, 'sail']),
   waterTemp: view(
@@ -62,7 +67,13 @@ const firstPlaces = {
     ['thermometer', 0, 3, 177],
     ['fish', -96, 53, 67, 'swim'],
   ),
-  bodyTemp: view('studio', '열이 나서 체온을 재는 얼굴', ['face-with-thermometer', 0, 0, 148, 'float']),
+  bodyTemp: view('studio', '잠자리에서 온도계를 보는 아이', [
+    'face-with-thermometer',
+    0,
+    0,
+    148,
+    'float',
+  ]),
   weather: view(
     'air',
     '햇살 아래 공기의 온도를 재는 온도계',
@@ -176,27 +187,14 @@ firstViews.forEach((id, frame) => {
 });
 places.cabin = { ...places.dream, description: '호숫가 오두막에서 잠든 작은 별', frame: 41 };
 export type ViewId = string;
-const bookViews = new Map<string, string>();
-const pictures = new Map<number, Place>(
-  Object.values(places)
-    .filter((p) => p.frame != null)
-    .map((p) => [p.frame!, p]),
-);
-later.forEach(([word, , a, , frame, habitat, scene]) => {
+
+later.forEach(([, , , , frame, habitat, scene]) => {
   const id = 'panel' + frame;
   const description = scene.replace(/\[([^/\]]+)(?:\/[^\]]+)?\]/g, '$1');
   const picture = { habitat, description, frame, features: [] };
-  pictures.set(frame, picture);
+
   places[id] = picture;
-  bookViews.set(word + '/' + a, id);
-  if (!bookViews.has(word)) bookViews.set(word, id);
 });
-for (const [word, frame] of extras) {
-  const picture = pictures.get(frame);
-  if (!picture) throw new Error('그림을 찾을 수 없어요. ' + word);
-  places[word] = picture;
-  bookViews.set(word, word);
-}
 const letterArt: [Habitat, string][] = [
   ['wood', '미안한 마음으로 토끼 앞에 선 콩별이'],
   ['wood', '과수원의 빨간 사과와 토끼'],
@@ -212,126 +210,36 @@ const letterArt: [Habitat, string][] = [
 letterArt.forEach(([habitat, description], i) => {
   const frame = 180 + i;
   places['letter' + frame] = { habitat, description, frame, features: [] };
-  pictures.set(frame, places['letter' + frame]);
 });
-for (const [word, , a, , frame, example] of letterWords) {
-  const id = word + '/' + a;
-  places[id] = { ...pictures.get(frame)!, description: example };
-  bookViews.set(id, id);
-}
-const wordViews: Record<string, ViewId> = {
-  수상: 'sail',
-  수중: 'reef',
-  수영: 'swimmer',
-  상공: 'balloon',
-  공중: 'glide',
-  지상: 'land',
-  지하: 'subway',
-  상하: 'bob',
-  상류: 'source',
-  하류: 'delta',
-  동해: 'sunrise',
-  해수: 'surf',
-  해류: 'turtle',
-  수온: 'waterTemp',
-  체온: 'bodyTemp',
-  기온: 'weather',
-  온수: 'bath',
-  고온: 'oven',
-  고산: 'heights',
-  수면: 'reflection',
-  수건: 'linen',
-  개수: 'berries',
-  가로수: 'lane',
-  과수원: 'apples',
-  수목원: 'garden',
-  해상: 'ship',
-  고공: 'bird',
-  지면: 'tracks',
-  산중: 'cottage',
-  상록수: 'winter',
-  침엽수: 'winter',
-  활엽수: 'lane',
-  상승: 'balloon',
-  상장: 'artPrize',
-  우수: 'medal',
-  공항: 'airplane',
-  기류: 'bird',
-  온도: 'waterTemp',
-  고도: 'helicopter',
-  수목: 'garden',
-  해양: 'turtle',
-};
 export function viewFor(word: string, first?: string): ViewId | undefined {
-  const page = bookViews.get(word + '/' + first) ?? bookViews.get(word);
-  if (page) return page;
-  if (word === '수상' && first === '받다') return 'artPrize';
-  if (word === '수면' && first === '자다') return 'dream';
-  return Object.hasOwn(wordViews, word) ? wordViews[word] : undefined;
+  return reviewedScenes[first ? word + '/' + first : word];
 }
 
 // Other words on the free map get an object as well, even outside the first week.
 const objects: Record<string, string> = {
   수학: 'abacus',
   수량: 'tangerine',
-  점수: 'soccer-ball',
-  수동: 'gear',
   상금: 'money-bag',
   상처: 'adhesive-bandage',
   부상: 'adhesive-bandage',
-  상시: 'alarm-clock',
-  공간: 'chair',
-  공원: 'deciduous-tree',
-  공용: 'umbrella',
   공장: 'factory',
   공구: 'toolbox',
-  중심: 'bullseye',
-  중간: 'bridge-at-night',
-  중반: 'soccer-ball',
-  중력: 'red-apple',
   체중: 'balance-scale',
   중량: 'balance-scale',
   심장: 'beating-heart',
   간식: 'cookie',
-  식후: 'toothbrush',
-  후식: 'pear',
-  식사: 'cooked-rice',
-  식당: 'steaming-bowl',
-  후반: 'soccer-ball',
-  지구: 'globe-showing-asia-australia',
   학교: 'school',
-  학생: 'backpack',
-  학원: 'books',
-  교장: 'school',
-  동물: 'dog',
-  동작: 'person-running',
-  동시: 'stopwatch',
-  동점: 'soccer-ball',
-  시간: 'alarm-clock',
-  물건: 'package',
-  원장: 'school',
-  수명: 'turtle',
-  수비: 'soccer-ball',
   수도: 'cityscape',
   맹수: 'lion',
-  공전: 'ringed-planet',
-  자전: 'globe-showing-asia-australia',
-  전구: 'light-bulb',
-  전류: 'electric-plug',
-  전선: 'electric-plug',
-  전지: 'battery',
-  식물: 'seedling',
-  물질: 'ice',
-  태양: 'sun',
 };
 // Build the small object scenes once so that typing another syllable doesn't replay their entrance.
-const objectViews = new Map<Word, Place>();
+
 for (const row of words) {
   const name = objects[row[0]];
-  if (!name) continue;
-  const space = ['지구', '공전', '자전', '태양'].includes(row[0]);
-  const place = view(space ? 'orbit' : 'studio', row[3], [name, 0, 0, 159, 'float']);
-  objectViews.set(row, place);
+  if (!name || reviewedScenes[row[0] + '/' + row[1]] !== row[0] + '/' + row[1]) continue;
+
+  const place = view('studio', row[3], [name, 0, 0, 159, 'float']);
+
   places[row[0] + '/' + row[1]] = place;
 }
 
@@ -346,7 +254,7 @@ export function placeFor(row: Word, text = ''): Place | undefined {
     if (text.includes('잠수함')) return places.sub;
   }
   if (id === 'reflection' && text.includes('꽃잎')) return places.petals;
-  return id ? places[id] : objectViews.get(row);
+  return id ? places[id] : undefined;
 }
 
 export function typedScene(text: string, hits: Hit[]) {

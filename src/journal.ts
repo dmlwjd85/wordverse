@@ -5,16 +5,28 @@ import { readLog, type Log } from './expedition';
 import { findSense, first, senses } from './lexicon';
 
 export type Discovery = { found: string[]; rare: boolean; current: string; loop: boolean };
-export type Journal = { treasures: string[]; week: Log; stars: Discovery; updatedAt: number };
+export type Journal = {
+  afterReset?: true;
+  treasures: string[];
+  week: Log;
+  stars: Discovery;
+  updatedAt: number;
+};
 export type Child = { id: string; name: string; planet: number; createdAt: number; book: Journal };
 export type Family = { parent: string; children: Child[] };
 export type Profile = Pick<Child, 'name' | 'planet'>;
 
 const validTreasures = new Set(words.filter((w) => extras.has(w[0])).map((w) => w[0] + '/' + w[1]));
 const validStars = new Set(senses.map((s) => s.id));
-const keys = { treasures: 'malbit:treasures:1', stars: 'malbit:discovery:v1', week: 'malbit:week:1' };
+const keys = {
+  treasures: 'malbit:treasures:1',
+  stars: 'malbit:discovery:v1',
+  week: 'malbit:week:1',
+};
 const object = (value: unknown): Record<string, unknown> =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 const time = (value: unknown) =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 8640000000000000
     ? value
@@ -35,6 +47,7 @@ export function journal(data?: unknown): Journal {
   const ids = new Set<string>([first.id, ...found]);
   const current = typeof stars.current === 'string' ? findSense(stars.current).id : first.id;
   return {
+    ...(src.afterReset === true ? { afterReset: true as const } : {}),
     treasures: Array.isArray(src.treasures)
       ? [...new Set<string>(src.treasures.filter((key) => validTreasures.has(key)))]
       : [],
@@ -51,6 +64,8 @@ export function journal(data?: unknown): Journal {
 
 // Never replace a completed day with an older device's partial progress.
 export function combine(left: Journal, right: Journal): Journal {
+  // A pre-reset offline queue must never reintroduce previously earned stars.
+  if (!!left.afterReset !== !!right.afterReset) return journal(left.afterReset ? left : right);
   const latest = left.updatedAt > right.updatedAt ? left : right;
   const firstDay =
     left.week.steps[0] === right.week.steps[0]
@@ -59,6 +74,7 @@ export function combine(left: Journal, right: Journal): Journal {
         ? left
         : right;
   return {
+    ...(latest.afterReset ? { afterReset: true as const } : {}),
     treasures: Array.from(new Set([...left.treasures, ...right.treasures])),
     week: {
       steps: left.week.steps.map((n, i) => {
@@ -67,6 +83,7 @@ export function combine(left: Journal, right: Journal): Journal {
         return Math.max(n, right.week.steps[i]);
       }),
       last: latest.week.last,
+      ...(latest.week.retry?.length ? { retry: [...latest.week.retry] } : {}),
       below: firstDay.week.below,
       ...adultRecord(left.week.adultV1, right.week.adultV1),
       ...generalRecord([...(left.week.general ?? []), ...(right.week.general ?? [])]),
@@ -132,11 +149,16 @@ export function parseFamily(data: unknown): Family {
       name: child.name,
       planet: child.planet,
       createdAt: time(child.createdAt),
-      book: journal(child.book),
+      book: Object.hasOwn(child, 'bookV2')
+        ? { ...journal(child.bookV2), afterReset: true }
+        : journal(child.book),
     });
   }
   children.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-  return { parent: typeof user.nickname === 'string' ? user.nickname.slice(0, 24) : '픽북', children };
+  return {
+    parent: typeof user.nickname === 'string' ? user.nickname.slice(0, 24) : '픽북',
+    children,
+  };
 }
 
 export function loginEmail(raw: string) {

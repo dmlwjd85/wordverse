@@ -1,0 +1,98 @@
+#malbit-home .answer-confirm {
+  display: block;
+  margin: 10px auto 0;
+  min-height: 44px;
+  padding: 10px 30px;
+  border-radius: 24px;
+  background: #a3f4e1;
+  color: #0b2732;
+  border: 1px solid #a3f4e1;
+  font-weight: 800;
+  font-size: 16px;
+  grid-column: 1/-1;
+}
+#malbit-home .answer-confirm:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#malbit-home button[aria-pressed='true']:is(.option, .general-option, .answer):not(:disabled) {
+  outline: 2px solid #a3f4e1;
+  outline-offset: 2px;
+  background-color: #204158;
+}
+#malbit-home .sentence-guide {
+  font-size: clamp(15px, 2vw, 18px);
+  color: #a3f4e1;
+  font-weight: 700;
+  margin: 8px auto 12px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+#malbit-home .recall {
+  margin: auto;
+  max-width: 600px;
+  text-align: center;
+  padding: 24px 12px;
+  word-break: keep-all;
+}
+#malbit-home .recall h2:focus {
+  outline: none;
+}
+#malbit-home .recall h2 {
+  font-size: clamp(20px, 3vw, 26px);
+}
+#malbit-home .recall-meaning {
+  font-size: 19px;
+  line-height: 1.65;
+}
+#malbit-home .recall-word {
+  display: block;
+  font-size: 32px;
+  letter-spacing: 0.18em;
+  margin: 24px auto;
+  color: #a3f4e1;
+}
+#malbit-home .recall-tiles,
+#malbit-home .recall-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#malbit-home .recall-tiles .chip {
+  min-width: 46px;
+  min-height: 48px;
+  font-size: 22px;
+  padding: 5px 10px;
+}
+#malbit-home .recall-tiles button:disabled {
+  opacity: 0.38;
+}
+#malbit-home .recall-controls button {
+  margin: 0;
+}
+#malbit-home .recall-message {
+  font-size: 15px;
+  margin: 16px auto;
+  color: #e1e8ff;
+}
+#malbit-home .encounter.without-picture .story {
+  margin-block: auto;
+  padding-block: 24px;
+}
+#malbit-home .encounter.without-picture .phrase {
+  font-size: clamp(19px, 2.7vw, 25px);
+  line-height: 1.65;
+}
+#malbit-home .encounter .help.retry {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+#malbit-home .expedition .recall .recall-message {
+  margin: 16px auto;
+}

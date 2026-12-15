@@ -1,7 +1,7 @@
 import { words, type Word } from './words';
 import { parts } from './lexicon';
 import { wordRef, readAloud, senseRef } from './lesson';
-import { viewFor } from './places';
+import { reviewedScenes } from './reviewedScenes';
 import type { Page } from './year';
 import type { Card } from './expedition';
 import glossary from './glossary.json';
@@ -13,22 +13,31 @@ const definition = (r: Word) => wordRef(r) + ' · ' + meaning(r);
 const example = (r: Word) => r[3].replace(/^.. · /, '').replaceAll(r[0], wordRef(r));
 const meaningPair = (r: Word) => parts(r).map(readAloud).join(' + ');
 
-// The story illustration belongs to the first question. Other questions
-// use the chosen word's own landscape, including when it is revisited.
-function vignette(id: number): string | undefined {
-  if ((id >= 32 && id <= 44) || id === 49 || id === 50 || id === 52 || id === 53) return 'letter186';
-  if (id >= 55 && id <= 59) return 'letter187';
-  if ([89, 91, 92, 97, 99, 114, 115, 116, 120].includes(id)) return 'letter181';
-  if (id >= 93 && id <= 106) return 'letter180';
-  if ([182, 184, 185, 201, 208, 209, 210].includes(id)) return 'letter188';
-  if ([211, 213, 216, 220, 221, 232, 233, 234, 235, 236, 238, 241, 244, 250].includes(id))
-    return 'letter189';
-  if (id === 319 || id === 320 || id === 323) return 'letter183';
-  if ([321, 322, 324, 325].includes(id)) return 'letter182';
-  if ([31, 218, 326, 358].includes(id)) return 'letter185';
-  if ([90, 151, 181, 212, 243, 273, 304, 330, 331, 332, 333, 334].includes(id) || id >= 361)
-    return 'letter184';
-}
+// The narrative may mention several words unrelated to the answer.
+const storyScenes: Record<number, string> = {
+  31: 'letter185',
+  39: 'letter186',
+  58: 'letter187',
+  89: 'letter181',
+  98: 'letter180',
+  115: 'letter181',
+  183: '수도/머리',
+  184: 'letter188',
+  204: 'panel42',
+  216: 'letter189',
+  221: 'letter189',
+  259: 'panel125',
+  260: 'panel125',
+  286: 'panel96',
+  292: 'panel97',
+  321: 'letter182',
+  322: 'letter185',
+  325: 'letter182',
+  329: 'panel63',
+  347: 'panel177',
+  350: 'panel178',
+  365: 'letter184',
+};
 // Replaying a saved question always presents the same options, even offline.
 // Distractors never have the answer's spelling. For twins we compare meanings.
 export function questions(page: Page, rows: Word[]): Card[] {
@@ -43,12 +52,21 @@ export function questions(page: Page, rows: Word[]): Card[] {
       ref = wordRef(row),
       stars = parts(row);
     const target = key(row),
-      view = (step === 0 ? vignette(page.id) : undefined) ?? viewFor(word, row[1]) ?? target;
+      view =
+        step === 0
+          ? storyScenes[page.id]
+          : step === 3 || step === 2
+            ? undefined
+            : reviewedScenes[target];
     const correct = meaning(row);
     const avoid = new Set([word]);
     const others: Word[] = [];
     const take = (r: Word) => {
-      if (avoid.has(r[0]) || meaning(r) === correct || others.some((o) => meaning(o) === meaning(r)))
+      if (
+        avoid.has(r[0]) ||
+        meaning(r) === correct ||
+        others.some((o) => meaning(o) === meaning(r))
+      )
         return;
       avoid.add(r[0]);
       others.push(r);
@@ -203,12 +221,17 @@ export function questions(page: Page, rows: Word[]): Card[] {
       );
     }
     if (mode === 2 || (mode === 5 && page.id % 3 === 1)) {
-      const sentence = scene.replaceAll(ref, '□□');
+      const sentence =
+        target === '전구/전기'
+          ? '조명 기구에 끼우는 유리로 된 □□를 돌려서 뺐어요.'
+          : target === '체중/몸'
+            ? '저울에 올라가서 몸무게인 □□을 재요.'
+            : scene.replaceAll(ref, '□□');
       const missing = scene !== sentence && !sentence.includes('[') && sentence.length < 54;
       return quiz(
         '??',
         missing ? sentence : correct,
-        missing ? '빈칸에 이 장면을 담아 볼까?' : '어떤 낱말이 이 뜻을 담고 있을까?',
+        missing ? '빈칸에 들어갈 낱말은?' : '어떤 낱말이 이 뜻을 담고 있을까?',
         ref,
         [wordRef(a), wordRef(b)],
         missing ? correct : clue,

@@ -1,0 +1,97 @@
+import { expect, it, vi } from 'vitest';
+import { journal } from './journal';
+import { family, update } from './picbook';
+import { resetMarker } from './memberReset';
+
+const mock = vi.hoisted(() => {
+  const state = {
+    data: {} as Record<string, any>,
+    user: { uid: 'member', metadata: { creationTime: '' }, getIdTokenResult: vi.fn() },
+    writes: 0,
+  };
+  class FieldPath {
+    fields: string[];
+    constructor(...keys: string[]) {
+      this.fields = keys;
+    }
+  }
+  async function getDoc(ref: string) {
+    return {
+      exists: () => ref === 'users',
+      data: () => structuredClone(state.data),
+      get: (key: FieldPath | string) =>
+        typeof key === 'string'
+          ? state.data[key]
+          : key.fields.reduce((obj, k) => obj?.[k], state.data),
+    };
+  }
+  const tx = {
+    get: getDoc,
+    update: (ref: string, ...pairs: any[]) => {
+      if (ref !== 'users') throw Error('Unexpected write');
+      state.writes++;
+      for (let i = 0; i < pairs.length; i += 2) {
+        const key = pairs[i];
+        const path = typeof key === 'string' ? [key] : key.fields;
+        let dest = state.data;
+        for (const field of path.slice(0, -1)) dest = dest[field];
+        dest[path.at(-1)] = structuredClone(pairs[i + 1]);
+      }
+    },
+  };
+  return { state, FieldPath, getDoc, tx };
+});
+vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
+vi.mock('firebase/auth', () => ({ getAuth: () => ({ currentUser: mock.state.user }) }));
+vi.mock('firebase/firestore/lite', () => ({
+  getFirestore: () => ({}),
+  doc: (_: unknown, path: string) => path,
+  FieldPath: mock.FieldPath,
+  getDoc: mock.getDoc,
+  runTransaction: async (_: unknown, fn: (tx: typeof mock.tx) => unknown) => fn(mock.tx),
+}));
+
+it('회원 본인 접속 시 두 프로필을 한 번에 초기화하고 이전 기기와 픽북을 분리한다', async () => {
+  const { state } = mock;
+  const a = 'a'.repeat(32),
+    b = 'b'.repeat(32);
+  const old = journal({
+    week: { steps: [6, 6], adultV1: { '초안/草案': 63 } },
+    stars: { rare: true },
+    updatedAt: 900,
+  });
+  const profile = { planet: 1, name: '하늘', createdAt: 100, book: old };
+  state.data = {
+    nickname: '별',
+    bookshelf: ['test'],
+    wordverseV1: { [a]: profile, [b]: { ...profile, name: '강' } },
+  };
+  const before = structuredClone(state.data);
+  state.user.metadata.creationTime = '2026-12-15T04:59:59.000Z';
+  await family('member');
+  expect(state.user.getIdTokenResult).not.toHaveBeenCalled();
+  state.user.metadata.creationTime = '2026-12-15T05:21:00.000Z';
+  state.user.getIdTokenResult.mockResolvedValueOnce({ issuedAtTime: '2026-12-15T05:59:59.000Z' });
+  expect((await family('member')).wait).toBe(1000);
+  expect(state.data).toEqual(before);
+  state.user.getIdTokenResult.mockResolvedValueOnce({ issuedAtTime: '2026-12-15T06:00:00.000Z' });
+  const result = await family('member');
+  expect(state.writes).toBe(1);
+  expect(state.data[resetMarker]).toBe(true);
+  expect(result.children.map((c) => c.name)).toEqual(['하늘', '강']);
+  expect(result.children.map((c) => c.book)).toEqual([
+    journal({ afterReset: true }),
+    journal({ afterReset: true }),
+  ]);
+  expect(state.data.wordverseV1[a].book).toEqual(journal());
+  const fresh = result.children[0].book;
+  fresh.week.steps[0] = 2;
+  await update('member', a, { book: fresh });
+  await update('member', a, { book: old });
+  state.data.wordverseV1[a].book = old;
+  const restored = await family('member');
+  expect(restored.children.map((c) => c.book.week.steps[0])).toEqual([2, 0]);
+  expect(state.writes).toBe(3);
+  expect(state.data.bookshelf).toEqual(before.bookshelf);
+  expect(state.data.nickname).toEqual(before.nickname);
+});

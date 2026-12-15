@@ -1,3 +1,4 @@
+import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
 import { initializeApp } from 'firebase/app';
 import {
@@ -16,6 +17,7 @@ import {
   runTransaction,
 } from 'firebase/firestore/lite';
 import {
+  journal,
   cleanName,
   combine,
   loginEmail,
@@ -78,8 +80,42 @@ export async function family(uid: string) {
   if (!data.exists()) throw new Error('missing');
   // The admin collection is read-only to clients. Never grant access from
   // browser preview flags or writable fields on the family document.
-  const access = accountAccess(admin, auth.currentUser?.metadata.creationTime);
-  return { ...parseFamily(data.data()), access };
+  const user = auth.currentUser!;
+  const created = user.metadata.creationTime;
+  const access = accountAccess(admin, created);
+  let wait: number | undefined;
+  if (inCohort(created) && data.get(resetMarker) !== true) {
+    // Auth's server-issued timestamp avoids relying on a child's device clock.
+    const token = await user.getIdTokenResult(true);
+    const parent = owner(uid);
+    wait = resetDelay(created, token.issuedAtTime, false);
+    if (wait === 0) {
+      const updated = await runTransaction(db, async (tx) => {
+        const snapshot = await tx.get(parent);
+        owner(uid);
+        if (!snapshot.exists()) throw new Error('missing');
+        const family = parseFamily(snapshot.data());
+        if (resetDelay(created, token.issuedAtTime, snapshot.get(resetMarker) === true) !== 0)
+          return family;
+        // Write the marker and all profiles atomically. Legacy tabs can only
+        // write "book", so their stale progress cannot overwrite bookV2.
+        const changes: unknown[] = [];
+        for (const child of family.children) {
+          child.book = journal({ afterReset: true });
+          changes.push(
+            new FieldPath('wordverseV1', child.id, 'book'),
+            journal(),
+            new FieldPath('wordverseV1', child.id, 'bookV2'),
+            child.book,
+          );
+        }
+        tx.update(parent, resetMarker, true, ...changes);
+        return family;
+      });
+      return { ...updated, access, wait: undefined };
+    }
+  }
+  return { ...parseFamily(data.data()), access, wait };
 }
 export function newId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) =>
@@ -122,7 +158,8 @@ export function update(
     }
     if (!child) throw new Error('missing');
     const book = combine(child.book, change.book);
-    tx.update(parent, path('book'), book);
+    const active = doc.get(path('bookV2')) !== undefined ? 'bookV2' : 'book';
+    tx.update(parent, path(active), book);
     return { ...child, book };
   });
 }

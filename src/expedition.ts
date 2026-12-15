@@ -1,5 +1,7 @@
 import { adultRecord, type AdultRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
+import { contextCard } from './context';
+import glossary from './glossary.json';
 import { places } from './places';
 import { findSense, parts, trees, type Sense } from './lexicon';
 import { words, type Word } from './words';
@@ -7,7 +9,8 @@ import type { Letter, yearIndex } from './year';
 
 export type Card = {
   target: string;
-  view: string;
+  view?: string;
+  sentence?: boolean;
   prompt: string;
   scene: string;
   ask: string;
@@ -32,8 +35,40 @@ function targetStars(target: string) {
   if (word === '상록수') stars.push(findSense('상늘'));
   return stars;
 }
-function meet(card: Card): Mission {
-  if (!Object.hasOwn(places, card.view)) throw Error('장면을 확인해 주세요. ' + card.view);
+const definitions: Record<string, string[]> = {
+  ...glossary,
+  가로수: ['', '길을 따라 줄지어 심은 나무'],
+  과수원: ['', '과일나무를 모아 기르는 곳'],
+  수목원: ['', '여러 종류의 나무를 모아 기르고 연구하는 곳'],
+  상록수: ['', '사계절 내내 푸른 잎을 달고 있는 나무'],
+};
+export const definitionFor = (target: string) => definitions[target][1];
+const corrections: Record<number, string> = {
+  5: '물속 동굴에서 가시를 세운 물고기를 만났어.',
+  17: '[해수]욕장에 도착했어. 파도에 튜브가 둥둥 떠 있어.',
+  19: '잠에서 깨어 온도계로 몸의 온도를 쟀어. ‘[체/몸]’는 몸을 뜻해.',
+  22: '빵을 굽는 오븐은 아주 뜨거워. [고온]이라 조심해야 해.',
+  43: '비가 와도 두 손이 자유로워. 빨간 옷에 달린 모자를 쓰고 첨벙첨벙!',
+  44: '하늘에서 떨어지는 빗방울이 웅덩이에 동그라미를 그려.',
+  70: '세찬 바람에 야자수가 휘고 바닷물이 거칠게 출렁여.',
+  73: '바람이 불자 언덕 위 발전기의 흰 날개가 빙글빙글 돌아.',
+  101: '바람이 불자 나뭇가지에서 붉게 물든 잎이 떨어져.',
+  108: '숲속에 여우, 사슴, 다람쥐와 작은 새가 모였어.',
+  116: '애벌레가 자라 꽃밭 위를 나는 나비가 되었어.',
+  170: '세 시를 가리키는 짧은 빨간 바늘을 봐.',
+};
+function meet(card: Card, day: number, step: number): Mission {
+  const frame = (day - 1) * 6 + step;
+  if (step === (day <= 30 ? 3 : 2)) card = contextCard(card, day, definitionFor(card.target));
+  else if (day <= 30 && corrections[frame]) card = { ...card, scene: corrections[frame] };
+  else if (frame === 172)
+    card = {
+      ...card,
+      view: undefined,
+      scene: '시계에서 일 초마다 한 칸씩 움직이는 가느다란 바늘을 따라가 봐.',
+    };
+  if (card.view && !Object.hasOwn(places, card.view))
+    throw Error('장면을 확인해 주세요. ' + card.view);
   return { ...card, word: card.target.split('/')[0], stars: targetStars(card.target) };
 }
 
@@ -92,14 +127,18 @@ export async function loadDay(index: number): Promise<Day> {
       name: page.name!,
       speak: page.speak!,
       line: page.line,
-      missions: questions(page, refs).map(meet),
+      missions: questions(page, refs).map((card, i) => meet(card, page.id, i)),
     };
   }
   const source =
     await sources['./course/' + String(Math.floor(index / 6) + 1).padStart(3, '0') + '.json']();
   const day = source.days[index % 6];
   if (day.id !== index + 1) throw Error('수업 날짜를 확인해 주세요.');
-  return { ...day, line: page.line, missions: day.missions.map(meet) };
+  return {
+    ...day,
+    line: page.line,
+    missions: day.missions.map((card, i) => meet(card, page.id, i)),
+  };
 }
 export function orderMissions(day: Day, below: boolean) {
   const list = day.missions;
@@ -108,6 +147,7 @@ export function orderMissions(day: Day, below: boolean) {
 
 export type Log = AdultRecord & {
   general?: string[];
+  retry?: string[];
   steps: number[];
   last: number;
   below: boolean;
@@ -125,6 +165,18 @@ export function readLog(raw: string | null, calendar = days): Log {
       steps,
       last: Number.isInteger(data.last) && calendar[data.last] ? data.last : 0,
       below: data.below === true,
+      ...(Array.isArray(data.retry) && data.retry.length
+        ? {
+            retry: [
+              ...new Set<string>(
+                data.retry.filter(
+                  (k: unknown) =>
+                    typeof k === 'string' && /^(?:basic|adult|topic|tree)-\d{1,4}-[0-5]$/.test(k),
+                ),
+              ),
+            ],
+          }
+        : {}),
       ...generalRecord(data.general),
       ...adultRecord(data.adultV1),
     };
