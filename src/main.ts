@@ -1066,7 +1066,12 @@ field.onfocus = () => {
 field.oninput = handleInput;
 field.onscroll = sync;
 field.onkeydown = (e) => {
-  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) decoded();
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+    // A modal takes focus synchronously. Do not activate its close button
+    // with the same Enter that submitted the sentence.
+    e.preventDefault();
+    if (!e.repeat) decoded();
+  }
 };
 q('.send').onclick = decoded;
 q('.shuffle').onclick = () => {
