@@ -1090,9 +1090,8 @@ q('.skip').onclick = () => show('week');
 q('.overview').onclick = () => show('home', !sky.overview);
 root.querySelectorAll<HTMLElement>('.navitem').forEach((b) => {
   if (b.dataset.place === 'read') {
-    b.setAttribute('aria-label', '픽북 (새 탭에서 열기)');
-    b.onclick = () =>
-      window.open('https://dmlwjd85.github.io/picbook/', '_blank', 'noopener,noreferrer');
+    b.setAttribute('aria-label', '픽북으로 이동');
+    b.onclick = () => location.assign('/picbook/');
   } else b.onclick = () => show(b.dataset.place as Page);
 });
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
