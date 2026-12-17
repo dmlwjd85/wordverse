@@ -25,6 +25,21 @@ describe('픽북 계정과 말빛 탐험 권한', () => {
       expect([-1, 0.5, days.length].some(gate.canOpen)).toBe(false);
     }
   });
+  it('비회원과 무료 회원은 99일 차까지 순서대로 열고, 100일 차에서 멈춘다', () => {
+    const log = readLog(JSON.stringify({ steps: Array(99).fill(6) }));
+    const free = courseAccess('free', log);
+    expect(free.canOpen(98)).toBe(true);
+    expect(free.canOpen(99)).toBe(false);
+    expect(free.boundary).toBe(true);
+    expect(free.next).toBe(99);
+    expect(courseAccess('sequential', log).canOpen(99)).toBe(true);
+    expect(courseAccess('sequential', log).canOpen(100)).toBe(false);
+    log.steps[3] = 5;
+    expect(courseAccess('free', log).boundary).toBe(false);
+    expect(courseAccess('free', log).next).toBe(3);
+    expect(courseAccess('free', log).canOpen(98)).toBe(false);
+    expect(courseAccess('master', log).canOpen(364)).toBe(true);
+  });
   it('365일 내내 여섯 번째 별에서 다음 수업이 열리고 완주해야 맺음말이 보인다', () => {
     const log = readLog(null);
     for (const [i, day] of days.entries()) {

@@ -11,7 +11,7 @@ import { startFeed, subscribeFeed } from './malbitFeed';
 import { followWord, keyOf, specialKeys } from './connections';
 import type { Access } from './access';
 import { setupFamily } from './family';
-import { guestBook, type Journal } from './journal';
+import { guestBook, journal, type Journal } from './journal';
 import { landscape } from './landscape';
 import { places, placeFor, viewFor, typedScene, type Place } from './places';
 import { setupFullscreen } from './fullscreen';
@@ -42,8 +42,15 @@ import science from './reader.json';
 import { words, type Word } from './words';
 
 // Load cached approvals synchronously. A slow first request never blocks a lesson.
-await Promise.race([startFeed(), new Promise((resolve) => setTimeout(resolve, 1000))]);
+const school = new URLSearchParams(location.search).get('school') === '1';
+const trial = new URLSearchParams(location.search).get('trial') === '1';
+if (trial) void startFeed();
+else await Promise.race([startFeed(), new Promise((resolve) => setTimeout(resolve, 1000))]);
 const root = document.querySelector<HTMLElement>('#malbit-home')!;
+if (trial) {
+  root.classList.add('trying');
+  document.title = '말빛 체험 · 별빛 호수';
+}
 const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
 const field = q<HTMLInputElement>('.input'),
   ink = q('.ink'),
@@ -66,7 +73,7 @@ const examples = [
 ];
 const question = '길을 따라 [가로수]가 줄지어 서 있어.';
 type Page = 'arrival' | 'week' | 'home' | 'collection' | 'read';
-let book = guestBook();
+let book = trial || school ? journal() : guestBook();
 setWeekLog(book.week);
 let state = book.stars,
   focus = findSense(state.current),
@@ -122,7 +129,7 @@ function save() {
   state.found = Array.from(discovered);
   state.current = focus.id;
   book.updatedAt = Date.now();
-  persist(book);
+  persist?.(book);
 }
 function switchBook(next: Journal, access: Access, preview = false) {
   q('.flight')?.remove();
@@ -929,10 +936,15 @@ function show(
     mountWeek(
       panel,
       {
+        trial: trial ? {
+          exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
+          next: () => location.assign(school ? '/picbook/school/trial/' : '/picbook/trial/'),
+        } : undefined,
         collect: (stars, row) => {
           const previous = earned;
           earned = earnedFrom(book.week);
           collect(stars, row);
+          if (!trial) root.dispatchEvent(new Event('lesson-completed'));
           return {
             added: [...earned.stars].filter((s) => !previous.stars.has(s)),
             count: earned.stars.size,
@@ -1085,13 +1097,13 @@ q('.back').onclick = () => {
   const prev = trail.pop();
   if (prev) visit(prev, undefined, undefined, false);
 };
-q('.brand').onclick = () => show('arrival');
+q('.brand').onclick = () => trial ? location.assign(school ? '/picbook/school/' : './') : show('arrival');
 q('.skip').onclick = () => show('week');
 q('.overview').onclick = () => show('home', !sky.overview);
 root.querySelectorAll<HTMLElement>('.navitem').forEach((b) => {
   if (b.dataset.place === 'read') {
     b.setAttribute('aria-label', '픽북으로 이동');
-    b.onclick = () => location.assign('/picbook/');
+    b.onclick = () => location.assign(school ? '/picbook/school/books/' : '/picbook/');
   } else b.onclick = () => show(b.dataset.place as Page);
 });
 root.querySelectorAll('button').forEach((b) => b.classList.add('cursor-interaction'));
@@ -1100,15 +1112,18 @@ setupMotion(root);
 setupSound(root);
 setupFullscreen(root);
 q('[data-place="week"] span').textContent = days.length + '일 탐험';
-const persist = setupFamily(root, switchBook);
+// A shared trial URL must never restore a child or overwrite the device's guest journal.
+const persist = trial ? undefined : setupFamily(root, switchBook, school);
 logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
 sky.resize();
 function openRequested(preview = false) {
+  if (trial) return show('week', false, 0, false);
   const requested = new URLSearchParams(location.search);
   const dayNumber = Number(requested.get('day'));
   const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
-  if (requested.has('teen')) show('week', false, undefined, undefined, undefined, 'teen');
+  if (requested.has('start')) show('week', false, progress.next);
+  else if (requested.has('teen')) show('week', false, undefined, undefined, undefined, 'teen');
   else if (requested.has('general') || requested.has('adult'))
     show('week', false, undefined, undefined, undefined, true);
   else if (requested.has('universe')) show('home', requested.get('universe') === 'all');

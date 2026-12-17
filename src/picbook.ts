@@ -13,12 +13,17 @@ import {
   doc,
   FieldPath,
   getDoc,
+  getDocs,
+  collection,
+  serverTimestamp,
+  updateDoc,
   getFirestore,
   runTransaction,
 } from 'firebase/firestore/lite';
 import {
   journal,
   cleanName,
+  hasProgress,
   combine,
   loginEmail,
   parseFamily,
@@ -69,8 +74,41 @@ function owner(uid: string) {
   if (!uid || uid !== auth.currentUser?.uid) throw new Error('session');
   return doc(db, 'users', uid);
 }
+export async function classroom(uid: string) {
+  owner(uid);
+  const member = await getDoc(doc(db, 'school_members', uid));
+  if (!member.exists()) return;
+  const room = await getDoc(doc(db, 'school_classes', member.get('code')));
+  if (!room.exists() || room.get('open') !== true || room.get('until')?.toMillis() <= Date.now())
+    return;
+  return { childId: String(member.get('childId')), until: Number(room.get('until').toMillis()) };
+}
+export async function learned(uid: string) {
+  owner(uid);
+  await updateDoc(doc(db, 'school_members', uid), { wordAt: serverTimestamp() });
+}
+async function paidUntil(uid: string) {
+  const passes = await getDocs(collection(owner(uid), 'passes'));
+  return Math.max(
+    0,
+    ...passes.docs.map((p) => {
+      const entry = p.data();
+      if (entry.state && entry.state !== 'active') return 0;
+      if (p.id === 'all' && !entry.expiresAt) return Infinity;
+      if (
+        p.id !== 'all' &&
+        !(p.id === 'family30' && entry.source === 'toss' && entry.state === 'active') &&
+        !(p.id === 'familyGift' && entry.source === 'gift' && entry.state === 'active')
+      )
+        return 0;
+      return Date.parse(entry.expiresAt) || 0;
+    }),
+  );
+}
 export async function family(uid: string) {
-  const [data, admin] = await Promise.all([
+  const [paid, room, data, admin] = await Promise.all([
+    paidUntil(uid).catch(() => 0),
+    classroom(uid).catch(() => undefined),
     getDoc(owner(uid)),
     getDoc(doc(db, 'admins', uid))
       .then((snapshot) => snapshot.exists())
@@ -82,7 +120,20 @@ export async function family(uid: string) {
   // browser preview flags or writable fields on the family document.
   const user = auth.currentUser!;
   const created = user.metadata.creationTime;
-  const access = accountAccess(admin, created);
+  const until = Math.max(paid, room?.until ?? 0);
+  const access = admin || until > Date.now() ? accountAccess(admin, created) : 'free';
+  const withExpiry = (wait?: number) => {
+    const next = Math.min(
+      wait ?? Infinity,
+      room ? 60000 : Infinity,
+      until > Date.now() ? until - Date.now() : Infinity,
+    );
+    return {
+      access,
+      room,
+      wait: Number.isFinite(next) ? Math.max(0, Math.min(2000000000, next)) : undefined,
+    };
+  };
   let wait: number | undefined;
   if (inCohort(created) && data.get(resetMarker) !== true) {
     // Auth's server-issued timestamp avoids relying on a child's device clock.
@@ -112,10 +163,10 @@ export async function family(uid: string) {
         tx.update(parent, resetMarker, true, ...changes);
         return family;
       });
-      return { ...updated, access, wait: undefined };
+      return { ...updated, ...withExpiry() };
     }
   }
-  return { ...parseFamily(data.data()), access, wait };
+  return { ...parseFamily(data.data()), ...withExpiry(wait) };
 }
 export function newId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) =>
@@ -128,7 +179,7 @@ export function newId() {
 export function update(
   uid: string,
   id: string,
-  change: { create: Profile; book: Journal } | { edit: Profile } | { book: Journal },
+  change: { create: Profile; book: Journal } | { edit: Profile; copy?: Journal } | { book: Journal },
 ) {
   const parent = owner(uid);
   if (!validId(id)) throw new Error('invalid');
@@ -153,6 +204,11 @@ export function update(
         return { id, ...entry };
       }
       if (!child) throw new Error('missing');
+      if (change.copy) {
+        if (child.book.afterReset || hasProgress(child.book)) throw new Error('progress');
+        tx.update(parent, path('name'), name, path('planet'), planet, path('book'), change.copy);
+        return { ...child, name, planet, book: change.copy };
+      }
       tx.update(parent, path('name'), name, path('planet'), planet);
       return { ...child, name, planet };
     }

@@ -39,6 +39,7 @@ const planets = [
 function message(error: unknown) {
   const key = (error as { code?: string })?.code ?? (error as Error)?.message;
   if (key === 'input') return '픽북 아이디는 영문과 숫자로 4~16자예요. 비밀번호도 입력해 주세요.';
+  if (key === 'progress') return '이미 기록이 있는 우주예요. 다시 열어 확인해 주세요.';
   if (key === 'duplicate') return '같은 별명이 있어요. 다른 별명을 골라 주세요.';
   if (key === 'missing')
     return '픽북 회원 정보를 찾지 못했어요. 픽북에서 한 번 로그인한 뒤 다시 시도해 주세요.';
@@ -53,6 +54,7 @@ function message(error: unknown) {
 export function setupFamily(
   root: HTMLElement,
   select: (book: Journal, access: Access, preview?: boolean) => void,
+  school = false,
 ) {
   const trigger = root.querySelector<HTMLButtonElement>('.account')!;
   const dialog = make(root, 'dialog', 'family') as HTMLDialogElement;
@@ -60,7 +62,7 @@ export function setupFamily(
   dialog.addEventListener('keydown', (e) => e.stopPropagation());
   let svc: Service,
     uid: string | null = null,
-    data: (Family & { access: Access }) | undefined,
+    data: (Family & { access: Access; room?: { childId: string; until: number } }) | undefined,
     current: Child | undefined,
     queue: Outbox | undefined;
   let previewing = false;
@@ -70,6 +72,7 @@ export function setupFamily(
     loading = false;
   const pending = () => status === 'waiting' || status === 'memory';
   function showTitle() {
+    root.classList.toggle('signed-in', Boolean(uid));
     trigger.replaceChildren();
     const label = current
       ? current.name
@@ -78,9 +81,7 @@ export function setupFamily(
         : uid
           ? '우주 선택'
           : '픽북 로그인';
-    const full = current
-      ? current.name + '의 우주 · ' + statusText[status] + ' · 아이 변경'
-      : label;
+    const full = current ? current.name + '의 우주 · ' + statusText[status] + ' · 아이 변경' : label;
     trigger.title = full;
     trigger.setAttribute('aria-label', full);
     trigger.dataset.sync = current ? status : '';
@@ -109,13 +110,7 @@ export function setupFamily(
   function action(parent: HTMLElement, cls: string, label: string, act: () => void) {
     return btn(parent, cls, label, act, label);
   }
-  function entry(
-    form: HTMLElement,
-    label: string,
-    kind: string,
-    auto: string,
-    placeholder: string,
-  ) {
+  function entry(form: HTMLElement, label: string, kind: string, auto: string, placeholder: string) {
     const block = make(form, 'label', 'entry', label);
     const input = make(block, 'input') as HTMLInputElement;
     input.type = kind;
@@ -168,12 +163,13 @@ export function setupFamily(
       dialog,
       'a',
       'family-link',
-      '픽북에서 새 계정 만들기 ↗',
+      '회원가입하고 나만의 우주를 완성해 볼래?',
     ) as HTMLAnchorElement;
-    signup.href = 'https://dmlwjd85.github.io/picbook/signup';
+    signup.href = '/picbook/signup?universe=1';
     signup.target = '_blank';
     signup.rel = 'noopener noreferrer';
-    action(dialog, 'quiet-family', '로그인 없이 체험하기', () => dialog.close());
+    action(dialog, 'quiet-family', '학교 코드 등록', () => location.assign('/picbook/school/'));
+    action(dialog, 'quiet-family', '로그인 없이 체험하기', () => location.assign('?trial=1'));
     make(
       dialog,
       'p',
@@ -216,6 +212,7 @@ export function setupFamily(
   }
   function controls() {
     const bar = make(dialog, 'div', 'family-bar');
+    action(bar, 'quiet-family', '코드 등록', () => location.assign('/picbook/school/'));
     action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/together/'));
     if (data?.access === 'master')
       action(bar, 'quiet-family', '회원 관리', () => location.assign('/picbook/members/'));
@@ -330,7 +327,10 @@ export function setupFamily(
     });
     const guest = guestBook();
     let copy: HTMLInputElement | undefined;
-    if (!existing && fullAccess(data.access) && hasProgress(guest)) {
+    if (
+      (!existing || (!existing.book.afterReset && !hasProgress(existing.book))) &&
+      hasProgress(guest)
+    ) {
       const block = make(form, 'label', 'copy-guest');
       copy = make(block, 'input') as HTMLInputElement;
       copy.type = 'checkbox';
@@ -355,7 +355,10 @@ export function setupFamily(
       }
       const profile = { name, planet };
       const child = existing
-        ? await svc.update(parent, existing.id, { edit: profile })
+        ? await svc.update(parent, existing.id, {
+            edit: profile,
+            copy: copy?.checked ? guest : undefined,
+          })
         : await svc.update(parent, svc.newId(), {
             create: profile,
             book: copy?.checked ? guest : journal(),
@@ -363,7 +366,14 @@ export function setupFamily(
       if (epoch !== version || !data) return;
       if (existing) {
         Object.assign(existing, profile);
-        if (current?.id === child.id) Object.assign(current, profile);
+        if (copy?.checked) existing.book = child.book;
+        if (current?.id === child.id) {
+          Object.assign(current, profile);
+          if (copy?.checked) {
+            enter(child);
+            return;
+          }
+        }
         showTitle();
         if (dialog.open) choose();
       } else {
@@ -400,6 +410,12 @@ export function setupFamily(
       const changed = data && result.access !== data.access;
       data = result;
       queue?.recover(data.children);
+      if (school) {
+        const student = data.children.find((c) => c.id === result.room?.childId);
+        if (!student) return location.replace('/picbook/school/');
+        if (restore || changed || current?.id !== student.id) enter(student);
+        return;
+      }
       const selected = data.children.find((c) => c.id === current?.id);
       const restarted = selected?.book.afterReset && current && !current.book.afterReset;
       if (selected && current) {
@@ -412,7 +428,7 @@ export function setupFamily(
           previewing = false;
           current = undefined;
           remember();
-          select(journal(), 'sequential');
+          select(journal(), 'free');
           showTitle();
         }
       }
@@ -460,13 +476,14 @@ export function setupFamily(
     previewing = false;
     // Drop the previous view before waiting on Firestore. Guest progress and
     // an unselected account must never unlock the next child's lessons.
-    if (next || !initial) select(next ? journal() : guestBook(), 'sequential');
+    if (next || !initial) select(next ? journal() : guestBook(), 'free');
     data = undefined;
     loading = false;
     status = 'saved';
     uid = next;
     showTitle();
     if (!next) {
+      if (school) return location.replace('/picbook/school/');
       if (dialog.open && initial) signIn();
       else dialog.close();
       return;
@@ -496,7 +513,13 @@ export function setupFamily(
         trigger.onclick = () => location.reload();
       });
   }
+  root.addEventListener('lesson-completed', () => {
+    if (uid && current && !previewing && data?.room?.childId === current.id)
+      void svc.learned(uid).catch(() => {});
+  });
+  if (school) waiting();
   trigger.onclick = () => {
+    if (school) return location.assign('/picbook/school/');
     if (!ready || loading) waiting();
     else if (!uid) signIn();
     else {
@@ -509,7 +532,7 @@ export function setupFamily(
   start();
   return (book: Journal) => {
     if (!current) {
-      if (!uid) saveGuest(book);
+      if (!uid && !school) saveGuest(book);
       return;
     }
     current.book = combine(current.book, book);

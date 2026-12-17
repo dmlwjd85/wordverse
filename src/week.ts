@@ -5,7 +5,7 @@ import { confirmAnswer, markRetry, recall, sentenceGuide, shuffled } from './ans
 import { definitionFor } from './expedition';
 import { generalCourse } from './general';
 import { adultStatus } from './adultProgress';
-import { courseAccess, type Access } from './access';
+import { freeDays, courseAccess, type Access } from './access';
 import { rowFor } from './connections';
 import type { Word } from './words';
 import './week.css';
@@ -37,7 +37,9 @@ import { btn, icon, make, tint, lesson, liveInk } from './ui';
 import { landscape } from './landscape';
 import { places } from './places';
 
+const trialLength = 2;
 interface WeekActions {
+  trial?: { exit: () => void; next: () => void };
   save: () => void;
   allMeanings: (ch: string, root: string) => void;
   collect: (stars: Sense[], row?: Word) => { added: Sense[]; count: number };
@@ -47,10 +49,10 @@ interface WeekActions {
 }
 
 let log = readLog(null);
-let access: Access = 'sequential';
+let access: Access = 'free';
 let previewing = false;
 const permissions = () => courseAccess(access, log);
-export function setWeekLog(book: typeof log, mode: Access = 'sequential', preview = false) {
+export function setWeekLog(book: typeof log, mode: Access = 'free', preview = false) {
   log = book;
   access = mode;
   previewing = preview;
@@ -120,7 +122,32 @@ export function mountWeek(
     icon(b, 'chevron-right');
     return b;
   }
+  function nextChapter() {
+    const area = scene('camp', freeDays - 1);
+    title(area, '99일 차까지 별을 모았어!');
+    const signed = !!host.closest('.signed-in');
+    make(
+      area,
+      'p',
+      'chart-note',
+      signed
+        ? '100일 차부터는 가족 이용권이나 학교 코드로 이어 갈 수 있어요.'
+        : '회원가입하고 나만의 우주를 완성해 볼래? 이 기기의 탐험 기록을 내 우주로 옮길 수 있어.',
+    );
+    if (signed) navigate('가족 이용권 알아보기', area, () => location.assign('/picbook/passes/'));
+    else navigate('나만의 우주 만들기', area, () => location.assign('/picbook/signup?universe=1'));
+    btn(
+      area,
+      'rewind',
+      '학교 코드 등록',
+      () => location.assign('/picbook/school/'),
+      '학교 코드 등록',
+    );
+    btn(area, 'rewind', '모은 별 다시 보기', chart, '모은 별 다시 보기');
+    refresh();
+  }
   function travel(i: number, from: HTMLElement) {
+    if (i === freeDays && permissions().boundary) return nextChapter();
     if (!progress.canOpen(i)) return chart();
     actions.tone(2, true);
     fly(
@@ -132,7 +159,8 @@ export function mountWeek(
       from,
     );
   }
-  const homeRegion = () => days[progress.next ?? log.last].region;
+  const homeRegion = () =>
+    days[permissions().boundary ? freeDays - 1 : (progress.next ?? log.last)].region;
   const chapterOpen = (m: number) => !!chapters[m] && progress.canOpen(chapters[m].start);
   let region = entry && chapterOpen(entry.month) ? chapters[entry.month].region : homeRegion();
   function chapterBar(area: HTMLElement, month: number, visit: (month: number) => void) {
@@ -221,13 +249,11 @@ export function mountWeek(
               copy(
                 data.chapters
                   .map(
-                    (c) =>
-                      c.chapter + '장 ' + c.title + '\n' + c.pages.map((p) => p.text).join('\n'),
+                    (c) => c.chapter + '장 ' + c.title + '\n' + c.pages.map((p) => p.text).join('\n'),
                   )
                   .join('\n\n'),
               );
-            else
-              save(JSON.stringify(data, null, 2), 'wordverse-picbook-v1.json', 'application/json');
+            else save(JSON.stringify(data, null, 2), 'wordverse-picbook-v1.json', 'application/json');
           } catch {
             notice.textContent = '파일을 만들지 못했어요. 연결을 확인해 주세요.';
           }
@@ -244,12 +270,7 @@ export function mountWeek(
       const story = make(area, 'div', 'letter-pages');
       for (const page of letter.days) {
         if (!gate.canOpen(page.id - 1)) break;
-        const row = btn(
-          story,
-          'letter-page',
-          page.id + '일 차 탐험',
-          () => void launch(page.id - 1),
-        );
+        const row = btn(story, 'letter-page', page.id + '일 차 탐험', () => void launch(page.id - 1));
         make(row, 'small', '', page.id + '일');
         const text = lesson(make(row, 'span'), page.line);
         row.setAttribute('aria-label', page.id + '일 차 ' + text.textContent);
@@ -285,12 +306,7 @@ export function mountWeek(
     );
     make(area, 'p', 'subtext', '기본편 365일 → 청소년편 365일 → 성인편 365일');
     if (progress.general) {
-      make(
-        area,
-        'strong',
-        'adult-lock',
-        '청소년편  ' + teenStatus(log).completed + ' / 365일 완료',
-      );
+      make(area, 'strong', 'adult-lock', '청소년편  ' + teenStatus(log).completed + ' / 365일 완료');
       navigate('청소년편 열기', area, teen);
     } else {
       make(area, 'strong', 'adult-lock', '기본편  ' + gate.completed + ' / 365일 완료');
@@ -326,17 +342,12 @@ export function mountWeek(
     make(area, 'p', 'trip-caption', days.length + '일 탐험  ✦  ' + count + ' / ' + days.length);
     title(area, count === days.length ? allDone : regions[region].title);
     if (previewing) make(area, 'p', 'chart-note', '전체 수업 미리보기 · 진도에 저장되지 않아요');
+    else if (gate.boundary) navigate('100일 차부터 이어가기', area, nextChapter);
     else if (!gate.full && next !== undefined) {
       const message =
         next === days.length - 1
           ? '마지막 문제를 맞히면 편지가 완성돼!'
-          : next +
-            1 +
-            '일 차 ' +
-            days[next].count +
-            '문제를 맞히면 ' +
-            (next + 2) +
-            '일 차가 열려!';
+          : next + 1 + '일 차 ' + days[next].count + '문제를 맞히면 ' + (next + 2) + '일 차가 열려!';
       make(area, 'p', 'chart-note', message);
     }
     const coursePath = make(area, 'div', 'choices');
@@ -406,7 +417,7 @@ export function mountWeek(
         when + ' ' + d.name + (locked ? ' · 잠김' : done ? ' 다시 탐험' : ''),
         () => travel(i, b),
       );
-      b.disabled = locked;
+      b.disabled = locked && !(gate.boundary && i === freeDays);
       const orb = planet(b, i);
       if (locked) icon(orb, 'lock-keyhole');
       if (done) icon(orb, 'check');
@@ -443,12 +454,14 @@ export function mountWeek(
   }
   function top(area: HTMLElement, index: number, step: number) {
     const line = make(area, 'div', 'trip-head');
-    const back = btn(line, 'to-chart', '탐험 지도', chart);
+    const label = actions.trial ? '통합 홈' : '탐험 지도';
+    const back = btn(line, 'to-chart', label, actions.trial?.exit ?? chart);
     icon(back, 'chevron-left');
-    back.append('탐험 지도');
-    make(line, 'strong', '', index + 1 + '일 차 · ' + days[index].name);
+    back.append(label);
+    const prefix = actions.trial ? '체험' : index + 1 + '일 차';
+    make(line, 'strong', '', prefix + ' · ' + days[index].name);
     const stars = make(line, 'div', 'track');
-    const total = days[index].count;
+    const total = actions.trial ? trialLength : days[index].count;
     stars.setAttribute('role', 'img');
     stars.setAttribute('aria-label', step + '개 완료, 모두 ' + total + '개');
     for (let n = 0; n < total; n++) make(stars, 'i', n < step ? 'lit' : '', '✦');
@@ -502,6 +515,8 @@ export function mountWeek(
     if (progress.adult) navigate(previewing ? '성인편 미리보기' : '성인편', go, general);
     if (progress.canOpen(index + 1))
       navigate(index + 2 + '일 차로', go, () => void launch(index + 1));
+    else if (index === freeDays - 1 && permissions().boundary)
+      navigate('100일 차로', go, nextChapter);
     else if (permissions().canEnd)
       navigate('마지막 편지 읽기', go, () => void readBook(chapters.length - 1, days.length));
     if (index + 1 < days.length)
@@ -522,6 +537,7 @@ export function mountWeek(
   }
 
   async function launch(index: number) {
+    if (index >= freeDays && permissions().boundary) return nextChapter();
     if (!progress.canOpen(index)) return chart();
     region = days[index].region;
     const waiting = scene('loading', index);
@@ -534,12 +550,14 @@ export function mountWeek(
       if (!waiting.isConnected) return;
       label.textContent = '이야기를 불러오지 못했어. 인터넷 연결을 확인해 줘.';
       navigate('다시 열기', waiting, () => void launch(index));
-      btn(waiting, 'rewind', '탐험 지도로', chart, '탐험 지도로');
+      if (actions.trial) btn(waiting, 'rewind', '통합 홈', actions.trial.exit, '통합 홈');
+      else btn(waiting, 'rewind', '탐험 지도로', chart, '탐험 지도로');
       refresh();
       return;
     }
     if (!waiting.isConnected) return;
-    const missions = orderMissions(day, below ?? log.below);
+    const ordered = orderMissions(day, below ?? log.below);
+    const missions = actions.trial ? ordered.slice(0, trialLength) : ordered;
     const step = below !== undefined || complete(index) ? 0 : log.steps[index];
 
     function play(n: number, recalled = false) {
@@ -655,7 +673,7 @@ export function mountWeek(
           }
           const paths = make(action, 'div', 'after-answer');
           const tail = row ?? (rare && progress.general ? rowFor('수목', '나무') : undefined);
-          if (tail)
+          if (tail && !actions.trial)
             btn(
               paths,
               'branch-off',
@@ -663,10 +681,14 @@ export function mountWeek(
               () => actions.follow(tail),
               row ? '꼬리 낱말' : '나무 별 잇기',
             );
+          const last = n === missions.length - 1;
+          const onward = last ? actions.trial?.next : undefined;
+          if (onward)
+            btn(paths, 'branch-off', '말빛 다시 하기', () => location.reload(), '다시 하기');
           const next = navigate(
-            n === missions.length - 1 ? '오늘의 별 모으기' : '다음 별로',
+            onward ? '픽북에서 써 보기' : last ? '오늘의 별 모으기' : '다음 별로',
             make(paths, 'div', 'reading-slot'),
-            () => play(n + 1),
+            onward ?? (() => play(n + 1)),
           );
           answerReading(mission, ribbon, pair, example, next);
           refresh();

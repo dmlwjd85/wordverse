@@ -4,7 +4,8 @@ import { days, nextDay, type Log } from './expedition';
 // Only PicBook account creation matters. Never move this boundary on a rebuild
 // or compare with the device clock, name, child creation or first visit.
 export const sequentialFrom = Date.parse('2026-12-14T15:09:43Z');
-export type Access = 'master' | 'existing' | 'sequential';
+export const freeDays = 99;
+export type Access = 'master' | 'existing' | 'sequential' | 'free';
 
 export function accountAccess(isAdmin: boolean, creationTime: string | undefined): Access {
   if (isAdmin) return 'master';
@@ -23,20 +24,26 @@ export function courseAccess(access: Access, log: Log) {
   const first = days.findIndex((d, i) => log.steps[i] !== d.count);
   const finished = first < 0;
   const frontier = finished ? days.length : first;
-  const next = full ? nextDay(log) : finished ? undefined : first;
-  const canOpen = (i: number) => Number.isInteger(i) && !!days[i] && (full || i <= frontier);
+  const boundary = access === 'free' && frontier >= freeDays;
+  const next = boundary ? freeDays : full ? nextDay(log) : finished ? undefined : first;
+  const canOpen = (i: number) =>
+    Number.isInteger(i) &&
+    !!days[i] &&
+    (access !== 'free' || i < freeDays) &&
+    (full || i <= frontier);
   return {
     full,
     next,
     canOpen,
-    finished,
+    boundary,
+    finished: finished && !boundary,
     completed: full ? days.filter((d, i) => log.steps[i] === d.count).length : frontier,
-    canEnd: full || finished,
+    canEnd: full || (finished && !boundary),
     // Existing accounts can revisit any day. Only an actual full run counts here.
-    generalUnlocked: finished, // Full sound dictionary after the basic course.
-    teenUnlocked: finished,
+    generalUnlocked: finished && !boundary, // Full sound dictionary after the basic course.
+    teenUnlocked: finished && !boundary,
     get adultUnlocked() {
-      return finished && teenStatus(log).finished;
+      return finished && !boundary && teenStatus(log).finished;
     },
   };
 }

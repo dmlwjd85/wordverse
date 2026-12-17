@@ -44,6 +44,8 @@ export function arrive(
       const call = btn(words, 'tap', '별을 톡 눌러 깨워 줘', wake);
       icon(call, 'hand');
       call.append('별을 톡 눌러 깨워 줘');
+      const trial = make(words, 'a', 'try-lake', '가입 없이 99일 탐험하기') as HTMLAnchorElement;
+      trial.href = '?start=1';
     }
     refresh();
     function wake() {

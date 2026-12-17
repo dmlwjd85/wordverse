@@ -576,3 +576,33 @@
   z-index: 12;
   touch-action: none;
 }
+
+#malbit-home .try-lake {
+  color: #fff8df;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border: 1px solid #fff5d668;
+  border-radius: 32px;
+  background: #0e193eaa;
+  text-decoration: none;
+  pointer-events: auto;
+}
+#malbit-home .try-lake:hover { background: #283967; }
+#malbit-home.signed-in .try-lake,
+#malbit-home.trying header :is(nav, .account, .overview) { display: none; }
+#malbit-home.trying .after-answer:has(.launch:disabled) .branch-off { visibility: hidden; }
+#malbit-home.trying header { height: 70px; align-items: center; }
+#malbit-home.trying .wvworld[data-place='study'] .weekly { padding-top: 72px; scroll-padding-top: 72px; }
+@media (max-height: 700px) {
+  #malbit-home .invitation:has(.try-lake) { top: 67%; gap: 8px; }
+}
+@media (max-height: 610px) {
+  #malbit-home.trying header { height: 58px; padding-block: 5px; }
+  #malbit-home.trying .wvworld[data-place='study'] .weekly {
+    padding-block: 60px 6px;
+    scroll-padding-top: 60px;
+  }
+  #malbit-home.trying .expedition.encounter.found { gap: 4px; }
+  #malbit-home.trying .encounter.found .openview { min-height: 102px; }
+}
