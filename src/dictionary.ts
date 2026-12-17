@@ -1,3 +1,5 @@
+import { teenDays } from './teenSchedule';
+import { openSchool } from './school/open';
 import { adultCalendar } from './generalTerms';
 import { dictionaryEntries, feedVersion, publishedHun } from './malbitFeed';
 import { malbitKey, treeRoots } from './malbitKeys';
@@ -17,7 +19,8 @@ for (const row of words) {
   const [roots, meaning] = guide[row[0] + '/' + row[1]];
   terms.push({ word: row[0], roots, meaning, row });
 }
-for (const [word, [roots, meaning]] of Object.entries(compounds)) terms.push({ word, roots, meaning });
+for (const [word, [roots, meaning]] of Object.entries(compounds))
+  terms.push({ word, roots, meaning });
 for (const [word, roots] of Object.entries(treeRoots)) terms.push({ word, roots, meaning: '' });
 for (const { marks } of reader)
   for (const m of marks) {
@@ -28,19 +31,26 @@ for (const { marks } of reader)
 
 // Only add vocabulary for the post-course stage. Original lessons retain
 // their own context and route when the same term appears in both collections.
-const extended = [...terms];
+const secondary = [...terms];
+for (const term of teenDays)
+  if (!terms.some((t) => t.word === term.word && t.roots === term.roots)) secondary.push(term);
+const extended = [...secondary];
 for (const term of adultCalendar)
-  if (!terms.some((t) => t.word === term.word && t.roots === term.roots)) extended.push(term);
+  if (!secondary.some((t) => t.word === term.word && t.roots === term.roots)) extended.push(term);
 
-export function connectionsFor(sound: string, root: string) {
+export function connectionsFor(sound: string, root: string, adult = true) {
   const key = malbitKey(sound, root);
-  return extended.filter((t) => [...t.word].some((ch, i) => malbitKey(ch, t.roots[i]) === key));
+  return (adult ? extended : secondary).filter((t) =>
+    [...t.word].some((ch, i) => malbitKey(ch, t.roots[i]) === key),
+  );
 }
 
-export function lookup(input: string, general = false) {
+export function lookup(input: string, general = false, adult = general) {
   const query = input.normalize('NFC').replace(/\s/g, '');
   const all = dictionaryEntries();
-  const cards = (general ? extended : terms).filter((t) => t.word === query || t.roots === query);
+  const cards = (general ? (adult ? extended : secondary) : terms).filter(
+    (t) => t.word === query || t.roots === query,
+  );
   const normalized = malbitKey('', query);
   const matches = all
     .filter(([key]) => key[0] === query || key[1] === normalized || key === query)
@@ -53,6 +63,7 @@ export function dictionary(
   initial: string,
   follow: (row: Word) => void,
   general = false,
+  adult = general,
 ) {
   const box = make(panel, 'section', 'dictionary');
   const top = make(box, 'div', 'dict-search');
@@ -71,15 +82,16 @@ export function dictionary(
     field.value = q;
     paint();
   };
-  for (const sample of ['수', '수상', '수면', '사과']) {
+  for (const sample of ['수', '수상', '사과']) {
     btn(shortcuts, 'dict-chip', sample + ' 찾기', () => select(sample), sample);
   }
+  btn(shortcuts, 'dict-chip', '문장 분석', () => openSchool(field.value.trim()), '문장 분석');
   const line = make(box, 'div', 'dict-summary');
   line.setAttribute('role', 'status');
   const grid = make(box, 'div', 'dict-grid');
   const note = make(box, 'small', 'dict-source');
   function paint() {
-    const { query, cards, matches, total } = lookup(field.value, general);
+    const { query, cards, matches, total } = lookup(field.value, general, adult);
     for (const b of shortcuts.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.textContent === query));
     grid.replaceChildren();
@@ -99,7 +111,9 @@ export function dictionary(
         for (const [i, ch] of [...word].entries()) {
           const root = roots[i];
           const hun = row ? spokenGloss(parts(row)[i]) : publishedHun(ch, root);
-          const b = btn(pair, 'dict-part', (hun ?? '') + ' ' + ch + '의 다른 뜻 보기', () => select(ch));
+          const b = btn(pair, 'dict-part', (hun ?? '') + ' ' + ch + '의 다른 뜻 보기', () =>
+            select(ch),
+          );
           if (hun) b.append(hun + ' ');
           tint(make(b, 'b', '', ch), wordRanks(ch, root)[0]);
         }
@@ -128,7 +142,7 @@ export function dictionary(
           .get(sound)
           ?.find((s) => malbitKey(sound, s.root) === key);
         if (general) {
-          const sample = connectionsFor(sound, root)[0];
+          const sample = connectionsFor(sound, root, adult)[0];
           if (sample) {
             const link = btn(card, 'dict-chip', sample.word + ' 찾기', () => select(sample.word));
             colorWord(link, sample.word, wordRanks(sample.word, sample.roots));
@@ -141,8 +155,16 @@ export function dictionary(
       }
     } else {
       line.textContent = query
-        ? '아직 모르는 말이야. 한 글자씩 찾아볼까?'
+        ? '교과 사전에서 찾거나 한 글자씩 살펴보세요.'
         : '궁금한 글자를 하나 골라 봐.';
+      if (query)
+        btn(
+          grid,
+          'dict-chip',
+          '교과 사전에서 찾기',
+          () => openSchool(field.value.trim(), !/\s/.test(field.value.trim())),
+          '교과 사전에서 찾기',
+        );
       const sounds = new Set(dictionaryEntries().map(([key]) => key[0]));
       for (const ch of new Set(query)) {
         if (sounds.has(ch)) btn(grid, 'dict-chip', ch + ' 찾기', () => select(ch), ch);

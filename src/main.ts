@@ -1,3 +1,5 @@
+import { teenStatus } from './teenSchedule';
+import { openSchool } from './school/open';
 import { stopAnswerReading } from './answerReading';
 import { studyDelay, cancelStudy } from './activity';
 import { openColorGuide, setupColorGuide } from './colorGuide';
@@ -331,6 +333,7 @@ function allMeanings(sound: string, root?: string) {
       follow(row);
     },
     tone,
+    progress.adult,
   );
   refresh();
 }
@@ -617,8 +620,9 @@ function collection(tab: Shelf = 'samples', query = '수상') {
     const b = btn(bar, 'chip', label, () => collection(mode), label);
     b.setAttribute('aria-pressed', String(mode === tab));
   }
+  btn(bar, 'chip', '교과 사전', () => openSchool('', true), '교과 사전');
   if (tab === 'dictionary') {
-    refreshDictionary = dictionary(panel, query, follow, progress.general);
+    refreshDictionary = dictionary(panel, query, follow, progress.general, progress.adult);
     return;
   }
   if (tab === 'samples') {
@@ -666,6 +670,15 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       '한글 음 ' + earned.letters.size + '개 · 배운 낱말 ' + earned.learned.size + '개',
     );
     if (progress.general) {
+      btn(
+        panel,
+        'chip',
+        '청소년편 열기',
+        () => show('week', false, undefined, undefined, undefined, 'teen'),
+        '청소년편　' + teenStatus(book.week).completed + ' / 365일 ›',
+      );
+    }
+    if (progress.adult) {
       const label = '성인편　' + adultStatus(book.week).completed + ' / 365일';
       btn(
         panel,
@@ -858,7 +871,7 @@ function show(
   day?: number,
   below?: boolean,
   entry?: { month: number; book: boolean },
-  general = false,
+  general: boolean | 'teen' = false,
 ) {
   close();
   stopAnswerReading();
@@ -884,6 +897,11 @@ function show(
       (route) => {
         const day = route === undefined ? progress.next : 0;
         tone(1, true);
+        if (route === undefined && day === undefined && progress.general) {
+          if (!progress.adult) return show('week', false, undefined, undefined, undefined, 'teen');
+          if (!adultStatus(book.week).finished)
+            return show('week', false, undefined, undefined, undefined, true);
+        }
         show('week', false, day, route);
       },
       tone,
@@ -958,7 +976,7 @@ function decoded() {
   }
   if (
     progress.general &&
-    lookup(text, true).cards.some((card) => !card.row && !hits.some((h) => h.tree))
+    lookup(text, true, progress.adult).cards.some((card) => !card.row && !hits.some((h) => h.tree))
   ) {
     show('collection');
     collection('dictionary', text);
@@ -967,6 +985,15 @@ function decoded() {
   const tree = hits.find((h) => h.tree && progress.general);
   if (tree) {
     reveal(tree.word);
+    return;
+  }
+  if (
+    progress.general &&
+    /\s/.test(text) &&
+    schoolInk &&
+    schoolInk.writingHits(text, hits).some((h) => !h.row && !h.tree && !h.ambiguous)
+  ) {
+    openSchool(text);
     return;
   }
   const rows = Array.from(
@@ -984,11 +1011,28 @@ function decoded() {
     note('아직 모으지 않은 별이에요. 별 도감의 말빛 사전에서 찾아보세요.');
     return;
   }
-  note('아직 모르는 낱말이야. [수상/물]이나 [수면/자다]을 써 봐.');
+  openSchool(text, !/\s/.test(text));
+}
+let schoolInk: typeof import('./schoolInk') | undefined;
+let loadingInk = false;
+function paintInput(hits: ReturnType<typeof analyze>) {
+  const text = field.value;
+  spell(ink, text, progress.general && schoolInk ? schoolInk.writingHits(text, hits) : hits);
+  if (progress.general && text && !schoolInk && !loadingInk) {
+    loadingInk = true;
+    void import('./schoolInk')
+      .then((data) => {
+        schoolInk = data;
+        if (page === 'home' && progress.general) paintInput(analyze(field.value));
+      })
+      .catch(() => {
+        loadingInk = false;
+      });
+  }
 }
 function handleInput() {
   const hits = analyze(field.value);
-  spell(ink, field.value, hits);
+  paintInput(hits);
   sync();
   const { hit, place } = typedScene(
     field.value,
@@ -1060,7 +1104,8 @@ function openRequested(preview = false) {
   const requested = new URLSearchParams(location.search);
   const dayNumber = Number(requested.get('day'));
   const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
-  if (requested.has('general') || requested.has('adult'))
+  if (requested.has('teen')) show('week', false, undefined, undefined, undefined, 'teen');
+  else if (requested.has('general') || requested.has('adult'))
     show('week', false, undefined, undefined, undefined, true);
   else if (requested.has('universe')) show('home', requested.get('universe') === 'all');
   else if (requested.has('dictionary')) {
@@ -1074,13 +1119,15 @@ function openRequested(preview = false) {
     });
   else if (preview || requested.has('map')) show('week');
   else show('arrival');
+  const study = requested.get('study');
+  if (study === 'context' || study === 'browse') openSchool('', study === 'browse');
   if (requested.has('guide')) openColorGuide(root);
 }
 openRequested();
 subscribeFeed(() => {
   // Keep the active question and keyboard composition intact.
   if (page === 'home') {
-    spell(ink, field.value, analyze(field.value));
+    paintInput(analyze(field.value));
     draw();
     updateNote();
   }

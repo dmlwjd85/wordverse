@@ -25,6 +25,7 @@ export function renderMeanings(
   root: string | undefined,
   follow: (w: Word) => void,
   play: (rank: number) => void,
+  adult = true,
 ) {
   const entries = entriesFor(sound);
   card.classList.add('all-meanings');
@@ -100,7 +101,7 @@ export function renderMeanings(
     const title = make(detail, 'div', 'meaning-title', entry.hun + ' ');
     tint(make(title, 'strong', '', sound), entry.grade - 1);
     make(title, 'span', 'meaning-root', '　' + entry.root);
-    const terms = connectionsFor(sound, entry.root);
+    const terms = connectionsFor(sound, entry.root, adult);
     if (!terms.length) {
       make(detail, 'small', '', entry.grade + '단계 · 연결된 학습 낱말이 없습니다.');
     }

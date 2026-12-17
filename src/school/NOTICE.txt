@@ -1,0 +1,23 @@
+말빛 표준 사전 · 교과 어휘 자료 1판
+
+대한민국 교육부 고시 제2022-33호 및 국가교육위원회 고시 제2024-3호 관련 성취기준
+국가교육과정정보센터 https://ncic.re.kr
+구조화 자료 greatsong, k-curriculum-2022
+https://github.com/greatsong/k-curriculum-2022/tree/817c725d96c68eb8afa33d6ac295b0eb3b7fb3f0
+데이터베이스 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+성취기준과 해설·적용상의 고려 사항에서 명사와 복합어를 추출해 학교급, 교과군, 과목과 연결함.
+학교급이 비어 있는 1,993건은 전문으로 별도 분류함.
+
+국립국어원 표준국어대사전 및 한국어기초사전 2019년 공개 XML 자료
+https://stdict.korean.go.kr/  https://krdict.korean.go.kr/
+https://github.com/spellcheck-ko/korean-dict-nikl-stdict
+https://github.com/spellcheck-ko/korean-dict-nikl-krdict
+한자 표기, 항목 번호, 분야, 뜻풀이 일부를 선별하고 이체자 통일 및 일부 요약·수정을 거침.
+해당 사전 자료와 가공한 교과 어휘 데이터는 저작자표시-동일조건변경허락 2.0 대한민국 조건으로 이용할 수 있습니다.
+https://creativecommons.org/licenses/by-sa/2.0/kr/
+저작자의 보증이나 공식 검정을 의미하지 않습니다.
+
+초등 교과서·수업 자료는 확인 가능한 텍스트에서 낱말의 표기 여부만 추출함.
+한글 표기 출현은 특정 한자·뜻의 출현을 확정하지 않습니다. 보충 어휘도 별도로 포함합니다.
+빈도 및 십색 등급은 기존 표준 사전의 통계와 확정값을 유지합니다.
+공개 앱용으로 한자음별 확정 여부를 대조하고, 미확정 글자와 원문 위치 및 식별자를 제외했습니다.

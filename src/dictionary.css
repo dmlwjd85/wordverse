@@ -190,3 +190,13 @@
     overflow: visible;
   }
 }
+#malbit-home .atlas-tabs,
+#malbit-home .dict-samples {
+  flex-wrap: wrap;
+}
+@container (max-width: 390px) {
+  #malbit-home .atlas-tabs .chip {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+}

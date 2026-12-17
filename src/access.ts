@@ -1,3 +1,4 @@
+import { teenStatus } from './teenSchedule';
 import { days, nextDay, type Log } from './expedition';
 
 // Only PicBook account creation matters. Never move this boundary on a rebuild
@@ -32,6 +33,10 @@ export function courseAccess(access: Access, log: Log) {
     completed: full ? days.filter((d, i) => log.steps[i] === d.count).length : frontier,
     canEnd: full || finished,
     // Existing accounts can revisit any day. Only an actual full run counts here.
-    generalUnlocked: finished,
+    generalUnlocked: finished, // Full sound dictionary after the basic course.
+    teenUnlocked: finished,
+    get adultUnlocked() {
+      return finished && teenStatus(log).finished;
+    },
   };
 }

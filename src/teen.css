@@ -1,0 +1,119 @@
+#malbit-home .expedition.teen {
+  gap: 14px;
+  max-width: 700px;
+  padding: 12px 0 24px;
+  color: #f5f8ff;
+}
+#malbit-home .teen-top,
+#malbit-home .teen-hun {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  width: 100%;
+  color: #c4dafb;
+  font-size: 15px;
+}
+#malbit-home .teen-meter {
+  width: min(460px, 92%);
+  height: 9px;
+  accent-color: #86ebd5;
+}
+#malbit-home .teen-note {
+  font-size: 16px;
+  color: #beceef;
+}
+#malbit-home .teen-days,
+#malbit-home .teen-options {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+#malbit-home .teen-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#malbit-home :is(.teen-option, .teen-day, .teen-select) {
+  padding: 12px 7px;
+  border-radius: 15px;
+  background: #152749;
+  border: 1px solid #49618d;
+  color: #f2f5ff;
+  font: inherit;
+  line-height: 1.45;
+}
+#malbit-home .teen-select {
+  min-width: 0;
+  max-width: 60%;
+  font-size: 16px;
+}
+#malbit-home .teen-top .chip {
+  flex: none;
+  font-size: 14px;
+  padding: 0 10px;
+}
+#malbit-home .teen-day {
+  display: grid;
+  font-size: 15px;
+}
+#malbit-home .teen-day small {
+  color: #afc1df;
+}
+#malbit-home .teen-day.done {
+  color: #85f1d7;
+}
+#malbit-home .teen-day[disabled] {
+  opacity: 0.54;
+}
+#malbit-home .teen-option {
+  min-height: 62px;
+  padding: 14px;
+}
+#malbit-home :is(.teen-option[aria-pressed='true'], .teen-day[aria-current], .teen-option:hover) {
+  border-color: #83ffe5;
+  background: #18445a;
+  box-shadow: inset 0 0 0 1px #82ffe5;
+}
+#malbit-home .teen-ask {
+  font-size: clamp(19px, 3.5cqw, 26px);
+}
+#malbit-home .teen-clue {
+  font-size: clamp(20px, 3.8cqw, 29px);
+  padding: 18px;
+  color: #ffdf94;
+}
+#malbit-home .teen-definition strong {
+  font-size: clamp(34px, 7cqw, 48px);
+}
+#malbit-home .teen-hun {
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 20px;
+  margin-top: 16px;
+}
+#malbit-home .teen-hun span {
+  background: #192944;
+  border-radius: 12px;
+  padding: 7px 12px;
+}
+@container (max-width:600px) {
+  #malbit-home .teen-days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #malbit-home .teen-options {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  #malbit-home .teen-option {
+    min-height: 46px;
+    padding: 10px;
+  }
+  #malbit-home .teen-clue {
+    padding: 8px;
+  }
+  #malbit-home .teen-top {
+    gap: 4px;
+    font-size: 13px;
+  }
+}

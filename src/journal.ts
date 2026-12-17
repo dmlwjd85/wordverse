@@ -1,3 +1,4 @@
+import { teenRecord } from './teenSchedule';
 import { adultRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
 import { extras, words } from './words';
@@ -69,7 +70,7 @@ export function combine(left: Journal, right: Journal): Journal {
   const latest = left.updatedAt > right.updatedAt ? left : right;
   const day100Word = [left.week.day100Word, right.week.day100Word].includes('귀가')
     ? '귀가'
-    : left.week.day100Word ?? right.week.day100Word;
+    : (left.week.day100Word ?? right.week.day100Word);
   const firstDay =
     left.week.steps[0] === right.week.steps[0]
       ? latest
@@ -89,6 +90,7 @@ export function combine(left: Journal, right: Journal): Journal {
       ...(latest.week.retry?.length ? { retry: [...latest.week.retry] } : {}),
       below: firstDay.week.below,
       ...(day100Word ? { day100Word } : {}),
+      ...teenRecord(left.week.teenV1, right.week.teenV1),
       ...adultRecord(left.week.adultV1, right.week.adultV1),
       ...generalRecord([...(left.week.general ?? []), ...(right.week.general ?? [])]),
     },

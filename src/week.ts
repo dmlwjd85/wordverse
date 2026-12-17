@@ -1,3 +1,5 @@
+import { teenCourse } from './teen';
+import { teenStatus } from './teenSchedule';
 import { answerReading, prepareAnswer, stopAnswerReading } from './answerReading';
 import { confirmAnswer, markRetry, recall, sentenceGuide, shuffled } from './answers';
 import { definitionFor } from './expedition';
@@ -58,12 +60,19 @@ export const progress = {
   get general() {
     return permissions().generalUnlocked || (access === 'master' && previewing);
   },
+  get adult() {
+    return permissions().adultUnlocked || (access === 'master' && previewing);
+  },
   get next() {
     return permissions().next;
   },
   get resume() {
     if (!log.steps.some(Boolean)) return '';
-    if (this.next === undefined) return '내가 완성한 별자리 보기';
+    if (this.next === undefined) {
+      if (!this.adult) return '청소년편 ' + (teenStatus(log).next + 1) + '일 차로';
+      if (!adultStatus(log).finished) return '성인편 이어가기';
+      return '내가 완성한 별자리 보기';
+    }
     return this.next + 1 + '일 차 ' + (log.steps[this.next] ? '이어서 탐험하기' : '탐험 시작하기');
   },
 };
@@ -87,7 +96,7 @@ export function mountWeek(
   day?: number,
   below?: boolean,
   entry?: { month: number; book: boolean },
-  openGeneral = false,
+  openGeneral: boolean | 'teen' = false,
 ) {
   const host = panel.parentElement!;
   const feedback = host.querySelector<HTMLElement>('.live')!;
@@ -262,25 +271,43 @@ export function mountWeek(
     }
   }
   const allDone = '모든 별을 밝혔어!';
-  function general() {
-    if (!progress.general) {
-      const gate = permissions();
-      const area = scene('general');
-      make(area, 'p', 'trip-caption', '말빛 성인편');
-      title(area, '기본편 365일을 마치면 성인편이 열립니다');
-      make(area, 'p', 'subtext', '성인편 365일 · 12개 장 · 하루 6문제');
+  function locked(target: '청소년편' | '성인편') {
+    const area = scene('general');
+    const gate = permissions();
+    make(area, 'p', 'trip-caption', '말빛 ' + target);
+    title(
+      area,
+      progress.general
+        ? '청소년편 365일을 마치면 성인편이 열립니다'
+        : target === '청소년편'
+          ? '기본편 365일을 마치면 청소년편이 열립니다'
+          : '기본편과 청소년편을 차례로 마치면 성인편이 열립니다',
+    );
+    make(area, 'p', 'subtext', '기본편 365일 → 청소년편 365일 → 성인편 365일');
+    if (progress.general) {
       make(
         area,
         'strong',
         'adult-lock',
-        '365일 탐험　' + gate.completed + ' / ' + days.length + '일 완료',
+        '청소년편  ' + teenStatus(log).completed + ' / 365일 완료',
       );
+      navigate('청소년편 열기', area, teen);
+    } else {
+      make(area, 'strong', 'adult-lock', '기본편  ' + gate.completed + ' / 365일 완료');
       const next = gate.next;
-      if (next !== undefined) navigate(next + 1 + '일 차 탐험하기', area, () => void launch(next));
-      btn(area, 'chip', '탐험 지도', chart, '탐험 지도');
-      refresh();
-      return;
+      if (next !== undefined)
+        navigate('기본편 ' + (next + 1) + '일 차 탐험하기', area, () => void launch(next));
     }
+    btn(area, 'chip', '탐험 지도', chart, '탐험 지도');
+    refresh();
+  }
+  function teen() {
+    if (!progress.general) return locked('청소년편');
+    teenCourse(scene('teen'), log, previewing, actions.save, chart, general);
+    refresh();
+  }
+  function general() {
+    if (!progress.adult) return locked('성인편');
     generalCourse(
       scene('general'),
       log,
@@ -312,12 +339,32 @@ export function mountWeek(
             '일 차가 열려!';
       make(area, 'p', 'chart-note', message);
     }
+    const coursePath = make(area, 'div', 'choices');
     if (progress.general) {
-      navigate(previewing ? '성인편 미리보기' : '성인편', area, general);
-      if (!previewing)
-        make(area, 'small', 'lead', '성인편　' + adultStatus(log).completed + ' / 365일');
+      btn(
+        coursePath,
+        'chip',
+        '청소년편 열기',
+        teen,
+        previewing ? '청소년편 미리보기' : '청소년편 ' + teenStatus(log).completed + ' / 365일',
+      );
+      if (progress.adult)
+        btn(
+          coursePath,
+          'chip',
+          '성인편 열기',
+          general,
+          previewing ? '성인편 미리보기' : '성인편 ' + adultStatus(log).completed + ' / 365일',
+        );
+      else make(coursePath, 'small', 'lead', '청소년편 완주 후 성인편이 열려요.');
     } else {
-      make(area, 'small', 'lead', '365일을 모두 마치면 성인편이 열려요.');
+      btn(
+        coursePath,
+        'chip',
+        '과정 순서와 청소년편 안내',
+        teen,
+        '기본편 → 청소년편 → 성인편  ·  각 365일',
+      );
     }
     const month = monthFor(regions[region].start);
     const chapter = chapters[month];
@@ -451,7 +498,8 @@ export function mountWeek(
       );
     }
     const go = make(area, 'div', 'camp-actions');
-    if (progress.general) navigate(previewing ? '성인편 미리보기' : '성인편', go, general);
+    if (progress.general) navigate(previewing ? '청소년편 미리보기' : '청소년편', go, teen);
+    if (progress.adult) navigate(previewing ? '성인편 미리보기' : '성인편', go, general);
     if (progress.canOpen(index + 1))
       navigate(index + 2 + '일 차로', go, () => void launch(index + 1));
     else if (permissions().canEnd)
@@ -662,7 +710,8 @@ export function mountWeek(
     }
     play(step);
   }
-  if (openGeneral) general();
+  if (openGeneral === 'teen') teen();
+  else if (openGeneral) general();
   else if (entry?.book) void readBook(entry.month);
   else if (day === undefined) chart();
   else void launch(day);
