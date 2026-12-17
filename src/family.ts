@@ -150,7 +150,7 @@ export function setupFamily(
   }
   function signIn() {
     frame('부모님과 함께', '픽북 계정으로 로그인');
-    action(dialog, 'quiet-family', '통합 홈 · 회원가입', () => location.assign('/picbook/?p=/together'));
+    action(dialog, 'quiet-family', '통합 홈 · 회원가입', () => location.assign('/picbook/together/'));
     make(
       dialog,
       'p',
@@ -216,7 +216,7 @@ export function setupFamily(
   }
   function controls() {
     const bar = make(dialog, 'div', 'family-bar');
-    action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/?p=/together'));
+    action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/together/'));
     action(bar, 'quiet-family', '픽북 로그아웃', async () => {
       try {
         await svc.logout();
