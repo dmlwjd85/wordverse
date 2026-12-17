@@ -68,7 +68,7 @@ export async function refreshFeed() {
 }
 // Once per page load. Focus, visibility and online events never interrupt a lesson.
 let startup: Promise<void> | undefined;
-export function startFeed() {
+export function startFeed(refresh = true) {
   if (startup) return startup;
   try {
     const saved = JSON.parse(localStorage.getItem(cache) ?? 'null');
@@ -76,6 +76,6 @@ export function startFeed() {
   } catch {
     /* Use the original lesson until the first successful download. */
   }
-  startup = refreshFeed();
+  startup = refresh ? refreshFeed() : Promise.resolve();
   return startup;
 }

@@ -26,3 +26,8 @@ p{margin:9px 0}
 details p{white-space:pre-wrap}
 main>details p{padding:0 14px 12px;font-size:13px}
 details article{border-top:1px solid #344567}
+
+header a{color:#8bf1c8;font-size:14px;text-underline-offset:4px}
+.intro{color:#c1cfe5;font-size:15px}
+.preview{border-left:3px solid #67e7bc;padding:12px 14px;background:#10223e;border-radius:0 12px 12px 0}
+:focus-visible{outline:3px solid #8bf1c8;outline-offset:2px}

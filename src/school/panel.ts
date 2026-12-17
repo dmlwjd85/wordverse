@@ -28,13 +28,19 @@ const samples=['수상 스키 대회에서 수상했어요.', '분모와 분자�
 const levels:Record<string,string>={초:'초등',중:'중등',고:'고등',전문:'전문'}
 const schoolLevel=(s:string)=>levels[s]??'초등'
 const names=Object.keys(terms).sort((a,b)=>a.localeCompare(b,'ko'))
-export function render(dialog:HTMLDialogElement,initial:string,browse:boolean){
+export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,offline=false){
   dialog.replaceChildren()
   const host=el(dialog,'div').attachShadow({mode:'open'})
   el(host,'style',css)
-  const head=el(host,'header')
-  el(head,'strong','교과 사전')
-  button(head,'닫기',()=>dialog.close())
+  if (!offline) {
+    const head=el(host,'header')
+    el(head,'strong','교과 사전')
+    const link=el(head,'a','오프라인 사전 ↗')
+    link.href=import.meta.env.BASE_URL+'engine/'
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    button(head,'닫기',()=>dialog.close())
+  }
   const main=el(host,'main')
   const tabs=el(main,'nav')
   const context=button(tabs,'문장 분석',()=>change(false))
@@ -43,6 +49,9 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean){
   const credit=el(main,'details')
   el(credit,'summary','자료 출처와 이용 조건')
   el(credit,'p',notice)
+  if (offline) {
+    el(credit,'p','비춤 언어 엔진 2.0 베타 · 2026년 12월판\n사전 예문과 구 표현 12,603건으로 문맥 단서를 수집했습니다. 한국어 위키백과의 35만 문장으로 단서의 빈도를 계산했습니다. 한자가 병기된 8,703건은 뜻을 연결하는 데에도 활용했습니다. 자동 추천에는 오류가 있을 수 있습니다.\n한국어 위키백과 기여자 · 2025-06-11 덤프 · Chang-Su/ko-wiki-250611\nhttps://ko.wikipedia.org/ · https://creativecommons.org/licenses/by-sa/4.0/\n국립국어원 사전의 일부 뜻풀이와 용례를 추출·정리했습니다. 원문과 사용자의 문장은 모델에 저장하지 않습니다.')
+  }
   let sentence=browse?'':initial||samples[0], query=browse?initial:''
   let refresh=()=>{}
   function change(search:boolean) {
@@ -128,14 +137,18 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean){
     refresh()
   }
   function read(){
-    el(body,'p','문장에 어울리는 뜻을 찾아요. 단서가 부족하면 색을 비워 둬요.')
+    if(offline) el(body,'p','앞뒤 표현으로 뜻을 찾습니다. 점선이 있는 낱말은 아래에서 직접 뜻을 골라 보세요.','intro')
+    else el(body,'p','문장에 어울리는 뜻을 찾아요. 단서가 부족하면 색을 비워 둬요.')
     const input=el(body,'textarea')
     input.placeholder='문장을 써 보세요'
     input.setAttribute('aria-label','분석할 문장')
     input.rows=3
+    input.spellcheck=false
+    input.autocomplete='off'
     input.maxLength=1200
     input.value=sentence
     const examples=el(body,'div','','row')
+    if(offline) button(examples,'강도',()=>{input.value=initial;update()})
     const selected=new Map<number,number>()
     for(const [i,label] of ['수상','분자','증발','부상'].entries()) button(examples,label,()=>{input.value=samples[i];update()})
     button(examples,'지우기',()=>{input.value='';update();input.focus()})
@@ -165,7 +178,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean){
         const group=el(results,'section')
         const info=el(group,'div','','row')
         if(!origin)pending++
-        el(info,'small',pick!==undefined?'직접 고른 뜻':!origin?word+' · 뜻을 골라 보세요':hit.clue?'문맥 단서 · '+hit.clue:'교과 어휘')
+        el(info,'small',pick!==undefined?'직접 고른 뜻':!origin?word+' · 뜻을 골라 보세요':hit.clue?(hit.learned?'예문 단서 · ':'문맥 단서 · ')+hit.clue:'교과 어휘')
         if(pick!==undefined)button(info,'선택 취소',()=>{selected.delete(start);refresh()})
         const options=el(group,'details')
         el(options,'summary',origin?'다른 뜻 확인':'뜻 후보 '+choices.length+'개')
@@ -185,11 +198,11 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean){
         '찾은 낱말 '+hits.length+'개 · 뜻 확인 '+pending+'개'
     }
     function update(){sentence=input.value;selected.clear();refresh()}
-    input.oninput=update
+    input.oninput=()=>{if(input.value.length>1200) input.value=input.value.slice(0,1200); update()}
     refresh()
   }
   change(browse)
-  head.querySelector('button')?.focus({preventScroll:true})
+  host.querySelector<HTMLButtonElement>('header button')?.focus({preventScroll:true})
   const off=subscribeFeed(()=>refresh())
   dialog.addEventListener('close',off,{once:true})
 }

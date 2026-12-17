@@ -1,3 +1,4 @@
+import { contextMatcher, type Model } from './model'
 import { collocations, matchPhrase } from './collocations'
 import { additions } from './additions'
 import { approved } from '../malbitFeed'
@@ -7,7 +8,7 @@ type Variant = [origin:string, topics:string[], gloss:string]
 type Term = [sources:number[], senses:Variant[], ambiguous:number]
 export type Hit = {
   word:string; start:number; end:number; at:number[]; choices:Variant[]
-  origin?:string; gloss?:string; clue?:string; prev?:number; next?:number
+  learned?:boolean; origin?:string; gloss?:string; clue?:string; prev?:number; next?:number
 }
 export const { sources, clues } = JSON.parse(meta) as {
   sources:[string,string,string][]; clues:Record<string,[string,string,string][]>
@@ -32,6 +33,21 @@ for (const [word, [extra]] of Object.entries(collocations)) {
   term[2] = 1
 }
 
+// Loaded only by the 2.0 entry point. No changes to the base edition until enabled.
+let infer: ReturnType<typeof contextMatcher> | undefined
+export function installModel(model: Model) {
+  if (infer) return
+  for (const [word,extra] of Object.entries(model.extra)) {
+    const term = terms[word]
+    for (const [origin,gloss] of Object.entries(extra)) {
+      if (!term[1].some(([h])=>h===origin)) term[1].push([origin,[],gloss])
+    }
+    term[2] = 1
+  }
+  for (const word of model.unresolved) terms[word][2] = 1
+  infer = contextMatcher(model)
+}
+
 function schoolIndex() {
   const prefix = new Map<string,string[]>()
   const patterns = new Map<string,{h:string;gloss:string;re:RegExp}[]>()
@@ -45,6 +61,7 @@ function schoolIndex() {
   // Test entire 어절 endings, so a known substring in a longer word is not enough.
   const particle = /^(?:들)?(?:은|는|이|가|을|를|의|에|와|과|도|만|로|씩|든|께|엔|란|랑|나|며|으로|에서|에게|부터|까지|보다|처럼|마다|하고|한테|뿐|으로서|으로써|에서부터|로부터|이나|이라도|으로부터|이자|이랑|로서|로써|조차|마저|밖에|대로|중|간)?(?:도|는|은|을|를|의|만|으로|까지)?$/u;
   const ending = /^(?:이라|이었|이며|이면|이다|이라고|라는|이란|라고|인데|입니다|입니다만|이었다|였다|예요|이에요|이야|인|인가|임|이었다고|이라는|이라면|이지만|이므로|이라고도|일까요|일까|일|이라고는|이죠|입니다만|이냐|이니|인지|이다가|이랍니다|이어서|이고|이어서|이기|이라서|한다|합니다|합니까|한다면|했|했어|했어요|했을|했다|했으며|했지만|했고|했나요|했습니다|된|될|됩니까|됩니다|된다|되어|됐어요|한|할|해|해요|해서|해도|해라|해줘|했더니|했는데|시킨|시켜|시켰다|시킨다|(?:하|되)(?:자|다|여|며|면|고|거나|면서|므로|는지|는|는가|는지|지|여서|기|기를|기도|는데|려고|겠습니다|시오|세요|여야|였어요|였으며|였습니다|였다|었다|었어요|었을|었습니다|었고|었으며|도록|지만|여도|여야|려면))$/u;
+  const extraEnding = /^(?:들)?(?:이나마|이며|만으로는|만으로|만이|에다|에게는|에게도|에서만|에서는|에서도|에서부터|끼리|끼리의|끼리는|께서|만큼|만큼은|처럼|같이|라도|이라도|이라서|이니까|이요|이오|이지|이시다|이었습니다|이었던|였습니다|였던|니까|라서|여서|임을|으로나|에라도|인즉|야|다|라)$/u
   function findAt(text:string, start:number): Hit | undefined {
     for (const word of prefix.get(text[start]) || []) {
       let p = start; const at:number[] = [];
@@ -55,7 +72,7 @@ function schoolIndex() {
       }
       if (at.length !== word.length) continue;
       const suffix = /^[가-힣]+/u.exec(text.slice(p))?.[0];
-      if (suffix && !particle.test(suffix) && !ending.test(suffix)) continue;
+      if (suffix && !particle.test(suffix) && !ending.test(suffix) && !(infer && extraEnding.test(suffix))) continue;
       if (word==='수도' && /(?:할|볼|될|갈|올|질|줄|쓸|알|살|둘|낼|될|놓을|없을|있을|먹을|읽을) +$/.test(text.slice(0,start))) continue;
       if (word==='개인' && /(?:[0-9]|한|두|세|네|다섯|여섯) *$/.test(text.slice(0,start))) continue;
       // Time expressions and common endings are not the homophones in the lexicon.
@@ -97,6 +114,8 @@ function schoolIndex() {
       for (const m of local.matchAll(re)) {
         const a = left + m.index, b = a + m[0].length;
         if (a >= start && b <= end) continue;
+        // A case marker alone says nothing about which noun is meant.
+        if (infer && choices.length>1 && a===start && b>end && particle.test(text.slice(end,b))) continue;
         const dist = Math.max(start-b, a-end, 0);
         if (dist > 12) continue;
         if (hit.next && b<=hit.next && a>=end && a-end>=hit.next-b) continue;
@@ -117,8 +136,19 @@ function schoolIndex() {
       if (!sense) return {}
       return {...phrase, gloss: phrase.gloss || sense[2]}
     }
+    if (infer && choices.length>1) {
+      const evidence = infer(word,text.slice(left,start),text.slice(end,right))
+      if (evidence === null) return {}
+      if (evidence) {
+        const sense = choices.find(([root])=>root===evidence.origin)
+        // Do not infer a fine definition from Hanja alone.
+        const rules = clues[word]?.filter(c=>c[0]===evidence.origin) ?? []
+        if (!sense || rules.length>1 || ![...sense[0]].every((h,i)=>approved(word[i],h))) return {}
+        return {...evidence,gloss:rules[0]?.[2] || sense[2]}
+      }
+    }
     // Compare independent domain cues only if they indicate exactly one sense.
-    if (choices.length>1 && !patterns.has(word)) {
+    if (!infer && choices.length>1 && !patterns.has(word)) {
       const domain=choices.filter(c=>c[1].some(cat=>domainWords[cat]?.test(local)));
       if (domain.length===1) {
         const [origin,topics,gloss]=domain[0];

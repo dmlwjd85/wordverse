@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09162b">
+<meta name="referrer" content="no-referrer">
+<title>비춤 · 오프라인 사전</title>
+<!--links-->
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f4f8ff;background:#061123;font:16px/1.55 system-ui,sans-serif;word-break:keep-all;color-scheme:dark}
+.wrap{max-width:760px;margin:auto;padding:24px 0 50px}
+header{padding:0 5% 4px}
+h1{font-size:clamp(21px,5vw,29px);letter-spacing:-.5px;line-height:1.3;margin:10px 0}
+.brand, .status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font-size:12px;letter-spacing:2.4px;font-weight:720;color:#d2ddf4}
+.bars{height:7px;width:110px;background:linear-gradient(90deg,#ff716e 10%,#ffa452 10% 20%,#ffe264 20% 30%,#68f4a3 30% 40%,#59beff 40% 50%,#969eff 50% 60%,#d495ff 60% 70%,#ff86c6 70% 80%,#bfc8da 80% 90%,#d9a52b 90%);border-radius:4px}
+b{display:inline-block;vertical-align:middle;padding:3px 8px;border-radius:6px;color:#a9c8fa;background:#162e53;font-size:12px}
+#state{color:#78eaba}summary{cursor:pointer}
+.status,details{color:#b6c7e4;font-size:14px}
+#install{background:#ffe39c;border:none;color:#051630;padding:8px 12px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}
+dialog[open]{margin:0 auto;padding:0;width:100%;position:static;border:0;background:transparent}
+</style>
+</head>
+<body><div class="wrap"><header>
+<div class="brand"><span class="bars"></span>BICHUM</div>
+<h1>비춤 오프라인 사전 <b>2.0 베타</b></h1>
+<div class="status"><span id="state" role="status">사전 준비 중</span><button hidden id="install">설치</button></div>
+<details id="help"><summary>홈 화면에 추가하는 방법</summary>
+<p>‘오프라인 사용 가능’이 표시될 때까지 기다리세요. 아이폰은 Safari의 공유 메뉴에서, 안드로이드는 Chrome 메뉴에서 ‘홈 화면에 추가’를 선택하세요. 브라우저 저장 데이터를 지우면 다시 저장해야 합니다.</p></details>
+</header>
+<dialog open aria-label="비춤 사전"></dialog>
+</div><script>/*bundle*/</script></body></html>
