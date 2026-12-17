@@ -1,3 +1,4 @@
+import { collocations } from './collocations'
 import { expect, it, vi } from 'vitest'
 import { analyze, choicesFor, clues, terms, schoolLine, sources } from './index'
 import { approved, startFeed } from '../malbitFeed'
@@ -36,10 +37,45 @@ it('validates every public school entry and colours only approved syllables',asy
     }
     if (clues[word]?.some(([h])=>!items.some(v=>v[0]===h))) throw Error(word)
   }
-  expect(count).toBe(11059)
+  expect(count).toBe(11145)
   expect(schoolLine('분수')).toEqual([])
   expect(schoolLine('수영을 할 수 있어요.').map(t=>t.word)).toEqual(['수영'])
   expect(schoolLine('🌏 전자기 유도 현상을 관찰한다.')[0].parts.map(x=>x?.ch).join('')).toBe('전자기유도')
   expect(schoolLine('로그함수의 그래프를 그린다.')[0].parts.map(x=>x?.ch)).toEqual([undefined,undefined,'함','수'])
   expect(schoolLine('삼각함수의 그래프를 그린다.')[0].parts.map(x=>x?.key)).toEqual(['삼三','각角','함函','수數'])
+})
+
+it('matches the nearest collocation, including spacing, inflections and alternate glosses', () => {
+  const hits = (s:string,w:string) => analyze(s).filter(hit=>hit.word===w)
+  const roots = (s:string,w:string) => hits(s,w).map(hit=>hit.origin)
+  expect(roots('발목 부상을 입었어요. 대회에서 부상으로 상금을 받았어요.', '부상')).toEqual(['負傷','副賞'])
+  expect(roots('부상을 당했어요. 자기 부상 열차를 보았어요. 부상을 수여했습니다.', '부상')).toEqual(['負傷','浮上','副賞'])
+  expect(hits('부상을 입었어요.', '부상')[0].clue).toBe('부상을 입었어요')
+  expect(roots('보고서 양식과 미역 양식 사업을 비교했다.', '양식')).toEqual(['樣式','養殖'])
+  expect(roots('피아노   전주가 끝났어요.', '전주')).toEqual(['前奏'])
+  expect(roots('산 정상에 올랐다. 정상 수업을 했다.', '정상')).toEqual(['頂上','正常'])
+  expect(hits('정치적 부상이 이어졌다.', '부상')[0].gloss).toContain('관심')
+})
+
+it('abstains on contradictions, sentence boundaries and misleading substrings', () => {
+  for (const text of ['부상', '발목. 부상', '발목\n부상', '부상. 입었다.', '부상 입력', '발목 부상 열차', '부상으로']) {
+    expect(analyze(text).find(h=>h.word==='부상')).toMatchObject({word:'부상'})
+    expect(analyze(text).find(h=>h.word==='부상')?.origin).toBeUndefined()
+  }
+  expect(analyze('강도 높은 훈련').find(h=>h.word==='강도')?.origin).toBeUndefined()
+  expect(analyze('부상과 부상을 입었다.').filter(h=>h.word==='부상').map(h=>h.origin)).toEqual([undefined,'負傷'])
+  expect(analyze('전주')[0].origin).toBeUndefined()
+})
+
+it('links all collocations to available choices and keeps the learner clues in Hangul', () => {
+  expect(Object.keys(collocations)).toHaveLength(597)
+  for (const [word,[extra,left,right,glosses]] of Object.entries(collocations)) {
+    const roots = new Set(terms[word][1].map(v=>v[0]))
+    for (const h of [...Object.keys(extra),...Object.values(left),...Object.values(right)]) {
+      if (h && !roots.has(h)) throw Error(word+' '+h)
+    }
+    for (const [key,gloss] of Object.entries(glosses)) {
+      if (!gloss || /[㐀-鿿]/.test(gloss) || !(key[0]==='0'?left:right)[key.slice(1)]) throw Error(word+' '+key)
+    }
+  }
 })

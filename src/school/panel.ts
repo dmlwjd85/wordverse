@@ -24,7 +24,7 @@ function paintWord(node:HTMLElement,word:string,origin:string) {
     if(entry) glyph.style.color=entry.color
   }
 }
-const samples=['수상 스키 대회에서 수상했어요.', '분모와 분자를 비교해요. 물 분자가 운동해요.', '물이 증발했다. 화폐를 증발했다.']
+const samples=['수상 스키 대회에서 수상했어요.', '분모와 분자를 비교해요. 물 분자가 운동해요.', '물이 증발했다. 화폐를 증발했다.', '발목 부상을 입었어요. 대회에서 부상으로 상금을 받았어요.']
 const levels:Record<string,string>={초:'초등',중:'중등',고:'고등',전문:'전문'}
 const schoolLevel=(s:string)=>levels[s]??'초등'
 const names=Object.keys(terms).sort((a,b)=>a.localeCompare(b,'ko'))
@@ -137,7 +137,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean){
     input.value=sentence
     const examples=el(body,'div','','row')
     const selected=new Map<number,number>()
-    for(const [i,label] of ['수상','분자','증발'].entries()) button(examples,label,()=>{input.value=samples[i];update()})
+    for(const [i,label] of ['수상','분자','증발','부상'].entries()) button(examples,label,()=>{input.value=samples[i];update()})
     button(examples,'지우기',()=>{input.value='';update();input.focus()})
     const preview=el(body,'p','','preview')
     const status=el(body,'small')

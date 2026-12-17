@@ -1,3 +1,4 @@
+import { collocations, matchPhrase } from './collocations'
 import { additions } from './additions'
 import { approved } from '../malbitFeed'
 import meta from './data/index.json?raw'
@@ -21,6 +22,14 @@ for(const [word,origin,topic,gloss,cue] of additions){
   if(!term[1].some(([h])=>h===origin)) term[1].unshift([origin,[topic],gloss])
   term[2]=1
   ;(clues[word]??=[]).push([origin,cue,gloss])
+}
+
+for (const [word, [extra]] of Object.entries(collocations)) {
+  const term = terms[word]
+  for (const [origin, gloss] of Object.entries(extra)) {
+    if (!term[1].some(([h]) => h === origin)) term[1].push([origin, [], gloss])
+  }
+  term[2] = 1
 }
 
 function schoolIndex() {
@@ -99,8 +108,17 @@ function schoolIndex() {
     }
     ranked.sort((a,b)=>b.score-a.score);
     if (ranked.length && (!ranked[1] || ranked[0].score-ranked[1].score >= 2)) return ranked[0];
+    // Explicit rules take precedence. Do not break a tie by inferring a topic.
+    if (ranked.length) return {}
+    const phrase = matchPhrase(word, text.slice(left,start), text.slice(end,right))
+    if (phrase === null) return {}
+    if (phrase) {
+      const sense = choices.find(([root]) => root === phrase.origin)
+      if (!sense) return {}
+      return {...phrase, gloss: phrase.gloss || sense[2]}
+    }
     // Compare independent domain cues only if they indicate exactly one sense.
-    if (!ranked.length && choices.length>1 && !patterns.has(word)) {
+    if (choices.length>1 && !patterns.has(word)) {
       const domain=choices.filter(c=>c[1].some(cat=>domainWords[cat]?.test(local)));
       if (domain.length===1) {
         const [origin,topics,gloss]=domain[0];
