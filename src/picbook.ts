@@ -23,7 +23,7 @@ import {
 import {
   journal,
   cleanName,
-  hasProgress,
+  mergeGuest,
   combine,
   loginEmail,
   parseFamily,
@@ -179,7 +179,11 @@ export function newId() {
 export function update(
   uid: string,
   id: string,
-  change: { create: Profile; book: Journal } | { edit: Profile; copy?: Journal } | { book: Journal },
+  change:
+    | { create: Profile; book: Journal }
+    | { edit: Profile }
+    | { book: Journal }
+    | { device: Journal; reset: boolean },
 ) {
   const parent = owner(uid);
   if (!validId(id)) throw new Error('invalid');
@@ -204,16 +208,13 @@ export function update(
         return { id, ...entry };
       }
       if (!child) throw new Error('missing');
-      if (change.copy) {
-        if (child.book.afterReset || hasProgress(child.book)) throw new Error('progress');
-        tx.update(parent, path('name'), name, path('planet'), planet, path('book'), change.copy);
-        return { ...child, name, planet, book: change.copy };
-      }
       tx.update(parent, path('name'), name, path('planet'), planet);
       return { ...child, name, planet };
     }
     if (!child) throw new Error('missing');
-    const book = combine(child.book, change.book);
+    if ('device' in change && !!child.book.afterReset !== change.reset) throw new Error('progress');
+    const book =
+      'device' in change ? mergeGuest(child.book, change.device) : combine(child.book, change.book);
     const active = doc.get(path('bookV2')) !== undefined ? 'bookV2' : 'book';
     tx.update(parent, path(active), book);
     return { ...child, book };

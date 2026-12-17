@@ -1,6 +1,19 @@
 import { days } from './expedition';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { journal, parseFamily, loginEmail, completed, combine, type Child, type Journal } from './journal';
+import {
+  journal,
+  parseFamily,
+  loginEmail,
+  completed,
+  combine,
+  mergeGuest,
+  guestToMerge,
+  saveGuest,
+  guestBook,
+  markGuestLinked,
+  type Child,
+  type Journal,
+} from './journal';
 import { Outbox } from './sync';
 
 const child = (id: string, book = journal()): Child => ({
@@ -54,6 +67,45 @@ describe('픽북과 연결한 아이의 우주', () => {
     expect(merged.stars.current).toBe('상위');
     expect(merged.treasures).toEqual(newer.treasures);
     expect(combine(merged, old)).toEqual(merged);
+  });
+  it('확인한 기기 진도만 새 우주에 합치며 중복 문제, 복습, 다른 날의 기록을 보존한다', () => {
+    const account = journal({
+      afterReset: true,
+      week: { steps: [6, 1], retry: ['basic-1-1'] },
+      stars: { found: ['상위'] },
+    });
+    const device = journal({
+      week: { steps: [2, 6], retry: ['basic-2-1'] },
+      stars: { found: ['수나무'] },
+    });
+    expect(combine(account, device)).toEqual(account);
+    const both = mergeGuest(account, device);
+    expect(both.afterReset).toBe(true);
+    expect(both.week.steps.slice(0, 2)).toEqual([6, 6]);
+    expect(both.week.retry).toEqual(['basic-1-1', 'basic-2-1']);
+    expect(both.stars.found).toEqual(['수물', '상위', '수나무']);
+    expect(mergeGuest(both, device)).toEqual(both);
+    expect(device.afterReset).toBeUndefined();
+    expect(account.week.steps[1]).toBe(1);
+  });
+  it('승인한 기기 기록은 지우거나 다른 아이에게 다시 제안하지 않고 새 진도는 따로 물어본다', () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => mem.get(k),
+      setItem: (k: string, v: string) => mem.set(k, v),
+      removeItem: (k: string) => mem.delete(k),
+    });
+    saveGuest(bookAt(2));
+    const initial = guestToMerge()!;
+    expect(completed(initial)).toBe(2);
+    saveGuest(bookAt(3));
+    markGuestLinked(initial);
+    expect(completed(guestToMerge()!)).toBe(3);
+    markGuestLinked(guestToMerge()!);
+    expect(guestToMerge()).toBeUndefined();
+    expect(completed(guestBook())).toBe(3);
+    saveGuest(bookAt(5));
+    expect(completed(guestToMerge()!)).toBe(5);
   });
   it('저장에 실패한 기록은 같은 부모와 아이의 우주에서만 복구한다', async () => {
     const mem = new Map<string, string>();

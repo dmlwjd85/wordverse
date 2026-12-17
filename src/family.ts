@@ -1,4 +1,4 @@
-import { fullAccess, type Access } from './access';
+import { fullAccess, guestNeedsLogin, type Access } from './access';
 import { art } from './sky';
 import { icon, btn, make } from './ui';
 import { refresh } from './icons';
@@ -9,7 +9,9 @@ import {
   cleanName,
   validName,
   journal,
-  hasProgress,
+  guestToMerge,
+  markGuestLinked,
+  mergeGuest,
   completed,
   combine,
   type Journal,
@@ -39,7 +41,7 @@ const planets = [
 function message(error: unknown) {
   const key = (error as { code?: string })?.code ?? (error as Error)?.message;
   if (key === 'input') return '픽북 아이디는 영문과 숫자로 4~16자예요. 비밀번호도 입력해 주세요.';
-  if (key === 'progress') return '이미 기록이 있는 우주예요. 다시 열어 확인해 주세요.';
+  if (key === 'progress') return '우주 기록이 바뀌었어요. 새로고침한 뒤 다시 확인해 주세요.';
   if (key === 'duplicate') return '같은 별명이 있어요. 다른 별명을 골라 주세요.';
   if (key === 'missing')
     return '픽북 회원 정보를 찾지 못했어요. 픽북에서 한 번 로그인한 뒤 다시 시도해 주세요.';
@@ -55,6 +57,7 @@ export function setupFamily(
   root: HTMLElement,
   select: (book: Journal, access: Access, preview?: boolean) => void,
   school = false,
+  locked = false,
 ) {
   const trigger = root.querySelector<HTMLButtonElement>('.account')!;
   const dialog = make(root, 'dialog', 'family') as HTMLDialogElement;
@@ -66,6 +69,29 @@ export function setupFamily(
     current: Child | undefined,
     queue: Outbox | undefined;
   let previewing = false;
+  const mergeFrom = !school && new URLSearchParams(location.search).get('merge');
+  const returnHome = () =>
+    location.replace(mergeFrom === 'bookshelf' ? '/picbook/bookshelf' : '/picbook/together/');
+  let deferImport = false;
+  function defer(value: boolean) {
+    deferImport = value;
+    try {
+      if (value) sessionStorage.setItem('malbit:defer:' + uid, '1');
+      else sessionStorage.removeItem('malbit:defer:' + uid);
+    } catch {
+      /* Remember the choice for this page only. */
+    }
+  }
+  let savingImport = false;
+  function lock(value: boolean) {
+    locked = value;
+    root.classList.toggle('guest-locked', value);
+    root.querySelector<HTMLElement>('.wvworld')!.inert = value;
+  }
+  lock(locked);
+  dialog.addEventListener('cancel', (e) => {
+    if (locked || savingImport) e.preventDefault();
+  });
   let status: SyncState = 'saved',
     version = 0,
     ready = false,
@@ -98,13 +124,19 @@ export function setupFamily(
   }
   function frame(kicker: string, title: string) {
     dialog.replaceChildren();
-    const x = btn(dialog, 'close-family only', '닫기', () => dialog.close());
-    icon(x, 'x');
+    const x = locked
+      ? undefined
+      : btn(dialog, 'close-family only', '닫기', () => {
+          if (!savingImport) dialog.close();
+        });
+    if (x) icon(x, 'x');
     make(dialog, 'small', 'family-kicker', kicker);
     make(dialog, 'h2', '', title).id = 'family-title';
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    x.focus({ preventScroll: true });
+    const target = x ?? dialog.querySelector<HTMLElement>('h2')!;
+    if (!x) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
     refresh();
   }
   function action(parent: HTMLElement, cls: string, label: string, act: () => void) {
@@ -144,13 +176,18 @@ export function setupFamily(
     return alert;
   }
   function signIn() {
-    frame('부모님과 함께', '픽북 계정으로 로그인');
-    action(dialog, 'quiet-family', '통합 홈 · 회원가입', () => location.assign('/picbook/together/'));
+    frame('부모님과 함께', locked ? '로그인하고 이어 가요' : '픽북 계정으로 로그인');
+    if (!locked)
+      action(dialog, 'quiet-family', '통합 홈 · 회원가입', () =>
+        location.assign('/picbook/together/'),
+      );
     make(
       dialog,
       'p',
       'family-copy',
-      '픽북에서 쓰던 아이디로 아이마다 다른 우주를 만들어요. 다른 기기에서도 이어서 탐험할 수 있어요.',
+      locked
+        ? '이 기기에서 100일 차 이상 탐험했어요. 탐험을 계속하거나 별과 기록을 보려면 로그인해 주세요. 기기 기록은 그대로 있어요.'
+        : '픽북에서 쓰던 아이디로 아이마다 다른 우주를 만들어요. 다른 기기에서도 이어서 탐험할 수 있어요.',
     );
     const form = make(dialog, 'form', 'family-form') as HTMLFormElement;
     const id = entry(form, '픽북 아이디', 'text', 'username', '영문과 숫자 4~16자');
@@ -166,6 +203,10 @@ export function setupFamily(
       '회원가입하고 나만의 우주를 완성해 볼래?',
     ) as HTMLAnchorElement;
     signup.href = '/picbook/signup?universe=1';
+    if (locked) {
+      action(dialog, 'quiet-family', '통합 홈으로', () => location.assign('/picbook/together/'));
+      return;
+    }
     signup.target = '_blank';
     signup.rel = 'noopener noreferrer';
     action(dialog, 'quiet-family', '학교 코드 등록', () => location.assign('/picbook/school/'));
@@ -194,6 +235,7 @@ export function setupFamily(
   // answers in the child's journal, including on the first login.
   function preview() {
     if (!data || !fullAccess(data.access)) return;
+    lock(false);
     previewing = true;
     current = undefined;
     remember('preview');
@@ -202,13 +244,83 @@ export function setupFamily(
     showTitle();
   }
   function enter(child: Child) {
+    if (!data || !uid) return;
+    const device = !deferImport && guestToMerge();
+    if (device) return offerImport(child, device);
+    enterProfile(child);
+  }
+  function enterProfile(child: Child) {
     if (!data) return;
+    lock(false);
     previewing = false;
     current = child;
     remember(child.id);
+    if (mergeFrom) return returnHome();
     dialog.close();
     select(journal(child.book), data.access);
     showTitle();
+  }
+  function offerImport(child: Child, device: Journal) {
+    if (!uid || !data) return;
+    const epoch = version,
+      parent = uid;
+    const merged = mergeGuest(child.book, device);
+    frame('이 기기에서 모은 별', '기록을 합칠까요?');
+    make(
+      dialog,
+      'p',
+      'family-copy',
+      child.name +
+        '의 우주에 합칠 기록이 맞는지 확인해 주세요. 다른 사람의 기록이라면 나중에 해도 돼요.',
+    );
+    const summary = make(dialog, 'div', 'merge-summary');
+    for (const [label, book] of [
+      ['이 기기', device],
+      [child.name + '의 우주', child.book],
+      ['합친 후', merged],
+    ] as const) {
+      const row = make(summary, 'div');
+      make(row, 'b', '', label);
+      make(
+        row,
+        'span',
+        '',
+        '푼 문제 ' + completed(book) + '개 · 별 ' + book.stars.found.length + '개',
+      );
+    }
+    make(dialog, 'p', 'family-foot', '같은 문제와 별은 한 번만 세요. 원래 기록은 이 기기에 남아요.');
+    const alert = make(dialog, 'p', 'family-alert');
+    alert.setAttribute('role', 'alert');
+    const save = action(dialog, 'primary-family', '기록 합치기', async () => {
+      if (savingImport || epoch !== version) return;
+      if (JSON.stringify(guestToMerge()) !== JSON.stringify(device)) {
+        alert.textContent = '기기 기록이 바뀌었어요. 새로고침 후 다시 확인해 주세요.';
+        return;
+      }
+      savingImport = true;
+      const buttons = dialog.querySelectorAll('button');
+      buttons.forEach((b) => (b.disabled = true));
+      save.textContent = '합치는 중…';
+      try {
+        const saved = await svc.update(parent, child.id, { device, reset: !!child.book.afterReset });
+        if (epoch !== version || !data) return;
+        child.book = combine(child.book, saved.book);
+        markGuestLinked(device);
+        deferImport = true;
+        enterProfile(child);
+      } catch (error) {
+        if (epoch === version) alert.textContent = message(error);
+      } finally {
+        savingImport = false;
+        buttons.forEach((b) => (b.disabled = false));
+        save.textContent = '기록 합치기';
+      }
+    });
+    action(dialog, 'quiet-family', '나중에 할게요', () => {
+      defer(true);
+      enterProfile(child);
+    });
+    if (!school) action(dialog, 'quiet-family', '다른 우주 선택', choose);
   }
   function controls() {
     const bar = make(dialog, 'div', 'family-bar');
@@ -275,6 +387,21 @@ export function setupFamily(
         '아이마다 1일 차부터 시작해요. 별 여섯 개를 모으면 다음 수업이 바로 열려요.',
       );
     }
+    if (mergeFrom)
+      action(dialog, 'quiet-family', '나중에 할게요', () => {
+        defer(true);
+        returnHome();
+      });
+    if (guestToMerge()) {
+      if (deferImport) {
+        action(dialog, 'quiet-family', '이 기기 기록 합치기', () => {
+          defer(false);
+          choose();
+        });
+      } else {
+        make(dialog, 'p', 'family-foot', '우주를 고르면 이 기기의 기록을 합칠지 물어볼게요.');
+      }
+    }
     const list = make(dialog, 'div', 'children');
     for (const child of data.children) {
       const row = make(list, 'div', 'child-row');
@@ -325,27 +452,6 @@ export function setupFamily(
       planet(label, i);
       return radio;
     });
-    const guest = guestBook();
-    let copy: HTMLInputElement | undefined;
-    if (
-      (!existing || (!existing.book.afterReset && !hasProgress(existing.book))) &&
-      hasProgress(guest)
-    ) {
-      const block = make(form, 'label', 'copy-guest');
-      copy = make(block, 'input') as HTMLInputElement;
-      copy.type = 'checkbox';
-      make(block, 'span', '', '이 기기의 체험 기록을 이 아이에게 복사하기');
-      make(
-        form,
-        'p',
-        'family-foot',
-        '푼 문제 ' +
-          completed(guest) +
-          '개 · 모은 별 ' +
-          guest.stars.found.length +
-          '개. 원래 기록은 이 기기에 남아요.',
-      );
-    }
     const alert = submit(form, existing ? '변경 저장' : '만들고 들어가기', async () => {
       const name = cleanName(input.value),
         planet = radios.findIndex((r) => r.checked);
@@ -355,25 +461,12 @@ export function setupFamily(
       }
       const profile = { name, planet };
       const child = existing
-        ? await svc.update(parent, existing.id, {
-            edit: profile,
-            copy: copy?.checked ? guest : undefined,
-          })
-        : await svc.update(parent, svc.newId(), {
-            create: profile,
-            book: copy?.checked ? guest : journal(),
-          });
+        ? await svc.update(parent, existing.id, { edit: profile })
+        : await svc.update(parent, svc.newId(), { create: profile, book: journal() });
       if (epoch !== version || !data) return;
       if (existing) {
         Object.assign(existing, profile);
-        if (copy?.checked) existing.book = child.book;
-        if (current?.id === child.id) {
-          Object.assign(current, profile);
-          if (copy?.checked) {
-            enter(child);
-            return;
-          }
-        }
+        if (current?.id === child.id) Object.assign(current, profile);
         showTitle();
         if (dialog.open) choose();
       } else {
@@ -400,6 +493,10 @@ export function setupFamily(
   }
   async function reload(restore: boolean) {
     if (!uid || loading) return;
+    if (savingImport) {
+      recheck(1000);
+      return;
+    }
     const epoch = version;
     loading = true;
     if (dialog.open) waiting();
@@ -439,7 +536,7 @@ export function setupFamily(
         } catch {
           /* choose manually */
         }
-        if (id === 'preview' && fullAccess(data.access)) {
+        if (id === 'preview' && fullAccess(data.access) && !mergeFrom && !guestToMerge()) {
           preview();
           return;
         }
@@ -449,6 +546,8 @@ export function setupFamily(
           return;
         }
       }
+      if (restore && !deferImport && data.children.length === 1 && guestToMerge())
+        return enter(data.children[0]);
       if (restore || dialog.open) choose();
     } catch (e) {
       if (epoch !== version) return;
@@ -471,23 +570,38 @@ export function setupFamily(
     recheck();
     queue?.close();
     queue = undefined;
-    if (!initial && uid) remember();
+    if (!initial && uid) {
+      remember();
+      defer(false);
+    }
     current = undefined;
     previewing = false;
     // Drop the previous view before waiting on Firestore. Guest progress and
     // an unselected account must never unlock the next child's lessons.
-    if (next || !initial) select(next ? journal() : guestBook(), 'free');
+    deferImport = false;
+    if (next && initial && !mergeFrom) {
+      try {
+        deferImport = !!sessionStorage.getItem('malbit:defer:' + next);
+      } catch {
+        /* Ask again. */
+      }
+    }
+    const visitor = guestBook();
+    lock(guestNeedsLogin(visitor.week) || !!(next && !deferImport && guestToMerge()));
+    if (next || !initial) select(next || locked ? journal() : visitor, 'free');
     data = undefined;
     loading = false;
     status = 'saved';
     uid = next;
     showTitle();
     if (!next) {
+      if (locked) return signIn();
       if (school) return location.replace('/picbook/school/');
       if (dialog.open && initial) signIn();
       else dialog.close();
       return;
     }
+    if (locked && !dialog.open) waiting();
     queue = new Outbox(
       next,
       (id, book) => svc.update(next, id, { book }),
@@ -517,7 +631,7 @@ export function setupFamily(
     if (uid && current && !previewing && data?.room?.childId === current.id)
       void svc.learned(uid).catch(() => {});
   });
-  if (school) waiting();
+  if (school || locked) waiting();
   trigger.onclick = () => {
     if (school) return location.assign('/picbook/school/');
     if (!ready || loading) waiting();
@@ -532,7 +646,7 @@ export function setupFamily(
   start();
   return (book: Journal) => {
     if (!current) {
-      if (!uid && !school) saveGuest(book);
+      if (!uid && !school && !locked) saveGuest(book);
       return;
     }
     current.book = combine(current.book, book);

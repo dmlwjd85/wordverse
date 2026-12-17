@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { accountAccess, courseAccess, sequentialFrom } from './access';
+import { accountAccess, courseAccess, guestNeedsLogin, sequentialFrom } from './access';
 import { days, readLog, chapters } from './expedition';
 
 describe('픽북 계정과 말빛 탐험 권한', () => {
@@ -39,6 +39,18 @@ describe('픽북 계정과 말빛 탐험 권한', () => {
     expect(courseAccess('free', log).next).toBe(3);
     expect(courseAccess('free', log).canOpen(98)).toBe(false);
     expect(courseAccess('master', log).canOpen(364)).toBe(true);
+  });
+  it('비회원이 100일 차 이후에 남긴 정답은 앞쪽 빈 수업이나 복습 기록과 관계없이 보호한다', () => {
+    const book = readLog(JSON.stringify({ steps: Array(99).fill(6) }));
+    expect(guestNeedsLogin(book)).toBe(false);
+    book.steps[99] = 1;
+    expect(guestNeedsLogin(book)).toBe(true);
+    book.last = 1;
+    book.steps[0] = 0;
+    book.steps[99] = 0;
+    book.steps[364] = 6;
+    expect(guestNeedsLogin(book)).toBe(true);
+    expect(guestNeedsLogin(readLog(null))).toBe(false);
   });
   it('365일 내내 여섯 번째 별에서 다음 수업이 열리고 완주해야 맺음말이 보인다', () => {
     const log = readLog(null);

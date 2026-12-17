@@ -207,20 +207,6 @@
 #malbit-home .orbit-picker :focus-visible + .portrait {
   outline: 2px solid white;
 }
-#malbit-home .family .copy-guest {
-  margin-top: 20px;
-  display: flex;
-  align-items: center;
-  font-size: 14px;
-  gap: 7px;
-  cursor: pointer;
-}
-#malbit-home .copy-guest input {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  accent-color: #ffdd97;
-}
 #malbit-home .children {
   display: grid;
   gap: 10px;
@@ -718,3 +704,30 @@
 #malbit-home.activity-paused *::after {
   animation-play-state: paused !important;
 }
+#malbit-home.guest-locked {
+  background: radial-gradient(ellipse at 45% 38%, #253367, #050920 75%);
+}
+#malbit-home.guest-locked .wvworld { visibility: hidden; }
+#malbit-home .family h2[tabindex="-1"]:focus { outline:none; }
+#malbit-home .family .merge-summary {
+  display:grid;
+  gap:12px;
+  margin:18px 0;
+  padding:16px;
+  background:#060c2599;
+  border-radius:16px;
+  font-size:14px;
+}
+#malbit-home .merge-summary div {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 12px;
+  justify-content:space-between;
+}
+#malbit-home .merge-summary div:last-child {
+  border-top:1px solid #c5d1f54a;
+  padding-top:10px;
+  color:#ffe297;
+}
+#malbit-home .merge-summary span {font-variant-numeric:tabular-nums}

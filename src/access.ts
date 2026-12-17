@@ -7,6 +7,12 @@ export const sequentialFrom = Date.parse('2026-12-14T15:09:43Z');
 export const freeDays = 99;
 export type Access = 'master' | 'existing' | 'sequential' | 'free';
 
+// Older builds let guests open days out of order. A replay can move last back
+// to day one, so look for any saved answer beyond the free lessons.
+export function guestNeedsLogin(log: Log) {
+  return log.steps.slice(freeDays).some((count) => count > 0);
+}
+
 export function accountAccess(isAdmin: boolean, creationTime: string | undefined): Access {
   if (isAdmin) return 'master';
   const joined = Date.parse(creationTime ?? '');

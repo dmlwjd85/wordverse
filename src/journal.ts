@@ -23,6 +23,7 @@ const keys = {
   treasures: 'malbit:treasures:1',
   stars: 'malbit:discovery:v1',
   week: 'malbit:week:1',
+  linked: 'malbit:guest-linked:1',
 };
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -108,8 +109,28 @@ export function completed(book: Journal) {
   return book.week.steps.reduce((sum, n) => sum + n, 0);
 }
 export function hasProgress(book: Journal) {
-  return completed(book) > 0 || book.stars.found.length > 1 || book.stars.loop;
+  return (
+    completed(book) > 0 ||
+    book.stars.found.length > 1 ||
+    book.stars.loop ||
+    book.treasures.length > 0 ||
+    !!book.week.retry?.length ||
+    !!book.week.teenV1 ||
+    !!book.week.adultV1 ||
+    !!book.week.general?.length
+  );
 }
+// Only the explicit consent path imports guest work into a reset profile.
+// Normal background sync still rejects an older, pre-reset outbox.
+export function mergeGuest(account: Journal, device: Journal) {
+  const local = journal(device);
+  if (account.afterReset) local.afterReset = true;
+  const merged = combine(account, local);
+  const retry = new Set([...(account.week.retry ?? []), ...(device.week.retry ?? [])]);
+  if (retry.size) merged.week.retry = [...retry];
+  return merged;
+}
+
 export function guestBook() {
   try {
     return journal({
@@ -121,8 +142,28 @@ export function guestBook() {
     return journal();
   }
 }
+// Never put a child's name or an account identifier in shared browser storage.
+// Keep the original progress, including the 100+ lock, after a successful import.
+export function guestToMerge() {
+  try {
+    if (localStorage.getItem(keys.linked)) return;
+  } catch {
+    return;
+  }
+  const book = guestBook();
+  return hasProgress(book) ? book : undefined;
+}
+export function markGuestLinked(snapshot: Journal) {
+  try {
+    if (JSON.stringify(guestBook()) === JSON.stringify(snapshot))
+      localStorage.setItem(keys.linked, '1');
+  } catch {
+    /* No change to the server-side result. */
+  }
+}
 export function saveGuest(book: Journal) {
   try {
+    localStorage.removeItem(keys.linked);
     localStorage.setItem(keys.treasures, JSON.stringify(book.treasures));
     localStorage.setItem(keys.week, JSON.stringify(book.week));
     localStorage.setItem(keys.stars, JSON.stringify(book.stars));

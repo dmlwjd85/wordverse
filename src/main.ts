@@ -9,7 +9,7 @@ import { entriesFor, renderMeanings } from './allMeanings';
 import { dictionary, lookup } from './dictionary';
 import { startFeed, subscribeFeed } from './malbitFeed';
 import { followWord, keyOf, specialKeys } from './connections';
-import type { Access } from './access';
+import { guestNeedsLogin, type Access } from './access';
 import { setupFamily } from './family';
 import { guestBook, journal, type Journal } from './journal';
 import { landscape } from './landscape';
@@ -73,7 +73,10 @@ const examples = [
 ];
 const question = '길을 따라 [가로수]가 줄지어 서 있어.';
 type Page = 'arrival' | 'week' | 'home' | 'collection' | 'read';
-let book = trial || school ? journal() : guestBook();
+const device = guestBook();
+const protectedGuest = guestNeedsLogin(device.week);
+// Don't paint or query a protected guest's journal while Auth is restoring.
+let book = trial || school || protectedGuest ? journal() : device;
 setWeekLog(book.week);
 let state = book.stars,
   focus = findSense(state.current),
@@ -151,7 +154,10 @@ function switchBook(next: Journal, access: Access, preview = false) {
   mapPlace = undefined;
   q('.live').textContent = '';
   setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
-  openRequested(preview);
+  if (root.classList.contains('guest-locked')) {
+    document.querySelector<HTMLDialogElement>('dialog.school-panel[open]')?.close();
+    show('arrival');
+  } else openRequested(preview);
 }
 function note(text: string, symbol = '') {
   const n = q('.bottomnote');
@@ -1113,7 +1119,7 @@ setupSound(root);
 setupFullscreen(root);
 q('[data-place="week"] span').textContent = days.length + '일 탐험';
 // A shared trial URL must never restore a child or overwrite the device's guest journal.
-const persist = trial ? undefined : setupFamily(root, switchBook, school);
+const persist = trial ? undefined : setupFamily(root, switchBook, school, protectedGuest);
 logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
 sky.resize();
@@ -1142,7 +1148,29 @@ function openRequested(preview = false) {
   if (study === 'context' || study === 'browse') openSchool('', study === 'browse');
   if (requested.has('guide')) openColorGuide(root);
 }
-openRequested();
+if (!protectedGuest) openRequested();
+else if (trial) {
+  // A returning guest cannot use the sample link as an alternative entrance.
+  // A signed-in visitor still gets a separate, unsaved two-question sample.
+  q('.wvworld').inert = true;
+  void import('./picbook')
+    .then((api) => api.observe((uid) => {
+      if (!uid) return location.replace('./?start=1');
+      q('.wvworld').inert = false;
+      openRequested();
+    }))
+    .catch(() => location.replace('./?start=1'));
+}
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
+});
+window.addEventListener('storage', (e) => {
+  if (
+    e.key === 'malbit:week:1' &&
+    !root.classList.contains('signed-in') &&
+    guestNeedsLogin(guestBook().week) !== protectedGuest
+  ) location.reload();
+});
 subscribeFeed(() => {
   // Keep the active question and keyboard composition intact.
   if (page === 'home') {
