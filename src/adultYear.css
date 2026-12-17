@@ -247,3 +247,21 @@
 #malbit-home .general-option:has(.link-definition) {
   padding-block: 13px;
 }
+#malbit-home .year-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  width: min(100%, 570px);
+  margin: 10px auto;
+  padding: 12px 18px;
+  background: linear-gradient(110deg, #302562, #182658);
+  border: 1px solid #ab9eff80;
+  color: #fff0c2;
+  border-radius: 16px;
+}
+#malbit-home .year-toggle small {
+  color: #dedbff;
+  font-size: 13px;
+}

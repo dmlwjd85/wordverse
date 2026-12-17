@@ -7,6 +7,7 @@ import {
   readingByPair,
   type Concept,
 } from './generalTerms';
+import { cultureCalendar } from './culture';
 import { malbitKey } from './malbitKeys';
 import { publishedHun, dictionaryEntries } from './malbitFeed';
 import glossary from './glossary.json';
@@ -77,6 +78,7 @@ const links: Item[] = [
     meaning,
   })),
 ];
+const cultureLinks = [...links, ...cultureCalendar];
 export type Choice = { label: string; term?: Item; sentence?: Concept };
 export type Drill = {
   slot: number;
@@ -102,7 +104,7 @@ function rotate<T>(list: T[], n: number) {
 function different(options: Choice[]) {
   return [...new Map(options.map((c) => [c.label, c])).values()];
 }
-function rootQuestion(target: Concept, seed: number, link: boolean) {
+function rootQuestion(target: Concept, seed: number, link: boolean, vocabulary: Item[]) {
   const indexes = rotate(
     [...target.word].map((_, i) => i),
     seed,
@@ -115,7 +117,7 @@ function rootQuestion(target: Concept, seed: number, link: boolean) {
     const hun = publishedHun(ch, root);
     if (!hun) continue;
     if (link) {
-      const pool = links.filter(
+      const pool = vocabulary.filter(
         (t) =>
           t.word !== target.word &&
           t.word.includes(ch) &&
@@ -163,11 +165,11 @@ function rootQuestion(target: Concept, seed: number, link: boolean) {
     }
   }
 }
-function buildDrill(day: number, slot: number, source: number): Drill {
-  const target = source < 0 ? bridge[-source - 1] : adultCalendar[source];
+function buildDrill(day: number, slot: number, source: number, months: Concept[][]): Drill {
   const seed = day * 13 + slot * 17;
   const month = monthOf(source);
-  const pool = month < 0 ? bridge : adultMonths[month];
+  const pool = month < 0 ? bridge : months[month];
+  const target = source < 0 ? bridge[-source - 1] : pool[source - monthStarts[month]];
   const original = originals.get(target);
   const distractors = rotate(pool, seed).filter(
     (t) => t.word !== target.word && t.meaning !== target.meaning,
@@ -204,7 +206,7 @@ function buildDrill(day: number, slot: number, source: number): Drill {
     );
   }
   if (slot === 1 || slot === 5) {
-    const q = rootQuestion(target, seed, slot === 1);
+    const q = rootQuestion(target, seed, slot === 1, months === adultMonths ? links : cultureLinks);
     if (q) return build(q.kind, q.ask, q.options, undefined, q.guide);
     // A root without a contrasting example still has a dictionary reading.
     // Test the reading in one direction and the gloss on delayed recall.
@@ -238,7 +240,7 @@ function buildDrill(day: number, slot: number, source: number): Drill {
     trio.map((t) => plain(t.meaning)),
   );
 }
-export function practiceFor(day: number) {
+export function practiceFor(day: number, months: Concept[][] = adultMonths) {
   if (!Number.isInteger(day) || !adultCalendar[day]) throw RangeError('없는 성인편 일차');
   // Start with short intervals, then expand to 1, 7, 30 and 90 lessons.
   const sources = [
@@ -249,5 +251,5 @@ export function practiceFor(day: number) {
     day - (day >= 30 ? 30 : day >= 14 ? 14 : 3),
     day - (day >= 90 ? 90 : day >= 60 ? 60 : day >= 21 ? 21 : 5),
   ];
-  return sources.map((source, slot) => buildDrill(day, slot, source));
+  return sources.map((source, slot) => buildDrill(day, slot, source, months));
 }

@@ -1,11 +1,11 @@
 import { confirmAnswer, markRetry, recall, sentenceGuide } from './answers';
 import {
-  adultTerms,
+  adultTerms as coreTerms,
   adultTotal,
   conceptKey,
-  adultCalendar,
-  adultMonths,
-  adultChapters,
+  adultCalendar as coreCalendar,
+  adultMonths as coreMonths,
+  adultChapters as coreChapters,
   groups,
   unitsPerVolume,
   volumes,
@@ -15,6 +15,7 @@ import type { Log } from './expedition';
 import { btn, colorWord, make, liveInk } from './ui';
 import { wordRanks } from './lexicon';
 import { publishedHun } from './malbitFeed';
+import { cultureMonths, cultureCalendar, cultureChapters, cultureTerms } from './culture';
 import './general.css';
 import './adult.css';
 
@@ -46,8 +47,16 @@ export function generalCourse(
   back: () => void,
   explore: (ch: string, root: string) => void,
   free: boolean,
+  culture = false,
 ) {
-  const mastered = new Set(log.general);
+  const adultMonths = culture ? cultureMonths : coreMonths;
+  const adultCalendar = culture ? cultureCalendar : coreCalendar;
+  const adultTerms = culture ? cultureTerms : coreTerms;
+  const adultChapters = culture ? cultureChapters : coreChapters;
+  const title = culture ? '성인 교양편' : '성인편';
+  const mastered = new Set(
+    culture ? [...adultTerms.keys()].filter((k) => (log.cultureV1?.[k] ?? 0) & 1) : log.general,
+  );
   const isLearned = (q: Session[number]) => mastered.has(conceptKey(q.target));
   const first = units.findIndex((unit) => !unit.every(isLearned));
   let volume = first < 0 ? 0 : Math.floor(first / unitsPerVolume);
@@ -57,7 +66,7 @@ export function generalCourse(
     area.parentElement!.scrollTop = 0;
     const nav = make(area, 'div', 'general-nav');
     btn(nav, 'chip', name, returnTo, '‹ ' + name);
-    make(nav, 'span', 'lead', preview ? '미리보기 · 기록 안 함' : '비춤 성인편');
+    make(nav, 'span', 'lead', preview ? '미리보기 · 기록 안 함' : '비춤 ' + title);
     make(nav, 'b', '', score());
   }
   function heading(label: string) {
@@ -123,13 +132,21 @@ export function generalCourse(
   }
   // One answer per slot survives a reload, including when a user pauses
   // before retrying a missed item. Preview is an independent in-memory copy.
-  const progressLog = preview ? { ...log, adultV1: { ...log.adultV1 } } : log;
-  const status = () => adultStatus({ adultV1: progressLog.adultV1, general: [...mastered] });
+  const progressLog = preview
+    ? { ...log, adultV1: { ...log.adultV1 }, cultureV1: { ...log.cultureV1 } }
+    : log;
+  const status = () => adultStatus({ ...progressLog, general: [...mastered] }, culture);
   let month = monthOf(status().finished ? adultTotal - 1 : status().next);
   function menu() {
     reset('탐험 지도', back);
     const state = status();
     const current = state.finished ? adultTotal - 1 : state.next;
+    const other = culture ? '성인편 365일' : '성인 교양편 365일';
+    const toggle = btn(area, 'chip year-toggle', other + ' 열기', () =>
+      generalCourse(area, progressLog, preview, save, back, explore, free, !culture),
+    );
+    make(toggle, 'b', '', other + '  ›');
+    make(toggle, 'small', '', culture ? '어휘 구별 · 실무 · 독해' : '시사 · 경제 · 문화 · 세계사');
     const header = make(area, 'div', 'year-hero');
     const orbit = make(header, 'div', 'year-orbit');
     orbit.style.setProperty('--arc', (360 * state.completed) / adultTotal + 'deg');
@@ -137,7 +154,7 @@ export function generalCourse(
     make(orbit, 'small', '', '/ 365일');
     const intro = make(header, 'div', 'year-intro');
     make(intro, 'small', '', state.finished ? '365일 모두 완료' : '하루 6문제 · 12개 장');
-    make(intro, 'h1', '', state.finished ? '성인편 완주' : '성인편 365일');
+    make(intro, 'h1', '', title + (state.finished ? ' 완주' : ' 365일'));
     const action = state.finished
       ? '마지막 날 복습'
       : current + 1 + '일 차 ' + (state.masks[current] ? '이어서 풀기' : '시작하기');
@@ -182,12 +199,12 @@ export function generalCourse(
         const cell = btn(
           grid,
           'year-day',
-          day + 1 + '일 차 ' + text,
+          day + 1 + '일 차 ' + (culture && !locked ? term.word + ' · ' : '') + text,
           () => daily(day),
           String(day + 1),
         );
         cell.disabled = locked;
-        cell.title = text;
+        cell.title = (culture && !locked ? term.word + ' · ' : '') + text;
         if (done) cell.classList.add('done');
         if (active) cell.setAttribute('aria-current', 'step');
         if (mask && !done && !locked) {
@@ -204,8 +221,9 @@ export function generalCourse(
     change(month);
     const actions = make(area, 'div', 'year-tools');
     btn(actions, 'chip adult-shelf', '내 어휘장', shelf, '✦ 내 어휘장 ' + mastered.size + '개');
-    btn(actions, 'chip', '주제별 연습', topics, '주제별 연습');
+    if (!culture) btn(actions, 'chip', '주제별 연습', topics, '주제별 연습');
     if (
+      !culture &&
       state.masks[current] === 1 &&
       !state.finished &&
       !progressLog.adultV1?.[conceptKey(adultCalendar[current])]
@@ -223,7 +241,7 @@ export function generalCourse(
       key = conceptKey(term);
     const mask = state.masks[day];
     const replay = mask === fullDay;
-    const all = practiceFor(day);
+    const all = practiceFor(day, adultMonths);
     const pending = all.filter((q) => replay || !(mask & (1 << q.slot)));
     function round(queue: Drill[]) {
       function play(index: number, recalled = false) {
@@ -234,7 +252,7 @@ export function generalCourse(
           const ended = now.finished && !replay;
           make(area, 'div', 'year-medal', ended ? '✦' : '✓');
           heading(
-            ended ? '성인편 365일 완주' : day + 1 + '일 차 ' + (replay ? '복습 완료' : '완료'),
+            ended ? title + ' 365일 완주' : day + 1 + '일 차 ' + (replay ? '복습 완료' : '완료'),
           );
           make(
             area,
@@ -271,7 +289,7 @@ export function generalCourse(
         const now = status().masks[day];
         for (const item of all)
           make(strip, 'i', item === q ? 'current' : now & (1 << item.slot) ? 'lit' : '');
-        const attempt = 'adult-' + day + '-' + q.slot;
+        const attempt = (culture ? 'culture-' : 'adult-') + day + '-' + q.slot;
         if (!recalled && progressLog.retry?.includes(attempt)) {
           const term = q.answer.term ?? q.target;
           return recall(area, term.word, term.meaning, () => play(index, true));
@@ -301,9 +319,9 @@ export function generalCourse(
             if (correct && !replay) {
               if (fresh) {
                 mastered.add(key);
-                progressLog.general = [...mastered];
+                if (!culture) progressLog.general = [...mastered];
               }
-              const marks = (progressLog.adultV1 ??= {});
+              const marks = culture ? (progressLog.cultureV1 ??= {}) : (progressLog.adultV1 ??= {});
               marks[key] = (marks[key] ?? 0) | (1 << q.slot);
             }
             if (!preview) save();
@@ -470,9 +488,7 @@ export function generalCourse(
         markRetry(progressLog, attempt, !correct);
         if (fresh) {
           mastered.add(conceptKey(target));
-          if (!preview) {
-            log.general = [...mastered];
-          }
+          progressLog.general = [...mastered];
         }
         if (!preview) save();
         area.querySelector('.general-nav b')!.textContent = score();

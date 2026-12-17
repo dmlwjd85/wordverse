@@ -1,5 +1,6 @@
 import { teenRecord } from './teenSchedule';
-import { adultRecord } from './adultProgress';
+import { insights } from './insights';
+import { adultRecord, cultureRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
 import { extras, words } from './words';
 import { readLog, type Log } from './expedition';
@@ -93,6 +94,8 @@ export function combine(left: Journal, right: Journal): Journal {
       ...(day100Word ? { day100Word } : {}),
       ...teenRecord(left.week.teenV1, right.week.teenV1),
       ...adultRecord(left.week.adultV1, right.week.adultV1),
+      ...cultureRecord(left.week.cultureV1, right.week.cultureV1),
+      ...insights(left.week, right.week),
       ...generalRecord([...(left.week.general ?? []), ...(right.week.general ?? [])]),
     },
     stars: {
@@ -114,6 +117,9 @@ export function hasProgress(book: Journal) {
     book.stars.found.length > 1 ||
     book.stars.loop ||
     book.treasures.length > 0 ||
+    !!book.week.openedV1?.length ||
+    !!book.week.contextV1 ||
+    !!book.week.cultureV1 ||
     !!book.week.retry?.length ||
     !!book.week.teenV1 ||
     !!book.week.adultV1 ||

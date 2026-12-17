@@ -1,3 +1,5 @@
+import { constellationWords, showSky, type Reveal } from './constellation';
+import { rememberRoot } from './insights';
 import { teenStatus } from './teenSchedule';
 import { openSchool } from './school/open';
 import { stopAnswerReading } from './answerReading';
@@ -6,7 +8,7 @@ import { openColorGuide, setupColorGuide } from './colorGuide';
 import { confirmAnswer, shuffled, recall, markRetry } from './answers';
 import { adultStatus } from './adultProgress';
 import { entriesFor, renderMeanings } from './allMeanings';
-import { dictionary, lookup } from './dictionary';
+import { connectionsFor, dictionary, lookup } from './dictionary';
 import { startFeed, subscribeFeed } from './malbitFeed';
 import { followWord, keyOf, specialKeys } from './connections';
 import { guestNeedsLogin, type Access } from './access';
@@ -135,6 +137,7 @@ function save() {
   persist?.(book);
 }
 function switchBook(next: Journal, access: Access, preview = false) {
+  q<HTMLDialogElement>('.hanja-sky')?.close();
   q('.flight')?.remove();
   q<HTMLDialogElement>('.follow')?.close();
   q<HTMLDialogElement>('.color-guide')?.close();
@@ -301,10 +304,19 @@ function goRow(w: Word, text = w[3]) {
   discovered.add(b.id);
   visit(a, w, text);
 }
-function choices(rows: Word[], title: string) {
+function choices(rows: Word[], title: string, sense?: Sense) {
   const card = sheet(lessonText(title).text);
   make(card, 'div', 'lead', '낱말의 빛깔');
   lesson(make(card, 'div', 'wvtitle'), title);
+  if (sense) {
+    const peek = btn(
+      card,
+      'chip',
+      sense.displayGloss + ' ' + sense.char + ' 한자 별자리',
+      () => revealSky(peek, sense.char, sense.root),
+      '✦ 한자 별자리',
+    );
+  }
   const opts = make(card, 'div', 'pairs scroll-pairs');
   rows.forEach((row) => {
     const pick = btn(
@@ -347,16 +359,43 @@ function allMeanings(sound: string, root?: string) {
     },
     tone,
     progress.adult,
+    revealSky,
   );
   refresh();
 }
+const revealSky: Reveal = (anchor, ch, root, item) => {
+  const words = constellationWords(root, item, earned.learned);
+  if (progress.general && words.length < 6) {
+    for (const t of connectionsFor(ch, root, progress.adult)) {
+      if (!words.some((w) => w.word === t.word)) words.push(t);
+      if (words.length === 6) break;
+    }
+  }
+  showSky(anchor, ch, root, words);
+  if (!trial && progress.recordable && rememberRoot(book.week, root)) save();
+};
 function meanings(s: Sense) {
   if (progress.general) return allMeanings(s.char, s.root);
   const card = sheet(s.char + '의 여러 뜻');
   card.classList.add('learned-list');
   make(card, 'div', 'lead', '비춤 · 뜻 고르기');
   const heading = make(card, 'div', 'wvtitle');
-  const paintHeading = (sense: Sense) => lesson(heading, '‘' + senseRef(sense) + '’의 빛깔');
+  let active = s;
+  const peek = btn(
+    card,
+    'chip',
+    '한자 별자리',
+    () => {
+      cancelStudy(shineTimer);
+      revealSky(peek, active.char, active.root);
+    },
+    '✦ 한자 별자리',
+  );
+  const paintHeading = (sense: Sense) => {
+    active = sense;
+    peek.setAttribute('aria-label', sense.displayGloss + ' ' + sense.char + ' 한자 별자리');
+    lesson(heading, '‘' + senseRef(sense) + '’의 빛깔');
+  };
   paintHeading(s);
   const list = available(s.char);
   const grid = make(card, 'div', list.length > 4 ? 'swatchgrid' : 'pairs');
@@ -509,7 +548,7 @@ function draw() {
       () =>
         possible.length > 1 || published.length || !focus.links.some(usable)
           ? meanings(focus)
-          : choices(focus.links.filter(usable), focus.displayGloss + ' ' + senseRef(focus)),
+          : choices(focus.links.filter(usable), focus.displayGloss + ' ' + senseRef(focus), focus),
       true,
     );
     make(main, 'span', 'mainmeaning', focus.displayGloss);
@@ -635,7 +674,14 @@ function collection(tab: Shelf = 'samples', query = '수상') {
   }
   btn(bar, 'chip', '교과 사전', () => openSchool('', true), '교과 사전');
   if (tab === 'dictionary') {
-    refreshDictionary = dictionary(panel, query, follow, progress.general, progress.adult);
+    refreshDictionary = dictionary(
+      panel,
+      query,
+      follow,
+      progress.general,
+      progress.adult,
+      revealSky,
+    );
     return;
   }
   if (tab === 'samples') {
@@ -692,6 +738,13 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       );
     }
     if (progress.adult) {
+      btn(
+        panel,
+        'chip',
+        '성인 교양편 열기',
+        () => show('week', false, undefined, undefined, undefined, 'culture'),
+        '성인 교양편　' + adultStatus(book.week, true).completed + ' / 365일 ›',
+      );
       const label = '성인편　' + adultStatus(book.week).completed + ' / 365일';
       btn(
         panel,
@@ -884,7 +937,7 @@ function show(
   day?: number,
   below?: boolean,
   entry?: { month: number; book: boolean },
-  general: boolean | 'teen' = false,
+  general: boolean | 'teen' | 'culture' = false,
 ) {
   close();
   stopAnswerReading();
@@ -914,6 +967,8 @@ function show(
           if (!progress.adult) return show('week', false, undefined, undefined, undefined, 'teen');
           if (!adultStatus(book.week).finished)
             return show('week', false, undefined, undefined, undefined, true);
+          if (!adultStatus(book.week, true).finished)
+            return show('week', false, undefined, undefined, undefined, 'culture');
         }
         show('week', false, day, route);
       },
@@ -1129,6 +1184,8 @@ function openRequested(preview = false) {
   const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
   if (requested.has('start')) show('week', false, progress.next);
   else if (requested.has('teen')) show('week', false, undefined, undefined, undefined, 'teen');
+  else if (requested.has('culture'))
+    show('week', false, undefined, undefined, undefined, 'culture');
   else if (requested.has('general') || requested.has('adult'))
     show('week', false, undefined, undefined, undefined, true);
   else if (requested.has('universe')) show('home', requested.get('universe') === 'all');

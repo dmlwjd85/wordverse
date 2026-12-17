@@ -1,3 +1,5 @@
+import { constellationWords, showSky, type Reveal } from './constellation';
+import { cultureCalendar } from './culture';
 import { teenDays } from './teenSchedule';
 import { openSchool } from './school/open';
 import { adultCalendar } from './generalTerms';
@@ -35,8 +37,8 @@ const secondary = [...terms];
 for (const term of teenDays)
   if (!terms.some((t) => t.word === term.word && t.roots === term.roots)) secondary.push(term);
 const extended = [...secondary];
-for (const term of adultCalendar)
-  if (!secondary.some((t) => t.word === term.word && t.roots === term.roots)) extended.push(term);
+for (const term of [...adultCalendar, ...cultureCalendar])
+  if (!extended.some((t) => t.word === term.word && t.roots === term.roots)) extended.push(term);
 
 export function connectionsFor(sound: string, root: string, adult = true) {
   const key = malbitKey(sound, root);
@@ -64,6 +66,8 @@ export function dictionary(
   follow: (row: Word) => void,
   general = false,
   adult = general,
+  reveal: Reveal = (anchor, sound, root, item) =>
+    showSky(anchor, sound, root, constellationWords(root, item)),
 ) {
   const box = make(panel, 'section', 'dictionary');
   const top = make(box, 'div', 'dict-search');
@@ -99,13 +103,22 @@ export function dictionary(
       '비춤 표준 사전 v' + feedVersion() + ' · 음과 한자 ' + total.toLocaleString('ko-KR') + '쌍';
     if (cards.length) {
       line.textContent =
-        cards.length > 1
-          ? '같은 낱말처럼 보여도 장면이 달라.'
-          : '글자를 누르면 같은 소리의 뜻을 볼 수 있어.';
+        cards.length > 1 ? '같은 낱말처럼 보여도 장면이 달라.' : '어떤 뜻이 숨어 있을까?';
       for (const { word, roots, meaning, row } of cards) {
         const card = make(grid, 'article', 'dict-card dict-term');
-        colorWord(make(card, 'strong'), word, wordRanks(word, roots));
-        if (general) make(card, 'small', 'dict-source', roots);
+        const title = make(card, 'strong');
+        const ranks = wordRanks(word, roots);
+        for (const [i, ch] of [...word].entries()) {
+          const letter = btn(
+            title,
+            'sky-letter',
+            word + '의 ' + ch + ' 한자 별자리',
+            () => reveal(letter, ch, roots[i], { word, roots, meaning }),
+            ch,
+          );
+          tint(letter, ranks[i]);
+        }
+        make(card, 'small', 'dict-source', '위 글자를 누르면 한자 별자리가 보여.');
         if (meaning) make(card, 'div', 'dict-definition', meaning);
         const pair = make(card, 'div', 'dict-pair');
         for (const [i, ch] of [...word].entries()) {
@@ -133,11 +146,19 @@ export function dictionary(
       for (const [key, value] of matches) {
         const [sound, root] = [...key];
         const card = make(grid, 'article', 'dict-card dict-sense');
-        const glyph = make(card, 'b', 'dict-orb', sound);
+        const glyph = btn(
+          card,
+          'dict-orb',
+          value.hun + ' ' + sound + ' 한자 보기',
+          () => reveal(glyph, sound, root),
+          sound,
+        );
         tint(glyph, value.grade - 1);
-        const label = make(card, 'div', 'dict-label');
+        const label = btn(card, 'dict-label', value.hun + ' ' + sound + ' 별자리', () =>
+          glyph.click(),
+        );
         make(label, 'strong', '', publishedHun(sound, root));
-        make(label, 'small', '', root + ' · ' + value.grade + '단계');
+        make(label, 'small', '', value.grade + '단계 · 한자 보기');
         const sense: Sense | undefined = byLetter
           .get(sound)
           ?.find((s) => malbitKey(sound, s.root) === key);

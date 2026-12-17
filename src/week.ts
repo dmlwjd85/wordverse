@@ -1,3 +1,5 @@
+import { solved, missed, hintUsed, noteAttempt, rememberRoot } from './insights';
+import { constellationWords, skyWord, showSky } from './constellation';
 import { teenCourse } from './teen';
 import { teenStatus } from './teenSchedule';
 import { answerReading, prepareAnswer, stopAnswerReading } from './answerReading';
@@ -58,6 +60,9 @@ export function setWeekLog(book: typeof log, mode: Access = 'free', preview = fa
   previewing = preview;
 }
 export const progress = {
+  get recordable() {
+    return !previewing;
+  },
   canOpen: (i: number) => permissions().canOpen(i),
   get general() {
     return permissions().generalUnlocked || (access === 'master' && previewing);
@@ -73,6 +78,7 @@ export const progress = {
     if (this.next === undefined) {
       if (!this.adult) return '청소년편 ' + (teenStatus(log).next + 1) + '일 차로';
       if (!adultStatus(log).finished) return '성인편 이어가기';
+      if (!adultStatus(log, true).finished) return '성인 교양편 이어가기';
       return '내가 완성한 별자리 보기';
     }
     return this.next + 1 + '일 차 ' + (log.steps[this.next] ? '이어서 탐험하기' : '탐험 시작하기');
@@ -98,7 +104,7 @@ export function mountWeek(
   day?: number,
   below?: boolean,
   entry?: { month: number; book: boolean },
-  openGeneral: boolean | 'teen' = false,
+  openGeneral: boolean | 'teen' | 'culture' = false,
 ) {
   const host = panel.parentElement!;
   const feedback = host.querySelector<HTMLElement>('.live')!;
@@ -304,7 +310,7 @@ export function mountWeek(
           ? '기본편 365일을 마치면 청소년편이 열립니다'
           : '기본편과 청소년편을 차례로 마치면 성인편이 열립니다',
     );
-    make(area, 'p', 'subtext', '기본편 365일 → 청소년편 365일 → 성인편 365일');
+    make(area, 'p', 'subtext', '기본편 365일 → 청소년편 365일 → 성인편 365일 · 교양편 365일');
     if (progress.general) {
       make(area, 'strong', 'adult-lock', '청소년편  ' + teenStatus(log).completed + ' / 365일 완료');
       navigate('청소년편 열기', area, teen);
@@ -322,7 +328,7 @@ export function mountWeek(
     teenCourse(scene('teen'), log, previewing, actions.save, chart, general);
     refresh();
   }
-  function general() {
+  function general(culture = false) {
     if (!progress.adult) return locked('성인편');
     generalCourse(
       scene('general'),
@@ -332,6 +338,7 @@ export function mountWeek(
       chart,
       actions.allMeanings,
       permissions().full,
+      culture,
     );
   }
   function chart() {
@@ -359,7 +366,7 @@ export function mountWeek(
         teen,
         previewing ? '청소년편 미리보기' : '청소년편 ' + teenStatus(log).completed + ' / 365일',
       );
-      if (progress.adult)
+      if (progress.adult) {
         btn(
           coursePath,
           'chip',
@@ -367,14 +374,23 @@ export function mountWeek(
           general,
           previewing ? '성인편 미리보기' : '성인편 ' + adultStatus(log).completed + ' / 365일',
         );
-      else make(coursePath, 'small', 'lead', '청소년편 완주 후 성인편이 열려요.');
+        btn(
+          coursePath,
+          'chip',
+          '성인 교양편 열기',
+          () => general(true),
+          previewing
+            ? '성인 교양편 미리보기'
+            : '성인 교양편 ' + adultStatus(log, true).completed + ' / 365일',
+        );
+      } else make(coursePath, 'small', 'lead', '청소년편 완주 후 성인편이 열려요.');
     } else {
       btn(
         coursePath,
         'chip',
         '과정 순서와 청소년편 안내',
         teen,
-        '기본편 → 청소년편 → 성인편  ·  각 365일',
+        '기본편 → 청소년편 → 성인편·교양편  ·  각 365일',
       );
     }
     const month = monthFor(regions[region].start);
@@ -614,12 +630,23 @@ export function mountWeek(
         } else lesson(make(help, 'span'), mission.clue);
         feedback.textContent = help.textContent;
       }
-      const hint = btn(help, 'hint', '단서 보기', () => suggest());
+      const tracking = mission.sentence && !previewing && !actions.trial && log.steps[index] <= n;
+      const hint = btn(help, 'hint', '단서 보기', () => {
+        if (tracking) {
+          noteAttempt(log, index, hintUsed);
+          actions.save();
+        }
+        suggest();
+      });
       icon(hint, 'lightbulb');
       hint.append('단서 보기');
       for (const [j, option] of shuffled([...mission.choices.entries()])) {
         const pick = btn(choices, 'option', '', () => {
           if (!area.isConnected || !progress.canOpen(index)) return;
+          if (tracking) {
+            if (log.retry?.includes(attempt) || recalled) noteAttempt(log, index, missed);
+            noteAttempt(log, index, j === mission.answer ? solved : missed);
+          }
           markRetry(log, attempt, j !== mission.answer);
           if (j !== mission.answer) {
             if (index === 0 && n === 0 && !log.steps[0] && below !== undefined) log.below = below;
@@ -647,12 +674,24 @@ export function mountWeek(
           const start = pick.querySelector('.sound')?.getBoundingClientRect();
           action.before(vista);
           pair.replaceChildren();
-          illuminate(pair, mission);
+          const item = skyWord(mission.target);
+          const peek = (at: number, anchor: HTMLElement) => {
+            const root = item.roots[at];
+            showSky(
+              anchor,
+              item.word[at],
+              root,
+              constellationWords(root, item, earnedFrom(log).learned),
+            );
+            if (!actions.trial && !previewing && rememberRoot(log, root)) actions.save();
+          };
+          illuminate(pair, mission, mission.word, peek);
           area.classList.add('found');
           action.replaceChildren();
           const ribbon = make(action, 'div', 'trip-caption reading');
           icon(ribbon, 'sparkles');
           if (rare) make(ribbon, 'span', '', '나무 별 ·');
+          make(action, 'small', 'sky-invite', '궁금한 글자를 톡! 한자 별자리가 열려.');
           const example = title(action, mission.discovery);
           const countScene = (index === 0 && n < 3) || mission.view === 'count';
           const gained = gain.added.length > 0 && !previewing;
@@ -690,7 +729,7 @@ export function mountWeek(
             make(paths, 'div', 'reading-slot'),
             onward ?? (() => play(n + 1)),
           );
-          answerReading(mission, ribbon, pair, example, next);
+          answerReading(mission, ribbon, pair, example, next, peek);
           refresh();
           panel.scrollTop = 0;
           if (moving()) {
@@ -733,7 +772,7 @@ export function mountWeek(
     play(step);
   }
   if (openGeneral === 'teen') teen();
-  else if (openGeneral) general();
+  else if (openGeneral) general(openGeneral === 'culture');
   else if (entry?.book) void readBook(entry.month);
   else if (day === undefined) chart();
   else void launch(day);
@@ -768,9 +807,18 @@ function starCount(parent: HTMLElement, count: number) {
   icon(toggle, 'hand');
 }
 
-function illuminate(parent: HTMLElement, m: Mission, text = m.word) {
-  const stars = [...text].map((ch) => make(parent, 'span', ch === '?' ? 'rune gap' : 'rune', ch));
-  parent.setAttribute('role', 'img');
+function illuminate(
+  parent: HTMLElement,
+  m: Mission,
+  text = m.word,
+  peek?: (at: number, anchor: HTMLElement) => void,
+) {
+  const stars = [...text].map((ch, i) => {
+    if (!peek) return make(parent, 'span', ch === '?' ? 'rune gap' : 'rune', ch);
+    const b = btn(parent, 'rune', ch + ' 한자 별자리', () => peek(i, b), ch);
+    return b;
+  });
+  parent.setAttribute('role', peek ? 'group' : 'img');
   parent.setAttribute('aria-label', [...text].map((ch) => (ch === '?' ? '빈칸' : ch)).join(' '));
   liveInk(parent, () => {
     const tones = reading(m.target);

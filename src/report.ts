@@ -1,0 +1,98 @@
+import { contextTarget, days, earnedFrom, type Log } from './expedition';
+import { skyWord } from './constellation';
+import { malbitKey } from './malbitKeys';
+import { solved, missed, hintUsed } from './insights';
+import { contextScene } from './context';
+import { colorWord, make, lesson } from './ui';
+import { wordRanks } from './lexicon';
+
+export function reportFor(log: Log) {
+  const { learned } = earnedFrom(log);
+  const encountered = new Set(
+    [...learned].flatMap((key) => [...skyWord(key).roots].map((r) => malbitKey('', r))),
+  );
+  const records = Object.entries(log.contextV1 ?? {})
+    .flatMap(([key, mark]) => {
+      const day = Number(key);
+      if (!(mark & solved) || log.steps[day] <= (day < 30 ? 3 : 2)) return [];
+      const item = skyWord(contextTarget(day));
+      return [
+        {
+          day,
+          item,
+          independent: mark === solved,
+          helped: !!(mark & hintUsed),
+          retried: !!(mark & missed),
+        },
+      ];
+    })
+    .reverse();
+  return {
+    completed: days.filter((day, i) => log.steps[i] === day.count).length,
+    learned: learned.size,
+    encountered: encountered.size,
+    opened: log.openedV1?.length ?? 0,
+    independent: records.filter((r) => r.independent).length,
+    records,
+  };
+}
+export function report(parent: HTMLElement, log: Log) {
+  const data = reportFor(log);
+  make(parent, 'p', 'family-foot', '기본편 탐험 ' + data.completed + ' / ' + days.length + '일');
+  const grid = make(parent, 'div', 'insight-cards');
+  for (const [label, n] of [
+    ['맞힌 낱말', data.learned],
+    ['낱말 속 한자', data.encountered],
+    ['직접 열어 본 한자', data.opened],
+  ]) {
+    const row = make(grid, 'div');
+    make(row, 'b', '', String(n));
+    make(row, 'small', '', String(label));
+  }
+  make(
+    parent,
+    'p',
+    'family-foot',
+    '뜻이 다르면 다른 낱말로 세고, 같은 한자는 한 번만 세요. 사전에서 열어 본 한자도 포함해요.',
+  );
+  make(parent, 'h3', '', '문장에서 뜻 짐작하기');
+  make(
+    parent,
+    'p',
+    'insight-summary',
+    data.records.length
+      ? '문장 문제 ' +
+          data.records.length +
+          '개 중 ' +
+          data.independent +
+          '개를 단서 없이 첫 시도에 맞혔어요.'
+      : '새 문장의 빈칸을 채우면 여기에 기록이 쌓여요.',
+  );
+  make(parent, 'small', 'family-foot', '이번 업데이트 이후 처음 푼 문장 문제부터 기록해요. ');
+  if (!data.records.length) return;
+  make(parent, 'small', 'family-foot', '낱말을 누르면 아이가 푼 문장이 보여요.');
+  const history = make(parent, 'div', 'insight-list');
+  for (const { day, item, independent, helped, retried } of data.records) {
+    const record = make(history, 'details');
+    const row = make(record, 'summary');
+    make(row, 'small', '', day + 1 + '일 차');
+    const text = make(row, 'span');
+    colorWord(make(text, 'b'), item.word, wordRanks(item.word, item.roots));
+    make(text, 'small', '', item.meaning);
+    const target = contextTarget(day);
+    const scene = contextScene(target, day + 1);
+    lesson(make(record, 'p'), scene.replace(/□+/, '[' + target + ']'));
+    make(
+      row,
+      'strong',
+      '',
+      independent
+        ? '스스로'
+        : helped && retried
+          ? '단서와 재도전'
+          : helped
+            ? '단서 활용'
+            : '재도전',
+    );
+  }
+}

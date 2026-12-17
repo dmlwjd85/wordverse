@@ -1,3 +1,4 @@
+import type { Reveal } from './constellation';
 import { studyDelay, cancelStudy } from './activity';
 import { connectionsFor, lookup } from './dictionary';
 import { wordRanks } from './lexicon';
@@ -26,6 +27,7 @@ export function renderMeanings(
   follow: (w: Word) => void,
   play: (rank: number) => void,
   adult = true,
+  reveal?: Reveal,
 ) {
   const entries = entriesFor(sound);
   card.classList.add('all-meanings');
@@ -101,6 +103,15 @@ export function renderMeanings(
     const title = make(detail, 'div', 'meaning-title', entry.hun + ' ');
     tint(make(title, 'strong', '', sound), entry.grade - 1);
     make(title, 'span', 'meaning-root', '　' + entry.root);
+    if (reveal) {
+      const peek = btn(
+        title,
+        'chip',
+        '한자 별자리',
+        () => reveal(peek, sound, entry.root),
+        '✦ 한자 별자리',
+      );
+    }
     const terms = connectionsFor(sound, entry.root, adult);
     if (!terms.length) {
       make(detail, 'small', '', entry.grade + '단계 · 연결된 학습 낱말이 없습니다.');

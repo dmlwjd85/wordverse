@@ -772,6 +772,9 @@ const contexts: Record<string, [string, string, string]> = {
     '축구 경기에서 전반전이 끝나고 잠시 쉰 뒤에 □□전이 시작됐어.',
   ],
 };
+export function contextScene(target: string, day: number) {
+  return earlySentence(day, target)?.[0] ?? contexts[target][2];
+}
 export function contextCard(card: Card, day: number, meaning: string): Card {
   const { target } = card;
   const word = target.split('/')[0];

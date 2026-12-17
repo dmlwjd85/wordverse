@@ -1,3 +1,4 @@
+import { report } from './report';
 import { fullAccess, guestNeedsLogin, type Access } from './access';
 import { art } from './sky';
 import { icon, btn, make } from './ui';
@@ -416,7 +417,7 @@ export function setupFamily(
         info,
         'small',
         '',
-        '탐험 ' + completed(book) + ' / ' + total + ' · 모은 별 ' + book.stars.found.length + '개',
+        '정답 ' + completed(book) + ' / ' + total + ' · 별 ' + book.stars.found.length + '개',
       );
       const track = make(info, 'progress') as HTMLProgressElement;
       track.value = completed(book);
@@ -424,6 +425,17 @@ export function setupFamily(
       track.setAttribute('aria-label', '탐험 진도');
       const edit = btn(row, 'only', child.name + '의 우주 편집', () => editProfile(child));
       icon(edit, 'pencil');
+      btn(
+        row,
+        'report-link',
+        child.name + ' 학습 리포트',
+        () => {
+          frame(child.name + '의 우주', '보호자 학습 리포트');
+          report(dialog, child.book.week);
+          action(dialog, 'quiet-family', '아이 목록으로', choose);
+        },
+        '학습 리포트  ›',
+      );
     }
     const add = action(dialog, 'primary-family', '아이 우주 만들기', () => editProfile());
     icon(add, 'plus');

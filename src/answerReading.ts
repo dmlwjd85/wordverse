@@ -3,7 +3,7 @@ import { beginReading, prepareReadings, type Clip } from './ambience';
 import type { Mission } from './expedition';
 import { lessonText, readAloud, readingLinks, wordLinks } from './lesson';
 import { audioFile, readingScript, readingsFor } from './readings';
-import { icon, lesson, make } from './ui';
+import { btn, icon, lesson, make } from './ui';
 import './answerReading.css';
 
 export const READING_MS = 3000;
@@ -35,6 +35,7 @@ export function answerReading(
   pair: HTMLElement,
   example: HTMLElement,
   next: HTMLButtonElement,
+  peek?: (at: number, anchor: HTMLElement) => void,
 ) {
   stopAnswerReading();
   next.disabled = true;
@@ -48,7 +49,11 @@ export function answerReading(
   );
   const labels = parts.map(({ sense }, i) => {
     if (i) make(ribbon, 'span', 'reading-plus', '+');
-    return lesson(make(ribbon, 'span', 'reading-part'), readAloud(sense));
+    if (!peek) return lesson(make(ribbon, 'span', 'reading-part'), readAloud(sense));
+    const b = btn(ribbon, 'reading-part', parts[i].text + ' 한자 보기', () =>
+      peek(parts[i].index, b),
+    );
+    return lesson(b, readAloud(sense));
   });
 
   const slot = next.parentElement!;
@@ -85,7 +90,11 @@ export function answerReading(
     if (!pair.isConnected) return stopAnswerReading();
     light(i);
     const url = urls[i];
-    if (url && speaker && !pair.closest('#malbit-home')?.querySelector('dialog[open]'))
+    if (
+      url &&
+      speaker &&
+      !pair.closest('#malbit-home')?.querySelector('dialog[open]:not(.hanja-sky)')
+    )
       return speaker.say(url);
   }
   light(0);

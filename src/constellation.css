@@ -1,0 +1,325 @@
+#malbit-home .hanja-sky {
+  width: min(94vw, 510px);
+  max-width: none;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  color: #f4f7ff;
+  border: 1px solid #8cace581;
+  border-radius: 30px;
+  background: #070f30;
+  box-shadow:
+    0 22px 110px #010315d9,
+    0 0 48px #4764ba4d;
+  container-type: inline-size;
+}
+.hanja-sky::backdrop {
+  background: #02061bbb;
+  backdrop-filter: blur(5px);
+}
+.sky-body {
+  position: relative;
+  text-align: center;
+  padding: 20px 0 15px;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 45%, #231a5188, transparent 54%),
+    linear-gradient(180deg, #060f37a1, #0911355c 45%, #050c26 92%),
+    url(/space/sky.webp) center/cover;
+}
+#malbit-home .sky-close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  background: #bbcaff14;
+  border: 1px solid #d4eaff33;
+  font-size: 26px;
+}
+.sky-label {
+  letter-spacing: 0.1em;
+  font-size: 14px;
+  color: #ffde98;
+  font-weight: 700;
+}
+.sky-title {
+  font-size: clamp(25px, 7.4cqw, 35px);
+  font-weight: 800;
+  margin-top: 4px;
+}
+.sky-stage {
+  position: relative;
+  width: min(100%, 54dvh);
+  min-width: min(100%, 310px);
+  aspect-ratio: 360/326;
+  margin: 0 auto 6px;
+}
+#malbit-home .sky-stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+.sky-beam,
+.sky-thread {
+  stroke: #b6d8ff;
+  stroke-width: 1.2;
+  stroke-dasharray: 1;
+  animation: sky-draw 0.48s ease-in-out both;
+  opacity: 0.68;
+}
+.sky-beam.chosen {
+  stroke: var(--star);
+  opacity: 1;
+  stroke-width: 2.25;
+  filter: drop-shadow(0 0 4px var(--star));
+}
+.sky-thread {
+  stroke-dasharray: 1;
+  stroke-width: 0.75;
+  opacity: 0.48;
+  animation-duration: 0.34s;
+}
+.sky-comet {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 0.075 0.925;
+  opacity: 0;
+  animation: sky-fly 0.48s ease-in-out both;
+  filter: drop-shadow(0 0 4px #fff);
+}
+.sky-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  width: 30%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--star);
+  background: radial-gradient(circle at 34% 18%, #37346a, #0c1337 62%, #1c204b);
+  border: 1px solid currentColor;
+  box-shadow:
+    0 0 28px color-mix(in srgb, currentColor 37%, transparent),
+    inset 0 0 12px color-mix(in srgb, currentColor 38%, transparent);
+}
+.sky-core:before,
+.sky-core:after {
+  content: '';
+  position: absolute;
+  inset: -9%;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.32;
+  animation: sky-echo 1.65s 0.38s both;
+}
+.sky-core:after {
+  inset: -16%;
+  animation-delay: 0.6s;
+  opacity: 0.16;
+}
+.sky-core b {
+  grid-area: 1/1;
+  font-size: clamp(40px, 14cqw, 63px);
+  line-height: 1;
+}
+.sky-sound {
+  animation: sky-out 0.42s 0.12s both;
+  opacity: 0;
+}
+.sky-root {
+  font-family: 'Noto Serif CJK KR', 'AppleMyungjo', serif;
+  animation: sky-in 0.56s 0.29s both;
+  text-shadow: 0 0 24px currentColor;
+}
+#malbit-home .sky-node {
+  position: absolute;
+  flex-direction: column;
+  gap: 1px;
+  font-size: clamp(15px, 5cqw, 22px);
+  font-weight: 800;
+  line-height: 1.32;
+  transform: translate(-50%, -50%);
+  animation: sky-bloom 0.56s var(--rise) both;
+  border-radius: 16px;
+}
+.sky-node > span {
+  padding: 4px 10px;
+  background: #071130fa;
+  border: 1px solid #799dd086;
+  box-shadow: 0 3px 18px #020519;
+  border-radius: 14px;
+}
+.sky-node[aria-pressed='true'] > span,
+.sky-node:hover > span {
+  border-color: var(--star);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--star) 42%, transparent);
+}
+.sky-node i {
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+  color: #fff5ce;
+  text-shadow:
+    0 0 6px white,
+    0 0 12px var(--star);
+  animation: sky-flash 1.1s var(--rise) both;
+}
+.sky-detail {
+  min-height: 84px;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  margin: 0 5%;
+  padding: 10px;
+  background: #101e49ab;
+  border-radius: 20px;
+  border: 1px solid #849dda4d;
+  text-wrap: balance;
+  word-break: keep-all;
+  font-size: 17px;
+}
+.sky-detail b {
+  font-size: 24px;
+}
+.sky-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 6% 0;
+  font-size: 14px;
+  color: #ccd9fa;
+}
+#malbit-home .sky-replay {
+  color: #ffe6a7;
+  min-height: 40px;
+  font-weight: 700;
+}
+#malbit-home .found button.reading-part {
+  display: inline-block;
+}
+#malbit-home .found button.rune:hover:before {
+  box-shadow: 0 0 24px currentColor;
+}
+#malbit-home .sky-invite {
+  font-size: 14px;
+  color: #d6e3ff;
+  line-height: 1.35;
+  text-align: center;
+  margin: -5px 0 0;
+}
+#malbit-home .dict-term .sky-letter {
+  display: inline-block;
+  font: inherit;
+  min-width: 1em;
+}
+#malbit-home .dict-term .sky-letter:hover {
+  text-shadow: 0 0 18px currentColor;
+}
+@keyframes sky-out {
+  from {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+    filter: blur(5px);
+  }
+}
+@keyframes sky-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+    filter: blur(5px);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes sky-echo {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  35% {
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes sky-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sky-fly {
+  0% {
+    stroke-dashoffset: 0.075;
+    opacity: 0;
+  }
+  30%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -0.925;
+    opacity: 0;
+  }
+}
+@keyframes sky-bloom {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+    transform-origin: 0 0;
+  }
+  68% {
+    opacity: 1;
+    scale: 1.08;
+    transform-origin: 0 0;
+  }
+  100% {
+    scale: 1;
+    transform-origin: 0 0;
+  }
+}
+@keyframes sky-flash {
+  0% {
+    transform: scale(0.3);
+  }
+  35% {
+    transform: scale(1.65);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+#malbit-home.still .sky-stage * {
+  animation: none !important;
+}
+#malbit-home.still .sky-replay {
+  display: none;
+}
+#malbit-home button.dict-label {
+  justify-items: start;
+  justify-content: start;
+  text-align: left;
+  gap: 2px;
+  white-space: normal;
+}

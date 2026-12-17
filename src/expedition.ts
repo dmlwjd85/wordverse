@@ -1,5 +1,6 @@
 import { teenRecord, type TeenRecord } from './teenSchedule';
-import { adultRecord, type AdultRecord } from './adultProgress';
+import { insights, type Insights } from './insights';
+import { adultRecord, cultureRecord, type AdultRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
 import { contextCard } from './context';
 import glossary from './glossary.json';
@@ -76,6 +77,7 @@ function meet(card: Card, day: number, step: number): Mission {
 }
 
 const course = __SCHEDULE__.targets;
+export const contextTarget = (day: number) => course[day][day < 30 ? 3 : 2];
 const targetMap = new Map(
   [...new Set(course.flat())].map((target) => [target, targetStars(target)]),
 );
@@ -153,6 +155,7 @@ export function orderMissions(day: Day, below: boolean) {
 }
 
 export type Log = AdultRecord &
+  Insights &
   TeenRecord & {
     general?: string[];
     retry?: string[];
@@ -184,7 +187,7 @@ export function readLog(raw: string | null, calendar = days): Log {
                 data.retry.filter(
                   (k: unknown) =>
                     typeof k === 'string' &&
-                    /^(?:basic|teen|adult|topic|tree)-\d{1,4}-[0-5]$/.test(k),
+                    /^(?:basic|teen|adult|culture|topic|tree)-\d{1,4}-[0-5]$/.test(k),
                 ),
               ),
             ],
@@ -192,6 +195,8 @@ export function readLog(raw: string | null, calendar = days): Log {
         : {}),
       ...generalRecord(data.general),
       ...adultRecord(data.adultV1),
+      ...cultureRecord(data.cultureV1),
+      ...insights(data),
       ...teenRecord(data.teenV1),
     };
   } catch {
