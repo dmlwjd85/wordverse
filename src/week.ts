@@ -192,7 +192,7 @@ export function mountWeek(
     const area = scene('letters');
     const line = make(area, 'div', 'letter-actions');
     btn(line, 'rewind', '탐험 지도로 돌아가기', chart, '‹ 탐험 지도');
-    make(line, 'span', 'trip-caption', '말빛 우주와 열두 개의 편지');
+    make(line, 'span', 'trip-caption', '비춤 우주와 열두 개의 편지');
     chapterBar(area, month, readBook);
     const label = make(area, 'p', 'loading', '편지를 펼치는 중…');
     refresh();
@@ -215,11 +215,11 @@ export function mountWeek(
       if (toolbar) {
         function copy(text: string) {
           if (!area.isConnected || !permissions().full) return;
-          if (!navigator.clipboard) return save(text, '말빛.txt', 'text/plain');
+          if (!navigator.clipboard) return save(text, '비춤.txt', 'text/plain');
           void navigator.clipboard
             .writeText(text)
             .then(() => (notice.textContent = '복사했어요.'))
-            .catch(() => save(text, '말빛.txt', 'text/plain'));
+            .catch(() => save(text, '비춤.txt', 'text/plain'));
         }
         function save(data: string, name: string, type: string) {
           if (!area.isConnected || !permissions().full) return;
@@ -262,9 +262,9 @@ export function mountWeek(
         btn(
           toolbar,
           'region',
-          '픽북용 낱말과 문장 데이터 받기',
+          '픽쳐북용 낱말과 문장 데이터 받기',
           () => void bundle(false),
-          '픽북용 JSON',
+          '픽쳐북용 JSON',
         );
       }
       const story = make(area, 'div', 'letter-pages');
@@ -295,7 +295,7 @@ export function mountWeek(
   function locked(target: '청소년편' | '성인편') {
     const area = scene('general');
     const gate = permissions();
-    make(area, 'p', 'trip-caption', '말빛 ' + target);
+    make(area, 'p', 'trip-caption', '비춤 ' + target);
     title(
       area,
       progress.general
@@ -684,9 +684,9 @@ export function mountWeek(
           const last = n === missions.length - 1;
           const onward = last ? actions.trial?.next : undefined;
           if (onward)
-            btn(paths, 'branch-off', '말빛 다시 하기', () => location.reload(), '다시 하기');
+            btn(paths, 'branch-off', '비춤 다시 하기', () => location.reload(), '다시 하기');
           const next = navigate(
-            onward ? '픽북에서 써 보기' : last ? '오늘의 별 모으기' : '다음 별로',
+            onward ? '픽쳐북에서 써 보기' : last ? '오늘의 별 모으기' : '다음 별로',
             make(paths, 'div', 'reading-slot'),
             onward ?? (() => play(n + 1)),
           );

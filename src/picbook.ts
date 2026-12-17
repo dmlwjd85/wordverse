@@ -34,8 +34,8 @@ import {
   type Profile,
 } from './journal';
 
-// Public web config and named Firebase app match PicBook. The shared Pages origin
-// lets Firebase Auth restore its own session. Never read PicBook's local account cache.
+// Public web config and named Firebase app match 비춤 픽쳐북. The shared Pages origin
+// lets Firebase Auth restore its own session. Never read 비춤 픽쳐북's local account cache.
 const config = {
   apiKey: 'AIzaSyAmA34l0F5fN4cgEDRfRctYgFK88-geMlE',
   authDomain: 'picbook-app-f0ce0.firebaseapp.com',
@@ -175,7 +175,7 @@ export function newId() {
 }
 
 // Update only the chosen child's nested fields. Re-read on contention so two
-// devices never overwrite a sibling, the bookshelf, purchases or PicBook edits.
+// devices never overwrite a sibling, the bookshelf, purchases or 비춤 픽쳐북 edits.
 export function update(
   uid: string,
   id: string,

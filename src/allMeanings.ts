@@ -30,7 +30,7 @@ export function renderMeanings(
   const entries = entriesFor(sound);
   card.classList.add('all-meanings');
   const head = make(card, 'div', 'meaning-head');
-  make(head, 'div', 'lead', '말빛 표준 사전');
+  make(head, 'div', 'lead', '비춤 표준 사전');
   make(head, 'div', 'wvtitle', '‘' + sound + '’의 뜻 ' + entries.length + '개');
   if (!entries.length) {
     make(card, 'p', 'subtext', '현재 확정된 뜻이 없습니다.');

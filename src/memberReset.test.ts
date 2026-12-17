@@ -5,7 +5,7 @@ import { markRetry } from './answers';
 
 const joined = '2026-12-15T14:00:00+09:00';
 const due = new Date(resetAt).toISOString();
-describe('12월 15일 말빛 회원 초기화', () => {
+describe('12월 15일 비춤 회원 초기화', () => {
   it('한국 시각 14시 이상 15시 미만에 가입한 회원만 15시부터 한 번 적용한다', () => {
     expect(resetDelay(joined, '2026-12-15T14:59:59+09:00', false)).toBe(1000);
     expect(resetDelay(joined, due, false)).toBe(0);

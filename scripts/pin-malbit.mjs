@@ -19,4 +19,4 @@ assert.ok(entries.length);
 const output =
   '{\n  "version": ' + release.version + ',\n  "entries": {\n' + entries.join(',\n') + '\n  }\n}\n';
 writeFileSync(new URL('../src/malbitInitial.json', import.meta.url), output);
-console.log('말빛 확정본 v' + release.version, entries.length + '건');
+console.log('비춤 확정본 v' + release.version, entries.length + '건');

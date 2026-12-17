@@ -1,7 +1,7 @@
 import { teenStatus } from './teenSchedule';
 import { days, nextDay, type Log } from './expedition';
 
-// Only PicBook account creation matters. Never move this boundary on a rebuild
+// Only 비춤 픽쳐북 account creation matters. Never move this boundary on a rebuild
 // or compare with the device clock, name, child creation or first visit.
 export const sequentialFrom = Date.parse('2026-12-14T15:09:43Z');
 export const freeDays = 99;

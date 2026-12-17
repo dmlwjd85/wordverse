@@ -1,4 +1,4 @@
-// node scripts/sync-malbit.mjs <directory with a Malbit manifest and dictionary>
+// node scripts/sync-malbit.mjs <directory with a Bichum manifest and dictionary>
 // Keep the review site, unpublished text, statistics and unrelated entries out of the public build.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -10,14 +10,14 @@ import glossary from '../src/glossary.json' with { type: 'json' };
 import reader from '../src/reader.json' with { type: 'json' };
 
 const dir = process.argv[2];
-if (!dir) throw Error('말빛 표준 사전 파일이 있는 폴더를 지정해 주세요.');
+if (!dir) throw Error('비춤 표준 사전 파일이 있는 폴더를 지정해 주세요.');
 const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
 const bytes = readFileSync(join(dir, 'dictionary.json'));
 if (
   manifest.schema !== 1 ||
   createHash('sha256').update(bytes).digest('hex') !== manifest.files['dictionary.json'].sha256
 )
-  throw Error('말빛 사전 형식이나 체크섬을 확인해 주세요.');
+  throw Error('비춤 사전 형식이나 체크섬을 확인해 주세요.');
 const dict = JSON.parse(bytes);
 if (
   manifest.version !== dict.version ||

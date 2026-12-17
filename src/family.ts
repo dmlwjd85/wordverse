@@ -40,16 +40,16 @@ const planets = [
 ];
 function message(error: unknown) {
   const key = (error as { code?: string })?.code ?? (error as Error)?.message;
-  if (key === 'input') return '픽북 아이디는 영문과 숫자로 4~16자예요. 비밀번호도 입력해 주세요.';
+  if (key === 'input') return '통합 아이디는 영문과 숫자로 4~16자예요. 비밀번호도 입력해 주세요.';
   if (key === 'progress') return '우주 기록이 바뀌었어요. 새로고침한 뒤 다시 확인해 주세요.';
   if (key === 'duplicate') return '같은 별명이 있어요. 다른 별명을 골라 주세요.';
   if (key === 'missing')
-    return '픽북 회원 정보를 찾지 못했어요. 픽북에서 한 번 로그인한 뒤 다시 시도해 주세요.';
+    return '통합 회원 정보를 찾지 못했어요. 픽쳐북에서 한 번 로그인한 뒤 다시 시도해 주세요.';
   if (key === 'auth/too-many-requests') return '잠시 뒤에 다시 시도해 주세요.';
   if (key?.startsWith('auth/') && key !== 'auth/network-request-failed')
-    return '픽북 아이디와 비밀번호를 확인해 주세요.';
+    return '통합 아이디와 비밀번호를 확인해 주세요.';
   if (key === 'permission-denied')
-    return '계정의 저장 권한을 확인할 수 없어요. 픽북에 다시 로그인해 주세요.';
+    return '계정의 저장 권한을 확인할 수 없어요. 픽쳐북에 다시 로그인해 주세요.';
   return '연결이 끊겼어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
 }
 
@@ -106,7 +106,7 @@ export function setupFamily(
         ? '전체 미리보기'
         : uid
           ? '우주 선택'
-          : '픽북 로그인';
+          : '통합 로그인';
     const full = current ? current.name + '의 우주 · ' + statusText[status] + ' · 아이 변경' : label;
     trigger.title = full;
     trigger.setAttribute('aria-label', full);
@@ -176,7 +176,7 @@ export function setupFamily(
     return alert;
   }
   function signIn() {
-    frame('부모님과 함께', locked ? '로그인하고 이어 가요' : '픽북 계정으로 로그인');
+    frame('부모님과 함께', locked ? '로그인하고 이어 가요' : '통합 계정으로 로그인');
     if (!locked)
       action(dialog, 'quiet-family', '통합 홈 · 회원가입', () =>
         location.assign('/picbook/together/'),
@@ -187,11 +187,11 @@ export function setupFamily(
       'family-copy',
       locked
         ? '이 기기에서 100일 차 이상 탐험했어요. 탐험을 계속하거나 별과 기록을 보려면 로그인해 주세요. 기기 기록은 그대로 있어요.'
-        : '픽북에서 쓰던 아이디로 아이마다 다른 우주를 만들어요. 다른 기기에서도 이어서 탐험할 수 있어요.',
+        : '픽쳐북에서 쓰던 아이디로 아이마다 다른 우주를 만들어요. 다른 기기에서도 이어서 탐험할 수 있어요.',
     );
     const form = make(dialog, 'form', 'family-form') as HTMLFormElement;
-    const id = entry(form, '픽북 아이디', 'text', 'username', '영문과 숫자 4~16자');
-    const password = entry(form, '비밀번호', 'password', 'current-password', '픽북 비밀번호');
+    const id = entry(form, '통합 아이디', 'text', 'username', '영문과 숫자 4~16자');
+    const password = entry(form, '비밀번호', 'password', 'current-password', '통합 비밀번호');
     submit(form, '로그인', async () => {
       await svc.login(id.value, password.value);
       password.value = '';
@@ -215,7 +215,7 @@ export function setupFamily(
       dialog,
       'p',
       'family-foot',
-      '체험 기록은 이 브라우저에만 남아요. 픽북의 기기 전용 체험 계정은 연결되지 않아요.',
+      '체험 기록은 이 브라우저에만 남아요. 픽쳐북의 기기 전용 체험 계정은 연결되지 않아요.',
     );
   }
   function remember(id?: string) {
@@ -328,14 +328,14 @@ export function setupFamily(
     action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/together/'));
     if (data?.access === 'master')
       action(bar, 'quiet-family', '회원 관리', () => location.assign('/picbook/members/'));
-    action(bar, 'quiet-family', '픽북 로그아웃', async () => {
+    action(bar, 'quiet-family', '통합 로그아웃', async () => {
       try {
         await svc.logout();
       } catch (e) {
         make(dialog, 'p', 'family-alert', message(e));
       }
     });
-    make(dialog, 'p', 'family-foot', '이 브라우저의 픽북에서도 로그아웃돼요.');
+    make(dialog, 'p', 'family-foot', '이 브라우저의 픽쳐북에서도 로그아웃돼요.');
   }
   function showStatus() {
     const area = dialog.querySelector<HTMLElement>('.sync-note');
@@ -356,7 +356,7 @@ export function setupFamily(
   function choose() {
     if (!data) return;
     frame(
-      data.parent + ' 님의 픽북 계정' + (data.access === 'master' ? ' · 마스터' : ''),
+      data.parent + ' 님의 통합 계정' + (data.access === 'master' ? ' · 마스터' : ''),
       data.children.length ? '누구의 우주로 갈까?' : '첫 우주를 만들어 볼까?',
     );
     const line = make(dialog, 'div', 'sync-note');
@@ -434,7 +434,7 @@ export function setupFamily(
     if (!uid || !data) return;
     const epoch = version,
       parent = uid;
-    frame(data.parent + ' 님의 픽북 계정', existing ? '내 우주 꾸미기' : '아이 우주 만들기');
+    frame(data.parent + ' 님의 통합 계정', existing ? '내 우주 꾸미기' : '아이 우주 만들기');
     const form = make(dialog, 'form', 'family-form') as HTMLFormElement;
     const input = entry(form, '아이 별명', 'text', 'off', '예) 반짝이');
     input.value = existing?.name ?? '';
@@ -477,7 +477,7 @@ export function setupFamily(
     action(dialog, 'quiet-family', '돌아가기', choose);
   }
   function waiting() {
-    frame('말빛 · 픽북', '우주를 찾고 있어요');
+    frame('비춤 · 비춤 픽쳐북', '우주를 찾고 있어요');
     make(dialog, 'p', 'family-copy', '잠시만 기다려 주세요.');
   }
   let resetTimer: number | undefined;
@@ -553,7 +553,7 @@ export function setupFamily(
       if (epoch !== version) return;
       if (resetTimer !== undefined) recheck(15000);
       if (dialog.open || restore) {
-        frame('픽북 계정', '우주를 불러오지 못했어요');
+        frame('통합 계정', '우주를 불러오지 못했어요');
         make(dialog, 'p', 'family-alert', message(e));
         action(dialog, 'primary-family', '다시 시도', () => void reload(restore));
         controls();
@@ -621,7 +621,7 @@ export function setupFamily(
       })
       .catch(() => {
         if (dialog.open) {
-          frame('픽북 계정', '연결을 확인해 주세요');
+          frame('통합 계정', '연결을 확인해 주세요');
           action(dialog, 'primary-family', '다시 불러오기', () => location.reload());
         }
         trigger.onclick = () => location.reload();

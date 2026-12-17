@@ -51,7 +51,7 @@ vi.mock('firebase/firestore/lite', () => ({
   runTransaction: async (_: unknown, fn: (tx: typeof mock.tx) => unknown) => fn(mock.tx),
 }));
 
-it('회원 본인 접속 시 두 프로필을 한 번에 초기화하고 이전 기기와 픽북을 분리한다', async () => {
+it('회원 본인 접속 시 두 프로필을 한 번에 초기화하고 이전 기기와 픽쳐북을 분리한다', async () => {
   const { state } = mock;
   const a = 'a'.repeat(32),
     b = 'b'.repeat(32);

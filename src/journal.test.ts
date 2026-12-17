@@ -26,9 +26,9 @@ const child = (id: string, book = journal()): Child => ({
 const id = 'a'.repeat(32);
 const bookAt = (n: number) => journal({ week: { steps: [n] }, updatedAt: n });
 
-describe('픽북과 연결한 아이의 우주', () => {
+describe('픽쳐북과 연결한 아이의 우주', () => {
   afterEach(() => vi.unstubAllGlobals());
-  it('픽북의 아이디 규칙을 따르고 잘못된 프로필과 자유 입력은 무시한다', () => {
+  it('픽쳐북의 아이디 규칙을 따르고 잘못된 프로필과 자유 입력은 무시한다', () => {
     expect(loginEmail(' Sky7 ')).toBe('sky7@picbook.example.com');
     expect(loginEmail('누구@test.test')).toBeNull();
     const data = parseFamily({

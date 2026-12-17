@@ -94,7 +94,7 @@ async function flush() {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 }
 
-describe('말빛 소리', () => {
+describe('비춤 소리', () => {
   it('오디오 주소를 사이트 경로 아래에 둔다', () => {
     expect(bgmUrl()).toBe(import.meta.env.BASE_URL + 'audio/wordverse-bgm.mp3');
     expect(greetingUrl()).toBe(import.meta.env.BASE_URL + 'audio/wordverse-greeting.mp3');

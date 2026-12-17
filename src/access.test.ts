@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { accountAccess, courseAccess, guestNeedsLogin, sequentialFrom } from './access';
 import { days, readLog, chapters } from './expedition';
 
-describe('픽북 계정과 말빛 탐험 권한', () => {
-  it('가입 기준 시각부터 순서대로 열고 픽북 관리자는 가입 시점과 관계없이 전체를 본다', () => {
+describe('통합 계정과 비춤 탐험 권한', () => {
+  it('가입 기준 시각부터 순서대로 열고 픽쳐북 관리자는 가입 시점과 관계없이 전체를 본다', () => {
     const before = new Date(sequentialFrom - 1000).toUTCString();
     const boundary = new Date(sequentialFrom).toUTCString();
     const after = new Date(sequentialFrom + 1000).toUTCString();

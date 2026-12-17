@@ -12,7 +12,7 @@ import {
 } from './lexicon';
 import { words } from './words';
 import science from './reader.json';
-describe('말빛', () => {
+describe('비춤', () => {
   it('같은 문장 안에서 두 수상의 빛깔을 구분한다', () => {
     expect(analyze('수상 스키 대회에서 수상했어요.').map((h) => h.tones)).toEqual([
       [1, 0],
@@ -52,7 +52,7 @@ describe('말빛', () => {
     }
     for (const s of senses) expect(neighbors(s).length).toBeGreaterThan(0);
   });
-  it('픽북 그림과 원문 구간이 맞고 식물 밖의 물은 표시하지 않는다', () => {
+  it('픽쳐북 그림과 원문 구간이 맞고 식물 밖의 물은 표시하지 않는다', () => {
     for (const scene of science) {
       expect(scene.images).toHaveLength(scene.cueIndexes.length);
       for (const m of scene.marks) {

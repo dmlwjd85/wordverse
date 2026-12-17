@@ -37,7 +37,7 @@ import {
   trees,
   type Sense,
 } from './lexicon';
-import { art, Sky, logo } from './sky';
+import { art, Sky } from './sky';
 import science from './reader.json';
 import { words, type Word } from './words';
 
@@ -49,7 +49,7 @@ else await Promise.race([startFeed(), new Promise((resolve) => setTimeout(resolv
 const root = document.querySelector<HTMLElement>('#malbit-home')!;
 if (trial) {
   root.classList.add('trying');
-  document.title = '말빛 체험 · 별빛 호수';
+  document.title = '비춤 체험 · 별빛 호수';
 }
 const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
 const field = q<HTMLInputElement>('.input'),
@@ -354,7 +354,7 @@ function meanings(s: Sense) {
   if (progress.general) return allMeanings(s.char, s.root);
   const card = sheet(s.char + '의 여러 뜻');
   card.classList.add('learned-list');
-  make(card, 'div', 'lead', '말빛 · 뜻 고르기');
+  make(card, 'div', 'lead', '비춤 · 뜻 고르기');
   const heading = make(card, 'div', 'wvtitle');
   const paintHeading = (sense: Sense) => lesson(heading, '‘' + senseRef(sense) + '’의 빛깔');
   paintHeading(s);
@@ -628,7 +628,7 @@ function collection(tab: Shelf = 'samples', query = '수상') {
   for (const [label, mode] of [
     [progress.general ? '열 가지 수' : '배운 수', 'samples'],
     ['발견한 별', 'stars'],
-    ['말빛 사전', 'dictionary'],
+    ['비춤 사전', 'dictionary'],
   ] as const) {
     const b = btn(bar, 'chip', label, () => collection(mode), label);
     b.setAttribute('aria-pressed', String(mode === tab));
@@ -788,7 +788,7 @@ function read(k = 0) {
   input.placeholder = '그림을 보며 따라 써 봐';
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.setAttribute('aria-label', '픽북 따라 쓰기');
+  input.setAttribute('aria-label', '픽쳐북 따라 쓰기');
   const erase = btn(box, 'only', '지우기', () => {
     stop();
     input.value = '';
@@ -1026,7 +1026,7 @@ function decoded() {
     return;
   }
   if (!progress.general) {
-    note('아직 모으지 않은 별이에요. 별 도감의 말빛 사전에서 찾아보세요.');
+    note('아직 모으지 않은 별이에요. 별 도감의 비춤 사전에서 찾아보세요.');
     return;
   }
   openSchool(text, !/\s/.test(text));
@@ -1108,7 +1108,7 @@ q('.skip').onclick = () => show('week');
 q('.overview').onclick = () => show('home', !sky.overview);
 root.querySelectorAll<HTMLElement>('.navitem').forEach((b) => {
   if (b.dataset.place === 'read') {
-    b.setAttribute('aria-label', '픽북으로 이동');
+    b.setAttribute('aria-label', '픽쳐북으로 이동');
     b.onclick = () => location.assign(school ? '/picbook/school/books/' : '/picbook/');
   } else b.onclick = () => show(b.dataset.place as Page);
 });
@@ -1120,7 +1120,6 @@ setupFullscreen(root);
 q('[data-place="week"] span').textContent = days.length + '일 탐험';
 // A shared trial URL must never restore a child or overwrite the device's guest journal.
 const persist = trial ? undefined : setupFamily(root, switchBook, school, protectedGuest);
-logo(q<HTMLCanvasElement>('.brandstar'));
 setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
 sky.resize();
 function openRequested(preview = false) {

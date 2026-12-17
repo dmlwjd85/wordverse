@@ -64,7 +64,7 @@ const tutorials = [
 export function openColorGuide(root: HTMLElement) {
   if (root.querySelector('.color-guide[open]')) return;
   const dialog = make(root, 'dialog', 'family color-guide') as HTMLDialogElement;
-  dialog.setAttribute('aria-label', '말빛 색 안내');
+  dialog.setAttribute('aria-label', '비춤 색 안내');
   dialog.addEventListener('keydown', (e) => e.stopPropagation());
   dialog.onclose = () => dialog.remove();
   function heading(label: string, title: string) {
@@ -77,7 +77,7 @@ export function openColorGuide(root: HTMLElement) {
     h.focus({ preventScroll: true });
   }
   function guide(resumeAt?: number) {
-    heading('말빛 사용법', '두 장면에서 ‘수’를 찾아봐요');
+    heading('비춤 사용법', '두 장면에서 ‘수’를 찾아봐요');
     make(dialog, 'p', '', '솔방울은 하나, 둘, 셋! 물속으로 풍덩!');
     const samples = make(dialog, 'div', 'guide-examples');
     for (const [view, reading, words] of [
@@ -133,7 +133,7 @@ export function openColorGuide(root: HTMLElement) {
   }
   function practice(i: number) {
     const page = tutorials[i];
-    heading('처음 만나는 말빛　' + (i + 1) + ' / 3', page.title);
+    heading('처음 만나는 비춤　' + (i + 1) + ' / 3', page.title);
     lesson(make(dialog, 'p', 'guide-example'), page.example);
     make(dialog, 'p', '', page.info);
     lesson(make(dialog, 'h3'), page.ask);

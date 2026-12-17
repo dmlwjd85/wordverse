@@ -57,7 +57,7 @@ export function generalCourse(
     area.parentElement!.scrollTop = 0;
     const nav = make(area, 'div', 'general-nav');
     btn(nav, 'chip', name, returnTo, '‹ ' + name);
-    make(nav, 'span', 'lead', preview ? '미리보기 · 기록 안 함' : '말빛 성인편');
+    make(nav, 'span', 'lead', preview ? '미리보기 · 기록 안 함' : '비춤 성인편');
     make(nav, 'b', '', score());
   }
   function heading(label: string) {

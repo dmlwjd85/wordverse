@@ -203,7 +203,7 @@ export function parseFamily(data: unknown): Family {
   }
   children.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
   return {
-    parent: typeof user.nickname === 'string' ? user.nickname.slice(0, 24) : '픽북',
+    parent: typeof user.nickname === 'string' ? user.nickname.slice(0, 24) : '픽쳐북',
     children,
   };
 }

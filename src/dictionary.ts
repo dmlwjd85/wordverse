@@ -74,7 +74,7 @@ export function dictionary(
   field.autocomplete = 'off';
   field.spellcheck = false;
   field.placeholder = '한 글자나 낱말을 써 봐';
-  field.setAttribute('aria-label', '말빛 사전 검색');
+  field.setAttribute('aria-label', '비춤 사전 검색');
   field.onkeydown = (e) => e.stopPropagation();
   field.onfocus = () => field.select();
   const shortcuts = make(top, 'div', 'dict-samples');
@@ -96,7 +96,7 @@ export function dictionary(
       b.setAttribute('aria-pressed', String(b.textContent === query));
     grid.replaceChildren();
     note.textContent =
-      '말빛 표준 사전 v' + feedVersion() + ' · 음과 한자 ' + total.toLocaleString('ko-KR') + '쌍';
+      '비춤 표준 사전 v' + feedVersion() + ' · 음과 한자 ' + total.toLocaleString('ko-KR') + '쌍';
     if (cards.length) {
       line.textContent =
         cards.length > 1
