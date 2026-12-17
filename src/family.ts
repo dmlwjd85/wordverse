@@ -217,6 +217,8 @@ export function setupFamily(
   function controls() {
     const bar = make(dialog, 'div', 'family-bar');
     action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/together/'));
+    if (data?.access === 'master')
+      action(bar, 'quiet-family', '회원 관리', () => location.assign('/picbook/members/'));
     action(bar, 'quiet-family', '픽북 로그아웃', async () => {
       try {
         await svc.logout();
