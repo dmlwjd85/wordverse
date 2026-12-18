@@ -1,3 +1,4 @@
+import { readCoupon, voucherId } from './couponClock';
 import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
 import { initializeApp } from 'firebase/app';
@@ -89,10 +90,15 @@ export async function learned(uid: string) {
 }
 async function paidUntil(uid: string) {
   const passes = await getDocs(collection(owner(uid), 'passes'));
-  return Math.max(
-    0,
-    ...passes.docs.map((p) => {
+  const user = auth.currentUser;
+  const deadlines = await Promise.all(passes.docs.map(async (p) => {
       const entry = p.data();
+      if (p.id.startsWith('voucher_')) {
+        if (!user || user.uid !== uid || entry.source !== 'key' || p.id !== voucherId(entry.key)) return 0;
+        const c = await readCoupon(entry.key, user, demo ? 'demo-wordverse' : config.projectId, demo)
+          .catch(() => null);
+        return c?.state === 'active' ? Date.parse(c.expiresAt) : 0;
+      }
       if (entry.state && entry.state !== 'active') return 0;
       if (p.id === 'all' && !entry.expiresAt) return Infinity;
       if (
@@ -102,12 +108,12 @@ async function paidUntil(uid: string) {
       )
         return 0;
       return Date.parse(entry.expiresAt) || 0;
-    }),
-  );
+  }));
+  return { until: Math.max(0, ...deadlines), coupon: passes.docs.some(p => p.id.startsWith('voucher_')) };
 }
 export async function family(uid: string) {
   const [paid, room, data, admin] = await Promise.all([
-    paidUntil(uid).catch(() => 0),
+    paidUntil(uid).catch(() => ({ until: 0, coupon: false })),
     classroom(uid).catch(() => undefined),
     getDoc(owner(uid)),
     getDoc(doc(db, 'admins', uid))
@@ -120,12 +126,12 @@ export async function family(uid: string) {
   // browser preview flags or writable fields on the family document.
   const user = auth.currentUser!;
   const created = user.metadata.creationTime;
-  const until = Math.max(paid, room?.until ?? 0);
+  const until = Math.max(paid.until, room?.until ?? 0);
   const access = admin || until > Date.now() ? accountAccess(admin, created) : 'free';
   const withExpiry = (wait?: number) => {
     const next = Math.min(
       wait ?? Infinity,
-      room ? 60000 : Infinity,
+      room || (paid.coupon && paid.until > Date.now()) ? 60000 : Infinity,
       until > Date.now() ? until - Date.now() : Infinity,
     );
     return {

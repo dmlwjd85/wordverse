@@ -325,7 +325,8 @@ export function setupFamily(
   }
   function controls() {
     const bar = make(dialog, 'div', 'family-bar');
-    action(bar, 'quiet-family', '코드 등록', () => location.assign('/picbook/school/'));
+    action(bar, 'quiet-family', '가족 쿠폰 등록', () => location.assign('/picbook/passes/'));
+    action(bar, 'quiet-family', '학교 코드 등록', () => location.assign('/picbook/school/'));
     action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/together/'));
     if (data?.access === 'master')
       action(bar, 'quiet-family', '회원 관리', () => location.assign('/picbook/members/'));

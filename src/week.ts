@@ -140,7 +140,7 @@ export function mountWeek(
         ? '100일 차부터는 가족 이용권이나 학교 코드로 이어 갈 수 있어요.'
         : '회원가입하고 나만의 우주를 완성해 볼래? 이 기기의 탐험 기록을 내 우주로 옮길 수 있어.',
     );
-    if (signed) navigate('가족 이용권 알아보기', area, () => location.assign('/picbook/passes/'));
+    if (signed) navigate('가족 쿠폰 등록 · 이용권', area, () => location.assign('/picbook/passes/'));
     else navigate('나만의 우주 만들기', area, () => location.assign('/picbook/signup?universe=1'));
     btn(
       area,
