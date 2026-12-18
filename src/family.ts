@@ -45,12 +45,12 @@ function message(error: unknown) {
   if (key === 'progress') return '우주 기록이 바뀌었어요. 새로고침한 뒤 다시 확인해 주세요.';
   if (key === 'duplicate') return '같은 별명이 있어요. 다른 별명을 골라 주세요.';
   if (key === 'missing')
-    return '통합 회원 정보를 찾지 못했어요. 픽쳐북에서 한 번 로그인한 뒤 다시 시도해 주세요.';
+    return '통합 회원 정보를 찾지 못했어요. 비춤 픽쳐북에서 한 번 로그인한 뒤 다시 시도해 주세요.';
   if (key === 'auth/too-many-requests') return '잠시 뒤에 다시 시도해 주세요.';
   if (key?.startsWith('auth/') && key !== 'auth/network-request-failed')
     return '통합 아이디와 비밀번호를 확인해 주세요.';
   if (key === 'permission-denied')
-    return '계정의 저장 권한을 확인할 수 없어요. 픽쳐북에 다시 로그인해 주세요.';
+    return '계정의 저장 권한을 확인할 수 없어요. 비춤 픽쳐북에 다시 로그인해 주세요.';
   return '연결이 끊겼어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
 }
 
@@ -188,7 +188,7 @@ export function setupFamily(
       'family-copy',
       locked
         ? '이 기기에서 100일 차 이상 탐험했어요. 탐험을 계속하거나 별과 기록을 보려면 로그인해 주세요. 기기 기록은 그대로 있어요.'
-        : '픽쳐북에서 쓰던 아이디로 아이마다 다른 우주를 만들어요. 다른 기기에서도 이어서 탐험할 수 있어요.',
+        : '비춤 픽쳐북에서 쓰던 아이디로 아이마다 다른 우주를 만들어요. 다른 기기에서도 이어서 탐험할 수 있어요.',
     );
     const form = make(dialog, 'form', 'family-form') as HTMLFormElement;
     const id = entry(form, '통합 아이디', 'text', 'username', '영문과 숫자 4~16자');
@@ -216,7 +216,7 @@ export function setupFamily(
       dialog,
       'p',
       'family-foot',
-      '체험 기록은 이 브라우저에만 남아요. 픽쳐북의 기기 전용 체험 계정은 연결되지 않아요.',
+      '체험 기록은 이 브라우저에만 남아요. 비춤 픽쳐북의 기기 전용 체험 계정은 연결되지 않아요.',
     );
   }
   function remember(id?: string) {
@@ -336,7 +336,7 @@ export function setupFamily(
         make(dialog, 'p', 'family-alert', message(e));
       }
     });
-    make(dialog, 'p', 'family-foot', '이 브라우저의 픽쳐북에서도 로그아웃돼요.');
+    make(dialog, 'p', 'family-foot', '이 브라우저의 비춤 픽쳐북에서도 로그아웃돼요.');
   }
   function showStatus() {
     const area = dialog.querySelector<HTMLElement>('.sync-note');
@@ -489,7 +489,7 @@ export function setupFamily(
     action(dialog, 'quiet-family', '돌아가기', choose);
   }
   function waiting() {
-    frame('비춤 · 비춤 픽쳐북', '우주를 찾고 있어요');
+    frame('비춤 어휘 · 비춤 픽쳐북', '우주를 찾고 있어요');
     make(dialog, 'p', 'family-copy', '잠시만 기다려 주세요.');
   }
   let resetTimer: number | undefined;

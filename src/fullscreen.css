@@ -52,15 +52,7 @@
     padding: 0;
   }
 }
-@container (min-width: 591px) and (max-width: 700px) {
-  #malbit-home .wvworld:not(.opening) .brand > span {
-    display: none;
-  }
-}
 @container (max-width: 365px) {
-  #malbit-home .wvworld .brand > span {
-    display: none;
-  }
   #malbit-home .wvworld header {
     padding-inline: 9px;
   }

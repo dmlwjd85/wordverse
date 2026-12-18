@@ -371,7 +371,7 @@
   display: block;
   font-size: 14px;
 }
-@container (max-width: 380px) {
+@container (max-width: 410px) {
   #malbit-home .opening .tools .audio.listen {
     width: 40px;
     padding-inline: 0;

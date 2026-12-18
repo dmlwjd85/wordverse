@@ -301,7 +301,7 @@ export function mountWeek(
   function locked(target: '청소년편' | '성인편') {
     const area = scene('general');
     const gate = permissions();
-    make(area, 'p', 'trip-caption', '비춤 ' + target);
+    make(area, 'p', 'trip-caption', '비춤 어휘 ' + target);
     title(
       area,
       progress.general
@@ -723,9 +723,9 @@ export function mountWeek(
           const last = n === missions.length - 1;
           const onward = last ? actions.trial?.next : undefined;
           if (onward)
-            btn(paths, 'branch-off', '비춤 다시 하기', () => location.reload(), '다시 하기');
+            btn(paths, 'branch-off', '비춤 어휘 다시 하기', () => location.reload(), '다시 하기');
           const next = navigate(
-            onward ? '픽쳐북에서 써 보기' : last ? '오늘의 별 모으기' : '다음 별로',
+            onward ? '비춤 픽쳐북에서 써 보기' : last ? '오늘의 별 모으기' : '다음 별로',
             make(paths, 'div', 'reading-slot'),
             onward ?? (() => play(n + 1)),
           );

@@ -144,10 +144,9 @@ main {
   justify-items: center;
 }
 #malbit-home .brand b {
-  font-size: 29px;
+  font-size: clamp(21px, 2.2cqw, 28px);
   font-weight: 900;
-  letter-spacing: 0.13em;
-  margin-right: -0.13em;
+  letter-spacing: -0.035em;
   line-height: 1.14;
 }
 #malbit-home .brand small {
@@ -739,13 +738,24 @@ main {
   color: #fff;
   text-decoration: underline wavy #ff7884;
 }
+/* The full navigation needs extra space. The welcome and trial keep the name. */
+@container (max-width: 445px) or ((min-width: 591px) and (max-width: 810px)) {
+  #malbit-home:not(.trying) .wvworld:not(.opening) .brand > span {
+    display: none;
+  }
+}
+@container (max-width:1100px) {
+  #malbit-home .nav-prefix {
+    display: none;
+  }
+}
 @container (max-width:740px) {
   #malbit-home .brandstar {
     width: 39px;
     height: 39px;
   }
   #malbit-home .brand b {
-    font-size: 24px;
+    font-size: 19px;
   }
   #malbit-home .brand small {
     font-size: 8px;

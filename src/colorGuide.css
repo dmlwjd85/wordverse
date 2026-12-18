@@ -197,9 +197,6 @@
   }
 }
 @container (min-width:591px) and (max-width:810px) {
-  #malbit-home .wvworld:not(.opening) .brand > span {
-    display: none;
-  }
   #malbit-home .wvworld:not(.opening) .tools {
     gap: 4px;
   }
@@ -239,9 +236,6 @@
   }
 }
 @container (max-width:445px) {
-  #malbit-home .wvworld:not(.opening) .brand > span {
-    display: none;
-  }
   #malbit-home .wvworld:not(.opening) header {
     padding-inline: 9px;
     gap: 4px;
@@ -251,7 +245,17 @@
     width: 36px;
     height: 36px;
   }
-  #malbit-home .opening .brand > span {
+  #malbit-home .brand b {
+    font-size: 17px;
+  }
+  #malbit-home .brandstar {
+    width: 32px;
+    height: 32px;
+  }
+}
+@container (max-width: 365px) {
+  #malbit-home.trying .brandstar,
+  #malbit-home .opening .brandstar {
     display: none;
   }
 }
