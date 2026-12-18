@@ -1,4 +1,5 @@
 import { constellationWords, showSky, type Reveal } from './constellation';
+import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
 import { teenStatus } from './teenSchedule';
 import { openSchool } from './school/open';
@@ -49,6 +50,7 @@ const trial = new URLSearchParams(location.search).get('trial') === '1';
 if (trial) void startFeed();
 else await Promise.race([startFeed(), new Promise((resolve) => setTimeout(resolve, 1000))]);
 const root = document.querySelector<HTMLElement>('#malbit-home')!;
+startUpdates(() => !location.search && !!root.querySelector('.opening .wish:not(:disabled)'));
 if (trial) {
   root.classList.add('trying');
   document.title = '비춤 어휘 체험 · 별빛 호수';
@@ -974,6 +976,7 @@ function show(
       },
       tone,
     );
+    window.dispatchEvent(new Event('bichum:home'));
   }
   root
     .querySelectorAll<HTMLElement>('.navitem')

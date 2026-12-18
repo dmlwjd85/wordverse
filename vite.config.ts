@@ -18,9 +18,17 @@ const letters = Array.from({ length: 12 }, (_, i) => {
   const path = new URL('../letters/' + String(i + 1).padStart(2, '0') + '.json', source);
   return JSON.parse(readFileSync(path, 'utf8')) as Letter;
 });
+const builtAt = Date.now();
 export default defineConfig({
   base: '/wordverse/',
+  plugins: [{
+    name: 'bichum-release',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'release.json', source: JSON.stringify({ builtAt }) });
+    },
+  }],
   define: {
+    __BICHUM_BUILD__: builtAt,
     __SCHEDULE__: JSON.stringify(yearIndex(packs, letters)),
     __SKY_LAYOUT__: JSON.stringify(skyLayout()),
   },
