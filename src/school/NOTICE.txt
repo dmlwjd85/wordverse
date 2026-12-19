@@ -1,4 +1,4 @@
-비춤 표준 사전 · 교과 어휘 자료 1판
+비춤 사전 · 교과 어휘 자료 1판
 
 대한민국 교육부 고시 제2022-33호 및 국가교육위원회 고시 제2024-3호 관련 성취기준
 국가교육과정정보센터 https://ncic.re.kr
@@ -26,3 +26,24 @@ https://creativecommons.org/licenses/by-sa/2.0/kr/
 일부 표현을 보충하여 생성했습니다. 뜻풀이를 선별하고 지명과 한자 표기를 일부
 정리했습니다. 이 가공 자료에도 위 CC BY-SA 2.0 대한민국 조건이 적용됩니다.
 문장 분석은 기기에서 처리하며 문맥 단서는 자동 추천입니다.
+
+비춤 언어 엔진 2.1 실험판
+국립국어원 한국어기초사전·표준국어대사전·우리말샘의 표제어, 예문과 뜻풀이를
+가공해 주변 표현의 빈도와 유사도, 뜻별 추천 순위를 계산했습니다.
+https://krdict.korean.go.kr/ · https://stdict.korean.go.kr/ · https://opendict.korean.go.kr/
+2026년 자료 배포본 spellcheck-ko/korean-dict-nikl
+https://github.com/spellcheck-ko/korean-dict-nikl/tree/42c0d01889f34536e9cf94fe57f62bd2055b1bde
+CC BY-SA 2.0 대한민국 · https://creativecommons.org/licenses/by-sa/2.0/kr/
+국립국어원 「국어 사용 빈도 조사 2」(2005) 명사 출현 빈도 참고
+https://www.korean.go.kr/front/reportData/reportDataView.do?mn_id=207&report_seq=1
+한국어 위키백과 기여자 · 2025-06-11 덤프 · Chang-Su/ko-wiki-250611
+https://ko.wikipedia.org/ · https://creativecommons.org/licenses/by-sa/4.0/
+위 자료에서 가공한 추천 모델은 CC BY-SA 4.0으로 제공합니다.
+추천 모델에는 원문 전체와 사용자의 입력을 저장하지 않습니다.
+
+비춤 렌즈 한글 문자 인식
+Tesseract.js · Tesseract.js Core · Tesseract 한국어 학습 자료
+https://github.com/naptha/tesseract.js · https://github.com/tesseract-ocr/tessdata_fast
+Apache License 2.0 · https://www.apache.org/licenses/LICENSE-2.0
+사진은 기기에서만 처리하며 서버로 보내거나 사전에 저장하지 않습니다.
+생활·경제 보충 어휘는 국립국어원 표준국어대사전의 한자 표기와 의미를 참고해 문맥 단서와 풀이를 별도로 작성했습니다.

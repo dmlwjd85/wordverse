@@ -674,7 +674,7 @@ function collection(tab: Shelf = 'samples', query = '수상') {
     const b = btn(bar, 'chip', label, () => collection(mode), label);
     b.setAttribute('aria-pressed', String(mode === tab));
   }
-  btn(bar, 'chip', '교과 사전', () => openSchool('', true), '교과 사전');
+  btn(bar, 'chip', '비춤 사전에서 교과 어휘 열기', () => openSchool('', true), '교과 어휘');
   if (tab === 'dictionary') {
     refreshDictionary = dictionary(
       panel,
@@ -1203,7 +1203,7 @@ function openRequested(preview = false) {
   else if (preview || requested.has('map')) show('week');
   else show('arrival');
   const study = requested.get('study');
-  if (study === 'context' || study === 'browse') openSchool('', study === 'browse');
+  if (study === 'context' || study === 'browse' || study === 'lens') openSchool('', study === 'browse');
   if (requested.has('guide')) openColorGuide(root);
 }
 if (!protectedGuest) openRequested();

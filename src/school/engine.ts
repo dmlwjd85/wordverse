@@ -1,12 +1,11 @@
 import { startFeed } from '../malbitFeed'
-import { enableV2 } from './v2'
+import { mountLens } from './lens'
 import { render } from './panel'
 
 const localFile = location.protocol === 'file:' || document.documentElement.hasAttribute('data-portable')
 void startFeed(!localFile && navigator.onLine)
-enableV2()
 const area = document.querySelector('dialog')!
-render(area, '축구 선수들이 강도 높은 훈련을 했다. 강철과 합금의 강도를 쟀다.', false, true)
+render(area, '축구 선수들이 강도 높은 훈련을 했다. 강철과 합금의 강도를 쟀다.', false, true, localFile ? undefined : mountLens)
 const state = document.querySelector<HTMLElement>('#state')!
 const install = document.querySelector<HTMLButtonElement>('#install')!
 const help = document.querySelector<HTMLDetailsElement>('#help')!

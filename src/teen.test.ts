@@ -83,5 +83,7 @@ it('colours free writing without adding stars or matching particles', () => {
     ['水', '受'].map((h) => approved('수', h)!.grade - 1),
   );
   expect(hits.find((h) => h.word === '전자기 유도')?.tones[3]).toBe(-1);
-  expect(hits.find((h) => h.word === '분수')?.tones).toEqual([-1, -1]);
+  expect(hits.find((h) => h.word === '분수')?.provisional).toBe(true);
+  expect(hits.find((h) => h.word === '분수')?.tones.every((tone) => tone >= 0)).toBe(true);
+  expect(writingHits('증시', [])[0]).toMatchObject({ word: '증시', provisional: true });
 });

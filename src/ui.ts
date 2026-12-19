@@ -37,7 +37,13 @@ export function spell(el: HTMLElement, text: string, hits: Hit[]) {
   el.replaceChildren();
   for (const h of hits) {
     el.append(text.slice(pos, h.at));
-    colorWord(el, h.word, h.tones);
+    if (h.provisional) {
+      const suggestion = make(el, 'span', '');
+      suggestion.style.textDecoration = 'underline dotted';
+      suggestion.style.textUnderlineOffset = '0.2em';
+      suggestion.title = '비춤 사전 추천';
+      colorWord(suggestion, h.word, h.tones);
+    } else colorWord(el, h.word, h.tones);
     pos = h.at + h.word.length;
   }
   el.append(text.slice(pos));

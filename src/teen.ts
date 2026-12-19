@@ -104,7 +104,7 @@ export function teenCourse(
         display(area, today);
         if (day === 364 && (preview || state().finished)) link(area, '성인편으로', adult, 'launch');
         else if (day < 364) link(area, day + 2 + '일 차로', () => start(day + 1), 'launch');
-        link(area, '교과 사전에서 더 보기', () => openSchool(today.word, true));
+        link(area, '비춤 사전에서 더 보기', () => openSchool(today.word, true));
         return;
       }
       const { target, other, age, mode } = teenDrill(day, slot);

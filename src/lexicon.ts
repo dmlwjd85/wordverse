@@ -140,6 +140,7 @@ export type Hit = {
   tones: number[];
   row?: Word;
   ambiguous?: Word[];
+  provisional?: boolean;
   tree?: boolean;
 };
 const groups = new Map<string, Word[]>();
