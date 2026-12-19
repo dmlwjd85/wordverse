@@ -603,7 +603,12 @@ export function mountWeek(
       const original = mission.view ? places[mission.view] : undefined;
       const art = illustrationFor?.(day.id, mission);
       const place = art
-        ? { artwork: art[0], description: art[1], features: [], habitat: original?.habitat ?? 'lake' }
+        ? {
+            artwork: art[0],
+            description: art[1],
+            features: [],
+            habitat: art[2] ?? original?.habitat ?? 'lake',
+          }
         : original;
       const optional = art && !original;
       const slot = place ? make(area, 'div', 'openview') : undefined;

@@ -1,9 +1,10 @@
 import type { Card } from './expedition';
+import type { Habitat } from './places';
 import { freeDays } from './access';
 
 // The target always includes the dictionary sense. The source story, example
 // word and shuffled choice position are not reliable keys for a visual clue.
-export type Illustration = readonly [asset: string, description: string];
+export type Illustration = readonly [asset: string, description: string, habitat?: Habitat];
 
 const byMeaning: Readonly<Record<string, Illustration>> = {
   '수중/물': ['hints/camera-dive.webp', '물고기를 카메라에 담는 아이야.'],
@@ -254,7 +255,11 @@ const inContext: Readonly<Record<string, Illustration>> = {
   '92:하강/아래': ['hints/roll.webp', '빨간 열매가 나무 아래 비탈길을 굴러가.'],
   '93:부상/입다': ['hints/knee.webp', '넘어져 다친 무릎에 반창고를 붙여.'],
   '93:심장/마음': ['hints/heart.webp', '가슴에서 콩콩 뛰며 온몸에 피를 보내.'],
-  '93:충돌/찌르다': ['hints/carrot.webp', '신발에 밟힌 어린 당근 잎이 납작하게 눌렸어.'],
+  '93:충돌/찌르다': [
+    'hints/collision.webp',
+    '양쪽에서 날아온 두 바위가 서로 쾅 부딪쳐서 돌조각이 튀었어.',
+    'orbit',
+  ],
   '95:시선/보다': ['hints/bunny.webp', '토끼가 콩별이를 빤히 바라봐.'],
   '96:공동/함께': ['hints/garden.webp', '토끼 둘이 같은 밭의 당근을 함께 키워.'],
   '96:폭풍/사납다': ['hints/storm.webp', '거센 바람에 줄지어 선 나무들이 휘어져.'],

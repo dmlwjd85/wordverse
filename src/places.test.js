@@ -106,4 +106,12 @@ describe('무료 탐험의 그림 힌트', () => {
     expect(scene(31, 4)).not.toEqual(scene(81, 6));
     expect(scene(29, 4)).not.toEqual(scene(29, 5));
   });
+  it('93일 차 충돌은 낱말 단서처럼 우주에서 두 바위가 부딪히는 모습이다', () => {
+    const card = week[92].missions.find((m) => m.target === '충돌/찌르다');
+    expect(illustrationFor(93, card)).toEqual([
+      'hints/collision.webp',
+      expect.stringContaining('서로 쾅 부딪'),
+      'orbit',
+    ]);
+  });
 });
