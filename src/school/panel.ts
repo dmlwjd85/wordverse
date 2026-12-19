@@ -1,4 +1,5 @@
 import { recommend, choicesFor, terms } from './recommend'
+import { general } from './general'
 import { sources, part } from './index'
 import { subscribeFeed } from '../malbitFeed'
 import notice from './NOTICE.txt?raw'
@@ -53,6 +54,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
   const credit=el(main,'details')
   el(credit,'summary','자료 출처와 이용 조건')
   el(credit,'p',notice)
+  el(credit,'p','오프라인 검색어 '+names.length.toLocaleString('ko')+'개 · 고유어나 활용형과 자주 겹치는 낱말은 직접 검색할 수 있어요.')
   el(credit,'p','예문과 구 표현 105,783건을 뜻별로 연결했습니다. 일부는 복합어나 파생어에서 뜻을 추정했습니다. 추천은 틀릴 수 있습니다.')
   let sentence=browse?'':initial||samples[0], query=browse?initial:''
   let refresh=()=>{}
@@ -85,6 +87,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
     return box
   }
   function catalog(){
+    el(body,'small','일반 어휘도 함께 찾습니다. 학교급이나 교과를 선택하면 교과 자료만 보여 줍니다.')
     const input=el(body,'input')
     input.type='search'
     input.maxLength=64
@@ -118,7 +121,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
         const tags=[...new Set(terms[word][0].filter(matches).map(i=>schoolLevel(sources[i][0])+' '+sources[i][1]))]
         const group=el(results,'details')
         const title=el(group,'summary',word)
-        el(title,'small',tags.slice(0,2).join(' · ')||'보충 어휘')
+        el(title,'small',tags.slice(0,2).join(' · ')||(general[word]?'일반 어휘':'보충 어휘'))
         const fill=()=>{
           if(!group.open||group.childElementCount>1) return
           const first=recommend(word,true)[0]
@@ -180,7 +183,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
       results.replaceChildren()
       preview.replaceChildren()
       preview.hidden=!sentence
-      const hits=recommend(sentence,true)
+      const hits=recommend(sentence,!/^(나의|저의|제가|너의|그의)$/.test(sentence.trim()))
       let pos=0, pending=0
       for(const hit of hits) {
         const {word,start,at}=hit
@@ -205,7 +208,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
           pos=offset+1
         }
         const info=el(group,'div','','row')
-        el(info,'small',pick!==undefined?'직접 고른 뜻':provisional?'추천 · '+hit.basis:hit.clue?(hit.learned?'예문 단서 · ':'문맥 단서 · ')+hit.clue:hit.basis||'교과 어휘',provisional?'suggested':'')
+        el(info,'small',pick!==undefined?'직접 고른 뜻':provisional?'추천 · '+hit.basis:hit.clue?(hit.learned?'예문 단서 · ':'문맥 단서 · ')+hit.clue:hit.basis||(general[word]?'일반 어휘':'교과 어휘'),provisional?'suggested':'')
         function select(i?:number){
           if(i===undefined)selected.delete(start)
           else selected.set(start,i)
@@ -228,7 +231,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
         }
       }
       preview.append(sentence.slice(pos))
-      status.textContent=!sentence.trim()?'문장을 입력하거나 예시를 골라 보세요.':!hits.length?'등록된 낱말을 찾지 못했어요. 짧은 낱말로 다시 검색해 보세요.':
+      status.textContent=!sentence.trim()?'문장을 입력하거나 예시를 골라 보세요.':!hits.length?'색을 입힐 한자어를 찾지 못했어요. 낱말을 직접 검색할 수도 있어요.':
         '찾은 낱말 '+hits.length+'개'+(pending?' · 점선 추천 '+pending+'개':'')
       if(!hits.length && sentence.trim()){
         const k=sentence.trim().replace(/\s/g,'')
