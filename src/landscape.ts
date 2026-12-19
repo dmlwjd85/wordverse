@@ -7,7 +7,7 @@ import './landscape.css';
 
 let current:
   { layer: HTMLElement; observer?: ResizeObserver; place: Place; slot?: HTMLElement } | undefined;
-export function landscape(host: HTMLElement, place?: Place, slot?: HTMLElement) {
+export function landscape(host: HTMLElement, place?: Place & { artwork?: string }, slot?: HTMLElement) {
   if (current?.place === place && current?.slot === slot) return;
   const old = current;
   old?.observer?.disconnect();
@@ -33,7 +33,8 @@ export function landscape(host: HTMLElement, place?: Place, slot?: HTMLElement) 
   layer.className = 'diorama';
   layer.setAttribute('role', 'img');
   layer.setAttribute('aria-label', place.description);
-  const illustrated = place.frame !== undefined;
+  const frame = place.artwork ?? place.frame;
+  const illustrated = frame !== undefined;
   if (illustrated && slot) slot.append(layer);
   else host.insertBefore(layer, host.querySelector('.space'));
   if (illustrated) host.dataset.scenery = place.habitat;
@@ -81,8 +82,8 @@ export function landscape(host: HTMLElement, place?: Place, slot?: HTMLElement) 
   }
   // The panel fits its own slot, so scrolling or opening a hint cannot
   // move it behind the question. Only the free-map drawings need a canvas.
-  if (place.frame !== undefined) {
-    picture(layer, place.frame);
+  if (frame !== undefined) {
+    picture(layer, frame);
     current = { layer, place, slot };
     return;
   }

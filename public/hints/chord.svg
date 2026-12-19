@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="244" viewBox="0 0 500 244" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#3854a4"/><stop offset=".5" stop-color="#3ebae0"/><stop offset="1" stop-color="#d2f8ff"/>
+    </linearGradient>
+    <linearGradient id="wood" x2="0" y2="1">
+      <stop stop-color="#ffc06c"/><stop offset=".55" stop-color="#ee8748"/><stop offset="1" stop-color="#ae4039"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2="0" y2="1">
+      <stop stop-color="#bdc2e3"/><stop offset=".38" stop-color="#fff"/><stop offset="1" stop-color="#fff5dd"/>
+    </linearGradient>
+    <linearGradient id="ebony" x2="0" y2="1">
+      <stop stop-color="#14152d"/><stop offset="1" stop-color="#514771"/>
+    </linearGradient>
+    <g id="key">
+      <rect x="-26" y="106" width="52" height="116" rx="5" fill="#bfb5c5"/>
+      <rect x="-26" y="103" width="52" height="110" rx="5" fill="url(#ivory)"/>
+    </g>
+    <g id="accidental">
+      <rect x="-15" y="102" width="30" height="72" rx="5" fill="#19162c"/>
+      <rect x="-14" y="101" width="28" height="64" rx="4" fill="url(#ebony)"/>
+      <path d="M-9 113v46H7" stroke="#8781a8" stroke-width="3" fill="none"/>
+    </g>
+    <g id="spark" fill="#fffbd0">
+      <path d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12"/>
+    </g>
+    <g id="playing">
+      <rect x="-26" y="103" width="52" height="116" rx="5" fill="currentColor"/>
+      <path d="M-18 180v30h33" stroke="#fff" opacity=".55" stroke-width="4" fill="none"/>
+      <use href="#spark" y="192" stroke="none"/>
+    </g>
+    <g id="note">
+      <path d="M3 8v-35c0-3 3-4 5-2 6 6 22 8 19 25C23-10 16-13 10-14V8c0 16-32 23-32 8C-22 6-9 1 3 3Z" fill="currentColor"/>
+      <path d="M-14 13q2-4 8-4" stroke="#fff" stroke-width="4" fill="none"/>
+    </g>
+  </defs>
+  <rect width="500" height="244" fill="url(#sky)"/>
+  <path d="M-10 82Q93 -19 263 55T510 20m-520 72Q93 -9 263 65T510 30m-520 72Q93 1 263 75T510 40" stroke="#bcf3ff" stroke-width="3" opacity=".48" fill="none"/>
+  <use href="#spark" x="69" y="37"/><use href="#spark" x="101" y="68"/><use href="#spark" x="194" y="22"/>
+  <use href="#spark" x="299" y="54"/><use href="#spark" x="406" y="29"/><use href="#spark" x="451" y="64"/>
+  <g stroke="#221d3c" stroke-width="3.5">
+    <use href="#note" transform="translate(146 57) rotate(-9)" color="#ff7794"/>
+    <use href="#note" transform="translate(250 40) rotate(10)" color="#ffcf32"/>
+    <use href="#note" transform="translate(354 57) rotate(6)" color="#68ffca"/>
+    <rect x="-3" y="87" width="506" height="172" fill="url(#wood)" rx="21"/>
+    <path d="M23 94h453" stroke="#fff1bb" stroke-width="4"/>
+    <rect x="13" y="100" width="474" height="124" rx="7" fill="#242038"/>
+    <!-- A B C D E F G A B -->
+    <use href="#key" x="42"/><use href="#key" x="94"/>
+    <use href="#playing" x="146" color="#ff7794"/><use href="#key" x="198"/>
+    <use href="#playing" x="250" color="#ffcf32"/><use href="#key" x="302"/>
+    <use href="#playing" x="354" color="#68ffca"/><use href="#key" x="406"/><use href="#key" x="458"/>
+    <use href="#accidental" x="68"/><use href="#accidental" x="172"/><use href="#accidental" x="224"/>
+    <use href="#accidental" x="328"/><use href="#accidental" x="380"/><use href="#accidental" x="432"/>
+  </g>
+</svg>

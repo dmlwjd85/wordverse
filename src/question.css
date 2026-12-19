@@ -189,6 +189,9 @@
   }
 }
 @media (max-height: 680px) {
+  #malbit-home .wvworld:has(.weekly .help.with-art) header {
+    background: linear-gradient(#050923, #0c183a 90%, #0c183ae0);
+  }
   #malbit-home .weekly .encounter {
     gap: 8px;
   }
@@ -204,4 +207,47 @@
   #malbit-home .encounter .puzzle .decide .option {
     min-height: 44px;
   }
+}
+
+/* Keep the two kinds of clues independent, including after a choice is selected. */
+#malbit-home .encounter .help.with-art {
+  gap: 6px 14px;
+  margin-top: 4px;
+}
+#malbit-home .encounter .help .picture-toggle {
+  padding: 0 15px;
+  min-height: 44px;
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 750;
+  border-radius: 22px;
+  border: 1px solid #78eee095;
+  background: linear-gradient(130deg, #225e75, #174068);
+  color: #bcfff1;
+  box-shadow: inset 0 1px 0 #ffffff17;
+}
+#malbit-home .picture-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+#malbit-home .encounter .help .picture-toggle[aria-expanded='true'] {
+  color: #172e4c;
+  background: #98eedf;
+}
+#malbit-home .help.with-art .text-clue {
+  flex: 1 0 100%;
+}
+#malbit-home .help.with-art + .answer-confirm {
+  scroll-margin-bottom: 12px;
+}
+#malbit-home .encounter .openview[hidden] {
+  display: none;
+}
+#malbit-home .openview .picture-description {
+  color: #fff;
+  font-size: 18px;
+  border-radius: 18px;
+  padding: 12px 20px;
+  background: #162d59;
+  max-width: 94%;
 }

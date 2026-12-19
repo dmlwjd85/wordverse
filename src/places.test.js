@@ -1,3 +1,4 @@
+import { illustrationFor } from './pictureHints';
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { days, loadDay, orderMissions } from './expedition';
@@ -36,7 +37,7 @@ describe('낱말의 풍경', () => {
     expect(scene('가로수')).toBe(places.lane);
     expect(scene('ㅅ')).toBeUndefined();
   });
-  it('365일 내내 문장 문제에는 그림을 붙이지 않고 검토한 장면만 연결한다', () => {
+  it('문장 문제는 처음에 그림을 감추고 기존 낱말 풍경은 뜻별로 구별한다', () => {
     for (const day of week) {
       const context = day.missions.filter((m) => m.sentence);
       expect(context).toHaveLength(1);
@@ -72,5 +73,37 @@ describe('낱말의 풍경', () => {
       for (const [name] of scene.features) files.add(name);
     }
     for (const name of files) expect(existsSync('public/' + artFile(name)), name).toBe(true);
+  });
+});
+
+describe('무료 탐험의 그림 힌트', () => {
+  it('99일 594문제에 검수한 그림이 있고 문장 문제는 처음에는 가려 둔다', () => {
+    const first = week.slice(0, 99);
+    expect(first.flatMap((d) => d.missions)).toHaveLength(594);
+    for (const day of first) {
+      for (const card of day.missions) {
+        const hint = illustrationFor(day.id, card);
+        const context = day.id + '일 차 ' + card.target;
+        if (card.sentence || !card.view) expect(hint, context).toBeDefined();
+        if (hint) {
+          const [asset, description] = hint;
+          expect(existsSync('public/' + asset), context).toBe(true);
+          expect(description.length, context).toBeGreaterThan(5);
+          expect(description, context).not.toContain(card.word);
+        } else expect(places[card.view]?.frame, context).toBeDefined();
+      }
+    }
+    for (const day of week.slice(99))
+      for (const card of day.missions) expect(illustrationFor(day.id, card)).toBeUndefined();
+  });
+  it('같은 소리와 같은 뜻이라도 문장과 장면을 함께 맞춘다', () => {
+    const scene = (day, step) => illustrationFor(day, week[day - 1].missions[step - 1])?.[0];
+    expect(scene(2, 4)).toContain('mole');
+    expect(scene(70, 3)).toContain('surface-train');
+    expect(scene(98, 1)).toContain('sorry');
+    expect(scene(98, 2)).toContain('apple-rabbit');
+    expect(scene(99, 3)).toContain('bite');
+    expect(scene(31, 4)).not.toEqual(scene(81, 6));
+    expect(scene(29, 4)).not.toEqual(scene(29, 5));
   });
 });

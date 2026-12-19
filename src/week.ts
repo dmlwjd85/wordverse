@@ -560,8 +560,15 @@ export function mountWeek(
     waiting.setAttribute('role', 'status');
     const label = make(waiting, 'p', '', days[index].name + '에 가는 중…');
     let day: Day;
+    let illustrationFor: typeof import('./pictureHints').illustrationFor | undefined;
     try {
-      day = await loadDay(index);
+      // A missing art catalogue must never prevent a lesson from opening.
+      const [loaded, catalogue] = await Promise.all([
+        loadDay(index),
+        index < freeDays ? import('./pictureHints').catch(() => undefined) : undefined,
+      ]);
+      day = loaded;
+      illustrationFor = catalogue?.illustrationFor;
     } catch {
       if (!waiting.isConnected) return;
       label.textContent = '이야기를 불러오지 못했어. 인터넷 연결을 확인해 줘.';
@@ -593,9 +600,19 @@ export function mountWeek(
         return;
       }
       prepareAnswer(mission);
-      const place = mission.view ? places[mission.view] : undefined;
-      area.classList.toggle('without-picture', !place);
+      const original = mission.view ? places[mission.view] : undefined;
+      const art = illustrationFor?.(day.id, mission);
+      const place = art
+        ? { artwork: art[0], description: art[1], features: [], habitat: original?.habitat ?? 'lake' }
+        : original;
+      const optional = art && !original;
       const slot = place ? make(area, 'div', 'openview') : undefined;
+      function showPicture(show: boolean) {
+        area.classList.toggle('without-picture', !show);
+        if (slot) slot.hidden = !show;
+        landscape(host, show ? place : undefined, show ? slot : undefined);
+      }
+      showPicture(!!original);
       const action = make(area, 'div', 'story');
       const question = make(action, 'div', 'question');
       const puzzle = make(action, 'div', 'puzzle');
@@ -612,7 +629,7 @@ export function mountWeek(
       const first = firstLesson[mission.target];
       if (n >= 4 && index >= 30 && first < index)
         make(question, 'small', 'scene-chapter', first + 1 + '일 차에 만난 낱말');
-      if (mission.sentence || (!place && mission.scene.includes('□'))) sentenceGuide(question);
+      if (!place && (mission.sentence || mission.scene.includes('□'))) sentenceGuide(question);
       lesson(make(question, 'p', 'phrase'), mission.scene);
       title(question, mission.ask);
       const choices = make(puzzle, 'div', 'decide');
@@ -621,21 +638,49 @@ export function mountWeek(
       if (mission.prompt.length > 2) puzzle.classList.add('long-prompt');
       const help = make(action, 'div', 'help');
       function suggest(retry = false) {
-        help.replaceChildren();
         if (retry) {
+          help.replaceChildren();
           help.classList.add('retry');
           lesson(make(help, 'b'), '[' + mission.target + '] · ' + meaning);
           btn(help, 'chip', '낱말 만들고 다시 풀기', () => play(n), '낱말 만들고 다시 풀기');
           help.scrollIntoView({ block: 'nearest' });
-        } else lesson(make(help, 'span'), mission.clue);
-        feedback.textContent = help.textContent;
+          feedback.textContent = help.textContent;
+        } else {
+          hint.remove();
+          feedback.textContent = lesson(make(help, 'span', 'text-clue'), mission.clue).textContent;
+          if (optional) help.scrollIntoView({ block: 'nearest' });
+        }
       }
       const tracking = mission.sentence && !previewing && !actions.trial && log.steps[index] <= n;
-      const hint = btn(help, 'hint', '단서 보기', () => {
-        if (tracking) {
+      let used = false;
+      function markHint() {
+        if (tracking && !used) {
+          used = true;
           noteAttempt(log, index, hintUsed);
           actions.save();
         }
+      }
+      if (optional && slot) {
+        help.classList.add('with-art');
+        slot.id = 'picture-' + attempt;
+        const toggle = btn(help, 'picture-toggle', '그림 힌트', () => {
+          const open = !!slot.hidden;
+          if (open) markHint();
+          showPicture(open);
+          const label = open ? '그림 접기' : '그림 힌트';
+          caption.textContent = label;
+          toggle.setAttribute('aria-label', label);
+          toggle.setAttribute('aria-expanded', String(open));
+          feedback.textContent = open ? art[1] : '그림을 접었어.';
+          if (open) panel.scrollTop = 0;
+        });
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', slot.id);
+        icon(toggle, 'image');
+        const caption = make(toggle, 'span', '', '그림 힌트');
+      }
+      const hint = btn(help, 'hint', '단서 보기', () => {
+        markHint();
         suggest();
       });
       icon(hint, 'lightbulb');
@@ -672,6 +717,8 @@ export function mountWeek(
           track.children[n].classList.add('lit');
           track.setAttribute('aria-label', n + 1 + '개 완료, 모두 ' + missions.length + '개');
           const start = pick.querySelector('.sound')?.getBoundingClientRect();
+          // Seeing the scene after committing an answer is free reinforcement.
+          if (optional && slot?.hidden) showPicture(true);
           action.before(vista);
           pair.replaceChildren();
           const item = skyWord(mission.target);
@@ -766,7 +813,16 @@ export function mountWeek(
         }
       }
       confirmAnswer(choices, action);
-      landscape(host, place, slot);
+      if (optional) {
+        // Keep the full-size reading prompt on small screens. Only scroll when
+        // the extra picture or text clue has pushed confirmation out of view.
+        choices.addEventListener('click', () => {
+          action.querySelector('.answer-confirm:enabled')?.scrollIntoView({
+            block: 'nearest',
+            behavior: moving() ? 'smooth' : 'instant',
+          });
+        });
+      }
       refresh();
     }
     play(step);
