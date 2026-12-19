@@ -1,4 +1,5 @@
-import { analyze, terms, sources, part, choicesFor } from './index'
+import { recommend, choicesFor, terms } from './recommend'
+import { sources, part } from './index'
 import { subscribeFeed } from '../malbitFeed'
 import notice from './NOTICE.txt?raw'
 import css from './panel.css?raw'
@@ -28,14 +29,14 @@ const samples=['수상 스키 대회에서 수상했어요.', '분모와 분자�
 const levels:Record<string,string>={초:'초등',중:'중등',고:'고등',전문:'전문'}
 const schoolLevel=(s:string)=>levels[s]??'초등'
 const names=Object.keys(terms).sort((a,b)=>a.localeCompare(b,'ko'))
-export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,offline=false){
+export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,offline=false,lens?:typeof import('./lens').mountLens){
   dialog.replaceChildren()
   const host=el(dialog,'div').attachShadow({mode:'open'})
   el(host,'style',css)
   if (!offline) {
     const head=el(host,'header')
-    el(head,'strong','교과 사전')
-    const link=el(head,'a','오프라인 사전 ↗')
+    el(head,'strong','비춤 사전 2.1')
+    const link=el(head,'a','오프라인으로 열기 ↗')
     link.href=import.meta.env.BASE_URL+'engine/'
     link.target='_blank'
     link.rel='noopener noreferrer'
@@ -45,21 +46,27 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
   const tabs=el(main,'nav')
   const context=button(tabs,'문장 분석',()=>change(false))
   const list=button(tabs,'교과 어휘',()=>change(true))
+  const camera=lens?button(tabs,'비춤 렌즈',()=>change(false,true)):undefined
   const body=el(main,'section')
+  let controller:AbortController|undefined
+  let recognized=''
   const credit=el(main,'details')
   el(credit,'summary','자료 출처와 이용 조건')
   el(credit,'p',notice)
-  if (offline) {
-    el(credit,'p','비춤 언어 엔진 2.0 베타 · 2026년 12월판\n사전 예문과 구 표현 12,603건으로 문맥 단서를 수집했습니다. 한국어 위키백과의 35만 문장으로 단서의 빈도를 계산했습니다. 한자가 병기된 8,703건은 뜻을 연결하는 데에도 활용했습니다. 자동 추천에는 오류가 있을 수 있습니다.\n한국어 위키백과 기여자 · 2025-06-11 덤프 · Chang-Su/ko-wiki-250611\nhttps://ko.wikipedia.org/ · https://creativecommons.org/licenses/by-sa/4.0/\n국립국어원 사전의 일부 뜻풀이와 용례를 추출·정리했습니다. 원문과 사용자의 문장은 모델에 저장하지 않습니다.')
-  }
+  el(credit,'p','예문과 구 표현 105,783건을 뜻별로 연결했습니다. 일부는 복합어나 파생어에서 뜻을 추정했습니다. 추천은 틀릴 수 있습니다.')
   let sentence=browse?'':initial||samples[0], query=browse?initial:''
   let refresh=()=>{}
-  function change(search:boolean) {
-    context.setAttribute('aria-pressed',String(!search))
+  function change(search:boolean,scanning=false) {
+    controller?.abort()
+    camera?.setAttribute('aria-pressed',String(scanning))
+    context.setAttribute('aria-pressed',String(!search&&!scanning))
     list.setAttribute('aria-pressed',String(search))
     body.replaceChildren()
     if(search) catalog()
-    else read()
+    else {
+      if(scanning)sentence=recognized
+      read(scanning)
+    }
     dialog.scrollTop=0
   }
   function card(parent:HTMLElement,word:string,origin:string,gloss:string,topics:string[]) {
@@ -114,7 +121,12 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
         el(title,'small',tags.slice(0,2).join(' · ')||'보충 어휘')
         const fill=()=>{
           if(!group.open||group.childElementCount>1) return
-          for (const {origin,topics,gloss} of choicesFor(word)) card(group,word,origin,gloss,topics)
+          const first=recommend(word,true)[0]
+          const rows=choicesFor(word)
+          const top=rows.findIndex(v=>v.origin===first?.origin&&(!first.gloss||v.gloss===first.gloss))
+          if(top>0)rows.unshift(...rows.splice(top,1))
+          if(rows.length>1)el(group,'small','　첫 번째 풀이가 추천한 뜻이에요.','suggested')
+          for (const {origin,topics,gloss} of rows) card(group,word,origin,gloss,topics)
         }
         group.ontoggle=fill
         if(word===query.replace(/\s/g,'')) { group.open=true; fill() }
@@ -136,9 +148,16 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
     subject.onchange=refresh
     refresh()
   }
-  function read(){
-    if(offline) el(body,'p','앞뒤 표현으로 뜻을 찾습니다. 점선이 있는 낱말은 아래에서 직접 뜻을 골라 보세요.','intro')
-    else el(body,'p','문장에 어울리는 뜻을 찾아요. 단서가 부족하면 색을 비워 둬요.')
+  function read(scanning:boolean){
+    if(scanning && lens){
+      controller=new AbortController()
+      const path=offline?'./lens/':import.meta.env.BASE_URL+'engine/lens/'
+      const box=el(body,'div')
+      lens(box,new URL(path,location.href),text=>{input.value=text;update()},controller.signal)
+      const stop=()=>controller?.abort()
+      window.addEventListener('pagehide',stop,{once:true,signal:controller.signal})
+    }
+    el(body,'p','점선은 단서가 적어 먼저 추천한 뜻이에요. 색칠된 낱말을 눌러 뜻을 확인하거나 바꿔 보세요.','intro')
     const input=el(body,'textarea')
     input.placeholder='문장을 써 보세요'
     input.setAttribute('aria-label','분석할 문장')
@@ -148,6 +167,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
     input.maxLength=1200
     input.value=sentence
     const examples=el(body,'div','','row')
+    if(scanning)examples.hidden=true
     if(offline) button(examples,'강도',()=>{input.value=initial;update()})
     const selected=new Map<number,number>()
     for(const [i,label] of ['수상','분자','증발','부상'].entries()) button(examples,label,()=>{input.value=samples[i];update()})
@@ -160,49 +180,70 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
       results.replaceChildren()
       preview.replaceChildren()
       preview.hidden=!sentence
-      const hits=analyze(sentence)
+      const hits=recommend(sentence,true)
       let pos=0, pending=0
       for(const hit of hits) {
         const {word,start,at}=hit
         const choices=choicesFor(word)
         const pick=selected.get(start)
-        const origin=pick===undefined?hit.origin:choices[pick].origin
+        const best=choices.findIndex(v=>v.origin===hit.origin && v.gloss===hit.gloss)
+        const active=pick??(best>=0?best:Math.max(0,choices.findIndex(v=>v.origin===hit.origin)))
+        const origin=choices[active].origin
+        const provisional=pick===undefined && hit.provisional
+        if(provisional)pending++
+        const group=el(results,'section','','result')
+        group.tabIndex=-1
+        preview.append(sentence.slice(pos,start))
+        pos=start
+        const token=button(preview,'',()=>group.focus(),'token')
+        token.setAttribute('aria-label',word+(provisional?' 추천 뜻 보기':' 뜻 보기'))
         for(const [i,offset] of at.entries()){
-          preview.append(sentence.slice(pos,offset))
-          const glyph=el(preview,'span',sentence[offset])
-          const entry=origin&&part(word[i],origin[i])
+          token.append(sentence.slice(pos,offset))
+          const glyph=el(token,'span',sentence[offset],provisional?'pending':'')
+          const entry=part(word[i],origin[i])
           if(entry)glyph.style.color=entry.color
-          else if(!origin)glyph.className='pending'
           pos=offset+1
         }
-        const group=el(results,'section')
         const info=el(group,'div','','row')
-        if(!origin)pending++
-        el(info,'small',pick!==undefined?'직접 고른 뜻':!origin?word+' · 뜻을 골라 보세요':hit.clue?(hit.learned?'예문 단서 · ':'문맥 단서 · ')+hit.clue:'교과 어휘')
-        if(pick!==undefined)button(info,'선택 취소',()=>{selected.delete(start);refresh()})
-        const options=el(group,'details')
-        el(options,'summary',origin?'다른 뜻 확인':'뜻 후보 '+choices.length+'개')
-        options.open=!origin
-        let shown=false
-        for (const [i,c] of choices.entries()) {
-          const current=pick!==undefined?i===pick:origin===c.origin && (!hit.gloss||hit.gloss===c.gloss||choices.filter(v=>v.origin===origin).length===1)
-          const box=card(current?group:options,word,c.origin,current&&pick===undefined?hit.gloss||c.gloss:c.gloss,c.topics)
-          if(current)shown=true
-          else button(box,'이 뜻 선택',()=>{selected.set(start,i);refresh()})
+        el(info,'small',pick!==undefined?'직접 고른 뜻':provisional?'추천 · '+hit.basis:hit.clue?(hit.learned?'예문 단서 · ':'문맥 단서 · ')+hit.clue:hit.basis||'교과 어휘',provisional?'suggested':'')
+        function select(i?:number){
+          if(i===undefined)selected.delete(start)
+          else selected.set(start,i)
+          const index=Array.from(results.children).indexOf(group)
+          refresh()
+          ;(results.children[index] as HTMLElement)?.focus()
         }
-        if(shown && choices.length===1)options.remove()
-        else group.append(options)
+        if(pick!==undefined)button(info,'선택 취소',()=>select())
+        else if(provisional)button(info,'이 뜻이 맞아요',()=>select(active))
+        const c=choices[active]
+        card(group,word,c.origin,pick===undefined?hit.gloss||c.gloss:c.gloss,c.topics)
+        if(choices.length>1){
+          const options=el(group,'details')
+          el(options,'summary','다른 뜻 확인 · '+(choices.length-1)+'개')
+          for (const [i,v] of choices.entries()) {
+            if(i===active)continue
+            const box=card(options,word,v.origin,v.gloss,v.topics)
+            button(box,'이 뜻 선택',()=>select(i))
+          }
+        }
       }
       preview.append(sentence.slice(pos))
-      status.textContent=!sentence?'문장을 입력하거나 예시를 골라 보세요.':!hits.length?'이 문장에서 교과 어휘를 찾지 못했어요.':
-        '찾은 낱말 '+hits.length+'개 · 뜻 확인 '+pending+'개'
+      status.textContent=!sentence.trim()?'문장을 입력하거나 예시를 골라 보세요.':!hits.length?'등록된 낱말을 찾지 못했어요. 짧은 낱말로 다시 검색해 보세요.':
+        '찾은 낱말 '+hits.length+'개'+(pending?' · 점선 추천 '+pending+'개':'')
+      if(!hits.length && sentence.trim()){
+        const k=sentence.trim().replace(/\s/g,'')
+        const close=names.filter(t=>t.startsWith(k)||k.startsWith(t)).slice(0,4)
+        const links=el(results,'div','','row')
+        for(const w of close)button(links,w,()=>{query=w;change(true)})
+        button(links,'교과 어휘에서 찾기',()=>{query=close.length?k:'';change(true)})
+      }
     }
-    function update(){sentence=input.value;selected.clear();refresh()}
+    function update(){sentence=input.value;if(scanning)recognized=sentence;selected.clear();refresh()}
     input.oninput=()=>{if(input.value.length>1200) input.value=input.value.slice(0,1200); update()}
     refresh()
   }
-  change(browse)
+  change(browse,!!camera && new URLSearchParams(location.search).get('study')==='lens')
   host.querySelector<HTMLButtonElement>('header button')?.focus({preventScroll:true})
   const off=subscribeFeed(()=>refresh())
-  dialog.addEventListener('close',off,{once:true})
+  dialog.addEventListener('close',()=>{controller?.abort();off()},{once:true})
 }

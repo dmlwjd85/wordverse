@@ -2,7 +2,7 @@
 const scope = self.registration.scope
 const prefix = 'bichum-offline-' + new URL(scope).pathname + '-'
 const cacheName = prefix + '__HASH__'
-const assets = ['index.html', 'manifest.webmanifest', '192.png', '512.png'].map(path=>scope+path)
+const assets = ['index.html', 'manifest.webmanifest', '192.png', '512.png',/*LENS_FILES*/].map(path=>scope+path)
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache = await caches.open(cacheName)

@@ -100,7 +100,7 @@ export function dictionary(
       b.setAttribute('aria-pressed', String(b.textContent === query));
     grid.replaceChildren();
     note.textContent =
-      '비춤 표준 사전 v' + feedVersion() + ' · 음과 한자 ' + total.toLocaleString('ko-KR') + '쌍';
+      '비춤 사전 2.1 · 색상표 v' + feedVersion() + ' · 음과 한자 ' + total.toLocaleString('ko-KR') + '쌍';
     if (cards.length) {
       line.textContent =
         cards.length > 1 ? '같은 낱말처럼 보여도 장면이 달라.' : '어떤 뜻이 숨어 있을까?';
@@ -176,15 +176,15 @@ export function dictionary(
       }
     } else {
       line.textContent = query
-        ? '교과 사전에서 찾거나 한 글자씩 살펴보세요.'
+        ? '교과 어휘에서 찾거나 한 글자씩 살펴보세요.'
         : '궁금한 글자를 하나 골라 봐.';
       if (query)
         btn(
           grid,
           'dict-chip',
-          '교과 사전에서 찾기',
+          '교과 어휘에서 찾기',
           () => openSchool(field.value.trim(), !/\s/.test(field.value.trim())),
-          '교과 사전에서 찾기',
+          '교과 어휘에서 찾기',
         );
       const sounds = new Set(dictionaryEntries().map(([key]) => key[0]));
       for (const ch of new Set(query)) {

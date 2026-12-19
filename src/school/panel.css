@@ -31,3 +31,16 @@ header a{color:#8bf1c8;font-size:14px;text-underline-offset:4px}
 .intro{color:#c1cfe5;font-size:15px}
 .preview{border-left:3px solid #67e7bc;padding:12px 14px;background:#10223e;border-radius:0 12px 12px 0}
 :focus-visible{outline:3px solid #8bf1c8;outline-offset:2px}
+.preview .token{font:inherit;background:none;display:inline;padding:0;min-height:0;border:0;border-radius:4px;white-space:inherit}
+.preview .token:hover,.preview .token:focus-visible{background:#283f66}
+.result{scroll-margin-top:85px}
+.result:focus{outline:2px solid #8bf1c8;outline-offset:3px;border-radius:12px}
+.suggested{color:#ffe39c}
+nav button{padding-inline:4px;font-size:clamp(13px,3.9vw,16px)}
+header strong{font-size:18px}
+.lens{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;background:#13294b;border-radius:16px}
+.lens button:first-child{background:#8bf1c8;color:#07203a;border-color:#8bf1c8;font-weight:bold}
+.lens button:disabled{opacity:.55;cursor:progress}
+.lens p{grid-column:1/-1;margin:0;color:#dce9ff;font-size:14px}
+.row[hidden]{display:none}
+@media(max-width:400px){header{padding:10px 3%;gap:4px}header a{font-size:12px}header button{padding:5px 8px}header strong{font-size:16px}}
