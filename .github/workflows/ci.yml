@@ -35,3 +35,24 @@ jobs:
 
       - name: Check GitHub Pages base path
         run: grep -q '/wordverse/' dist/index.html
+
+  shared:
+    name: 비춤 픽쳐북과 공통 파일 일치 확인
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Checkout 비춤 픽쳐북 (공통 파일만)
+        uses: actions/checkout@v7
+        with:
+          repository: dmlwjd85/picbook
+          path: .picbook
+          sparse-checkout: |
+            src/school
+            src/lib
+            scripts
+
+      # 어긋나도 막지는 않는다. 두 저장소를 동시에 합칠 수 없어서, 실행 요약에 경고로만 남긴다.
+      - name: Compare shared files
+        run: node scripts/check-shared.mjs .picbook --warn
