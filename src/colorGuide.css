@@ -245,18 +245,13 @@
     width: 36px;
     height: 36px;
   }
-  #malbit-home .brand b {
-    font-size: 17px;
-  }
-  #malbit-home .brandstar {
-    width: 32px;
-    height: 32px;
+  #malbit-home .wvworld:not(.opening) .brand img {
+    width: clamp(62px, 20cqw, 82px);
   }
 }
 @container (max-width: 365px) {
-  #malbit-home.trying .brandstar,
-  #malbit-home .opening .brandstar {
-    display: none;
+  #malbit-home .brand img {
+    width: 68px;
   }
 }
 
@@ -277,5 +272,21 @@
   }
   #malbit-home .tier-list li > small {
     font-size: 13px;
+  }
+}
+
+@container (max-width: 365px) or ((min-width: 591px) and (max-width: 635px)) {
+  #malbit-home .wvworld header .tools .color-help {
+    width: 36px;
+    padding: 0;
+  }
+  #malbit-home .tools .color-help .guide-dots {
+    display: flex;
+  }
+  #malbit-home .tools .color-help span:last-child {
+    display: none;
+  }
+  #malbit-home .opening .tools {
+    gap: 4px;
   }
 }

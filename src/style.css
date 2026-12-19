@@ -128,34 +128,34 @@ main {
   justify-content: space-between;
   pointer-events: none;
   gap: 12px;
-  background: linear-gradient(#04071b80, transparent);
+  background: linear-gradient(105deg, #08112bf2, #111d40d9, #080f29ed);
+  border-bottom: 1px solid #bdceff26;
 }
 #malbit-home .brand {
-  gap: 6px;
-  text-shadow: 0 1px 22px #a9c6ff5c;
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  min-height: 40px;
+  color: #ffdf9d;
+  text-decoration: none;
+  pointer-events: auto;
+  white-space: nowrap;
 }
-#malbit-home .brandstar {
-  width: 52px;
-  height: 52px;
+#malbit-home .brand img {
+  width: clamp(82px, 10cqw, 112px);
+  height: auto;
 }
 #malbit-home .brand > span {
-  display: grid;
-  gap: 5px;
-  justify-items: center;
+  font-size: clamp(15px, 1.6cqw, 19px);
+  font-weight: 750;
+  line-height: 1.15;
+  padding-left: 12px;
+  border-left: 1px solid #bdceff55;
 }
-#malbit-home .brand b {
-  font-size: clamp(21px, 2.2cqw, 28px);
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  line-height: 1.14;
-}
-#malbit-home .brand small {
-  font:
-    650 9px/1 system-ui,
-    sans-serif;
-  letter-spacing: 0.25em;
-  margin-right: -0.25em;
-  color: #dce7ff;
+#malbit-home .brand:focus-visible {
+  outline: 3px solid #ffdf9d;
+  outline-offset: 3px;
 }
 #malbit-home nav {
   position: absolute;
@@ -750,16 +750,11 @@ main {
   }
 }
 @container (max-width:740px) {
-  #malbit-home .brandstar {
-    width: 39px;
-    height: 39px;
+  #malbit-home .brand {
+    gap: 8px;
   }
-  #malbit-home .brand b {
-    font-size: 19px;
-  }
-  #malbit-home .brand small {
-    font-size: 8px;
-    letter-spacing: 0.2em;
+  #malbit-home .brand > span {
+    padding-left: 8px;
   }
   #malbit-home nav {
     gap: 19px;
@@ -812,10 +807,6 @@ main {
   #malbit-home .navitem svg {
     width: 17px;
     height: 17px;
-  }
-  #malbit-home .brandstar {
-    width: 41px;
-    height: 41px;
   }
   #malbit-home .crumbs {
     top: 111px;

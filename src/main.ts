@@ -1161,7 +1161,6 @@ q('.back').onclick = () => {
   const prev = trail.pop();
   if (prev) visit(prev, undefined, undefined, false);
 };
-q('.brand').onclick = () => trial ? location.assign(school ? '/picbook/school/' : './') : show('arrival');
 q('.skip').onclick = () => show('week');
 q('.overview').onclick = () => show('home', !sky.overview);
 root.querySelectorAll<HTMLElement>('.navitem').forEach((b) => {

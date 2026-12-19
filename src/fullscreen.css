@@ -1,12 +1,6 @@
 :root:is(:fullscreen, .window-fit) #malbit-home {
   max-width: none;
 }
-.window-fit #malbit-home .wvworld:not(.opening) .brand {
-  display: none;
-}
-.window-fit #malbit-home .wvworld:not(.opening) header {
-  justify-content: flex-end;
-}
 #malbit-home .screen-hint:not(:empty) {
   position: absolute;
   z-index: 11;
@@ -117,5 +111,10 @@
   #malbit-home .opening .account-name {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+@container (max-width: 590px) {
+  #malbit-home .opening header:has(.screen-guide:not([hidden])) .skip {
+    top: 112px;
   }
 }

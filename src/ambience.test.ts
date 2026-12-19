@@ -97,7 +97,7 @@ async function flush() {
 describe('비춤 소리', () => {
   it('오디오 주소를 사이트 경로 아래에 둔다', () => {
     expect(bgmUrl()).toBe(import.meta.env.BASE_URL + 'audio/wordverse-bgm.mp3');
-    expect(greetingUrl()).toBe(import.meta.env.BASE_URL + 'audio/wordverse-greeting.mp3');
+    expect(greetingUrl()).toBe(import.meta.env.BASE_URL + 'audio/bichum-vocabulary-greeting.mp3');
     expect(import.meta.env.BASE_URL.endsWith('/')).toBe(true);
     expect(bgmUrl()).not.toBe(greetingUrl());
   });
