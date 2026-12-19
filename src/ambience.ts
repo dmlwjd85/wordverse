@@ -39,7 +39,7 @@ export function bgmUrl() {
 }
 
 export function greetingUrl() {
-  return import.meta.env.BASE_URL + 'audio/wordverse-greeting.mp3';
+  return import.meta.env.BASE_URL + 'audio/bichum-vocabulary-greeting.mp3';
 }
 
 export function createAmbience(bed: Bed, store: SoundStore) {
