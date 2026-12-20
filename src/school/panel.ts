@@ -1,4 +1,4 @@
-import {names,senseIndex,clearIndex,filteredChoices,links,identity,notebook,savedItem,matchesFor,searchWords,type ReadKey} from './browse'
+import {names,senseIndex,clearIndex,filteredChoices,links,identity,notebook,savedItem,matchesFor,isRootQuery,searchWords,type ReadKey} from './browse'
 import {edition} from './edition24'
 import { recommend, choicesFor, terms } from './recommend'
 import { glyph as finishGlyph } from './finish'
@@ -231,13 +231,13 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
       readings.replaceChildren()
       const keys=matchesFor(q)
       if(active&&!keys.includes(active))active=undefined
-      const label=keys.length&&keys.every(k=>k.hun.replace(/\s/g,'')+k.sound===q)
+      const label=isRootQuery(query,keys)
       if(!active&&label&&keys.length===1)active=keys[0]
       if(keys.length){
         const msg=el(readings,'div','','row')
         el(msg,'small',keys.length+'가지 뜻 · 뜻을 고르면 같은 글자를 쓰는 낱말만 보여요.')
         const group=el(readings,'div','','row roots')
-        if(!label&&keys.length>1){
+        if(!label&&(keys.length>1||terms[q])){
           const reset=button(group,'모두',()=>{active=undefined;refresh()})
           reset.setAttribute('aria-pressed',String(!active))
         }
