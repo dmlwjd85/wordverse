@@ -5,6 +5,26 @@ const rule=(origin:string,cue:string,gloss?:string):Evidence=>({origin,cue:cue.t
 export function nearbySense(word:string,l:string,r:string,following=''):Evidence|undefined{
   let m
   switch(word){
+    case '보수':
+      if(/(?:^|[^0-9])(?:1|2|9|10)\s*의\s*$/u.test(l) &&
+          !/^(?:적|주의|파|당)|정당|선거|수리|공사|연봉|지급/u.test(r))return rule('補數','수의 보수')
+      if(/이진수|십진수|진법|비트열|뺄셈|음의 정수/u.test(l+' '+r)&&!/^(?:적|주의|파|당)/u.test(r))return rule('補數','수의 표현')
+      break
+    case '공부':
+      if(/^(?:하|했|할|한|합|해|시켜|시킨|를\s*(?:하|했|시작|해|마치|열심히))/u.test(r)||
+          /(?:수학|영어|국어|한자|시험|학교|열심히|혼자서)\s*$/u.test(l))return rule('工夫','배우다')
+      if(/지적공사|등기부|지적도|토지대장|토지 대장|토지의|등기소|지적\s*$/u.test(l))return rule('公簿','공적 장부')
+      break
+    case '급수':
+      if(/수열|부분합|수렴|발산|등비|무한급수|무한히 더/u.test(l+' '+r))
+        return rule('級數','수열','수열의 항을 차례대로 더한 식. 무한급수의 합은 부분합이 어떤 값에 가까워지는지로 정합니다.')
+      break
+    case '수렴':
+    case '발산':
+      if(/수열|급수|부분합|극한값|함숫값/u.test(l+' '+r)&&!/의견|여론|요구|에너지|스트레스/u.test(l+' '+r))
+        return word==='수렴'?rule('收斂','극한','수열이나 함수의 값 등이 일정한 값에 한없이 가까워지는 일.'):
+          rule('發散','극한','수열이나 함수의 값 등이 하나의 유한한 값에 가까워지지 않는 일.')
+      break
     case '경도':
       if(/위도|자오선|동경|서경|지구본|본초|좌표/u.test(l+' '+r))return rule('經度','위치')
       if(/광물|다이아몬드|긁|단단|모스|재료|강철/u.test(l+' '+r))return rule('硬度','단단함')

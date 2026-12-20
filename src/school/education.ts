@@ -145,6 +145,20 @@ export function educationIndex(base:typeof Terms){
     if(/실과\s*바늘/u.test(text)){
       hits=hits.filter(h=>h.word!=='실과'||!/^\s*바늘/u.test(text.slice(h.end,h.end+12)))
     }
+    // 공고상 can name a historical meal. In job and trade notices it is
+    // 공고 plus the suffix -상. Leave that suffix in the original ink.
+    if(text.includes('공고상')){
+      hits=hits.map(h=>{
+        if(h.word!=='공고상'||h.end-h.start!==3||printed(text.slice(h.end,h.end+44),h.choices))return h
+        const before=text.slice(Math.max(0,h.start-12),h.start)
+        const after=text.slice(h.end,h.end+14)
+        if(!/(?:모집|채용|수출입|수입|입찰|분양|사업|선발|시행|전형|안내)\s*$/u.test(before)&&
+           !/^(?:의|에|에는|에서|으로는|으로)?\s*(?:자격|요건|기준|접수|기한|일정|채용|모집|수입|수출|지원|조건|명시|제한)/u.test(after))return h
+        const choices=terms['공고']?.[1],entry=choices?.find(v=>v[0]==='公告')
+        if(!entry)return h
+        return {word:'공고',start:h.start,end:h.end-1,at:h.at.slice(0,-1),choices,origin:entry[0],gloss:entry[2],provisional:true,basis:'공고와 접미사'}
+      })
+    }
     // In coordinated nouns, 과 is a particle. Keep explicit department names.
     if(text.includes('과')){
       hits=hits.map(h=>{
