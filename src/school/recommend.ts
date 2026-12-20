@@ -1,4 +1,5 @@
 // Keep suggestions separate from confirmed colours and evidence-only evaluation.
+import { general,canRead,neighbour } from './general'
 import { news } from './news'
 import { createIndex, terms as base, clues, toReadingTerms, type Hit } from './index'
 import { model } from './v2'
@@ -15,7 +16,13 @@ for(const [word,entries] of Object.entries(news)){
   const rules=entries.flatMap(([h,,g,cue])=>cue?[[h,cue,g] as [string,string,string]]:[])
   if(rules.length)localClues[word]=[...rules,...(clues[word]??[])]
 }
-const dict=createIndex(copy,localClues)
+for(const [word,rows] of Object.entries(general)){
+  if(copy[word])throw Error('Duplicate supplemental term: '+word)
+  copy[word]=[[],rows.map(([root,definition])=>[root,['일반 어휘'],definition]),rows.length>1?1:0]
+}
+const joined={...general,...Object.fromEntries(
+  ['주식매매','신문기사','경제신문','개인투자자','기관투자자','증권계좌','현재기온','기준금리'].map(w=>[w,true]))}
+const dict=createIndex(copy,localClues,{entries:joined,canRead})
 dict.installModel(model)
 export const {choicesFor,terms}=dict
 let ranker:ReturnType<typeof prepareRanker> | undefined
@@ -24,7 +31,11 @@ function suggest(hit:Hit,left:string,right:string) {
   if (!options.length) return
   let best=options[0]
   let basis='사전 후보'
-  if(hit.choices.length>1 && !news[hit.word]) {
+  if(general[hit.word]){
+    const match=neighbour(hit.word,left,right)
+    best=options.find(v=>v.origin===match)??best
+    basis=match?'주변 표현':'일반 사전 후보'
+  } else if(hit.choices.length>1 && !news[hit.word]) {
     ranker ??= prepareRanker(JSON.parse(raw))
     const ranked=ranker.rank(hit.word,left,right)
     const first=ranked[0]
@@ -45,11 +56,11 @@ export function recommend(text:string, lookup=false) {
   const hits=dict.analyze(text,suggest)
   // Standalone dictionary queries may be suppressed as native grammatical forms in prose.
   const word=text.trim()
-  if(lookup && !hits.length && /^[가-힣]+$/.test(word) && terms[word]){
+  if(lookup && /^[가-힣]+$/.test(word) && terms[word] && hits[0]?.word!==word){
     const start=text.indexOf(word)
     const hit:Hit={word,start,end:start+word.length,at:[...word].map((_,i)=>start+i),choices:terms[word][1]}
     suggest(hit,'','')
-    hits.push(hit)
+    return [hit]
   }
   return hits
 }

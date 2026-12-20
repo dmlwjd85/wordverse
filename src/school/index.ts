@@ -36,7 +36,8 @@ for (const [word, [extra]] of Object.entries(collocations)) {
 
 // A separate index prevents opening the recommendation panel from changing
 // scoring, the lesson dictionary or approved book colours in the host app.
-export function createIndex(terms:Record<string,Term>, contextClues=clues) {
+export function createIndex(terms:Record<string,Term>, contextClues=clues,
+  supplement?:{entries:Record<string,unknown>,canRead:(word:string,suffix:string,text:string,start:number,end:number)=>boolean}) {
   const clues=contextClues
   let infer: ReturnType<typeof contextMatcher> | undefined
   function installModel(model: Model) {
@@ -56,8 +57,9 @@ export function createIndex(terms:Record<string,Term>, contextClues=clues) {
     const prefix = new Map<string,string[]>()
     const patterns = new Map<string,{h:string;gloss:string;re:RegExp}[]>()
     for (const name of Object.keys(terms)) {
-      if (!prefix.has(name[0])) prefix.set(name[0], [])
-      prefix.get(name[0])!.push(name)
+      const key=name.slice(0,2)
+      if (!prefix.has(key)) prefix.set(key, [])
+      prefix.get(key)!.push(name)
       if (clues[name]) patterns.set(name, clues[name].map(([h, cue, gloss]) =>
         ({h, gloss, re: new RegExp(cue.replaceAll('_','\\s*'), 'gu')})))
     }
@@ -68,18 +70,40 @@ export function createIndex(terms:Record<string,Term>, contextClues=clues) {
     const extraEnding = /^(?:들)?(?:이나마|이며|만으로는|만으로|만이|에다|에게는|에게도|에서만|에서는|에서도|에서부터|끼리|끼리의|끼리는|께서|만큼|만큼은|처럼|같이|라도|이라도|이라서|이니까|이요|이오|이지|이시다|이었습니다|이었던|였습니다|였던|니까|라서|여서|임을|으로나|에라도|인즉|야|다|라)$/u
     // Productive nominal forms in connected prose. Only use the extended
     // recognizer for recommendations, never for the original 2.0 evidence path.
-    const inflected=/^(?:들)?(?:(?:이|였|이었|이시|이셨)(?:었다|다|지만|었다고|고|고도|겠지|지|지요|냐|네|었지|는지|는지도|으며|거나|던|더라|던지|던지라|었다는|다는|어도|라면|었던|구나|군요|소|을까|음|음이|음에도)|(?:으로|에|에서|에게|한테|로|께|까지|부터|만으로|뿐|쯤)(?:도|나|다가|다|서도|서|서는|까지|조차|마저|만|야|인|으로|는|라면|론|이다|이더라)|(?:이?라(?:든지|든가|면|고도|고는)|이?든지|임에도|인지도|인지는|이기도|이란다|이다시피|들이야|만으론|님(?:은|이|도|을|의)?))$/u
+    const inflected=/^(?:들)?(?:(?:이|였|이었|이시|이셨)(?:었다|다|지만|었다고|고|고도|겠지|지|지요|냐|네|었지|는지|는지도|으며|거나|던|더라|던지|던지라|었다는|다는|어도|라면|었던|구나|군요|소|을까|음|음이|음에도)|(?:으로|에|에서|에게|한테|로|께|까지|부터|만으로|뿐|쯤)(?:도|나|라도|만큼은|만큼도|도요|부터는|부터가|다가|다|서도|서|서는|까지|조차|마저|만|야|인|으로|는|라면|론|이다|이더라)|(?:이?라(?:든지|든가|면|고도|고는)|이?든지|임에도|인지도|인지는|이기도|이란다|이다시피|들이야|만으론|님(?:은|이|도|을|의)?))$/u
     function findAt(text:string, start:number, extended=false): Hit | undefined {
-      for (const word of prefix.get(text[start]) || []) {
+      // Match two initial syllables to avoid a linear scan over hundreds of nouns.
+      let second=start+1
+      while (text[second]===' ') second++
+      if (!text[second]) return
+      for (const word of prefix.get(text[start]+text[second]) || []) {
+        const added=!!supplement?.entries[word]
+        // Do not consume neighbouring words to manufacture a new dictionary term.
+        if (added && !text.startsWith(word,start)) continue
         let p = start; const at:number[] = [];
         for (const ch of word) {
-          if (word.length >= 3 && at.length) while (text[p] === ' ') p++;
+          if (!added && word.length >= 3 && at.length) while (text[p] === ' ') p++;
           if (text[p] !== ch) break;
           at.push(p++);
         }
         if (at.length !== word.length) continue;
         const suffix = /^[가-힣]+/u.exec(text.slice(p))?.[0];
         if (suffix && !particle.test(suffix) && !ending.test(suffix) && !(infer && extraEnding.test(suffix)) && !(extended && inflected.test(suffix))) continue;
+        // When a noun also looks like a shorter noun plus a case marker, keep
+        // the grammatical ending uncoloured in prose. Exact searches still work.
+        if(added && !suffix && word.length>2 && /[이가도과의로인]$/.test(word)
+          && terms[word.slice(0,-1)] && (start>0 || p<text.length))continue
+        // A possessor plus 의 is a grammatical reading, not weak evidence for 儺儀.
+        // Deliberate single-term lookup is handled by recommend(...,true) below.
+        if(word==='나의'){
+          const explicit=/^\s*[（(]儺儀[）)]/.test(text.slice(p,p+10))
+          const ritual=suffix && (
+            (/^(를|가|는|란|인|라고|라)$/.test(suffix) &&
+             /(?:제주|풍속|역신|액막이|민속)[^.!?。\n]{0,12}$/.test(text.slice(Math.max(0,start-15),start))) ||
+            /^(?:를|가|는|의|란|인|라고|라)[^.!?。\n]{0,9}(?:거행|행하|지내|지냈|제주|풍속|의식|역신|액막이|민속)/.test(text.slice(p,p+18)))
+          if(!explicit&&!ritual)continue
+        }else if (supplement && !supplement.canRead(word,suffix??'',text,start,p)) continue
+        if (word==='매도' && !suffix && /^(?:\s+)(?:먼저\s+)?(?:맞|때리|들어)/.test(text.slice(p,p+12))) continue
         if (word==='수도' && /(?:할|볼|될|갈|올|질|줄|쓸|알|살|둘|낼|될|놓을|없을|있을|먹을|읽을) +$/.test(text.slice(0,start))) continue;
         if (word==='개인' && /(?:[0-9]|한|두|세|네|다섯|여섯) *$/.test(text.slice(0,start))) continue;
         // Time expressions and common endings are not the homophones in the lexicon.
