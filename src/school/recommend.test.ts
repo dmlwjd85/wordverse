@@ -1,5 +1,7 @@
+import {effectiveOrigins} from './edition24'
+import { extraSenses } from './context22'
 import {it,expect,vi} from 'vitest'
-import {recommend,terms,choicesFor} from './recommend'
+import {recommend,terms,choicesFor,rankingTerms} from './recommend'
 import {general} from './general'
 import {news} from './news'
 import {approved, startFeed} from '../malbitFeed'
@@ -40,8 +42,8 @@ it('covers the complete multiple-origin inventory, with no raw sentence table',(
   const model=JSON.parse(raw) as RankData
   expect(Object.keys(model.profiles)).toHaveLength(1735)
   expect(atob(model.vectors).length).toBe(model.vocab.length*96)
-  for (const [w,[,variants]] of Object.entries(terms)) {
-    if(variants.length>1 && !news[w] && !general[w])expect(Object.keys(model.profiles[w])).toEqual(variants.map(v=>v[0]))
+  for (const [w,[,variants]] of Object.entries(rankingTerms)) {
+    if(variants.length>1 && !news[w] && !general[w])expect(effectiveOrigins(w,Object.keys(model.profiles[w]))).toEqual(variants.filter(v=>!extraSenses[w]?.some(([h])=>v[0]===h)).map(v=>v[0]))
   }
   expect(model.trees.length).toBeGreaterThan(0)
   expect(model.stats.trainingQueries).toBe(13042)

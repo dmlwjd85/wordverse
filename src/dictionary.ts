@@ -90,6 +90,7 @@ export function dictionary(
     btn(shortcuts, 'dict-chip', sample + ' 찾기', () => select(sample), sample);
   }
   btn(shortcuts, 'dict-chip', '문장 분석', () => openSchool(field.value.trim()), '문장 분석');
+  btn(shortcuts, 'dict-chip', '훈음·한자 검색', () => openSchool(field.value.trim(), true), '훈음·한자 검색');
   const line = make(box, 'div', 'dict-summary');
   line.setAttribute('role', 'status');
   const grid = make(box, 'div', 'dict-grid');
@@ -100,7 +101,7 @@ export function dictionary(
       b.setAttribute('aria-pressed', String(b.textContent === query));
     grid.replaceChildren();
     note.textContent =
-      '비춤 사전 2.1 · 색상표 v' + feedVersion() + ' · 음과 한자 ' + total.toLocaleString('ko-KR') + '쌍';
+      '비춤 사전 2.4.1 · 색상표 v' + feedVersion() + ' · 음과 한자 ' + total.toLocaleString('ko-KR') + '쌍';
     if (cards.length) {
       line.textContent =
         cards.length > 1 ? '같은 낱말처럼 보여도 장면이 달라.' : '어떤 뜻이 숨어 있을까?';
