@@ -1,7 +1,13 @@
 // Shared with 비춤 어휘. Only the key record determines the start time.
-// Its first increment and creation of the owner's pass are one Firestore commit.
+// Both channels start when the coupon is registered: its first increment and
+// creation of the owner's pass are one Firestore commit.
 // The claim cannot set its own expiry or update its redemption timestamp.
+// A purchased (NP) coupon must be registered before its deadline. The order
+// service stores that deadline in the key record as validUntil.
 export const terms = [30, 90, 180, 365] as const
+/** 결제 후 등록 기한(일). 서버가 쓴 validUntil이 없을 때만 이 값으로 계산한다. */
+export const registerDays = 365
+const DAY = 86400000
 export type Days = (typeof terms)[number]
 export const keyPattern = /^(BM|NP)[A-HJ-NP-Z2-9]{16}$/
 export const voucherId = (key: string) => 'voucher_' + key
@@ -17,6 +23,8 @@ export type Coupon = {
   paidAt: string
   usedAt: string
   expiresAt: string
+  /** 구매(NP) 쿠폰의 등록 기한. 선물(BM) 쿠폰은 빈 문자열 */
+  registerBy: string
   state: 'issued' | 'active' | 'expired' | 'revoked'
   orderTail: string
 }
@@ -32,6 +40,13 @@ type Fields = {
   orderTail?: unknown
   revokedAt?: unknown
   redeemedAt?: unknown
+  validUntil?: unknown
+}
+// The deadline arrives as an ISO string (REST) or a Firestore Timestamp (SDK).
+function instant(value: unknown) {
+  if (typeof value === 'string') return Date.parse(value)
+  const stamp = value as { toMillis?: () => number } | null
+  return stamp && typeof stamp.toMillis === 'function' ? Number(stamp.toMillis()) : NaN
 }
 export function parseCoupon(key: string, d: Fields, updated: string, now = Date.now()): Coupon | null {
   if (!keyPattern.test(key) || d.category !== voucherId(key) || d.channel !== key.slice(0, 2))
@@ -50,15 +65,22 @@ export function parseCoupon(key: string, d: Fields, updated: string, now = Date.
   const usedAt = d.uses === 1 ? (revoked ? String(d.redeemedAt || '') : updated) : ''
   if (!Date.parse(createdAt) || (channel === 'NP' && !Date.parse(paidAt))) return null
   if (d.uses && !revoked && !Date.parse(usedAt)) return null
-  const from = Date.parse(paidAt || usedAt)
-  const expiresAt = from ? new Date(from + days * 86400000).toISOString() : ''
+  // The period runs from registration for both channels. Payment time only
+  // bounds how long a purchased coupon may wait to be registered.
+  const from = Date.parse(usedAt) || 0
+  const expiresAt = from ? new Date(from + days * DAY).toISOString() : ''
+  const deadline =
+    channel === 'NP' ? instant(d.validUntil) || Date.parse(paidAt) + registerDays * DAY : 0
+  const registerBy = deadline ? new Date(deadline).toISOString() : ''
   const state = revoked
     ? 'revoked'
-    : from && from + days * 86400000 <= now
-      ? 'expired'
-      : !d.uses
-        ? 'issued'
+    : from
+      ? from + days * DAY <= now
+        ? 'expired'
         : 'active'
+      : deadline && deadline <= now
+        ? 'expired'
+        : 'issued'
   return {
     key,
     channel,
@@ -68,6 +90,7 @@ export function parseCoupon(key: string, d: Fields, updated: string, now = Date.
     paidAt,
     usedAt,
     expiresAt,
+    registerBy,
     state,
     orderTail: String(d.orderTail || ''),
   }
@@ -111,6 +134,7 @@ export async function readCoupon(
       orderTail: f.orderTail?.stringValue,
       revokedAt: f.revokedAt?.stringValue,
       redeemedAt: f.redeemedAt?.stringValue,
+      validUntil: f.validUntil?.timestampValue,
     },
     updateTime,
   )
