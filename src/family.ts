@@ -69,6 +69,32 @@ export function setupFamily(
     data: (Family & { access: Access; room?: { childId: string; until: number } }) | undefined,
     current: Child | undefined,
     queue: Outbox | undefined;
+  // Only a lesson in the foreground counts. The family dialog, map, preview
+  // and login screens must never make a child look active.
+  let study: ReturnType<Service['studyPulse']> | undefined;
+  const drawer = root.querySelector<HTMLElement>('.drawer');
+  const exercises = '.encounter, .teen-options, .general-options';
+  const studying = () => !dialog.open && !!drawer?.querySelector(exercises);
+  if (drawer) {
+    let lesson: Element | null = null;
+    new MutationObserver(() => {
+      const next = drawer.querySelector(exercises);
+      if (lesson === next) return;
+      lesson = next;
+      if (next && studying()) study?.touch();
+      else if (!drawer.querySelector('.expedition.loading')) study?.stop();
+    }).observe(drawer, {childList:true, subtree:true});
+    const activity = () => { if (studying()) study?.touch(); };
+    drawer.addEventListener('click', activity, true);
+    drawer.addEventListener('keydown', activity, true);
+    new MutationObserver(() => { if (dialog.open) study?.stop(); })
+      .observe(dialog, {attributes:true,attributeFilter:['open']});
+  }
+  function changeReader(child?: Child) {
+    study?.dispose();
+    study = uid && child ? svc.studyPulse(uid, child.id) : undefined;
+    current = child;
+  }
   let previewing = false;
   const mergeFrom = !school && new URLSearchParams(location.search).get('merge');
   const returnHome = () =>
@@ -238,7 +264,7 @@ export function setupFamily(
     if (!data || !fullAccess(data.access)) return;
     lock(false);
     previewing = true;
-    current = undefined;
+    changeReader();
     remember('preview');
     dialog.close();
     select(journal(), data.access, true);
@@ -254,7 +280,7 @@ export function setupFamily(
     if (!data) return;
     lock(false);
     previewing = false;
-    current = child;
+    changeReader(child);
     remember(child.id);
     if (mergeFrom) return returnHome();
     dialog.close();
@@ -530,13 +556,13 @@ export function setupFamily(
       const restarted = selected?.book.afterReset && current && !current.book.afterReset;
       if (selected && current) {
         selected.book = combine(selected.book, current.book);
-        current = selected;
+        current = selected; // Same reader, keep the current study signal.
       }
       if ((changed || restarted) && (current || previewing)) {
         if (current && selected) select(journal(selected.book), data.access);
         else {
           previewing = false;
-          current = undefined;
+          changeReader();
           remember();
           select(journal(), 'free');
           showTitle();
@@ -587,7 +613,7 @@ export function setupFamily(
       remember();
       defer(false);
     }
-    current = undefined;
+    changeReader();
     previewing = false;
     // Drop the previous view before waiting on Firestore. Guest progress and
     // an unselected account must never unlock the next child's lessons.

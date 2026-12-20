@@ -17,6 +17,8 @@ import {
   getDocs,
   collection,
   serverTimestamp,
+  Timestamp,
+  deleteField,
   updateDoc,
   getFirestore,
   runTransaction,
@@ -225,4 +227,64 @@ export function update(
     tx.update(parent, path(active), book);
     return { ...child, book };
   });
+}
+
+// One short-lived signal per learning tab. No sentences, answers or typing data.
+// Expiry also covers an abrupt close, loss of connectivity or a sign-out.
+export function studyPulse(uid: string, reader: string) {
+  const slot = 'v_' + crypto.getRandomValues(new Uint32Array(3)).join('_');
+  let sent = 0, generation = 0;
+  let pending = Promise.resolve();
+  function queue(active: boolean) {
+    const turn = ++generation;
+    const started = Date.now();
+    pending = pending.then(async () => {
+      if (turn !== generation || !navigator.onLine) return;
+      if (auth.currentUser?.uid !== uid) return;
+      const user = doc(db, 'users', uid);
+      await runTransaction(db, async tx => {
+        const snapshot = await tx.get(user);
+        if (!snapshot.exists() || turn !== generation || auth.currentUser?.uid !== uid) return;
+        if (active && (document.hidden || Date.now() - started > 15000)) return;
+        const current = snapshot.get('studyNowV1') ?? {};
+        if (!active && !Object.hasOwn(current, slot)) return;
+        // Discard orphaned signals, preserving other children and concurrent tabs.
+        const others = Object.entries(current as Record<string, { at?: Timestamp }>).filter(
+          ([key, value]) => key !== slot && value?.at instanceof Timestamp &&
+            value.at.toMillis() > Date.now() - 180000
+        ).slice(-15);
+        const next: Record<string, unknown> = Object.fromEntries(others);
+        if (active) next[slot] = { reader, at: serverTimestamp() };
+        // A single indexed timestamp lets the master find active families
+        // beyond the loaded page without scanning the entire directory.
+        tx.update(user, {
+          studyNowV1: Object.keys(next).length ? next : deleteField(),
+          ...(active ? { studyLastV1: serverTimestamp() } : {}),
+        });
+      }, { maxAttempts: 3 });
+    }).catch(() => {
+      if (turn === generation) sent = 0;
+    });
+  }
+  function stop() {
+    if (!sent) return;
+    sent = 0;
+    queue(false);
+  }
+  function touch() {
+    if (document.hidden || !navigator.onLine || (sent && Date.now() - sent < 40000)) return;
+    sent = Date.now();
+    queue(true);
+  }
+  const hide = () => { if (document.hidden) stop(); };
+  document.addEventListener('visibilitychange', hide);
+  window.addEventListener('pagehide', stop);
+  return {
+    touch, stop,
+    dispose() {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', stop);
+      stop();
+    }
+  };
 }
