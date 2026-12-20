@@ -45,6 +45,14 @@ export function matchesFor(q:string) {
   if(!text)return []
   return readingIndex().filter(x=>text===x.sound||text===x.root||text===x.hun.replace(/\s/g,'')+x.sound)
 }
+// An unspaced headword can also spell a Hanja label, e.g. 일사 / 일 사.
+// Keep all senses of the exact word unless the reader requests the label.
+export function isRootQuery(raw:string,keys:ReadKey[]){
+  const value=raw.normalize().trim()
+  if(terms[value])return false
+  const q=value.replace(/\s/g,'')
+  return keys.length>0&&keys.every(k=>k.hun.replace(/\s/g,'')+k.sound===q)
+}
 export function searchWords(raw:string,match?:ReadKey) {
   const q=forms(raw.replace(/\s/gu,''))
   const chinese=hanja.test(q)

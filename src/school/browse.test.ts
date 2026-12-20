@@ -2,7 +2,7 @@ import {startFeed} from '../malbitFeed'
 import {beforeAll} from 'vitest'
 beforeAll(()=>startFeed(false))
 import {it,expect} from 'vitest'
-import {matchesFor,links,filteredChoices,searchWords,identity,senseIndex,savedItem,notebook} from './browse'
+import {isRootQuery,readingIndex,names,matchesFor,links,filteredChoices,searchWords,identity,senseIndex,savedItem,notebook} from './browse'
 import {recommend,choicesFor} from './recommend'
 
 it('finds the appropriate character with or without spaces in its Korean name',()=>{
@@ -63,4 +63,19 @@ it('keeps nature and combustion distinct when searching by the Korean name',()=>
   expect(searchWords('그럴 연',naturally)).toContain('자연환경')
   expect(searchWords('불사를 연',burn)).toContain('연소')
   expect(matchesFor('불사를 연').some(x=>x.root==='然')).toBe(false)
+})
+
+it('keeps exact words distinct from spaced Hanja labels in dictionary search',()=>{
+  const keys=matchesFor('일사')
+  expect(keys.some(k=>k.root==='事')).toBe(true)
+  expect(isRootQuery('일 사',keys)).toBe(true)
+  expect(isRootQuery(' 일사 ',keys)).toBe(false)
+  expect(isRootQuery('물 수',matchesFor('물 수'))).toBe(true)
+  expect(searchWords('일사')[0]).toBe('일사')
+  expect(filteredChoices('일사','일사').map(c=>c.origin)).toContain('日射')
+  const words=new Set(names)
+  for(const k of readingIndex()){
+    const query=k.hun.replace(/\s/g,'')+k.sound
+    if(words.has(query))expect(isRootQuery(query,[k])).toBe(false)
+  }
 })
