@@ -2,7 +2,7 @@
 
 **같은 글자, 비춰 보면 다른 색.** 한글로 적힌 한자어를 소리와 뜻으로 잇는 어린이용 별지도입니다. 한자를 직접 입력할 필요가 없습니다.
 
-[비춤 열기](https://dmlwjd85.github.io/wordverse/)
+[비춤 열기](https://dmlwjd85.github.io/wordverse/) · 독립 도메인 이전 준비는 [비춤 도메인 가이드](docs/BICHUM-DOMAIN.md)를 참고합니다. 검수 전까지 기존 GitHub Pages를 유지합니다.
 
 ## 365일 탐험 · 비춤 우주와 열두 개의 편지
 
@@ -66,7 +66,7 @@
 - **글자색**은 한자음의 뜻을 구별합니다. ‘수상 스키 대회에서 수상했어요.’를 입력하고 화살표를 누르면 같은 표기의 두 뜻을 비교할 수 있습니다. ‘수면 위’와 ‘수면 시간’도 시험해 보세요.
 - 낱말을 누르거나 입력하면 지도 뒤로 그 뜻과 이어지는 그림이 나타납니다. ‘수상’처럼 뜻을 바로 정할 수 없는 낱말은 ‘수상 택시’처럼 더 쓰거나 화살표를 눌러 뜻을 고르세요.
 - **검은 별**에서는 문장에서 ‘수’의 뜻을 짐작해 봅니다. 답을 찾으면 ‘나무 수’가 별 도감에 남습니다.
-- **픽쳐북**에서는 [비춤 픽쳐북 과학 탐험](https://dmlwjd85.github.io/picbook/play/science-6)의 두 체험 장면을 따라 씁니다. 그림은 픽쳐북에서 불러옵니다. 로그인은 공유하고 비춤의 탐험 진도와 픽쳐북의 독서 기록은 따로 관리합니다.
+- **픽쳐북**에서는 [비춤 픽쳐북 과학 탐험](https://dmlwjd85.github.io/picbook/play/science-6)의 두 체험 장면을 따라 씁니다. 그림은 같은 출처의 `/picbook/picbooks/science-6/`에서 불러옵니다. 로그인은 공유하고 비춤의 탐험 진도와 픽쳐북의 독서 기록은 따로 관리합니다.
 
 ## 아이별 저장
 
@@ -93,7 +93,7 @@ npm run build
 npm run preview
 ~~~
 
-기본 경로는 `/wordverse/`입니다. CI가 브랜치와 PR에서 테스트와 빌드를 실행합니다. main에 반영하면 기존 [GitHub Pages](https://dmlwjd85.github.io/wordverse/) 배포 워크플로가 시작됩니다.
+기본 경로는 `/wordverse/`입니다. CI가 브랜치와 PR에서 테스트와 빌드를 실행합니다. main에 반영하면 기존 [GitHub Pages](https://dmlwjd85.github.io/wordverse/) 배포 워크플로가 시작됩니다. 독립 도메인 `https://bichum.net/wordverse/` 이전 준비와 통합 Hosting 연계는 [비춤 도메인 가이드](docs/BICHUM-DOMAIN.md)를 따릅니다.
 
 로컬 연동 테스트는 픽쳐북의 Firestore 규칙을 불러온 Firebase Emulator Suite에서 진행합니다. 프로젝트 ID는 `demo-wordverse`, Auth는 `127.0.0.1:9099`, Firestore는 `127.0.0.1:8790`입니다. 에뮬레이터를 켠 뒤 `VITE_PICBOOK_EMULATOR=1 npm run dev`로 실행하세요. 기본 빌드는 실제 픽쳐북 프로젝트를 사용합니다.
 
@@ -114,7 +114,7 @@ npm run preview
 - 빛의 재생 시간과 별의 밝기에는 예시 사전에 있는 연결 수를 사용합니다. 실제 아동 도서의 출현 확률을 나타내지는 않습니다.
 - `src/sky.ts`가 입체 좌표를 화면에 투영하고 별, 궤도, 연결선을 그립니다. `public/space`의 성운과 행성은 이 시안을 위해 절차적으로 생성한 표면입니다.
 - `src/places.ts`가 각 낱말의 뜻과 그림을 연결합니다. 문제별 `view`로 같은 낱말도 다른 장면을 지정할 수 있습니다. `src/panorama.ts`에서 풍경을 그리고 `src/landscape.ts`에서 화면 크기에 맞춰 사물과 효과를 배치합니다. `public/story`에는 직접 그린 돛단배, 잠수함, 열기구 등이 있습니다. `public/places`의 사물과 동물은 Google [Noto Emoji](https://github.com/googlefonts/noto-emoji)의 SVG 그림입니다. [출처](public/places/NOTICE.txt)와 [Apache 2.0 라이선스](public/places/LICENSE.txt)를 함께 배포합니다.
-- `src/reader.json`은 픽쳐북 원문과 구간별 뜻, 그림 주소를 담습니다. 원문을 수정하면 한글 글자 위치와 그림 전환 지점도 함께 검토해야 합니다.
+- `src/reader.json`은 픽쳐북 원문과 구간별 뜻, 그림 주소를 담습니다. 그림은 `/picbook/picbooks/science-6/`처럼 같은 출처 상대 경로를 씁니다. 원문을 수정하면 한글 글자 위치와 그림 전환 지점도 함께 검토해야 합니다.
 - 움직임과 소리 설정은 현재 브라우저에 저장됩니다. 아이 우주를 고르면 진도와 별을 통합 계정과 동기화합니다. 문장 입력 내용은 저장하거나 외부로 전송하지 않습니다. 소리는 처음에는 꺼져 있습니다. 소리를 켤 때 음원을 받아 짧은 인사가 한 번 나오고, 자장가가 낮게 반복됩니다. 소리 설정은 이 브라우저에 남습니다.
 
 ## 정답에서 훈음과 완성된 낱말 읽기
