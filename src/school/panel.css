@@ -36,6 +36,30 @@ header a{color:#8bf1c8;font-size:14px;text-underline-offset:4px}
 .result{scroll-margin-top:85px}
 .result:focus{outline:2px solid #8bf1c8;outline-offset:3px;border-radius:12px}
 .suggested{color:#ffe39c}
+nav{flex-wrap:nowrap;gap:6px}
+nav button{padding:9px 5px;line-height:1.35}
+.toolrow{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:12px 0 6px}
+.toolrow small{color:#8bf1c8}
+.origin{display:none;color:#cbd8f4;font-size:14px;margin-left:5px}
+.show-origin .origin{display:inline}
+.save,.minor,.shortcuts button,.peer,.roots button{font-size:14px;line-height:1.45;padding:6px 10px;min-height:35px;border-radius:10px}
+.save{margin-left:auto;color:#a4e9de;background:#0f253b;border-color:#366777}
+.save[aria-pressed=true],.peer[aria-pressed=true],.roots button[aria-pressed=true]{color:#bffcea;border-color:#61dbbc;background:#16443f}
+.minor{color:#c2d6fc;background:none;border-color:#344d70}
+article .row{margin-top:6px}
+article .part{font-size:15px;border-color:#314662;min-height:38px}
+.part[aria-expanded=true]{background:#123b43;border-color:#67e7bc}
+.chevron{margin-left:7px;color:#a8bdda;display:inline-block;line-height:1;transform:translateY(-2px)}
+[aria-expanded=true] .chevron{transform:rotate(180deg) translateY(-2px)}
+.related:not(:empty){border-top:1px solid #354969;padding-top:10px}
+.related article{background:#0d1b33}
+.related article strong{font-size:19px}
+.roots{max-height:204px;overflow:auto;overscroll-behavior:contain;padding:3px}
+.roots button{background:#101e36}
+.roots b{font-size:17px}
+.waiting{color:#b7cbe7;font-size:14px}
+@media(max-width:490px){nav button{font-size:14px}main{padding:14px 4%}article{padding:6px 12px 8px}.row{gap:6px}.intro{font-size:14px}summary small{font-size:12px}.save{padding:6px 9px}}
+
 nav button{padding-inline:4px;font-size:clamp(13px,3.9vw,16px)}
 header strong{font-size:18px}
 .lens{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;background:#13294b;border-radius:16px}
@@ -44,3 +68,5 @@ header strong{font-size:18px}
 .lens p{grid-column:1/-1;margin:0;color:#dce9ff;font-size:14px}
 .row[hidden]{display:none}
 @media(max-width:400px){header{padding:10px 3%;gap:4px}header a{font-size:12px}header button{padding:5px 8px}header strong{font-size:16px}}
+
+@media(max-width:460px){nav:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}nav button{font-size:14px}}

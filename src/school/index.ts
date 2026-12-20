@@ -1,3 +1,7 @@
+import {wordHun} from './wordHun'
+import { nativeUse } from './nearby'
+import { additionalEnding } from './usage'
+import { printed } from './byline'
 import { contextMatcher, type Model } from './model'
 import { collocations, matchPhrase } from './collocations'
 import { additions } from './additions'
@@ -70,7 +74,7 @@ export function createIndex(terms:Record<string,Term>, contextClues=clues,
     const extraEnding = /^(?:들)?(?:이나마|이며|만으로는|만으로|만이|에다|에게는|에게도|에서만|에서는|에서도|에서부터|끼리|끼리의|끼리는|께서|만큼|만큼은|처럼|같이|라도|이라도|이라서|이니까|이요|이오|이지|이시다|이었습니다|이었던|였습니다|였던|니까|라서|여서|임을|으로나|에라도|인즉|야|다|라)$/u
     // Productive nominal forms in connected prose. Only use the extended
     // recognizer for recommendations, never for the original 2.0 evidence path.
-    const inflected=/^(?:들)?(?:(?:이|였|이었|이시|이셨)(?:었다|다|지만|었다고|고|고도|겠지|지|지요|냐|네|었지|는지|는지도|으며|거나|던|더라|던지|던지라|었다는|다는|어도|라면|었던|구나|군요|소|을까|음|음이|음에도)|(?:으로|에|에서|에게|한테|로|께|까지|부터|만으로|뿐|쯤)(?:도|나|라도|만큼은|만큼도|도요|부터는|부터가|다가|다|서도|서|서는|까지|조차|마저|만|야|인|으로|는|라면|론|이다|이더라)|(?:이?라(?:든지|든가|면|고도|고는)|이?든지|임에도|인지도|인지는|이기도|이란다|이다시피|들이야|만으론|님(?:은|이|도|을|의)?))$/u
+    const inflected=/^(?:들)?(?:됐다|됐지만|됐는데|됐으나|됐으며|돼서|됐다고|됐고|됐던|했던|했을|하였고|하였던|하였으나|했다가|되었다가|했거나|하였으며|하였지만|했으나|되었고|했으므로|했으며|하시고|하셨다|했습니다만|는커녕|은커녕|이래요|래요|이시라며|이시라면|이시라고|이시니|(?:이|였|이었|이시|이셨)(?:었다|다|지만|었다고|고|고도|겠지|지|지요|냐|네|었지|는지|는지도|으며|거나|던|더라|던지|던지라|었다는|다는|어도|라면|었던|구나|군요|소|을까|음|음이|음에도)|(?:으로|에|에서|에게|한테|로|께|까지|부터|만으로|뿐|쯤)(?:도|나|라도|만큼은|만큼도|도요|부터는|부터가|다가|다|서도|서|서는|까지|조차|마저|만|야|인|으로|는|라면|론|이다|이더라)|(?:이?라(?:든지|든가|면|고도|고는)|이?든지|임에도|인지도|인지는|이기도|이란다|이다시피|들이야|만으론|님(?:은|이|도|을|의)?))$/u
     function findAt(text:string, start:number, extended=false): Hit | undefined {
       // Match two initial syllables to avoid a linear scan over hundreds of nouns.
       let second=start+1
@@ -87,8 +91,11 @@ export function createIndex(terms:Record<string,Term>, contextClues=clues,
           at.push(p++);
         }
         if (at.length !== word.length) continue;
+        if(extended && printed(text.slice(p,p+44),terms[word][1]))
+          return {word,start,end:p,at,choices:terms[word][1]}
         const suffix = /^[가-힣]+/u.exec(text.slice(p))?.[0];
-        if (suffix && !particle.test(suffix) && !ending.test(suffix) && !(infer && extraEnding.test(suffix)) && !(extended && inflected.test(suffix))) continue;
+        if (suffix && !particle.test(suffix) && !ending.test(suffix) && !(infer && extraEnding.test(suffix)) && !(extended && (inflected.test(suffix)||additionalEnding(word,suffix)))) continue;
+        if(extended && nativeUse(word,suffix??'',text.slice(Math.max(0,start-16),start),text.slice(p,p+22)))continue
         // When a noun also looks like a shorter noun plus a case marker, keep
         // the grammatical ending uncoloured in prose. Exact searches still work.
         if(added && !suffix && word.length>2 && /[이가도과의로인]$/.test(word)
@@ -104,16 +111,16 @@ export function createIndex(terms:Record<string,Term>, contextClues=clues,
           if(!explicit&&!ritual)continue
         }else if (supplement && !supplement.canRead(word,suffix??'',text,start,p)) continue
         if (word==='매도' && !suffix && /^(?:\s+)(?:먼저\s+)?(?:맞|때리|들어)/.test(text.slice(p,p+12))) continue
-        if (word==='수도' && /(?:할|볼|될|갈|올|질|줄|쓸|알|살|둘|낼|될|놓을|없을|있을|먹을|읽을) +$/.test(text.slice(0,start))) continue;
+        if (word==='수도' && /(?:일|했을|않을|얻을|없을|넘을|받을|할|볼|될|갈|올|질|줄|쓸|알|살|둘|낼|될|놓을|없을|있을|먹을|읽을) +$/.test(text.slice(0,start))) continue;
         if (word==='개인' && /(?:[0-9]|한|두|세|네|다섯|여섯) *$/.test(text.slice(0,start))) continue;
         // Time expressions and common endings are not the homophones in the lexicon.
         if (word==='동안' && !/얼굴|젊어|나이보다/.test(text.slice(Math.max(0,start-12),p+12))) continue;
         if (word==='수의' && !/수의사|수의학|동물|장례|수의계약|죄수/.test(text.slice(Math.max(0,start-12),p+12))) continue;
         if (word==='인지' && !/인지하|인지한|인지적|인지 ?능력|인지 과정|인지 발달|인지 기능|인지를/.test(text.slice(start,p+6))) continue;
-        if (word==='보고' && !/보고를|보고하|보고했|보고서|보고해|보고한|보고한다|보고로|보고받|보고 드/.test(text.slice(start,p+6))) continue;
+        if (word==='보고' && !/보고를|보고하|보고했|보고서|보고해|보고한|보고한다|보고로|보고받|보고 드|결과 보고|보고도 받|보고가 올라/.test(text.slice(Math.max(0,start-4),p+6))) continue;
         // Do not colour the adjective 수상하다 as an award.
         if (word === '수상' && suffix && /^(한|하다|해|해서|했|하)/.test(suffix)
-            && !/대회|공모전|상금|대상|우승|메달|영예|노벨|상을|스키|시상식|수상자/.test(text.slice(Math.max(0,start-32),start))
+            && !/대회|공모전|상금|대상|우승|메달|영예|노벨|상[을이]|스키|시상식|수상자/.test(text.slice(Math.max(0,start-32),start))
             && !/^(?:했어요|했다|했습니다|하였다|하였습니다)$/.test(suffix)) continue;
         return {word, start, end:p, at, choices:terms[word][1]};
       }
@@ -192,7 +199,7 @@ export function createIndex(terms:Record<string,Term>, contextClues=clues,
         return {origin:choices[0][0],gloss:choices[0][2]};
       return {};
     }
-    function analyze(text:string, suggest?:(hit:Hit,before:string,after:string)=>void) {
+    function analyze(text:string, suggest?:(hit:Hit,before:string,after:string)=>void, refine?:(hit:Hit,l:string,r:string)=>void) {
       const hits:Hit[]=[];
       for (const m of text.matchAll(/[가-힣]+/gu)) {
         if (m.index < (hits.at(-1)?.end || 0)) continue;
@@ -213,7 +220,9 @@ export function createIndex(terms:Record<string,Term>, contextClues=clues,
         while (l>Math.max(hit.prev||0,hit.start-34) && !stop(l-1)) l--;
         while (r<Math.min(hit.next||text.length,hit.end+34) && !stop(r)) r++;
         Object.assign(hit,choose(text,hit,l,r));
-        if (!hit.origin && suggest) suggest(hit,text.slice(l,hit.start),text.slice(hit.end,r));
+        const before=text.slice(l,hit.start), after=text.slice(hit.end,r)
+        if (!hit.origin && suggest) suggest(hit,before,after)
+        if (refine) refine(hit,before,after)
       }
       return hits;
     }
@@ -235,14 +244,13 @@ export function createIndex(terms:Record<string,Term>, contextClues=clues,
 
 export const {installModel,analyze,choicesFor}=createIndex(terms)
 
-export function part(ch:string, root:string) {
+export function part(ch:string, root:string, origin?:string) {
   if (!root || root==='·') return null
   const entry=approved(ch,root)
   if (!entry) return null
   const { hun, color } = entry
   const key=ch+root
-  const meaning=key==='비備' && hun==='깆출' ? '갖출'
-    : key==='순瞬' && hun==='눈 깜작일' ? '눈 깜짝일' : hun
+  const meaning=wordHun(key,hun,origin)
   return {ch,key,meaning,color}
 }
 
@@ -256,7 +264,7 @@ export function toReadingTerms(text:string,hits:Hit[]){
     const word=text.slice(hit.start,hit.end)
     const parts=Array.from({length:word.length},(_,i)=>{
       const index=hit.at.indexOf(hit.start+i)
-      const p=index<0 ? null : part(word[i],hit.origin![index])
+      const p=index<0 ? null : part(word[i],hit.origin![index],hit.origin)
       return p && {...p,links:[] as string[]}
     })
     if (!parts.some(Boolean)) return []

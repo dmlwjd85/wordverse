@@ -1,5 +1,9 @@
+import {edition,enrich,finalizeReadings} from './edition24'
+import {reflow} from './spacing'
 // Keep suggestions separate from confirmed colours and evidence-only evaluation.
+import { extraSenses,profile,rerank,type PageContext } from './context22'
 import { general,canRead,neighbour } from './general'
+import { educationIndex } from './education'
 import { news } from './news'
 import { createIndex, terms as base, clues, toReadingTerms, type Hit } from './index'
 import { model } from './v2'
@@ -8,6 +12,9 @@ import raw from './data/recommend21.json?raw'
 
 const copy:typeof base=Object.create(null)
 for(const [word,[refs,choices,flags]] of Object.entries(base))copy[word]=[refs,choices.slice(),flags]
+// Keep the suggestion and the alternate-sense list in sync without editing the base dictionary.
+const senses:Record<string,string>={有利:'조건이나 상황이 이롭거나 도움이 되는 것.',遊離:'서로 이어져 있던 것이 따로 떨어지는 것.',琉璃:'창문이나 컵을 만드는 데 쓰는 투명하고 단단한 물질.'}
+copy['유리'][1]=copy['유리'][1].map(([h,topics,gloss])=>[h,topics,senses[h]||gloss])
 const localClues={...clues}
 for(const [word,entries] of Object.entries(news)){
   const extra=entries.map(([origin,topic,definition])=>[origin,[topic],definition] as [string,string[],string])
@@ -20,24 +27,48 @@ for(const [word,rows] of Object.entries(general)){
   if(copy[word])throw Error('Duplicate supplemental term: '+word)
   copy[word]=[[],rows.map(([root,definition])=>[root,['일반 어휘'],definition]),rows.length>1?1:0]
 }
-const joined={...general,...Object.fromEntries(
-  ['주식매매','신문기사','경제신문','개인투자자','기관투자자','증권계좌','현재기온','기준금리'].map(w=>[w,true]))}
-const dict=createIndex(copy,localClues,{entries:joined,canRead})
+enrich(copy)
+const joined={...general,...edition.add,...Object.fromEntries(Object.keys(news).filter(w=>w.length>=3).map(w=>[w,true]))}
+const dict=createIndex(copy,localClues,{entries:joined,canRead:(w,s,t,i,j)=>!edition.add[w]?.[5]&&canRead(w,s,t,i,j)})
 dict.installModel(model)
-export const {choicesFor,terms}=dict
+for(const [w,rows] of Object.entries(extraSenses))for(const [h,t,g] of rows){
+  if(!copy[w][1].some(entry=>entry[0]===h)){
+    copy[w][1].push([h,[t],g])
+    copy[w][2]=1
+  }
+}
+finalizeReadings(copy)
+// Keep the model inventory distinct from menu entries and their extra senses.
+export const rankingTerms=dict.terms
+const education=educationIndex(rankingTerms)
+export const terms=education.terms
+export function choicesFor(word:string){
+  const options=dict.terms[word]?dict.choicesFor(word):[]
+  if(terms[word]!==dict.terms[word]){
+    for(const [origin,topics,gloss] of terms[word][1]){
+      if(!options.some(v=>v.origin===origin))options.push({origin,topics,gloss})
+    }
+  }
+  if(word==='기관'&&options.some(a=>a.origin==='機關')&&!options.some(a=>a.origin==='機關'&&a.gloss.includes('조직'))){
+    options.push({origin:'機關',topics:['사회'],gloss:'일정한 목적을 위해 일을 맡아 하는 조직이나 단체.'})
+  }
+  return options
+}
 let ranker:ReturnType<typeof prepareRanker> | undefined
 function suggest(hit:Hit,left:string,right:string) {
-  const options=choicesFor(hit.word)
+  const options=dict.terms[hit.word]?dict.choicesFor(hit.word):choicesFor(hit.word)
   if (!options.length) return
   let best=options[0]
   let basis='사전 후보'
-  if(general[hit.word]){
+  if(edition.add[hit.word]){
+    basis=edition.add[hit.word][3]?'사전 대조':'보충 어휘'
+  } else if(general[hit.word]){
     const match=neighbour(hit.word,left,right)
     best=options.find(v=>v.origin===match)??best
     basis=match?'주변 표현':'일반 사전 후보'
   } else if(hit.choices.length>1 && !news[hit.word]) {
     ranker ??= prepareRanker(JSON.parse(raw))
-    const ranked=ranker.rank(hit.word,left,right)
+    const ranked=ranker.rank(hit.word,left,right).filter(r=>options.some(v=>v.origin===r.origin))
     const first=ranked[0]
     best=options.find(v=>v.origin===first?.origin)??best
     // The margin is an internal score, never a percentage. Keep single-root
@@ -52,8 +83,16 @@ function suggest(hit:Hit,left:string,right:string) {
   }
   Object.assign(hit,{origin:best.origin,gloss:best.gloss,provisional:true,basis})
 }
-export function recommend(text:string, lookup=false) {
-  const hits=dict.analyze(text,suggest)
+export function recommend(text:string, lookup=false, context?:PageContext):Hit[] {
+  if(/[\u200B\u2060\uFEFF\u00AD\u00A0\u2009\u202f\u3000]|[가-힣][ \t]+[가-힣]|유리한|인구밀도|세계여러나라/u.test(text)){
+    const {line,restore}=reflow(text)
+    if(line!==text)return analyzeLine(line,lookup,context).map(restore)
+  }
+  return analyzeLine(text,lookup,context)
+}
+function analyzeLine(text:string,lookup:boolean,context?:PageContext):Hit[]{
+  const hints=context??(text.length>=40 && /[.?!。\n]/.test(text)?{levels:[profile(text)]}:undefined)
+  const hits=education.apply(text,dict.analyze(text,suggest,(h,l,r)=>rerank(h,l,r,hints,text)),hints)
   // Standalone dictionary queries may be suppressed as native grammatical forms in prose.
   const word=text.trim()
   if(lookup && /^[가-힣]+$/.test(word) && terms[word] && hits[0]?.word!==word){

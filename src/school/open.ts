@@ -14,6 +14,6 @@ export function openSchool(text = '', browse = false) {
   document.body.append(dialog)
   dialog.showModal()
   void Promise.all([import('./panel'),import('./lens')]).then(([{render},{mountLens}])=>{
-    if(dialog.open) render(dialog,text,browse,false,mountLens)
+    if(dialog.open) render(dialog,text,browse,false,()=>window.localStorage,mountLens)
   }).catch(()=>{wait.textContent='사전을 열 수 없어요. 새로고침 후 다시 시도해 주세요. · 닫기'})
 }

@@ -28,10 +28,11 @@ export function approved(sound: string, root: string): Entry | undefined {
   const hanja = root.normalize('NFC');
   return current.entries[sound + hanja] ?? current.entries[malbitKey(sound, hanja)];
 }
-// Correct two spelling errors in the first publication at display time only.
+// Correct spelling and reading errors in the first publication at display time only.
 // Any later edited wording takes precedence immediately.
 export function publishedHun(sound: string, root: string) {
   const hun = approved(sound, root)?.hun;
+  if (sound + root === '연然' && hun === '불사를') return '그럴';
   if (sound + root === '비備' && hun === '깆출') return '갖출';
   if (sound + root === '순瞬' && hun === '눈 깜작일') return '눈 깜짝일';
   return hun;

@@ -5,7 +5,7 @@ import { render } from './panel'
 const localFile = location.protocol === 'file:' || document.documentElement.hasAttribute('data-portable')
 void startFeed(!localFile && navigator.onLine)
 const area = document.querySelector('dialog')!
-render(area, '축구 선수들이 강도 높은 훈련을 했다. 강철과 합금의 강도를 쟀다.', false, true, localFile ? undefined : mountLens)
+render(area, '축구 선수들이 강도 높은 훈련을 했다. 강철과 합금의 강도를 쟀다.', false, true, ()=>window.localStorage,localFile ? undefined : mountLens)
 const state = document.querySelector<HTMLElement>('#state')!
 const install = document.querySelector<HTMLButtonElement>('#install')!
 const help = document.querySelector<HTMLDetailsElement>('#help')!
