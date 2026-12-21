@@ -2,10 +2,10 @@
 
 **안드로이드 9 이상 ARM 휴대폰용 시험판** · 63.7 MB
 
-[캐치헌터 0.5.5 설치 파일 받기](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.5/CatchHunter-0.5.5.apk)
+[캐치헌터 0.5.6 설치 파일 받기](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/CatchHunter-0.5.6.apk)
 
 - 휴대폰에서 APK를 열고 설치를 확인하세요. Google Play 출시 전 시험판이에요.
-- 비춤 렌즈 0.1 또는 캐치헌터 0.2~0.5.4를 쓰고 있다면 **기존 앱을 지우지 말고 ‘업데이트’를 선택하세요.** 도감은 기기에 저장되므로 앱을 삭제하면 사라져요. 0.1의 공용 연습 기록은 아이별 도감에 자동 합산되지 않아요.
+- 비춤 렌즈 0.1 또는 캐치헌터 0.2~0.5.5를 쓰고 있다면 **기존 앱을 지우지 말고 ‘업데이트’를 선택하세요.** 도감은 기기에 저장되므로 앱을 삭제하면 사라져요. 0.1의 공용 연습 기록은 아이별 도감에 자동 합산되지 않아요.
 - 0.3.0부터 앱을 열면 새 버전을 확인하고, 데이터 요금이 부과되지 않는 와이파이에서 미리 받아요. 게임을 마치고 첫 화면에서 ‘업데이트’를 누르세요. 안드로이드에서 설치를 확인해야 해요.
 - **0.4.3부터 홈 상단에 ‘업데이트’ 버튼이 항상 보여요.** 새 버전이 있으면 금색 버튼에 알림 점이 떠요. 버튼을 누르면 현재 버전과 다운로드 상태를 확인하고 와이파이 자동 다운로드를 켜거나 끌 수 있어요.
 - 0.3.0~0.4.2에서 버튼이 안 보이면 오른쪽 위 **? → 앱 업데이트 확인**을 누르세요.
@@ -13,15 +13,28 @@
 
 포획 연습은 로그인 없이 할 수 있어요. 카메라와 사진은 이용 권한을 확인해요. 사진 인식은 기기 안에서 처리해요.
 
-## 0.5.5에서 만날 수 있어요
+## 0.5.6에서 만날 수 있어요
 
-별빛 비트의 **리듬 맞히기**에 신곡 세 곡을 더했어요. 화면 위의 곡 이름을 누르고 ‘반주와 악기’에서 골라 보세요.
+별빛 비트의 **리듬 맞히기**에 신곡 열 곡을 더했어요. 포획에서 리듬 맞히기를 성공할 때마다 아래 순서대로 한 곡씩 만나요. 열 곡을 마치면 37곡 중 한 곡이 무작위로 나와요. 연습할 때는 위쪽 곡 제목을 누르고 ‘반주와 악기’에서 직접 골라 보세요.
+
+[48초 메들리](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/Beat-10-Medley.mp3) · [감상용 MP3 열 곡 받기](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/CatchHunter-10.zip)
+
+1. [네온 롤러장](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/01-Neon-Roller.mp3)
+2. [망고 파도](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/02-Mango-Wave.mp3)
+3. [달토끼 탐정](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/03-Moon-Rabbit.mp3)
+4. [번개 질주](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/04-Lightning-Dash.mp3)
+5. [구름 수족관](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/05-Cloud-Aquarium.mp3)
+6. [여우 고개](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/06-Fox-Pass.mp3)
+7. [젤리 정글](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/07-Jelly-Jungle.mp3)
+8. [유성 기관차](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/08-Meteor-Express.mp3)
+9. [자정의 탱고](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/09-Midnight-Tango.mp3)
+10. [새벽의 왕관](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.6/10-Crown-of-Dawn.mp3)
+
+### 지난 신곡
 
 1. [달빛 드리블](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.5/01-Moonlight-Dribble.mp3) · 통통 튀는 피아노와 묵직한 힙합 비트
 2. [반디 오락실](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.5/02-Bandi-Arcade.mp3) · 전자음과 엇박이 어우러진 투스텝
 3. [도깨비 장단](https://raw.githubusercontent.com/dmlwjd85/wordverse/catchhunter-v0.5.5/03-Dokkaebi-Beat.mp3) · 북을 3·3·2로 두드리는 신나는 한 판
-
-포획 중 리듬 맞히기를 세 번 성공할 때까지 이 순서로 연주해요. 그다음부터는 27곡 중 한 곡이 나와요. 위 링크에서 게임 속 비트를 감상용으로 따로 편곡한 MP3를 받을 수 있어요.
 
 ## 포획과 도감
 
@@ -61,4 +74,4 @@
 - 로그인 없이 모은 연습 별은 앱을 닫기 전에 자격이 맞는 아이의 가방으로 옮길 수 있어요. 동의하면 기존 도감에 없는 별만 1성으로 옮겨요.
 
 APK SHA-256
-`0fcd930398707e62e54311079bd3b9d0670a34369eea2ac375a6cbdf25d654cd`
+`98c50ef87b3ac9c330cc17d5a26908775794802e1df20742c9c119ef98414f07`
