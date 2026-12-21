@@ -12,6 +12,8 @@ import { join, resolve } from 'node:path'
 
 // 왼쪽은 비춤 픽쳐북(picbook), 오른쪽은 비춤 어휘(wordverse)에서의 위치.
 const shared = [
+  ['src/lib/cutover.ts', 'src/lib/cutover.ts'],
+  ['src/entry.ts', 'src/entry.ts'],
   ['src/school', 'src/school'],
   ['src/lib/couponClock.ts', 'src/couponClock.ts'],
   ['src/lib/appUpdates.ts', 'src/appUpdates.ts'],
