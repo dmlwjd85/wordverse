@@ -67,7 +67,7 @@ const alternateHun: Record<string, string> = {
 function lessonGloss(char: string, root: string, gloss: string) {
   const key = malbitKey(char, root);
   const hun = publishedHun(char, root);
-  if (!hun || contextual.has(key) || alternateHun[key] === hun) return gloss;
+  if (!hun || contextual.has(key) || alternateHun[key] === approved(char, root)?.hun) return gloss;
   return hun;
 }
 for (const row of words) {

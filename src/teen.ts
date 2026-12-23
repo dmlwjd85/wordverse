@@ -18,7 +18,7 @@ function display(parent: HTMLElement, term: Concept) {
       const glyph = make(label, 'span', '', ch);
       if (!entry) continue;
       glyph.style.color = entry.color;
-      const token = make(line, 'span', '', publishedHun(ch, root) + ' ');
+      const token = make(line, 'span', '', publishedHun(ch, root, term.roots) + ' ');
       make(token, 'b', '', ch).style.color = entry.color;
     }
   });

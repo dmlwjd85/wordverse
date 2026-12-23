@@ -1,0 +1,44 @@
+button.academy-door {
+  display:flex; align-items:center; justify-content:center; gap:9px; flex-wrap:wrap;
+  margin:10px auto; padding:10px 16px; min-height:44px; max-width:100%; font:inherit;
+  color:#fff; background:linear-gradient(110deg,#182954,#293468); border:1px solid #8e9fff99;
+  border-radius:18px; cursor:pointer; line-height:1.4; font-size:15px;
+}
+.academy-door span {color:#ffe264;font-size:1.2em}
+.academy-door small{color:#aafbee;font-weight:700}
+dialog.academy{
+  color-scheme:dark; background:#0e1836; color:#f8fbff; margin:auto; padding:0;
+  width:min(455px,94vw); max-height:90vh; max-height:90dvh; overflow-y:auto; overscroll-behavior:contain;
+  font:500 16px/1.55 system-ui,sans-serif; word-break:keep-all; text-align:left;
+  border:1px solid #8297d866;border-radius:24px;box-shadow:0 20px 100px #0008;
+}
+dialog.academy::backdrop{background:#03081ecc}
+.academy *{box-sizing:border-box}
+.academy .ac-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0e1836;z-index:2;padding:12px 16px 8px 22px}
+.academy h2,.academy h3,.academy p{margin:0;font:inherit}
+.academy h2,.academy h3{font-size:19px;font-weight:800;outline:0}
+.academy .ac-body{padding:4px 22px 22px;display:grid;gap:12px}
+.academy button{cursor:pointer;min-height:44px;padding:10px 12px;border-radius:14px;border:1px solid #62739a;background:#23355e;color:white;font:700 16px/1.4 system-ui,sans-serif}
+.academy button:focus-visible,.academy-door:focus-visible{outline:3px solid #ffe795;outline-offset:2px}
+.academy .ac-close{border:0;border-radius:50%;font-size:26px;width:44px;padding:0}
+.academy .ac-badge{display:flex;align-items:center;gap:15px;border:1px solid #6474ba66;background:radial-gradient(circle at 5% 0,#485d9033,transparent),#172952;border-radius:19px;padding:14px}
+.ac-badge strong{min-width:76px;text-align:center;font-size:26px;color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:7px 4px}
+.ac-badge small,.ac-review b{display:block}
+.ac-badge small,.academy .ac-note,.academy .ac-rule{color:#bed0eb;font-size:14px}
+.academy .ac-tip,.academy .ac-row{color:#8ef1e5;font-size:15px;font-weight:700}
+.academy .ac-action{background:#79f1d5;color:#0a2142;border:0;min-height:50px}
+.academy .ac-alt{background:transparent;color:#d2ddfb;border:0}
+.academy .ac-list{display:grid;padding:0;margin:0;gap:3px}
+.ac-list li{display:grid;grid-template-columns:54px auto auto;align-items:center;font-size:14px;gap:3px;padding:8px;border-bottom:1px solid #566b8c55}
+.ac-list li.next{background:#28395d;border-radius:10px}
+.ac-list b,.ac-list small{color:var(--ink);font-weight:800}
+.ac-list small{text-align:right;font-size:13px}
+.academy .ac-scene{margin:12px 0;font-size:21px}
+.academy mark{background:#ffe685;color:#132246;border-radius:5px;padding:1px 3px}
+.academy .ac-options{display:grid;gap:9px}
+.academy .inks{grid-template-columns:1fr 1fr}
+.inks .ac-choice:before{content:'';display:inline-block;width:14px;height:14px;background:var(--ink);border-radius:50%;margin-right:7px}
+.academy .ac-choice[aria-pressed=true]{border-color:#72ffdd;background:#12505c}
+.academy .ac-meter{background:#2d446c;border-radius:9px;overflow:hidden}
+.ac-meter div{height:6px;background:#82efd5}
+.academy .ac-review{padding:12px;border-radius:12px;background:#1c2a49}

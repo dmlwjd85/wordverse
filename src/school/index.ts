@@ -1,3 +1,4 @@
+import { shortHun } from '../shortHun';
 import {wordHun} from './wordHun'
 import { nativeUse } from './nearby'
 import { additionalEnding } from './usage'
@@ -250,7 +251,7 @@ export function part(ch:string, root:string, origin?:string) {
   if (!entry) return null
   const { hun, color } = entry
   const key=ch+root
-  const meaning=wordHun(key,hun,origin)
+  const meaning=wordHun(key,shortHun(key,hun,origin),origin)
   return {ch,key,meaning,color}
 }
 

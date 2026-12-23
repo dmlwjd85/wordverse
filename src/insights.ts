@@ -1,6 +1,7 @@
 import { malbitKey } from './malbitKeys';
 
-export type Insights = {
+import { koreaDay, visitDays, type Visits } from './studyVisits';
+export type Insights = Visits & {
   openedV1?: string[];
   contextV1?: Record<string, number>;
 };
@@ -14,6 +15,7 @@ export function noteAttempt(log: Insights, day: number, flag: number) {
 }
 
 export function insights(...logs: Insights[]): Insights {
+  const visits = visitDays(koreaDay(), ...logs);
   const roots = new Set<string>();
   const contextV1: Record<string, number> = {};
   for (const log of logs) {
@@ -33,6 +35,7 @@ export function insights(...logs: Insights[]): Insights {
         contextV1[key] = (contextV1[key] ?? 0) | flag;
   }
   return {
+    ...(visits.length ? {studyDaysV1:visits} : {}),
     ...(roots.size ? { openedV1: [...roots] } : {}),
     ...(Object.keys(contextV1).length ? { contextV1 } : {}),
   };
