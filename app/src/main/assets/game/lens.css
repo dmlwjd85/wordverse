@@ -1,0 +1,378 @@
+body.inLens { overflow: hidden; }
+body.inLens > :is(header,main,footer),body:not(.inLens) #launch,
+body > header,body > footer,.sidepane,body.inLens #lensReturn,body.inBattle #lensReturn {display:none!important}
+#launch {
+  position:fixed;inset:0;z-index:15;background:#060e26;display:grid;justify-items:center;
+  color:#fff;font-family:system-ui,sans-serif;letter-spacing:-.035em;overflow:auto;
+}
+.valley {
+  width:min(100vw,610px);height:100%;min-height:510px;position:relative;isolation:isolate;
+  background:linear-gradient(#06123725,transparent 38%,#080c2108 62%,#060d29 91%),url(assets/picturebook/lake.webp) center 68% / cover;
+  display:flex;flex-direction:column;align-items:center;padding:0 5.5%;
+}
+#launch.bomi .valley{background-image:linear-gradient(#06123725,transparent 38%,#080c2108 62%,#060d29 91%),url(assets/picturebook/lake-bomi.webp)}
+#launch :is(button,a),#lensReturn{font:inherit;font-weight:830;cursor:pointer;color:inherit;letter-spacing:inherit;display:flex;justify-content:center;align-items:center;border:none;text-decoration:none;background:none;padding:0;touch-action:manipulation}
+#launch :is(button,a):active{transform:scale(.95)}
+.lensTop{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:clamp(10px,2.4vh,26px)}
+.lensTop h1 {margin:0;display:flex;align-items:center;font-size:clamp(20px,5.8vw,28px);gap:.2em;letter-spacing:-.06em;line-height:1;color:#fff;text-shadow:0 2px 4px #08102b}
+.lensTop h1 img{width:1.53em;margin-right:.14em}
+.lensTop h1 span{color:#b9d4ff}
+#launch #lensFaq{width:41px;height:41px;border-radius:50%;font-size:21px;background:#11194baa;border:1px solid #c4deff74}
+.welcome{text-align:center;text-shadow:0 2px 8px #030a25,0 2px 1px #111637;margin:clamp(9px,4vh,44px) 0 0;z-index:1}
+.welcome h2{color:white;font-size:clamp(21px,6.7vw,34px);margin:0;letter-spacing:-.054em;line-height:1.35}
+.welcome h2 em{font-style:normal;color:#ffe37e}
+.welcome p{font-size:clamp(14px,4.05vw,21px);margin:.36em 0;color:#e7f2ff;font-weight:680}
+.myStar {position:absolute;top:36%;left:51%;translate:-50% -50%;width:min(29vw,16vh);aspect-ratio:1;filter:drop-shadow(0 0 17px #ffbf55ab)}
+@keyframes floatStar {from{transform:translateY(-7%) rotate(-5deg)} to{transform:translateY(4%) rotate(5deg)}}
+.controlsLens{display:grid;margin-top:auto;width:100%;gap:clamp(7px,1.7vh,16px);padding:0 0 max(9px,1.7vh)}
+.actorPick{display:flex;justify-self:end;align-items:center;border-radius:30px;background:#09102fcc;border:1px solid #b7c8ff80;padding:3px;box-shadow:0 4px 14px #02071f70}
+#launch .actorPick button{padding:0 16px;font-size:14px;border-radius:22px;min-height:34px}
+#launch .actorPick button[aria-pressed=true]{color:#0c2b43;background:#affbeb}
+#launch .turnOn {gap:12px;height:clamp(56px,8.5vh,86px);width:100%;border-radius:26px;color:#09223b;font-size:clamp(21px,6vw,30px);font-weight:950;background:linear-gradient(170deg,#ccfff3,#67fbe0 64%,#49e2d1);border:2px solid #d0fff5;box-shadow:inset 0 -4px 0 #178e9980,0 4px 0 #04616d,0 8px 24px #061c4aa6}
+#launch svg{height:1.26em;width:1.26em;stroke:currentColor;stroke-width:2.3;stroke-linejoin:round;fill:none}
+.modesLens{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+#launch .modesLens :is(button,a){position:relative;flex-direction:column;gap:4px;min-height:clamp(72px,10.7vh,108px);border:1px solid #a7b9ff63;border-radius:17px;background:linear-gradient(#1d2d5be6,#101938fa);font-size:clamp(14px,3.9vw,19px);box-shadow:inset 0 1px #c7d6ff26}
+.modesLens b{color:#ffe381}
+#launch .modesLens :is(i,img,.fieldKit){aspect-ratio:1;height:clamp(37px,5.5vh,58px);width:auto;object-fit:contain}
+.xylophone{background:url(assets/band.webp) left top/400% 200%}
+#launch #photoLens{color:#cad9ff;gap:7px;padding:6px 0;min-height:36px;font-size:15px}
+#lensReturn{margin:8px 14px 0;background:#152347;border:1px solid #adc2ff42;padding:9px 15px;border-radius:23px;color:white}
+body:not(.inLens) .pixelLayout {grid-template-columns:1fr;max-width:680px;margin:auto}
+body.inBattle .pixelLayout {max-width:1000px}
+#pop .readLine{font-size:21px;line-height:1.7;word-break:keep-all;color:white}
+#pop .readPart {margin:.8em 0;padding:.75em;background:#132146;border-radius:14px;line-height:1.6}
+#pop .readPart b{font-size:1.18em}
+#pop .readPart p{margin:.3em 0}
+#pop .fineprint {font-size:14px;line-height:1.65;color:#c4d4f3}
+#pop .localHero{color:#9cf4e9}
+#pop .sourceInfo {font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;}
+@media(max-height:690px){.welcome{margin-top:10px}.myStar{top:34%;width:min(26vw,14vh)}.controlsLens{gap:9px}.lensTop{margin-top:10px}}
+@media(orientation:landscape) and (min-width:525px){
+ .valley{min-height:307px;width:min(100%,1050px);background-size:55% auto;background-repeat:no-repeat;background-position:0 57%;align-items:flex-start;padding:0 4%}
+ .lensTop{width:47%}.welcome{width:50%;margin-top:10px}.welcome h2{font-size:clamp(16px,3.55vw,28px)}.welcome p{font-size:14px}
+ .myStar{display:none}.controlsLens{align-self:end;width:43%;position:absolute;right:2%;top:50%;transform:translateY(-50%);gap:10px}
+ #launch .turnOn{height:53px;font-size:20px}.modesLens{gap:5px}#launch .modesLens :is(button,a){font-size:13px}
+}
+@media (orientation:portrait), (max-width:524px) {
+  .actorPick{position:absolute;top:23%;left:50%;transform:translateX(-50%);z-index:3}
+  .myStar{top:36.5%;width:min(29vw,15vh)}
+}
+@media(orientation:portrait) and (max-height:690px){
+  .actorPick{top:22%}
+  .myStar{top:36%;width:min(26vw,13vh)}
+  .valley{background-position:center 90%}
+}
+@media(orientation:portrait) and (min-aspect-ratio:59/100) {
+  .valley{background-position:center 75%}
+}
+@media(orientation:landscape) and (min-width:525px) {
+  .controlsLens{width:41%}
+}
+body.inLens #toast {z-index:20}
+#launch #openPass{margin-left:auto;margin-right:8px;font-size:clamp(12px,3.55vw,16px);min-height:41px;max-width:40%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;display:block;padding:0 12px;letter-spacing:-.025em;background:linear-gradient(125deg,#222956,#134660) padding-box,linear-gradient(130deg,#b6f6ff,#92ffe5,#e7bbff) border-box;border:1px solid transparent;border-radius:24px;color:#e6faff}
+#launch #openPass:before{content:"✦";color:#85fdeb;margin-right:5px}
+@media(max-width:355px){#launch #openPass{padding:0 7px;margin-right:4px}.lensTop h1{font-size:17px}}
+
+/* The publisher stays in the toolbar. The game has its own title. */
+#launch .welcome {margin-top:clamp(7px,2vh,28px)}
+#launch .welcome h2{display:inline-block;transform:skew(-8deg) rotate(-4deg);font-size:clamp(37px,min(14vw,7.2vh),72px);line-height:1.16;letter-spacing:-.08em;font-weight:1000;color:#fff;filter:drop-shadow(0 5px 0 #102150) drop-shadow(0 0 10px #577fe3);-webkit-text-stroke:3px #112351;paint-order:stroke fill;text-shadow:0 2px #94d7ff}
+#launch .welcome em{color:#ffea7a;text-shadow:0 2px #ffa121}
+#launch .welcome h2:before,#launch .welcome h2:after{content:"✦";font-size:.39em;vertical-align:top;margin:0 .48em;color:#fff5c7;-webkit-text-stroke:0;text-shadow:none}
+#launch .welcome h2:after{content:"✧"}
+#launch .welcome p{font-size:clamp(14px,min(4.5vw,2.2vh),21px);margin:1.35vh 0 0;font-weight:800;letter-spacing:-.035em}
+#launch .myStar:before,#launch .myStar:after{content:"";position:absolute;inset:5% -3%;background:linear-gradient(#91ffdf 0 0) top left,linear-gradient(#91ffdf 0 0) top right,linear-gradient(#91ffdf 0 0) bottom left,linear-gradient(#91ffdf 0 0) bottom right;background-size:17% 3.4%;background-repeat:no-repeat;filter:drop-shadow(0 0 3px #0595c4)}
+#launch .myStar:after{background-size:2.9% 19%}
+@media (orientation:portrait),(max-width:524px){
+  #launch .actorPick{top:24%}
+  #launch .myStar{top:38%;width:min(30vw,14.5vh)}
+}
+@media (max-height:690px) and (orientation:portrait){
+  #launch .actorPick{top:24.8%}
+  #launch .actorPick button{min-height:28px}
+  #launch .myStar{top:38%;width:12vh}
+  #launch .welcome{margin-top:7px}
+}
+@media (orientation:landscape) and (min-width:525px){
+  #launch .welcome h2{font-size:clamp(28px,5.3vw,48px)}
+  #launch .welcome p{font-size:clamp(12px,2vw,17px);margin-top:10px}
+}
+#launch #lensFaq {flex:none}
+#launch .lensTop h1 {white-space:nowrap}
+@media (orientation:landscape) and (min-width:525px) {
+  #launch .lensTop {width:55%}
+  #launch .lensTop h1 {font-size:20px}
+}
+@media(max-width:375px),(orientation:landscape) and (max-width:745px){
+  #launch .lensTop h1{font-size:17px}
+}
+@media(max-width:319px),(orientation:landscape) and (min-width:525px) and (max-width:593px) {
+  #launch .lensTop h1{font-size:0}
+  #launch .lensTop h1 img{width:29px}
+}
+#scopeNote{color:#c9ddff;text-align:center;font-size:12px;line-height:1.3;margin:0 0 -6px;letter-spacing:-.03em;text-shadow:1px 1px 2px #090d20}
+@media(max-height:650px){.controlsLens{gap:6px}#scopeNote{font-size:11px}}
+.starChart{color:#f9f8ff;text-align:center;word-break:keep-all}
+.starChart button,.astroCard button,.chartEntry button,.astroCard a,.starChart .jamLink{min-height:42px;color:#b3fdf6;font-weight:800;background:#1a2b54;border:1px solid #5875b0;border-radius:14px;padding:7px 10px;text-decoration:none;letter-spacing:-.04em;cursor:pointer}
+.chartEntry,.astroCard,.chartInfo,.turnPage,.rootPaths{display:flex;gap:7px;align-items:center;justify-content:space-between;margin:10px 0}
+.chartEntry button,.astroCard>*{flex:1;font-size:14px;white-space:nowrap}
+.astroCard>*{font-size:13px;padding:6px!important;display:grid;place-items:center}
+.chartEntry button:first-child{color:#ffdf8b;background:linear-gradient(145deg,#493987,#28204e);border-color:#9c89eb}
+.chartInfo{font-size:16px;margin-top:0}.chartInfo b{font-size:20px}.chartInfo span{color:#f8db8b;font-weight:800}
+.nightMap{aspect-ratio:1.13;position:relative;border-radius:23px;background:radial-gradient(ellipse at center,#713dcc55,transparent 62%),linear-gradient(#05042f55,#08143835),url(assets/night.webp) center/cover;isolation:isolate;box-shadow:inset 0 0 25px #090927}
+.nightMap svg{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
+.nightMap line{stroke:#b9cbedaa;stroke-dasharray:2 2;stroke-width:.47}
+.nightMap line.lit{stroke:#90fff3;stroke-dasharray:62;stroke-width:.81;filter:drop-shadow(0 0 1px #01ffff);animation:connectEdge .65s ease-out}
+@keyframes connectEdge{from{stroke-dashoffset:62}}
+.nightMap button{position:absolute;transform:translate(-50%,-50%);padding:4px 7px;max-width:34%;border-radius:22px;background:#111737eb;font-size:clamp(13px,4vw,16px);box-shadow:0 3px 9px #05072a}
+.nightMap .lit,.starChart .chosen{color:#ffe49e;border-color:#ffdd84;box-shadow:0 0 12px #ffbb5555}
+.nightMap .hub{left:50%;top:50%;border-radius:50%;background:radial-gradient(circle at 38% 30%,#6b5d93,#162254 62%);color:var(--t);font-size:29px;width:22%;aspect-ratio:1;box-shadow:0 0 0 4px #a2fcff30,0 0 25px #aaa1ffac;text-shadow:0 1px 3px #020213;border:2px solid #ceeeff}
+.nightMap .planet{animation:joinSky .46s ease-out backwards}
+@keyframes joinSky{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}}
+.nightMap button.chosen{outline:2px solid #83ffed}
+.branchDetail{margin:.6em auto;line-height:1.55;font-size:15px}
+.rootPaths{justify-content:center;flex-wrap:wrap}
+.starChart .pathGo{width:100%;background:linear-gradient(145deg,#bcffe9,#6be4ea);border:none;color:#071d34;font-size:16px}
+.starChart small{color:#bed2f6;display:block}
+.mission{display:grid;grid-template-columns:1fr auto;gap:6px;text-align:left;padding:13px 0;border-bottom:1px solid #394068;align-items:center}
+.mission>:last-child{grid-area:1/2/3/3}
+.evolve{display:flex;gap:15px;align-items:center;justify-content:center;font-size:14px;color:#ffdc84;margin:.7em auto}
+.evolve>.storyArt{display:block;width:53px;position:relative;height:53px;overflow:hidden;filter:brightness(.32) saturate(.5);border-radius:50%;background-size:cover}
+.linked .inkCard{box-shadow:0 0 0 2px #fff8b7,0 0 15px #ffd14a,0 0 30px #fff6a85c}
+.prizeBox .lakeLink.endLinks{width:98%;font-size:3.6cqw;gap:1cqw;white-space:nowrap}
+.endLinks button,.endLinks a{padding:1cqw}
+.battle.approach .pxans button{outline:2px solid #94f9c7}
+.battle.onTarget .pxans button{box-shadow:0 0 14px #41ffc9;outline-color:white}
+.prizeBox .reward:not(.up):after{content:"↻";position:absolute;bottom:3%;right:5%;color:#e6eaff;font-weight:800;z-index:8;animation:flipTip 1.2s ease-in-out 2}
+@keyframes flipTip{50%{transform:rotate(30deg) scale(1.3)}}
+@media(orientation:landscape) and (max-height:700px){.result .prizeBox .lakeLink.endLinks{width:49%;font-size:1.9cqw;gap:0}}
+@media(prefers-reduced-motion:reduce){.nightMap *,.prizeBox .reward:after{animation:none!important}}
+/* Keep the scenery separate from the timing flash on .battle::after. */
+.skyLayer{pointer-events:none;position:absolute;inset:0;overflow:hidden;background:var(--skyOverlay);mix-blend-mode:screen}
+body[data-skin=shoot]{--skyOverlay:radial-gradient(ellipse at center top,#7235b866,transparent 55%)}
+body[data-skin=shoot] .skyLayer:before,body[data-skin=shoot] .skyLayer:after{
+  content:"";position:absolute;left:-12%;top:31%;height:2px;width:40%;transform:rotate(-41deg);
+  background:linear-gradient(90deg,white,#5ceff9aa,transparent);
+  box-shadow:0 0 7px #5af7ff,7cqw 5cqw 1px #d4faff8a,13cqw -8cqw 1px #c6d7ff86
+}
+body[data-skin=shoot] .skyLayer:after{left:65%;top:19%;width:31%}
+body[data-skin=deep]{--skyOverlay:repeating-radial-gradient(circle at 0 0,transparent 0 110px,#8cfff619 115px,transparent 121px),radial-gradient(ellipse at 50% -30%,#20faccad,transparent 63%),linear-gradient(#05678d6b,#074aa05c)}
+body[data-skin=deep] .skyLayer:after{
+  content:"";position:absolute;border-radius:50%;width:2.8cqw;aspect-ratio:1;left:5%;top:30%;
+  background:#d0ffff42;box-shadow:inset .5cqw .4cqw #d8ffff99,5cqw 5cqw #81dfff7d,2cqw 12cqw 0 .8cqw #79f5fa66,83cqw 1cqw #dfffff98,81cqw 2.5cqw 0 .7cqw #bbffff6b,86cqw 8cqw #d1edffad,89cqw 16cqw 0 1cqw #60ffe758
+}
+body[data-skin=gold]{--skyOverlay:linear-gradient(90deg,#fc811b82,transparent 15% 85%,#fc811b82),radial-gradient(ellipse at center top,#c0530f75,transparent 62%)}
+body[data-skin=gold] .skyLayer:before,body[data-skin=gold] .skyLayer:after{
+  content:"";position:absolute;top:0;height:45%;width:10%;opacity:.84;
+  background:repeating-linear-gradient(0deg,#ffd48c 0 .6cqw,#773669 .6cqw 1.4cqw,transparent 1.4cqw 9cqw),repeating-linear-gradient(87deg,#5c2248 0 1cqw,#ae5223 1cqw 2cqw,#561d3f 2cqw 3cqw,#33234c 3cqw 5cqw);
+  mask-image:linear-gradient(black,transparent)
+}
+body[data-skin=gold] .skyLayer:after{right:0;transform:scaleX(-1)}
+body[data-skin=cloud]{--skyOverlay:radial-gradient(ellipse 58% 27% at left 25%,#dcbffe88,transparent),radial-gradient(ellipse 55% 29% at right 46%,#7dc1ff9c,transparent)}
+body[data-skin=cloud] .skyLayer:after,body[data-skin=cloud] .skyLayer:before{
+  content:"";position:absolute;left:0;top:25%;width:20%;height:18%;background:linear-gradient(#fca4fc,#9677f564);
+  clip-path:polygon(0 100%,0 35%,12% 18%,22% 35%,22% 52%,37% 52%,37% 19%,49% 0,60% 19%,60% 44%,71% 44%,71% 39%,82% 21%,92% 39%,92% 70%,100% 70%,100% 100%);mask-image:linear-gradient(black 22%,transparent 98%)
+}
+body[data-skin=cloud] .skyLayer:after{left:80%;top:20%;transform:scaleX(-1)}
+.readPart .listenWord{float:right;border:1px solid #497082;border-radius:14px;background:#18394d;color:#a6ffe8;font:inherit;font-size:13px;padding:6px 11px}
+.chartInfo b{max-width:66%;line-height:1.25}
+.nightMap .planet{max-height:25%;overflow:hidden}
+
+/* A short introduction under the star. Only the explanation scrolls on small screens. */
+#catchRound {
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; border:none; border-radius:0; padding:0; background:#080e2d; overflow:hidden;
+}
+#catchRound iframe {display:block; width:100%; height:100%; border:none}
+.huntIntro {
+  position:absolute; z-index:4; pointer-events:auto;
+  inset:auto 4% 3%; max-height:36%; padding:3cqw 4cqw 4cqw;
+  display:flex; flex-direction:column; gap:2.6cqw;
+  box-sizing:border-box; text-align:center; color:#fff;
+  background:linear-gradient(155deg,#292764f5,#111443fa 74%);
+  border:2px solid #b6caff; border-radius:5cqw;
+  box-shadow:0 0 0 3px #151445, inset 0 0 0 3px #6464bd77, 0 9px 24px #04062688;
+}
+.huntClue {overflow:auto; min-height:0; scrollbar-width:thin; word-break:keep-all}
+.huntClue button {
+  display:inline-flex; gap:.27em; align-items:center; justify-content:center; padding:0 .32em;
+  min-height:42px; line-height:1.3; letter-spacing:-.04em; background:transparent; border:none;
+  font-size:clamp(22px,7.5cqw,39px); font-weight:950; color:white;
+}
+.huntClue button svg {fill:none; stroke:#9cefff; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; margin-left:.15em}
+.huntClue button:active {transform:scale(.96)}
+.huntClue p {margin:.24em 0; color:white; font-size:clamp(16px,4.85cqw,26px); font-weight:750; line-height:1.4}
+.huntGloss {color:#cad8ff; padding-top:.18em; font-weight:700; font-size:clamp(14px,4.1cqw,21px); line-height:1.4}
+.huntGloss .tone {font-weight:950}
+.huntIntro .pixelBtn {flex:none; margin:0; width:100%; min-height:44px; line-height:1.3}
+@media (orientation:landscape) {
+  .starsky.battle {--ty:29%}
+  .huntIntro {left:49%; right:3%; bottom:3%; max-height:52%; padding:1.6cqw 2.4cqw 2.2cqw; gap:1.7cqw; border-radius:2cqw}
+  .huntClue button {font-size:clamp(20px,3.9cqw,36px)}
+  .huntClue p {font-size:clamp(15px,2.55cqw,22px)}
+  .huntGloss {font-size:clamp(13px,2.2cqw,20px)}
+}
+
+/* Keep every star of the word in one field and focus a ray on each glyph. */
+.pixelSun .twinStars{position:absolute;left:50%;top:50%;translate:-50% -50%;width:230%;display:flex;justify-content:center;align-items:center}
+.pixelSun .twinStars .guardian{position:relative;inset:auto;translate:none;width:min(41%,calc(100% / var(--n)));flex:none;margin:0}
+.rootClues.many{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw}
+.many .rootClue{padding-inline:1cqw;min-width:0}
+.many .rootClue:nth-child(even){border-left:1px solid #cfd5ff50}
+.many .rootClue button{font-size:clamp(17px,5.8cqw,30px);padding:0;min-height:36px;overflow-wrap:anywhere;word-break:normal}
+.many .rootClue p,.huntLock{font-size:clamp(13px,3.8cqw,19px);margin:.1em 0;line-height:1.32;color:#e8edff}
+.huntLock{padding-top:.25em;color:#ffdba2}
+.result .wordLoot.prizeBox {
+  display:flex;position:absolute;inset:13% 0 2%;width:auto;height:auto;align-items:center;
+  justify-content:center;flex-direction:column;gap:1.4cqw;padding:0;line-height:1.27;
+}
+.lootTitle{font-size:6cqw;font-weight:950;color:white;text-shadow:0 2px 4px #10123d}
+.lootTitle b{font-size:.84em;color:#fff1ad}
+.lootTabs{display:flex;gap:1cqw;align-items:center;justify-content:center}
+.lootTabs button,.lootItem .orbitLink,.wordLoot .again button,.lootLinks button{
+  color:#e8f4ff;font-family:inherit;font-weight:850;letter-spacing:-.03em;
+  background:#192858ed;border:1px solid #788dd299;border-radius:12px;
+  min-height:10cqw;font-size:3.7cqw;touch-action:manipulation;
+}
+.lootTabs button{padding:0 4cqw;border-radius:99px}
+.lootTabs button[aria-pressed=true]{color:#112344;background:#89ffeb;border-color:white;box-shadow:0 0 14px #60ffde55}
+.lootCards{display:flex;flex:none;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.lootCards::-webkit-scrollbar{display:none}
+.lootPage{display:flex;flex:0 0 100%;align-items:center;justify-content:center;gap:3cqw;padding:1.8cqw 0;scroll-snap-align:center}
+.lootItem{display:grid;grid-template-columns:100%;width:40cqw;gap:1.2cqw}
+.lootCards button.wonStar{display:flex;padding:0;flex-direction:column;align-items:stretch;background:none;border:0;white-space:normal;line-height:1.3;text-align:center;color:#fff;font-family:inherit}
+.lootArt{display:block;width:100%;position:relative;aspect-ratio:.6}
+.lootGain,.wordLoot small{color:#ffe59b;font-size:3.6cqw;font-weight:850}
+.lootGain{margin-top:2cqw}
+.lootGoal{color:#e4efff;font-size:3.35cqw;font-weight:750}
+.lootMeter{height:1.65cqw;margin:1.1cqw .8cqw;background:#394778;border-radius:9px}
+.lootMeter i{display:block;height:100%;width:var(--to);background:linear-gradient(90deg,#68caff,#80ffe5);border-radius:inherit;box-shadow:0 0 9px #55ffe399}
+@media(prefers-reduced-motion:no-preference){
+  .result:not(.quiet) .lootMeter i{animation:gainLight .6s ease-out both}
+}
+@keyframes gainLight{from{width:var(--from)}to{width:var(--to)}}
+.lootItem .orbitLink{display:flex;justify-content:center;align-items:center;gap:.35em;color:#a1fff6;border:1px solid #59dfdf80;background:#10274cdd}
+.orbitLink svg{width:1.2em;height:1.2em;stroke:#a2faff;stroke-width:1.7;fill:#1c5070}
+.result .wordLoot.prizeBox .again{display:grid;position:static;grid-template-columns:1fr 1fr;gap:2cqw;width:90%;transform:none;margin:0}
+.wordLoot .again button{font-size:4.35cqw;min-height:12cqw}
+.wordLoot .again .pixelBtn{background:linear-gradient(150deg,#91ffe0,#3beada);color:#0b2548;text-shadow:none;border:1px solid #dcffff;box-shadow:inset 0 -3px #07889388}
+.wordLoot .pixelBtn:before,.wordLoot .pixelBtn:after{display:none}
+.lootLinks{display:flex;gap:3cqw;align-items:center}
+.lootLinks button{padding:0 2cqw;background:none;border:0}
+@media (orientation:landscape){
+  .many .rootClue button{font-size:clamp(15px,2.9cqw,24px)}
+  .many .rootClue p,.huntLock{font-size:clamp(12px,1.85cqw,17px)}
+  .result .wordLoot.prizeBox{inset:11% 1% 1%;display:grid;grid-template-columns:51% 47%;grid-template-rows:1fr auto auto auto auto 1fr;gap:.9cqw;justify-items:center;align-content:center}
+  .lootCards{grid-row:1/-1;grid-column:1}
+  .lootPage{gap:1.65cqw;padding:.85cqw 0}
+  .lootItem{width:19cqw;gap:.7cqw}
+  .lootTitle{align-self:end;font-size:3.6cqw}
+  .lootLinks{align-self:start;gap:.8cqw}
+  .lootGain,.wordLoot small,.lootLinks button,.lootGoal,.lootItem .orbitLink,.lootTabs button{font-size:1.85cqw}
+  .lootGain{margin-top:.8cqw}
+  .lootMeter{height:.85cqw;margin:.4cqw}
+  .lootLinks button,.lootItem .orbitLink,.lootTabs button{min-height:5.5cqw;border-radius:9px;padding:0 1.4cqw}
+  .result .wordLoot .again button{font-size:2.4cqw;min-height:6.5cqw}
+}
+.lockedWord .rootClue .needGrade{color:#ffe798;font-weight:850}
+.lockedActions{display:grid;grid-template-columns:40% 60%;align-items:center}
+.lockedActions button:first-child{border:0;background:transparent;color:#e1ebff;font-size:clamp(13px,3.6cqw,17px);padding:0;min-height:44px;font-weight:800}
+.lockedActions button.pixelBtn{font-size:clamp(14px,4.2cqw,20px);padding-inline:0}
+@media (orientation:portrait) {
+  .huntIntro.longWord{padding:1.7cqw 2.3cqw 3cqw;gap:1.6cqw}
+  .longWord .many .rootClue button{min-height:30px;font-size:5cqw}
+  .longWord .many .rootClue p,.longWord .huntGloss{font-size:3.6cqw;line-height:1.25}
+}
+
+/* The focused star doubles as the practice launcher. */
+#launch .myStar {left:50%;filter:none;z-index:2}
+#launch .myStar::before,#launch .myStar::after{pointer-events:none}
+#launch #tryStar {width:100%;height:100%;filter:drop-shadow(0 3px 15px #ffa941ba)}
+#tryStar .guardian {width:95%}
+#launch #tryStar svg {width:100%;height:100%;stroke:none;fill:initial}
+#launch .myStar [data-cycle] {
+  position:absolute;right:calc(100% + 5vw);top:50%;translate:0 -50%;
+  width:44px;height:44px;border-radius:50%;border:1px solid #c8e8ff91;
+  font:750 32px/1 system-ui;padding-bottom:5px;background:#0a143eab;
+  box-shadow:inset 0 2px #89b6ff30,0 4px 12px #0c174844;
+}
+#launch .myStar [data-cycle="1"] {left:calc(100% + 5vw);right:auto}
+#sampleWord {
+  position:absolute;top:100%;left:50%;translate:-50% 0;padding:2px 13px 3px;
+  font-size:clamp(13px,1.8vh,18px);line-height:1.25;white-space:nowrap;font-weight:900;
+  color:#fff5b4;background:#111733eb;text-shadow:0 1px #111b36;
+  border:1px solid #ffd5899c;border-radius:17px;pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference){
+  #launch:not(.still) #tryStar .guardian{animation:floatStar 2.4s ease-in-out infinite alternate}
+}
+#launch .turnOn {
+  position:relative;border-radius:19px;isolation:isolate;overflow:hidden;
+  background:linear-gradient(165deg,#ccfffc 0%,#7bffdb 36%,#38eddb 82%,#8cffff);
+  box-shadow:inset 0 -4px #0e9bac7d,0 4px #096984,0 7px 22px #36ffe74a;
+}
+#launch .turnOn:after {
+  content:'';width:20%;height:150%;position:absolute;right:0;top:0;transform:skew(-24deg);
+  background:repeating-linear-gradient(90deg,transparent 0 9px,#eefffc50 9px 15px);z-index:-1;
+}
+#launch #practiceLens.turnOn img {height:81%;filter:drop-shadow(0 2px 0 #129baf65)}
+#launch .modesLens :is(button,a){
+  background:linear-gradient(158deg,#263f76ee,#131737 78%) padding-box,
+    linear-gradient(150deg,#83b4fd,#344178 60%,#6863b0) border-box;border:1px solid transparent;
+  border-radius:15px;box-shadow:inset 0 -3px 0 #040d2070,0 4px 12px #060c2750;
+}
+#launch .modesLens #openLens svg{color:#80ffe9;width:clamp(30px,4.5vh,47px);height:clamp(30px,4.5vh,47px);margin-block:.26em}
+#launch.trialHome #openLens:after{
+  content:'이용권';position:absolute;right:-1px;top:-5px;color:#faf0ff;
+  padding:1px 4px 2px;background:#6338bc;border:1px solid #b992ff;border-radius:6px;font-size:10px;
+}
+#launch .actorPick button[aria-pressed=true] {box-shadow:0 0 13px #63f9fa66;background:linear-gradient(145deg,#effffc,#75ffe3)}
+.huntIntro {background:linear-gradient(155deg,#1e3058f9,#111332fc 74%);border-color:#91beff;box-shadow:0 0 0 3px #101737,inset 0 1px 0 #c7dcff88,0 10px 22px #04062688}
+.huntIntro .pixelBtn[data-game]{
+  display:flex;align-items:center;justify-content:space-between;padding:.3em .65em;gap:.3em;
+  color:white;background:linear-gradient(155deg,#694bfa,#5321b9);border:1px solid #d1baff;
+  box-shadow:inset 0 2px #ccc9ff55,0 3px #36198d;border-radius:12px;
+  font-size:clamp(15px,4.55cqw,23px);white-space:nowrap;text-shadow:none;
+}
+.huntIntro .pixelBtn b {color:#aafff1}
+.huntIntro .pixelBtn small {color:#f0f8ff;font-size:clamp(11px,3.2cqw,16px);font-weight:750;letter-spacing:-.04em}
+@media(orientation:landscape){
+  .huntIntro .pixelBtn[data-game]{font-size:clamp(14px,2.3cqw,22px)}
+  .huntIntro .pixelBtn small{font-size:clamp(11px,1.8cqw,16px)}
+}
+
+.huntIntro .pixelBtn[data-game]::before,.huntIntro .pixelBtn[data-game]::after{display:none}
+#launch #practiceLens.turnOn img {display:none}
+#launch #practiceLens.turnOn:before{
+  content:'';width:.75em;height:.85em;clip-path:polygon(0 0,100% 50%,0 100%);
+  background:#092641;
+}
+@media(orientation:landscape) and (min-width:525px){
+  #launch .myStar{display:block;top:50%;left:21%;width:38px}
+  #launch #tryStar{display:none}
+  #launch .myStar:before,#launch .myStar:after{display:none}
+  #launch .myStar [data-cycle]{right:100%;background:none;border:0;box-shadow:none}
+  #launch .myStar [data-cycle="1"]{left:100%;right:auto}
+  #launch #sampleWord{max-width:54px;text-overflow:ellipsis;overflow:hidden;top:50%;translate:-50% -50%;background:none;border:0;padding:0;font-size:12px}
+  #launch .actorPick{min-height:42px;position:relative;width:100%;padding-left:46%;border:0;box-shadow:none;background:none}
+  #launch .actorPick [data-who]{padding:0 8px;flex:auto;background:#19254d}
+}
+
+/* The current letter is the only target. Completed letters stay in the trail. */
+/* Keep the centered control under the finger while the shared press effect scales it. */
+.battleHud .difficultyMark:active{transform:translateX(-50%) scale(.98)}
+.letterTrail {
+  position:absolute;left:50%;top:0;transform:translate(-50%,-62%);
+  display:flex;align-items:center;gap:.44em;white-space:nowrap;max-width:100%;
+  padding:.23em .65em;color:#d2dcff;background:#101638;border:1px solid #818ad9;
+  border-radius:20px;box-shadow:0 3px 10px #04072866;font-size:clamp(13px,3.7cqw,19px);
+}
+.letterTrail b{font-size:.88em;font-variant-numeric:tabular-nums;padding-right:.3em}
+.letterTrail span{font-weight:900}
+.letterTrail .trailNow{color:#102440;background:#86ffe2;border-radius:20px;padding:.1em .54em;box-shadow:0 0 8px #62fada66}
+.letterTrail .trailDone{color:#ffe08a}
+.letterTrail i{font-style:normal;color:#8d9ad3}
+.letterTrail + .huntClue{padding-top:1.3cqw}
+@media(orientation:landscape){
+  .letterTrail{font-size:clamp(11px,1.95cqw,17px)}
+  .letterTrail + .huntClue{padding-top:.6cqw}
+}

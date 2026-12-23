@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">캐치헌터</string>
+    <color name="burst">#F4500B</color>
+    <style name="Hunter" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#060E26</item>
+        <item name="android:colorAccent">#89FFE8</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

@@ -1,0 +1,554 @@
+/* One atlas for the two states of each piece of equipment. */
+.fieldKit {
+  display: inline-block;
+  position: relative;
+  flex: none;
+  aspect-ratio: 1;
+  vertical-align: middle;
+  width: 1.4em;
+  background: url('assets/fieldkit.webp') left top / 200% 200% no-repeat;
+  filter: drop-shadow(0 2px 1px #0804208c);
+}
+.fieldKit.loaded {
+  background-position: right top;
+}
+.fieldKit.journal {
+  background-position: left bottom;
+  clip-path: inset(0 7% 0 0);
+}
+.fieldKit.spread {
+  background-position: right bottom;
+}
+.starsky .pack .fieldKit {
+  display: block;
+  width: 100%;
+}
+.starsky .lakeHud .miniPack {
+  padding-block: 0;
+}
+.starsky .lakeHud .miniPack .fieldKit {
+  width: 8cqw;
+  margin-inline: -1.3cqw -0.4cqw;
+}
+.starsky .pack b {
+  right: -14%;
+  bottom: -7%;
+  font-size: clamp(12px, calc(3.65 * var(--unit)), 18px);
+  border-radius: 1em;
+  box-shadow: 0 2px 0 #34113a;
+  line-height: 1.38;
+}
+.starsky.sealing .pack {
+  animation: none;
+}
+.starsky .pack.receiving .fieldKit {
+  background-position: right top;
+  transform: scale(1.18);
+  filter: drop-shadow(0 0 2cqw #ffdb58);
+}
+.starsky .pack.stowed {
+  animation: stashStar 0.44s steps(10) both;
+}
+@media (orientation: landscape) and (max-height: 700px) {
+  .starsky .lakeHud .miniPack .fieldKit {
+    width: 4.6cqw;
+    margin-inline: -0.8cqw;
+  }
+}
+
+/* The centre of the dial follows the exact coordinate used for judging. */
+.battle {
+  --ty: 36.8%;
+}
+.timingGauge {
+  position: absolute;
+  z-index: 4;
+  left: var(--tx);
+  top: 23.3%;
+  translate: -50% -50%;
+  width: 66%;
+  font-size: var(--unit);
+  pointer-events: none;
+}
+.timingGauge .aimTrack {
+  position: relative;
+  height: 3.55em;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(5% - 1px), #a0ceff57 calc(5% - 1px) 5%),
+    linear-gradient(#101538 34%, #324483 55%, #132058);
+  border-radius: 4em;
+  box-shadow:
+    0 0 0 0.56em #090f33,
+    0 0 0 0.94em #ffe293,
+    0 0.48em 0 1.14em #80395d,
+    0 0.48em 0 1.56em #150c36,
+    0 1.4em 1.7em #120d44d6;
+}
+.aimTrack::before,
+.aimTrack::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 0%;
+  width: 4.3em;
+  aspect-ratio: 1;
+  border: 0.48em solid #ffe199;
+  box-shadow:
+    0 0 0 0.62em #291834,
+    inset 0.45em 0.45em #c4f4ff;
+  translate: -75% -50%;
+  rotate: 45deg;
+  background: linear-gradient(130deg, #6dcdff, #5654c6 55%, #4d2667);
+}
+.aimTrack::after {
+  left: 100%;
+  translate: -25% -50%;
+}
+.strikeZone {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: var(--target);
+  top: -0.52em;
+  bottom: -0.52em;
+  box-sizing: border-box;
+  background:
+    repeating-linear-gradient(-52deg, #ffffff21 0 1.2em, transparent 1.2em 2.5em),
+    linear-gradient(#a2ffb5 0 15%, #20dd92 15% 55%, #0ab178 55% 85%, #087e73 85%);
+  border-inline: 0.7em solid #fffeac;
+  box-shadow:
+    0 0 0 0.28em #085456,
+    0 0 2em #65ffb59e;
+}
+.strikeZone:before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3.6em;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: #fffedf;
+  clip-path: polygon(50% 0, 65% 34%, 100% 50%, 65% 66%, 50% 100%, 35% 66%, 0 50%, 35% 34%);
+}
+.dial {
+  display: grid;
+  place-items: center;
+  width: 6.6em;
+  aspect-ratio: 1;
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 100%;
+  background: linear-gradient(#fffbc5 15%, #ffca43 20% 58%, #e67826 64%);
+  box-shadow:
+    0 0 0 0.63em #331435,
+    0 1em 0.9em #0a092ed6;
+}
+.dial i {
+  border-radius: 100%;
+  width: 72%;
+  aspect-ratio: 1;
+  box-shadow:
+    0 0 0 0.37em #8b3732,
+    inset 0 -0.55em #b92c55;
+  background:
+    radial-gradient(circle at 33% 29%, white 12%, transparent 19%),
+    linear-gradient(150deg, #fff9b4 0 12%, #ffad47 24%, #ff563f 57%, #ff874f 88%);
+}
+.dial:before {
+  content: '';
+  position: absolute;
+  bottom: 108%;
+  left: 50%;
+  translate: -50%;
+  width: 3.85em;
+  height: 2.6em;
+  background: linear-gradient(#fffda0 40%, #ffbd52 44%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.onTarget .strikeZone,
+.goodHit .strikeZone {
+  box-shadow:
+    0 0 0 0.42em #fffbd3,
+    0 0 3.8em #2affd1;
+  filter: brightness(1.16);
+}
+.onTarget .dial,
+.goodHit .dial {
+  box-shadow:
+    0 0 0 0.43em #a75d24,
+    0 0 0 0.93em #fffbea,
+    0 0 3.6em #fff9a2;
+}
+.onTarget .aimLabel,
+.goodHit .aimLabel {
+  color: #8fffc4;
+  text-shadow: 0 0 0.75em #25e6a4ab;
+}
+.battle:not(.onTarget) .bite .aimLabel {
+  color: #cbdcff;
+}
+.battle:not(.onTarget) .bite .pxbox {
+  border-color: #8c9ad1;
+  box-shadow: inset 0 0 0 0.72cqw #374279;
+}
+.battle:not(.onTarget):after {
+  display: none;
+}
+.battle.onTarget .pxans button {
+  border-color: #ffffbc;
+  filter: brightness(1.14);
+}
+.battle.onTarget .pixelSun {
+  filter: drop-shadow(0 0 calc(3.4 * var(--unit)) #fff38dbc);
+}
+.battle .read .dial {
+  left: 0%;
+}
+.battle .fishing .aimLabel {
+  font-size: 4.8cqw;
+  white-space: nowrap;
+}
+.battle .lineGame {
+  max-height: 9%;
+  overflow: auto;
+  scrollbar-width: thin;
+  line-height: 1.28;
+  top: 11.8%;
+}
+.battle .lineGame.long {
+  top: 11%;
+  font-size: 4.45cqw;
+}
+.battle .lineGame strong {
+  border: none;
+}
+.battle .lineGame em {
+  text-underline-offset: 0.1em;
+}
+@media (orientation: landscape) {
+  .battle {
+    --ty: 39%;
+  }
+  .battle .timingGauge {
+    width: 34%;
+    top: 20.8%;
+  }
+  .battle .lineGame,
+  .battle .lineGame.long {
+    top: 2.5%;
+    font-size: 2.6cqw;
+    max-height: 12.6%;
+  }
+  .battle .lineGame.long {
+    font-size: 2.25cqw;
+  }
+  .battle .fishing .aimLabel {
+    font-size: 2.38cqw;
+  }
+}
+
+/* Collection menus */
+#pop:has(.album),
+#pop:has(.specimen) {
+  background: linear-gradient(154deg, #202e59, #101a38 35%, #0b1534);
+  border: 1px solid #938369;
+  box-shadow:
+    0 0 0 2px #17122c,
+    0 0 0 3px #f4e1ac70,
+    0 20px 75px #02051d;
+  scrollbar-width: thin;
+}
+#pop:has(.album) .pophead {
+  margin-bottom: 10px;
+}
+#pop:has(.album) .pophead h2,
+#pop:has(.specimen) .pophead h2 {
+  color: #fff1bd;
+  font-weight: 900;
+}
+.albumVista {
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  gap: 6%;
+  border-radius: 15px;
+  border: 1px solid #939fe296;
+  background:
+    linear-gradient(95deg, #2028611a, #0a113987 44%, #0a153ee8),
+    url('assets/picturebook/lake.webp') center 39% / cover;
+  box-shadow: inset 0 0 20px #190d39;
+  padding: 4px 6% 4px 3%;
+}
+.albumVista .fieldKit {
+  width: 34%;
+  filter: drop-shadow(0 3px 1px #24102a) drop-shadow(0 0 9px #ffbe4c66);
+}
+.albumVista .albumProgress {
+  flex: 1;
+  font-size: 14px;
+  text-shadow: 0 2px #101333;
+  padding-block: 7px;
+}
+.albumProgress .shelfCount {
+  line-height: 1.3;
+  margin-top: 3px;
+}
+.albumProgress .shelfCount b {
+  font-size: clamp(20px, 6vw, 26px);
+}
+.albumVista .growTrack {
+  margin: 6px 0 0;
+  height: 6px;
+  outline: 1px solid #7280b6;
+}
+.album .tabBar {
+  margin: 13px 0 11px;
+  gap: 5px;
+}
+.album .chip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 2px;
+  white-space: nowrap;
+}
+.album .chip .fieldKit {
+  width: 1.55em;
+}
+.album .chip[aria-pressed='true'] {
+  border-color: #ffe396;
+  color: #ffeeab;
+  background: linear-gradient(#53395f, #342960);
+  box-shadow: inset 0 -3px #201a4e;
+}
+#pop .album .legend + p {
+  font-size: 12px;
+  text-align: center;
+  color: #c1cee8;
+}
+.album .searchSound {
+  margin: 9px 0;
+}
+.starSlot {
+  padding: 0 0 7px;
+  justify-content: flex-start;
+  gap: 4px;
+  background: linear-gradient(150deg, #27355c, #111a38 75%);
+  border: 1px solid #475784;
+}
+.starSlot.owned {
+  background: linear-gradient(165deg, #293869, #0b1330 90%);
+  box-shadow: inset 0 0 9px color-mix(in srgb, var(--tone) 28%, transparent);
+}
+.slotScene {
+  isolation: isolate;
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px 9px 0 0;
+  width: 100%;
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle at 74% 17%, #f9eea0 0 0.7%, transparent 1.6%),
+    radial-gradient(circle at 20% 48%, #a5d9ff 0 0.8%, transparent 1.9%),
+    radial-gradient(ellipse at 56% 63%, #203d7170, transparent 70%),
+    linear-gradient(#0c1544bb, #0c1345bf),
+    url('assets/picturebook/lake.webp') center 29% / cover;
+}
+.starSlot.owned .slotScene {
+  box-shadow: 0 1px 0 var(--tone);
+}
+.slotScene .storyArt {
+  height: 100%;
+  mask-image: none;
+}
+.slotScene .waterTale {
+  background-size: 100% auto;
+  background-position: center 32%;
+}
+.starSlot .no,
+.starSlot.tiny .no {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 1.55em;
+  min-height: 1.55em;
+  padding: 0 0.28em;
+  font-size: clamp(10px, 11cqw, 12px);
+  line-height: 1.15;
+  color: var(--tone);
+  z-index: 1;
+  background: #090f32e6;
+  border: 1px solid var(--tone);
+  border-radius: 5px;
+  font-weight: 900;
+}
+.starSlot.tiny .no {
+  font-size: clamp(9px, 16cqw, 11px);
+  top: 1px;
+  left: 1px;
+}
+.starSlot .slotLabel {
+  line-height: 1.35;
+  margin: 2px 0 0;
+  padding-inline: 3px;
+  font-size: clamp(12px, 14cqw, 16px);
+  font-weight: 800;
+}
+.starSlot small b {
+  color: #ffdf82;
+}
+.starSlot small {
+  line-height: 1.25;
+  font-size: clamp(10px, 11.5cqw, 13px);
+}
+.starSlot.tiny .slotScene {
+  height: 100%;
+  border-radius: 8px;
+}
+.starSlot:disabled {
+  opacity: 0.6;
+}
+.mysteryStar {
+  position: absolute;
+  inset: 13% 11% 9%;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  filter: drop-shadow(0 1px 0 #171831)
+    drop-shadow(0 0 5px color-mix(in srgb, var(--tone) 40%, transparent));
+}
+.mysteryStar::before,
+.mysteryStar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mask: url('assets/forms/0.webp') center center / contain no-repeat;
+  background: linear-gradient(150deg, #f8e8a8, var(--tone) 45%, #9abfff);
+}
+.mysteryStar::after {
+  inset: 3.5%;
+  background: radial-gradient(circle at 45% 10%, #494f8a, #0e1a47 70%);
+}
+.mysteryStar i {
+  font: bold 40cqw/1 system-ui;
+  color: #fff8d2;
+  z-index: 1;
+  margin-top: 13%;
+  text-shadow: 0 0.06em 0 #1e0d42;
+}
+.specimen .missing {
+  position: relative;
+  aspect-ratio: 1;
+  margin: auto;
+}
+@media (max-width: 345px) {
+  .album .chip {
+    font-size: 12px;
+  }
+  .album .starGrid {
+    gap: 5px;
+  }
+  .album .starSlot small {
+    font-size: 10px;
+  }
+  .album .starSlot .slotLabel {
+    font-size: 11px;
+  }
+}
+
+.battle .fishing.wait .tapped {
+  opacity: 1;
+  box-shadow: 0 0 0 3px #ff9779;
+}
+.battle.goodHit .fishing.wait .tapped {
+  box-shadow:
+    0 0 0 3px #74ffce,
+    0 0 20px #74ffce99;
+}
+.playBeats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  margin: 12px auto;
+  background: linear-gradient(120deg, #382775, #182e5a);
+  border: 1px solid #928ad5;
+  text-decoration: none;
+  color: #fff;
+}
+.playBeats b,
+.jamLink {
+  color: #ffe090;
+}
+.playBeats span {
+  font-size: 13px;
+}
+.jamLink {
+  text-decoration: none;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.starsky.withBomi {
+  --lake-art: url('assets/picturebook/lake-bomi.webp');
+}
+.hunterSelect {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+.hunterSelect b {
+  margin-right: auto;
+  color: #d9e6ff;
+}
+.hunterSelect button {
+  flex: 1;
+  min-height: 44px;
+  max-width: 130px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  font-weight: 850;
+  border: 1px solid #5469a2;
+  border-radius: 12px;
+  background: #0b1533;
+}
+.hunterSelect i {
+  width: 31px;
+  height: 35px;
+  display: block;
+  background: url('assets/haru-dance.webp') left top/400% 400% no-repeat;
+}
+.hunterSelect .face-bomi {
+  background-image: url('assets/bomi-dance.webp');
+  background-position: left 66.6667%;
+}
+.hunterSelect [aria-pressed='true'] {
+  color: #ffecb1;
+  background: #372756;
+  border-color: #ffde86;
+}
+
+.effectOptions button:disabled {
+  opacity: 0.45;
+}
+.effectOptions:has([data-pixel='library']) {
+  grid-template-columns: 1fr 1fr;
+}

@@ -1,0 +1,8 @@
+/gradlew text eol=lf
+/gradlew.bat text eol=crlf
+/app/src/main/assets/game/** -text
+/dictionary/** -text
+*.png binary
+*.jar binary
+*.mp3 binary
+*.webp binary

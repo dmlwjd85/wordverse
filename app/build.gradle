@@ -1,0 +1,52 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+// Signing is opt-in. Keys live outside the repository in the owner's secure environment.
+def signingVars = ['CH_UPLOAD_STORE','CH_UPLOAD_ALIAS','CH_STORE_PASSWORD','CH_KEY_PASSWORD']
+def hasUploadKey = signingVars.every { System.getenv(it) }
+if (!hasUploadKey && signingVars.any { System.getenv(it) }) {
+    throw new GradleException("Incomplete upload key configuration. Set all four CH_* variables or none.")
+}
+android {
+    namespace 'net.bichum.lens'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'net.bichum.catchhunter'
+        minSdk 28
+        targetSdk 36
+        versionCode 18
+        versionName '0.5.9'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+    signingConfigs {
+        if (hasUploadKey) {
+            upload {
+                storeFile file(System.getenv('CH_UPLOAD_STORE'))
+                storePassword System.getenv('CH_STORE_PASSWORD')
+                keyAlias System.getenv('CH_UPLOAD_ALIAS')
+                keyPassword System.getenv('CH_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        release {
+            minifyEnabled false
+            if (hasUploadKey) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+dependencies {
+    implementation 'androidx.activity:activity-ktx:1.10.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1'
+    implementation 'androidx.webkit:webkit:1.13.0'
+    implementation 'androidx.camera:camera-camera2:1.4.2'
+    implementation 'androidx.camera:camera-lifecycle:1.4.2'
+    implementation 'androidx.camera:camera-view:1.4.2'
+    implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
+    testImplementation 'junit:junit:4.13.2'
+}

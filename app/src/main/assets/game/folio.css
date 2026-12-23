@@ -1,0 +1,325 @@
+/* The scenery, figure and action are independent layers. Slots show only the
+   cell they use. No full contact sheet is ever stretched into a card. */
+.folioArt {
+  display: block;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #344a78;
+  container-type: inline-size;
+  aspect-ratio: 1.5;
+}
+.folioArt.mini {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.folioArt span {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  box-sizing: border-box;
+}
+.folioArt .paintedSpread,
+.folioArt .placeArt,
+.folioArt .setLight,
+.folioArt .foilShine {
+  inset: 0;
+}
+.folioArt .paintedSpread {
+  transform: scale(1.024);
+}
+.folioArt.mini .paintedSpread {
+  inset: 0 -9%;
+}
+.folioArt .placeArt {
+  transform: scale(1.04);
+  filter: saturate(0.9);
+}
+.folioArt .setLight {
+  background: radial-gradient(
+    ellipse at 74% 42%,
+    #fff9e1da 8%,
+    #fff6dc8c 30%,
+    #ffefc711 65%,
+    transparent
+  );
+}
+.folioArt .leadArt {
+  width: 58%;
+  aspect-ratio: 1;
+  left: 1%;
+  bottom: -2%;
+  z-index: 2;
+  filter: drop-shadow(0.28cqw 0.32cqw 0 #ffeecc) drop-shadow(0.25cqw 0.7cqw 0.56cqw #35133851);
+  clip-path: inset(0.5% 1.2% 2% 0.4%);
+}
+.folioArt .pose7,
+.folioArt .pose15 {
+  clip-path: inset(0.3% 2% 2.2% 3%);
+}
+.folioArt .pose12 {
+  clip-path: inset(1% 0 1% 1%);
+}
+.folioArt .pose13 {
+  clip-path: inset(1% 2% 1% 6%);
+}
+.folioArt .pose10,
+.folioArt .pose11 {
+  clip-path: inset(0.4% 1% 3.6%);
+}
+.folioArt .propGroup {
+  width: 43%;
+  aspect-ratio: 1;
+  right: 2.5%;
+  top: 14%;
+  filter: drop-shadow(0 0.42cqw 0.05cqw #3e213278) drop-shadow(0 1.45cqw 1.3cqw #34203338);
+  z-index: 3;
+}
+.folioArt .propGroup:before {
+  content: '';
+  position: absolute;
+  inset: -17%;
+  background: radial-gradient(ellipse closest-side, #fffbdfef, #fffbdc75 62%, transparent);
+}
+.folioArt .actorProp {
+  width: 96%;
+  left: 2%;
+  top: 3%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0.34cqw 0 0 #632c42) drop-shadow(-0.32cqw 0 0 #4e2c32)
+    drop-shadow(0 0.4cqw 0 #3e1833) drop-shadow(0 -0.3cqw 0 #703c37) drop-shadow(0 0 0.33cqw #fffceb);
+}
+.folioArt .actorProp:is(.part0, .part1, .part2) {
+  clip-path: inset(2.2%);
+  filter: drop-shadow(0 0.5cqw 0.28cqw #49254745);
+}
+.folioArt .part1 {
+  clip-path: inset(3.1% round 17%);
+  border-radius: 18%;
+}
+.folioArt .part2:is(.cell10, .cell11, .cell12, .cell13, .cell14) {
+  clip-path: inset(1% 3% 8%);
+}
+.folioArt .part2:is(.cell15, .cell16, .cell17, .cell18, .cell19) {
+  clip-path: inset(0 2% 8%);
+}
+.folioArt .part2:is(.cell20, .cell21, .cell22, .cell23, .cell24) {
+  clip-path: inset(0.3% 1%);
+}
+.folioArt :is(.n2, .n3) .mainProp {
+  width: 82%;
+  left: 0;
+  top: 16%;
+}
+.folioArt .accentProp {
+  width: 48%;
+  left: 56%;
+  top: -5%;
+}
+.folioArt .lastProp {
+  width: 40%;
+  left: 59%;
+  top: 60%;
+}
+.folioArt .pairA,
+.folioArt .past {
+  width: 63%;
+  left: -3%;
+  top: -7%;
+}
+.folioArt .pairB,
+.folioArt .future {
+  width: 63%;
+  left: 41%;
+  top: 49%;
+}
+.folioArt .pairTop {
+  width: 45%;
+  left: 22%;
+}
+.folioArt .pairBottom {
+  width: 43%;
+  left: 0%;
+  top: 25%;
+}
+.folioArt .future.pairBottom {
+  width: 42%;
+  left: 18%;
+  top: 75%;
+}
+.folioArt .groupA {
+  width: 66%;
+  top: -7%;
+  left: 19%;
+}
+.folioArt .groupB {
+  width: 61%;
+  top: 39%;
+  left: -3%;
+}
+.folioArt .groupC {
+  width: 62%;
+  top: 44%;
+  left: 44%;
+}
+.folioArt .turnArrow {
+  width: 32%;
+  height: 37%;
+  right: 4%;
+  top: 6%;
+  background: #743413;
+  clip-path: polygon(0 0, 80% 0, 80% 50%, 100% 50%, 63% 100%, 24% 50%, 45% 50%, 45% 27%, 0 27%);
+}
+.folioArt .turnArrow:after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  background: #ffcc4c;
+  clip-path: inherit;
+}
+.folioArt.mini .leadArt {
+  width: 74%;
+  left: -3%;
+  bottom: -4%;
+}
+.folioArt.mini .propGroup {
+  width: 54%;
+  right: 4%;
+  top: 7%;
+}
+.folioArt.mini .placeArt {
+  inset: 0 -21%;
+}
+.folioArt.mini .setLight {
+  background: radial-gradient(ellipse at 72% 32%, #fffbdfda, transparent 61%);
+}
+.folioArt.artLevel2 .leadArt {
+  transform: scaleX(-1);
+  left: auto;
+  right: -4%;
+  width: 71%;
+}
+.folioArt.artLevel2 .propGroup {
+  right: auto;
+  left: 6%;
+  top: 13%;
+}
+.folioArt.artLevel2 .setLight {
+  background: radial-gradient(ellipse at 30% 38%, #fffce9, #77f8ff99 34%, #4d378834 68%, transparent);
+}
+.folioArt.artLevel3 .leadArt {
+  width: 67%;
+  left: 0;
+  bottom: -6%;
+}
+.folioArt.artLevel3 .propGroup {
+  width: 61%;
+  top: 6%;
+  right: 5%;
+}
+.folioArt.artLevel3 .placeArt {
+  filter: saturate(1.16) brightness(0.6);
+}
+.folioArt.artLevel3 .setLight {
+  background: radial-gradient(ellipse at 68% 31%, #fffbcf 10%, #ffcc6370 34%, #66206835 55%, #332169a6);
+}
+.folioArt:is(.artLevel3, .artLevel2, .rareEdition) .foilShine {
+  background:
+    radial-gradient(closest-side, #fffbd3 60%, transparent 85%) 22% 21%/3% 3%,
+    radial-gradient(closest-side, #fffeb9 34%, transparent) 86% 61%/5% 5%,
+    radial-gradient(closest-side, #fff5d6 40%, transparent) 13% 34%/2.5% 2.5%,
+    linear-gradient(125deg, rgba(245, 245, 208, 0.14), transparent 26%, transparent 74%, #63f4ff65);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 9cqw var(--lum, #fff4ac);
+  z-index: 4;
+}
+.folioArt.artLevel3 .propGroup:before,
+.folioArt.rareEdition:not(.fullScene) .propGroup:before {
+  inset: -22%;
+  background:
+    repeating-conic-gradient(from -40deg, #fffb95c4 0deg, transparent 6deg 17deg),
+    radial-gradient(circle, #fff297, #fff8a800);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+}
+.folioArt.mini.artLevel2 .propGroup {
+  width: 51%;
+}
+
+.folioArt.gallery .originalArt {
+  background-size: cover;
+  background-position: center 42%;
+}
+.folioArt:is(.wide, .gallery).hero1 .leadArt {
+  transform: scaleX(-1);
+  right: 0;
+  left: auto;
+}
+.folioArt:is(.wide, .gallery).hero1 .propGroup {
+  left: 2.8%;
+  right: auto;
+}
+.folioArt:is(.wide, .gallery).hero1 .setLight {
+  transform: scaleX(-1);
+}
+.folioArt .actorProp:is(.part13, .part14) {
+  filter: drop-shadow(0 0.55cqw 0.35cqw #49254745);
+  clip-path: inset(1.7%);
+}
+.folioArt .part2:is(.cell5, .cell6, .cell7, .cell8, .cell9) {
+  clip-path: inset(1% 3% 7%);
+}
+.folioArt .part2:is(.cell0, .cell1, .cell2, .cell3, .cell4) {
+  clip-path: inset(2.2% 1% 4%);
+}
+.folioArt .part0.cell14 {
+  clip-path: inset(1% 3% 2% 0);
+}
+.folioArt .part0.cell15 {
+  clip-path: inset(2% 2% 2% 0);
+}
+.folioArt .part0.cell25 {
+  clip-path: inset(2% 1% 2% 1%);
+}
+.folioArt .part0.cell13 {
+  clip-path: inset(2% 3% 2% 1%);
+}
+.folioArt .part0.cell20 {
+  clip-path: inset(5% 4% 3% 0);
+}
+.folioArt .part0.cell35 {
+  clip-path: inset(1.5% 0 1% 2%);
+}
+.folioArt .pose4 {
+  clip-path: inset(1.6% 2% 2% 1%);
+}
+.folioArt .pose6 {
+  clip-path: inset(1.5% 2% 2% 1%);
+}
+.folioArt .pose9 {
+  clip-path: inset(1% 1% 3% 1%);
+}
+.folioArt .pose10 {
+  clip-path: inset(1% 2% 3% 2%);
+}
+.folioArt .part13.cell0,
+.folioArt .part14.cell0 {
+  clip-path: inset(2% 0 0 2%);
+}
+.folioArt .part1.cell35 {
+  clip-path: inset(2% 0 1% 2%);
+}
+
+/* Highlight the strap below the brim, distinguishing 纓 from 冠. */
+.folioArt .hatCord .mainProp:after {
+  content: '';
+  position: absolute;
+  left: 26%;
+  bottom: 5%;
+  width: 46%;
+  height: 32%;
+  border: 1cqw solid #ffdf66;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.45cqw #a34326;
+}

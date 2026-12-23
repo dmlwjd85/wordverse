@@ -1,0 +1,10 @@
+비춤 헌터 그림 사전
+
+poses0, poses1, places, panoramas, props0, props1, props2, props13, props14
+비춤 캐릭터와 그림 사전용으로 AI를 이용해 제작한 그림.
+
+props3 through props11 contain selected, resized and arranged Microsoft Fluent Emoji objects.
+Microsoft Fluent Emoji at https://github.com/microsoft/fluentui-emoji
+Distributed under the MIT License (Fluent-LICENSE.txt).
+WebP assets from @lobehub/fluent-emoji-3d 1.1.0, https://github.com/lobehub/fluent-emoji
+Distributed under the MIT License (Lobe-license.txt).

@@ -1,0 +1,48 @@
+/* C2. One weight for all display text, including inherited bold labels.
+   Do not synthesize a second stroke over narrow Hangul counters. */
+@font-face {
+  font-family: "Bichum Pixel Bubble";
+  src: url("assets/bichum-pixel-bubble.woff2") format("woff2");
+  font-weight: 100 1000;
+  size-adjust: 96%;
+  font-display: swap;
+}
+
+:root {
+  --hunter-type: "Bichum Pixel Bubble", system-ui, sans-serif;
+}
+
+/* Keep prose, track details, small counters and dictionary Hanja in the
+   platform face. Only game labels and the text the player targets change. */
+body[data-game] :is(h1, nav button, #letter, #combo, #reaction, #tip, #tiles button,
+                     #choices button, #play, #sentence, #phase),
+#launch .welcome :is(h2, p),
+#launch #sampleWord,
+#launch :is(.turnOn, .actorPick button, .modesLens button, .modesLens a),
+#launch #openPass,
+#lensReturn,
+.guardian text,
+#sky :is(.pixelBtn, .combo, .pxans button, .timingCall, .aimLabel, .letterTrail span,
+         .lineGame .tone, .rootClue button, .huntGloss .tone, .lootTitle, .lootLinks button, .again),
+#pop :is(.pophead h2, .pophead h3, .album .chip, .bookNav > b, .slotLabel, .chartInfo b,
+         .nightMap .hub, .nightMap .planet, .branchDetail > b, .mission > strong),
+.inkCard .inkTitle,
+.b-pass :is(.pc-caption span:first-child, .pc-sheet [data-call-sign], .pc-back strong,
+            .pc-styles button, .pc-choices button) {
+  font-family: var(--hunter-type);
+  font-synthesis: none;
+  letter-spacing: .008em;
+}
+
+body[data-game] :is(h1, nav button, #combo, #reaction),
+#launch .welcome h2 {
+  letter-spacing: .018em;
+}
+
+/* The landscape header only occupies the left pane. */
+@media (orientation: landscape) and (min-width: 525px) and (max-width: 745px) {
+  #launch #openPass {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+}

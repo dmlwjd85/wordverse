@@ -1,0 +1,264 @@
+비춤 사전 · 교과 어휘 자료 1판
+
+대한민국 교육부 고시 제2022-33호 및 국가교육위원회 고시 제2024-3호 관련 성취기준
+국가교육과정정보센터 https://ncic.re.kr
+구조화 자료 greatsong, k-curriculum-2022
+https://github.com/greatsong/k-curriculum-2022/tree/817c725d96c68eb8afa33d6ac295b0eb3b7fb3f0
+데이터베이스 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+성취기준과 해설·적용상의 고려 사항에서 명사와 복합어를 추출해 학교급, 교과군, 과목과 연결함.
+학교급이 비어 있는 1,993건은 전문으로 별도 분류함.
+
+국립국어원 표준국어대사전 및 한국어기초사전 2019년 공개 XML 자료
+https://stdict.korean.go.kr/  https://krdict.korean.go.kr/
+https://github.com/spellcheck-ko/korean-dict-nikl-stdict
+https://github.com/spellcheck-ko/korean-dict-nikl-krdict
+한자 표기, 항목 번호, 분야, 뜻풀이 일부를 선별하고 이체자 통일 및 일부 요약·수정을 거침.
+해당 사전 자료와 가공한 교과 어휘 데이터는 저작자표시-동일조건변경허락 2.0 대한민국 조건으로 이용할 수 있습니다.
+https://creativecommons.org/licenses/by-sa/2.0/kr/
+저작자의 보증이나 공식 검정을 의미하지 않습니다.
+
+초등 교과서·수업 자료는 확인 가능한 텍스트에서 낱말의 표기 여부만 추출함.
+한글 표기 출현은 특정 한자·뜻의 출현을 확정하지 않습니다. 보충 어휘도 별도로 포함합니다.
+빈도 및 십색 등급은 기존 표준 사전의 통계와 확정값을 유지합니다.
+공개 앱용으로 한자음별 확정 여부를 대조하고, 미확정 글자와 원문 위치 및 식별자를 제외했습니다.
+
+연어 사전은 국립국어원 한국어기초사전의 구 단위 용례에서 앞뒤 낱말을 추출하고,
+일부 표현을 보충하여 생성했습니다. 뜻풀이를 선별하고 지명과 한자 표기를 일부
+정리했습니다. 이 가공 자료에도 위 CC BY-SA 2.0 대한민국 조건이 적용됩니다.
+문장 분석은 기기에서 처리하며 문맥 단서는 자동 추천입니다.
+
+비춤 언어 엔진 2.1 실험판
+국립국어원 한국어기초사전·표준국어대사전·우리말샘의 표제어, 예문과 뜻풀이를
+가공해 주변 표현의 빈도와 유사도, 뜻별 추천 순위를 계산했습니다.
+https://krdict.korean.go.kr/ · https://stdict.korean.go.kr/ · https://opendict.korean.go.kr/
+2026년 자료 배포본 spellcheck-ko/korean-dict-nikl
+https://github.com/spellcheck-ko/korean-dict-nikl/tree/42c0d01889f34536e9cf94fe57f62bd2055b1bde
+CC BY-SA 2.0 대한민국 · https://creativecommons.org/licenses/by-sa/2.0/kr/
+국립국어원 「국어 사용 빈도 조사 2」(2005) 명사 출현 빈도 참고
+https://www.korean.go.kr/front/reportData/reportDataView.do?mn_id=207&report_seq=1
+한국어 위키백과 기여자 · 2025-06-11 덤프 · Chang-Su/ko-wiki-250611
+https://ko.wikipedia.org/ · https://creativecommons.org/licenses/by-sa/4.0/
+위 자료에서 가공한 추천 모델은 CC BY-SA 4.0으로 제공합니다.
+추천 모델에는 원문 전체와 사용자의 입력을 저장하지 않습니다.
+
+비춤 렌즈 한글 문자 인식
+Tesseract.js · Tesseract.js Core · Tesseract 한국어 학습 자료
+https://github.com/naptha/tesseract.js · https://github.com/tesseract-ocr/tessdata_fast
+Apache License 2.0 · https://www.apache.org/licenses/LICENSE-2.0
+사진은 기기에서만 처리하며 서버로 보내거나 사전에 저장하지 않습니다.
+생활·경제 보충 어휘는 국립국어원 표준국어대사전의 한자 표기와 의미를 참고해 문맥 단서와 풀이를 별도로 작성했습니다.
+
+일반 어휘 확장 자료
+국립국어원 한국어기초사전과 표준국어대사전의 위 2026년 배포본에서 명사, 한자, 뜻풀이와 구 단서를 선별하고 글자 대응과 일부 풀이를 정리했습니다. 대명사·활용형은 본문 오인식 방지에 이용했습니다. 국어 사용 빈도 조사 2의 표기별 빈도를 선별 및 정렬에 참고했습니다. 가공한 사전은 CC BY-SA 2.0 대한민국으로 제공합니다.
+https://creativecommons.org/licenses/by-sa/2.0/kr/
+일반 어휘는 교과서 수록 여부를 확인한 목록이 아닙니다. 검색 전용 낱말을 포함하며 뜻과 색의 추천은 문맥에 따라 틀릴 수 있습니다.
+
+
+libhangul / data/hanja/hanja.txt
+https://github.com/libhangul/libhangul
+훈음 표기 일부를 추출·정규화함
+# Copyright (c) 2005,2006 Choe Hwanjin
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice,
+#    this list of conditions and the following disclaimer.
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+# 3. Neither the name of the author nor the names of its contributors
+#    may be used to endorse or promote products derived from this software
+#    without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+# POSSIBILITY OF SUCH DAMAGE.
+
+
+비춤 픽셀 버블 · Bichum Pixel Bubble (C2)
+갈무리 11 Regular 2.403의 획 굵기와 모서리, 글자 간격을 조정한 글꼴입니다.
+원본 https://github.com/quiple/galmuri
+수정본에도 SIL Open Font License 1.1을 적용합니다.
+
+Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev)
+
+This font software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+비춤 사전 · 교과 어휘 자료 1판
+
+대한민국 교육부 고시 제2022-33호 및 국가교육위원회 고시 제2024-3호 관련 성취기준
+국가교육과정정보센터 https://ncic.re.kr
+구조화 자료 greatsong, k-curriculum-2022
+https://github.com/greatsong/k-curriculum-2022/tree/817c725d96c68eb8afa33d6ac295b0eb3b7fb3f0
+데이터베이스 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+성취기준과 해설·적용상의 고려 사항에서 명사와 복합어를 추출해 학교급, 교과군, 과목과 연결함.
+학교급이 비어 있는 1,993건은 전문으로 별도 분류함.
+
+국립국어원 표준국어대사전 및 한국어기초사전 2019년 공개 XML 자료
+https://stdict.korean.go.kr/  https://krdict.korean.go.kr/
+https://github.com/spellcheck-ko/korean-dict-nikl-stdict
+https://github.com/spellcheck-ko/korean-dict-nikl-krdict
+한자 표기, 항목 번호, 분야, 뜻풀이 일부를 선별하고 이체자 통일 및 일부 요약·수정을 거침.
+해당 사전 자료와 가공한 교과 어휘 데이터는 저작자표시-동일조건변경허락 2.0 대한민국 조건으로 이용할 수 있습니다.
+https://creativecommons.org/licenses/by-sa/2.0/kr/
+저작자의 보증이나 공식 검정을 의미하지 않습니다.
+
+초등 교과서·수업 자료는 확인 가능한 텍스트에서 낱말의 표기 여부만 추출함.
+한글 표기 출현은 특정 한자·뜻의 출현을 확정하지 않습니다. 보충 어휘도 별도로 포함합니다.
+빈도 및 십색 등급은 기존 표준 사전의 통계와 확정값을 유지합니다.
+공개 앱용으로 한자음별 확정 여부를 대조하고, 미확정 글자와 원문 위치 및 식별자를 제외했습니다.
+
+연어 사전은 국립국어원 한국어기초사전의 구 단위 용례에서 앞뒤 낱말을 추출하고,
+일부 표현을 보충하여 생성했습니다. 뜻풀이를 선별하고 지명과 한자 표기를 일부
+정리했습니다. 이 가공 자료에도 위 CC BY-SA 2.0 대한민국 조건이 적용됩니다.
+문장 분석은 기기에서 처리하며 문맥 단서는 자동 추천입니다.
+
+비춤 언어 엔진 2.1 실험판
+국립국어원 한국어기초사전·표준국어대사전·우리말샘의 표제어, 예문과 뜻풀이를
+가공해 주변 표현의 빈도와 유사도, 뜻별 추천 순위를 계산했습니다.
+https://krdict.korean.go.kr/ · https://stdict.korean.go.kr/ · https://opendict.korean.go.kr/
+2026년 자료 배포본 spellcheck-ko/korean-dict-nikl
+https://github.com/spellcheck-ko/korean-dict-nikl/tree/42c0d01889f34536e9cf94fe57f62bd2055b1bde
+CC BY-SA 2.0 대한민국 · https://creativecommons.org/licenses/by-sa/2.0/kr/
+국립국어원 「국어 사용 빈도 조사 2」(2005) 명사 출현 빈도 참고
+https://www.korean.go.kr/front/reportData/reportDataView.do?mn_id=207&report_seq=1
+한국어 위키백과 기여자 · 2025-06-11 덤프 · Chang-Su/ko-wiki-250611
+https://ko.wikipedia.org/ · https://creativecommons.org/licenses/by-sa/4.0/
+위 자료에서 가공한 추천 모델은 CC BY-SA 4.0으로 제공합니다.
+추천 모델에는 원문 전체와 사용자의 입력을 저장하지 않습니다.
+생활·경제 보충 어휘는 국립국어원 표준국어대사전의 한자 표기와 의미를 참고해 문맥 단서와 풀이를 별도로 작성했습니다.
+
+일반 어휘 확장 자료
+국립국어원 한국어기초사전과 표준국어대사전의 위 2026년 배포본에서 명사, 한자, 뜻풀이와 구 단서를 선별하고 글자 대응과 일부 풀이를 정리했습니다. 대명사·활용형은 본문 오인식 방지에 이용했습니다. 국어 사용 빈도 조사 2의 표기별 빈도를 선별 및 정렬에 참고했습니다. 가공한 사전은 CC BY-SA 2.0 대한민국으로 제공합니다.
+https://creativecommons.org/licenses/by-sa/2.0/kr/
+일반 어휘는 교과서 수록 여부를 확인한 목록이 아닙니다. 검색 전용 낱말을 포함하며 뜻과 색의 추천은 문맥에 따라 틀릴 수 있습니다.
+
+비춤 사전 2.2 실험판 · 문맥 추천
+KLUE 벤치마크 저자 및 연합뉴스 제목 자료 YNAT v1.1의 학습 분할에서
+주제별 낱말 통계를 추출했습니다. 개발 분할은 점검에만 사용했습니다.
+https://github.com/KLUE-benchmark/KLUE/tree/3efd98708a40ff49251fddde35453f8fbb11f536/klue_benchmark/ynat-v1.1
+한국어 위키백과 기여자 · 2025-06-11 덤프 · Chang-Su/ko-wiki-250611
+https://huggingface.co/datasets/Chang-Su/ko-wiki-250611/tree/948314f88dc5beefbb8191495fce2e8e6f37577a
+https://ko.wikipedia.org/ · 위의 국립국어원 사전과 기존 추천 자료를 함께 참조했습니다.
+본문에서 낱말과 자주 어울리는 표현을 추출하고, 주제 및 후보 우선순위 규칙을 추가했습니다.
+이 가공 통계는 CC BY-SA 4.0으로 제공합니다. https://creativecommons.org/licenses/by-sa/4.0/
+일부 용례는 주변 단서로 자동 추정했습니다. 직접 한자를 대조한 사례와 구별합니다.
+화면에서 얻은 단서는 기기에서만 처리하며 추천 모델에 추가 학습하지 않습니다.
+
+비춤 사전 2.4 실험판 · 검색과 풀이 보강
+표준국어대사전 2026년 공개 XML에서 표기와 한자를 대조하여 일부 전문 용어와 첫 번째 뜻풀이의 첫 문장을 가공했습니다. 위의 국립국어원 출처 및 CC BY-SA 2.0 대한민국 조건을 따릅니다. 한국어 위키백과 기반의 기존 문맥 자료에서 낱말이 등장하는 횟수를 참고했습니다. 위키백과 원문을 배포하지 않습니다. 이 집계에는 위의 CC BY-SA 4.0 조건이 적용됩니다.
+교육과정 자료의 출현 표기는 해당 한자나 뜻의 교육부 검정을 의미하지 않습니다. 보충 설명과 추천은 비춤에서 작성했습니다. 자동 선별한 자료는 오류가 있을 수 있습니다. 검색 전용 낱말은 직접 입력하여 확인할 수 있습니다.
+
+비춤 렌즈 한글 문자 인식
+Tesseract.js · Tesseract.js Core · Tesseract 한국어 학습 자료
+https://github.com/naptha/tesseract.js · https://github.com/tesseract-ocr/tessdata_fast
+Apache License 2.0 · https://www.apache.org/licenses/LICENSE-2.0
+사진은 기기에서만 처리하며 서버로 보내거나 사전에 저장하지 않습니다.
+
+비춤 사전 2.4.1 · 뜻풀이 보완
+국립국어원 우리말샘 및 표준국어대사전 공개 데이터와 누리집의 한자, 뜻과 전문 분야를 대조했습니다. https://opendict.korean.go.kr/ · https://stdict.korean.go.kr/
+원문 일치 항목은 첫 뜻 발췌, 쉬운 풀이, 수식 및 이체자 정리를 거쳤습니다. 가공한 사전은 CC BY-SA 2.0 대한민국 조건으로 제공합니다. https://creativecommons.org/licenses/by-sa/2.0/kr/
+한글 표제어만 일치할 때는 교육과정 용례, 관련 용어와 분야 자료도 살폈습니다. 교과 복합어와 설명은 비춤의 보충 자료로, 국립국어원의 공식 검수나 승인과 구분합니다. 확인하지 못한 한자 표기는 기존에 확인된 뜻으로 통합하거나 교과 용례에 맞게 교정했습니다.
+
+비춤 사전 2.5.2 · 문맥과 세부 뜻
+한국어기초사전 공개 XML의 뜻별 예문에서 좌우 단서와 빈도를 계산했습니다. 5,684개 표제어의 11,598개 풀이별 단서 묶음에 비춤의 연관 표현 규칙과 13개 분야 단서를 추가했습니다. 모든 판별은 기기 내에서 진행합니다. 새 풀이와 한자 표기는 기존의 색상 등급을 바꾸지 않습니다. 자동 추천은 잘못될 수 있습니다.
+국립국어원 한국어기초사전 https://krdict.korean.go.kr/ · 가공 자료 CC BY-SA 2.0 대한민국 https://creativecommons.org/licenses/by-sa/2.0/kr/

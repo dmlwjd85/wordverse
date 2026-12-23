@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 72">
+  <title>비춤</title>
+  <defs>
+      <linearGradient id="bh-rose" x2=".8" y2="1"><stop stop-color="#ff91a3"/><stop offset="1" stop-color="#ff535e"/></linearGradient>
+      <linearGradient id="bh-honey" x2=".7" y2="1"><stop stop-color="#ffe989"/><stop offset="1" stop-color="#ffb435"/></linearGradient>
+      <linearGradient id="bh-leaf" x2=".3" y2="1"><stop stop-color="#a3f1df"/><stop offset="1" stop-color="#44d2ab"/></linearGradient>
+      <linearGradient id="bh-sky" x2=".5" y2="1"><stop stop-color="#95c8ff"/><stop offset="1" stop-color="#6574ed"/></linearGradient>
+      <symbol id="bh-book" viewBox="0 0 100 72">
+        <path d="M50 69C45 47 34 36 19 28L15 20Q14 17 18 17C36 17 50 29 50 47Z" fill="url(#bh-honey)"/>
+        <path d="M50 69C55 47 66 36 81 28L85 20Q86 17 82 17C64 17 50 29 50 47Z" fill="url(#bh-leaf)"/>
+        <path d="M50 69C39 60 25 54 7 56Q4 56 4 53L1 25Q1 22 4 22C26 25 47 41 50 69Z" fill="url(#bh-rose)"/>
+        <path d="M50 69C61 60 75 54 93 56Q96 56 96 53L99 25Q99 22 96 22C74 25 53 41 50 69Z" fill="url(#bh-sky)"/>
+        <path d="M49 2Q50 -1 51 2Q53 12 61 13Q64 14 61 15Q53 17 51 26Q50 29 49 26Q47 17 39 15Q36 14 39 13Q47 12 49 2" fill="#ffcf56"/>
+      </symbol></defs>
+  <use xlink:href="#bh-book" width="100" height="72"/>
+</svg>

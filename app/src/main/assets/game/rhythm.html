@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#080e2d" />
+    <title>별빛 비트 · 캐치헌터</title>
+    <link rel="icon" href="assets/bichum.svg" />
+    <link rel="stylesheet" href="rhythm.css" />
+    <link rel="stylesheet" href="bubble.css" />
+    <script defer src="seed.js"></script>
+
+    <script defer src="chants.js"></script>
+    <script defer src="moods.js"></script>
+    <script defer src="grooves.js"></script>
+    <script defer src="rounds.js"></script>
+    <script defer src="rhythm.js"></script>
+  <script>window.bichumGame=true</script><script src="speech/index.js"></script><script src="speech.js"></script><script src="easy.js"></script><script src="samples.js"></script></head>
+  <body data-game="beat" data-status="ready">
+    <main>
+      <header>
+        <a class="icon" href="prism.html#play" aria-label="별빛 호수로 돌아가기"
+          ><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg
+        ></a>
+        <h1><img src="assets/bichum.svg" alt="" />별빛 비트</h1>
+        <button id="quiet" aria-pressed="false" title="소리와 진동을 끄는 도서관 모드">
+          <svg viewBox="0 0 24 24">
+            <path d="M11 4 5 9H2v6h3l6 5z" />
+            <path class="loud" d="M15 8q4 4 0 8M18 5q7 7 0 14" />
+            <path class="mute" d="m16 9 6 6m0-6-6 6" /></svg
+          >도서관 모드
+        </button>
+        <button class="icon" id="options" aria-label="게임 설정">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h4m4 0h10" />
+            <circle cx="11" cy="6" r="2.1" />
+            <circle cx="16" cy="12" r="2.1" />
+            <circle cx="9" cy="18" r="2.1" />
+          </svg>
+        </button>
+      </header>
+      <nav aria-label="미니게임">
+        <button data-game="beat">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 17V6l12-3v12M8 10l12-3" />
+            <ellipse cx="5" cy="18" rx="3" ry="2.5" />
+            <ellipse cx="17" cy="16" rx="3" ry="2.5" /></svg
+          >리듬 맞히기
+        </button>
+        <button data-game="grid">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M9 3v18m6-18v18M3 9h18M3 15h18" /></svg
+          >아홉 칸
+        </button>
+        <button data-game="match">
+          <svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4" /></svg>같은 소리
+        </button>
+      </nav>
+      <section class="scene">
+        <div class="sky"></div>
+        <div class="lineup">
+          <button id="selection"></button>
+          <button id="pause" class="icon" aria-label="잠깐 쉬기">
+            <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14" /></svg>
+          </button>
+        </div>
+        <div id="sentence"></div>
+        <div class="arena">
+          <div class="floor"></div>
+          <div id="spectrum" aria-hidden="true"></div>
+          <div class="dancer left"><div id="bomi"></div></div>
+          <div class="dancer right"><div id="haru"></div></div>
+          <div class="target">
+            <div id="combo"></div>
+            <div class="glass"></div>
+            <svg id="energy" viewBox="0 0 112 112" aria-label="모은 빛"></svg>
+            <i id="matchRing" aria-hidden="true"></i>
+            <svg id="beatRing" viewBox="-50 -50 100 100" aria-hidden="true">
+              <circle r="50" class="rim" />
+              <circle r="50" class="beam" />
+              <circle r="50" class="core" />
+              <g transform="rotate(45)">
+                <path d="M-4-50 0-44 4-50Z M-4 50 0 44 4 50Z M-50-4-44 0-50 4Z M50-4 44 0 50 4Z" />
+              </g>
+            </svg>
+            <div id="letter"></div>
+            <div id="count"></div>
+            <div id="burst"></div>
+            <div id="reaction"></div>
+          </div>
+        </div>
+        <div id="tiles"></div>
+        <div id="choices"></div>
+        <div id="musicLine" aria-hidden="true">
+          <div><b id="phase"></b><div class="solfa"><span>● 뜻</span><span>◆ 음</span></div><b id="barPosition"></b></div>
+          <div id="scoreRail"></div>
+        </div>
+        <div id="message">
+          <div id="tip"></div>
+          <div id="detail"></div>
+        </div>
+        <div id="recap" hidden></div>
+      </section>
+      <section class="controls">
+        <button id="drum" aria-label="리듬 시작">
+          <span class="face"
+            ><span class="bars"></span><i id="instrument"></i><span class="bars"></span
+          ></span>
+        </button>
+
+        <button id="play"></button>
+      </section>
+    </main>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <div class="heading">
+        <h2 id="settings-title">게임 설정</h2>
+        <button id="close" aria-label="닫기">×</button>
+      </div>
+      <fieldset>
+        <legend>나의 헌터</legend>
+        <button data-hunter="bomi">봄이</button><button data-hunter="haru">하루</button
+        ><button data-hunter="both">둘이 함께</button>
+      </fieldset>
+      <div id="songForm">
+        <label>뜻과 음<select id="pair"></select></label>
+        <label>반주와 악기<select id="song"></select></label>
+      </div>
+      <div id="gridForm">
+        <label
+          >글자와 낱말 찾기<input
+            type="search"
+            id="search"
+            placeholder="나무, 가운데, 수학, 수영장…"
+            autocomplete="off"
+        /></label>
+        <div id="results"></div>
+      </div>
+      <label class="pronounce"><input type="checkbox" id="speakNotes" checked />연주할 때 뜻과 음 듣기</label>
+      <label class="speed"><input type="checkbox" id="slow" />천천히 연습하기</label>
+      <div class="actions"><button id="reset">처음부터</button><button id="apply">확인</button></div>
+    </dialog>
+  </body>
+</html>
