@@ -77,6 +77,11 @@ function meet(card: Card, day: number, step: number): Mission {
 }
 
 const course = __SCHEDULE__.targets;
+export function targetsAt(index: number, log: Log) {
+  const result = course[index].slice();
+  if (index === 99 && log.day100Word === '귀가') result[2] = '귀가/돌아가다';
+  return result;
+}
 export const contextTarget = (day: number) => course[day][day < 30 ? 3 : 2];
 const targetMap = new Map(
   [...new Set(course.flat())].map((target) => [target, targetStars(target)]),

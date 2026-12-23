@@ -1,0 +1,971 @@
+/* The question stays in reading order and never moves the navigation controls. */
+#malbit-home .expedition.encounter.found .story {
+  gap: 11px;
+  padding-block: 22px 16px;
+}
+#malbit-home .found .star-secret {
+  width: min(100%, 456px);
+  min-height: 58px;
+  padding: 9px 14px 9px 9px;
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  gap: 10px;
+  border: 1px solid #ffcf8066;
+  border-radius: 24px 24px 24px 8px;
+  background:
+    radial-gradient(circle at 8% 85%, #ffc44a35, transparent 24%),
+    linear-gradient(110deg, #443661, #25244f);
+  box-shadow:
+    inset 0 1px 0 #f5e4ff20,
+    0 4px 15px #09133250;
+  white-space: normal;
+  font-size: clamp(16px, 2.2cqw, 19px);
+  font-weight: 650;
+  line-height: 1.48;
+  text-align: left;
+  word-break: keep-all;
+  color: #fff8ea;
+}
+#malbit-home .star-secret i {
+  width: 42px;
+  aspect-ratio: 1;
+  background: url(./wish.svg) center/contain no-repeat;
+  filter: drop-shadow(0 0 6px #ffd36470);
+  position: relative;
+  animation: ask-nod 0.65s ease-in-out 0.5s 2;
+}
+.star-secret i::after {
+  content: '';
+  position: absolute;
+  inset: 42% 28% 19%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 13% 25% at 18% 35%, #4e2035 96%, transparent),
+    radial-gradient(ellipse 13% 25% at 82% 35%, #4e2035 96%, transparent),
+    radial-gradient(ellipse 16% 14% at 50% 73%, #8d3042 96%, transparent);
+}
+#malbit-home .star-secret b {
+  font-size: 15px;
+  color: #ffe394;
+  white-space: nowrap;
+}
+@keyframes ask-nod {
+  48% {
+    transform: translateY(-4px) rotate(-11deg) scale(1.07);
+  }
+}
+#malbit-home .little-story {
+  width: min(92vw, 450px);
+  margin: auto;
+  max-height: 92dvh;
+  max-width: none;
+  border: 1px solid #95c0ff80;
+  border-radius: 30px;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  font: inherit;
+  color: #f5f8ff;
+  word-break: keep-all;
+  text-align: center;
+  background:
+    linear-gradient(160deg, #182952fa, #0e1336fa 65%, #211c46),
+    url(/space/sky.webp) center/cover;
+  box-shadow: 0 15px 75px #0008;
+}
+.little-story::backdrop {
+  background: #02071eaa;
+  backdrop-filter: blur(5px);
+}
+.secret-body {
+  padding: 20px 5% 18px;
+  position: relative;
+  line-height: 1.5;
+}
+.secret-name {
+  font-size: clamp(25px, 8cqw, 34px);
+  font-weight: 850;
+  letter-spacing: 0.04em;
+}
+#malbit-home .secret-body p {
+  margin: 12px auto;
+  text-wrap: balance;
+}
+#malbit-home .secret-ask {
+  font-size: clamp(17px, 5cqw, 22px);
+  font-weight: 700;
+}
+#malbit-home .secret-answer {
+  font-size: clamp(18px, 5cqw, 22px);
+  font-weight: 650;
+  color: #ffedbb;
+  animation: secret-rise 0.38s 0.45s backwards;
+}
+#malbit-home .secret-back {
+  background: linear-gradient(150deg, #fff3c8, #ffd27a);
+  color: #291e40;
+  font-weight: 800;
+  border-radius: 24px;
+  min-height: 48px;
+  padding: 8px 32px;
+  font-size: 17px;
+  margin-top: 10px;
+}
+#malbit-home .mini-stage,
+.story-pieces {
+  --wash: #5e46ae;
+  --low: #4160a9;
+  width: 100%;
+  position: relative;
+  aspect-ratio: 2.14;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 107%, var(--wash), transparent 72%),
+    linear-gradient(#181d4e77, #182a6380),
+    url(/space/sky.webp) 50% 37% / cover;
+  box-shadow: inset 0 0 0 1px #b8c8fb41;
+}
+#malbit-home
+  .mini-stage:is(
+    [data-move='w'],
+    [data-move='d'],
+    [data-move='p'],
+    [data-subject='수중'],
+    [data-subject='수영'],
+    [data-subject='수온']
+  ) {
+  --wash: #14bfc1;
+  --low: #007d9a;
+}
+#malbit-home .mini-stage:is([data-move='g'], [data-move='s'], [data-move='b'], [data-move='u']) {
+  --wash: #e07c84;
+  --low: #934b97;
+}
+.mini-stage::before,
+.story-pieces::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 74% -20% -50%;
+  border-radius: 50%;
+  background: linear-gradient(#c9fbff66, var(--low) 35%);
+  border-top: 2px solid #e1ecff88;
+  box-shadow: 0 -10px 30px #88d8ff22;
+}
+#malbit-home .mini-stage > span {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  background: #050e3c90;
+  border: 1px solid #ffffff47;
+  border-radius: 50%;
+  width: 32px;
+  line-height: 30px;
+  font-size: 21px;
+}
+.mini-stage img,
+.story-pieces img {
+  position: absolute;
+  width: 28%;
+  height: 60%;
+  left: 18%;
+  top: 19%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 4px #08133e52);
+}
+.mini-stage img + img {
+  left: 54%;
+}
+.mini-stage img {
+  animation: secret-enter 0.75s both;
+}
+.mini-stage img + img {
+  animation-delay: 0.12s;
+}
+.mini-stage i {
+  position: absolute;
+  width: 13%;
+  aspect-ratio: 1;
+  background: #fff3ab;
+  clip-path: polygon(50% 0, 61% 37%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 37%);
+  top: 24%;
+  left: 43.5%;
+  animation: secret-glint 0.8s 0.5s both;
+  opacity: 0;
+}
+@keyframes secret-enter {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  65% {
+    scale: 1.09;
+  }
+}
+@keyframes secret-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes secret-glint {
+  0% {
+    opacity: 0;
+    scale: 0;
+  }
+  40% {
+    opacity: 1;
+    scale: 1.2;
+    rotate: 90deg;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.6;
+    rotate: 180deg;
+  }
+}
+/* A scene has a subject and a reference point. Some move together, others apart. */
+.mini-stage[data-move='w'] img {
+  animation: bobble 1.8s ease-in-out 2;
+}
+.mini-stage[data-move='w'] img + img {
+  animation-delay: -0.8s;
+}
+@keyframes bobble {
+  25% {
+    translate: 0 -11%;
+    rotate: -6deg;
+  }
+  75% {
+    translate: 0 10%;
+    rotate: 5deg;
+  }
+}
+.mini-stage[data-move='k'] img {
+  animation: quake 0.28s 0.22s 5;
+}
+@keyframes quake {
+  25% {
+    translate: -6% -2%;
+    rotate: -6deg;
+  }
+  75% {
+    translate: 7% 2%;
+    rotate: 5deg;
+  }
+}
+.mini-stage[data-move='v'] img {
+  animation: elevator 1.65s ease-in-out 2;
+}
+.mini-stage[data-move='v'] img + img {
+  animation-delay: -0.8s;
+}
+@keyframes elevator {
+  25% {
+    translate: 0 -26%;
+  }
+  75% {
+    translate: 0 26%;
+  }
+}
+.mini-stage[data-move='f'] img:first-child {
+  animation: sweep 1.55s both;
+}
+@keyframes sweep {
+  0% {
+    translate: -170% 10%;
+    rotate: -8deg;
+  }
+  70% {
+    translate: 12% -9%;
+    rotate: 3deg;
+  }
+}
+.mini-stage[data-move='t'] img + img {
+  animation: twirl 2.5s ease-in-out;
+}
+@keyframes twirl {
+  to {
+    rotate: 720deg;
+  }
+}
+.mini-stage[data-move='j'] img:first-child {
+  animation: join-left 0.9s both;
+}
+.mini-stage[data-move='j'] img + img {
+  animation: join-right 0.9s both;
+}
+@keyframes join-left {
+  from {
+    translate: -70% 15%;
+    rotate: -20deg;
+  }
+  70% {
+    translate: 14% 0;
+    rotate: 8deg;
+  }
+}
+@keyframes join-right {
+  from {
+    translate: 70% 15%;
+    rotate: 20deg;
+  }
+  70% {
+    translate: -14% 0;
+    rotate: -8deg;
+  }
+}
+.mini-stage[data-move='b'] img:first-child {
+  animation: join-left 0.8s 2;
+}
+.mini-stage[data-move='b'] img + img {
+  animation: join-right 0.8s 2;
+}
+.mini-stage[data-move='b'] i {
+  top: 34%;
+  animation: secret-glint 0.8s 0.23s 2;
+}
+.mini-stage[data-subject='충돌'] img:first-child {
+  transform: scaleX(-1);
+}
+.mini-stage[data-move='d'] :is(img:first-child, img + img) {
+  animation: plummet 1.35s both;
+}
+.mini-stage[data-move='u'] img {
+  animation: soar 1.45s both;
+}
+.mini-stage[data-move='d'] img + img,
+.mini-stage[data-move='u'] img + img {
+  animation-delay: 0.28s;
+}
+@keyframes plummet {
+  0% {
+    translate: 0 -120%;
+    opacity: 0;
+  }
+  55% {
+    translate: 0 15%;
+  }
+  72% {
+    translate: 0 -6%;
+  }
+}
+@keyframes soar {
+  from {
+    translate: 0 120%;
+    opacity: 0.1;
+  }
+  65% {
+    translate: 0 -14%;
+  }
+}
+.mini-stage[data-move='g'] img + img {
+  animation: sprout 1.5s both;
+  transform-origin: 50% 100%;
+}
+@keyframes sprout {
+  0%,
+  15% {
+    scale: 0.1;
+    opacity: 0;
+  }
+  65% {
+    scale: 1.08;
+  }
+  82% {
+    scale: 0.94;
+  }
+}
+.mini-stage[data-move='p'] i {
+  position: absolute;
+  inset: auto;
+  width: 27%;
+  border: 3px solid #95ffff;
+  border-radius: 50%;
+  background: none;
+  clip-path: none;
+  animation: ripple 1.05s 0.2s 3;
+}
+@keyframes ripple {
+  from {
+    scale: 0.3;
+    opacity: 1;
+  }
+  to {
+    scale: 2.4;
+    opacity: 0;
+  }
+}
+.mini-stage[data-move='p'] img {
+  animation: heartbeat 0.8s 0.2s 3;
+}
+@keyframes heartbeat {
+  15%,
+  45% {
+    scale: 1.1;
+  }
+  30%,
+  60% {
+    scale: 0.98;
+  }
+}
+.mini-stage[data-move='o'] img:first-child {
+  left: 36%;
+}
+.mini-stage[data-move='o'] img + img {
+  left: 66%;
+  width: 17%;
+  animation: ellipse 3s both;
+}
+@keyframes ellipse {
+  0% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -145% 38%;
+    scale: 1.18;
+  }
+  50% {
+    translate: -290% 0;
+  }
+  51% {
+    z-index: -1;
+  }
+  75% {
+    translate: -145% -38%;
+    scale: 0.78;
+    z-index: -1;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.mini-stage[data-move='h'] img + img {
+  animation: hide-behind 2.5s both;
+}
+@keyframes hide-behind {
+  32%,
+  56% {
+    translate: -124% 0;
+    scale: 1.1;
+  }
+}
+.mini-stage[data-move='s'] i {
+  animation: flash 1.6s both;
+  inset: 0;
+  width: 100%;
+  clip-path: none;
+  background: radial-gradient(ellipse, #fff, #ffe39c44, transparent 72%);
+}
+@keyframes flash {
+  27%,
+  58% {
+    opacity: 0;
+  }
+  39% {
+    opacity: 0.95;
+  }
+}
+.mini-stage[data-move='z'] img + img {
+  animation: rest 2s ease both;
+}
+@keyframes rest {
+  50% {
+    rotate: -14deg;
+    translate: 0 10%;
+  }
+}
+.mini-stage:is(
+    [data-subject='수상'],
+    [data-subject='수중'],
+    [data-subject='해상'],
+    [data-subject='파도']
+  )::before {
+  animation: waves 2s 2;
+}
+@keyframes waves {
+  25% {
+    transform: rotate(4deg) translateY(-9%);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+.mini-stage:is(
+    [data-subject='화산'],
+    [data-subject='중력'],
+    [data-subject='낙석'],
+    [data-subject='월출'],
+    [data-subject='일출'],
+    [data-subject='일몰'],
+    [data-subject='상록수'],
+    [data-subject='강설'],
+    [data-subject='상류'],
+    [data-subject='기상'],
+    [data-subject='고도'],
+    [data-subject='기온'],
+    [data-subject='화구'],
+    [data-subject='사과']
+  )
+  img:first-child,
+.mini-stage:is(
+    [data-subject='이륙'],
+    [data-subject='지하'],
+    [data-subject='상공'],
+    [data-subject='잠수'],
+    [data-subject='착수'],
+    [data-subject='모자'],
+    [data-subject='해저'],
+    [data-subject='고공'],
+    [data-subject='증발'],
+    [data-subject='암벽'],
+    [data-subject='비상'],
+    [data-subject='폭설'],
+    [data-subject='하강']
+  )
+  img
+  + img {
+  animation: secret-enter 0.42s both;
+}
+.mini-stage:is([data-subject='소등'], [data-subject='정전']) img:first-child {
+  animation: lights-out 1.8s forwards;
+}
+@keyframes lights-out {
+  45%,
+  100% {
+    filter: brightness(0.35);
+  }
+}
+.mini-stage:is([data-subject='수중'], [data-subject='사진'])[data-move='s']::after {
+  content: '';
+  position: absolute;
+  inset: 13% 12% 13% 46%;
+  border: 3px solid #fcfbdd;
+  border-radius: 14px;
+  animation: focus-shot 1s both;
+}
+@keyframes focus-shot {
+  from {
+    scale: 1.5;
+    opacity: 0;
+  }
+  65% {
+    scale: 0.97;
+  }
+}
+.little-collection,
+.echo-play {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 15px;
+  width: min(100%, 510px);
+  margin: 15px auto;
+  background: #0b163dba;
+  border: 1px solid #92b3f255;
+  border-radius: 23px;
+  font-size: 18px;
+}
+.little-collection small,
+.echo-play small {
+  color: #ffdf96;
+  font-size: 15px;
+}
+.secret-bonus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #ffe296;
+  font-size: 16px;
+  margin: 10px auto;
+}
+.secret-line {
+  font-size: 17px;
+}
+.story-pieces {
+  width: min(100%, 340px);
+  border-radius: 14px;
+  background-color: #1c3f75;
+}
+.story-pieces img {
+  width: 25%;
+  left: 5%;
+  top: 31%;
+  height: 50%;
+}
+.story-pieces img + img {
+  width: 40%;
+  left: 30%;
+  top: 5%;
+  height: 83%;
+}
+.story-pieces img:last-of-type {
+  width: 24%;
+  left: auto;
+  right: 6%;
+  top: 27%;
+  height: 55%;
+}
+.story-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+.story-cover i {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+.story-cover .unseen {
+  background: #253768;
+  box-shadow: inset 0 0 0 1px #1a2544;
+  color: #9eb4ea;
+}
+.secret-bonus .story-pieces {
+  width: 32%;
+  border-radius: 9px;
+}
+.secret-bonus:has(+ .secret-line) {
+  flex-direction: column;
+}
+.secret-bonus:has(+ .secret-line) .story-pieces {
+  width: 72%;
+  animation: secret-enter 0.85s both;
+}
+.missing-words {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  width: 100%;
+}
+#malbit-home .missing-words button,
+#malbit-home .echo-tile {
+  min-height: 46px;
+  padding: 4px;
+  background: #212f5a;
+  border: 1px solid #9ebaff78;
+  border-radius: 14px;
+  white-space: normal;
+}
+#malbit-home .missing-words button {
+  gap: 4px;
+  font-size: clamp(15px, 4cqw, 19px);
+}
+.missing-words button > span:first-child {
+  color: #b9cbea;
+  font-size: 14px;
+}
+#malbit-home .missing-words .gathered {
+  border-color: #ffe59e77;
+  background: #362c50;
+}
+.missing-words .gathered > span:first-child {
+  color: #ffe18b;
+}
+#malbit-home .echo-play {
+  margin: 0 auto;
+  text-align: center;
+}
+.echo-play > span {
+  font-size: 16px;
+  color: #c9dafa;
+}
+.echo-letters {
+  display: flex;
+  gap: 12px;
+}
+.echo-result:empty {
+  display: none;
+}
+#malbit-home .echo-tile {
+  width: 68px;
+  height: 60px;
+  font-size: 28px;
+  font-weight: 800;
+  color: white;
+}
+.echo-result b {
+  display: block;
+  font-size: 24px;
+  animation: secret-enter 0.5s;
+}
+@media (max-height: 740px), (max-width: 480px) {
+  #malbit-home .expedition.encounter.found .story {
+    gap: 8px;
+    padding: 20px 4% 11px;
+  }
+  #malbit-home .found .star-secret {
+    padding: 6px 10px;
+    gap: 7px;
+    grid-template-columns: 34px 1fr auto;
+  }
+  #malbit-home .star-secret i {
+    width: 34px;
+  }
+}
+#malbit-home .secret-name > span {
+  display: inline-block;
+  animation: join-left 0.83s both;
+}
+#malbit-home .secret-name > span + span {
+  animation-name: join-right;
+}
+.secret-parts {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: #e0ecff;
+  font-weight: 650;
+}
+.secret-parts small {
+  color: #adc4e8;
+}
+.scene-trail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.scene-trail em {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  opacity: 0;
+  left: calc(10% + var(--order) * 16%);
+  top: 65%;
+  background: #fff8a9;
+  box-shadow: 0 0 9px #fede7c;
+  animation: firefly 1.6s calc(140ms * var(--order)) 2;
+}
+.scene-trail em:nth-child(even) {
+  top: 90%;
+  width: 8px;
+  height: 8px;
+}
+@keyframes firefly {
+  0% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-12px, -60px) scale(0.15);
+  }
+}
+.mini-stage:is(
+    [data-move='w'],
+    [data-subject='수영'],
+    [data-subject='수중'],
+    [data-subject='잠수'],
+    [data-subject='심해'],
+    [data-subject='수온']
+  )
+  .scene-trail
+  em {
+  background: transparent;
+  border: 1px solid #cff;
+  box-shadow:
+    0 0 5px #9ff,
+    inset 0 2px 2px #cff;
+}
+#malbit-home .mini-stage[data-target='수상/물'][data-move='w'] {
+  background: linear-gradient(#4254af, #fdac8f 48%, #45dcda 49%, #117caa 56%, #142f67);
+}
+.mini-stage[data-target='수상/물'] img:first-child {
+  left: 20%;
+  top: 3%;
+  width: 40%;
+  transform: scaleX(-1);
+}
+.mini-stage[data-target='수상/물'] img + img {
+  left: 57%;
+  top: 54%;
+  width: 21%;
+  height: 38%;
+}
+.mini-stage[data-target='수상/물']::before {
+  inset: 53% -12% -50%;
+  border-radius: 45%;
+  background: linear-gradient(#67fde951, #214ca692);
+}
+.mini-stage[data-target='수상/물']::after {
+  content: '';
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 1;
+  top: 13%;
+  right: 18%;
+  background: #ffecac;
+  box-shadow: 0 0 26px #ffbf49;
+  border-radius: 50%;
+  z-index: -1;
+}
+.mini-stage:is(
+    [data-subject='강설'],
+    [data-subject='폭설'],
+    [data-subject='설산'],
+    [data-subject='폭우'],
+    [data-subject='강우'],
+    [data-subject='우비'],
+    [data-subject='우산'],
+    [data-subject='설경']
+  )
+  .scene-trail
+  em {
+  animation-name: drizzle;
+  top: -10%;
+  background: white;
+}
+.mini-stage:is(
+    [data-subject='폭우'],
+    [data-subject='강우'],
+    [data-subject='우비'],
+    [data-subject='우산']
+  )
+  .scene-trail
+  em {
+  width: 3px;
+  height: 15px;
+  background: #91e5ff;
+  animation-duration: 0.7s;
+  animation-iteration-count: 4;
+}
+@keyframes drizzle {
+  10%,
+  77% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-20px, 180px);
+  }
+}
+.mini-stage[data-subject='수온'] img + img {
+  animation: dip 1.9s both;
+}
+@keyframes dip {
+  from {
+    translate: 0 -70%;
+  }
+  70%,
+  100% {
+    translate: 0 14%;
+  }
+}
+.mini-stage:is(
+    [data-subject='수중'],
+    [data-subject='수영'],
+    [data-subject='수온'],
+    [data-subject='유영']
+  )::before {
+  inset: 52% -20% -50%;
+  background: linear-gradient(#68eeea42, #155cbb65);
+}
+.mini-stage[data-subject='충돌'] img:first-child {
+  animation: bump-in 0.95s both;
+}
+.mini-stage[data-subject='충돌'] img + img {
+  animation: bump-away 0.95s both;
+}
+.mini-stage[data-subject='충돌'] i {
+  clip-path: polygon(
+    50% 0,
+    60% 32%,
+    100% 10%,
+    78% 51%,
+    98% 75%,
+    65% 70%,
+    51% 100%,
+    38% 73%,
+    3% 86%,
+    26% 49%,
+    0 14%,
+    38% 35%
+  );
+  animation: secret-glint 0.62s 0.28s both;
+}
+@keyframes bump-in {
+  0% {
+    translate: -85% 0;
+  }
+  55% {
+    translate: 22% 0;
+  }
+  75% {
+    translate: -8% -20%;
+    rotate: -12deg;
+  }
+}
+@keyframes bump-away {
+  0% {
+    translate: 85% 0;
+  }
+  55% {
+    translate: -22% 0;
+  }
+  75% {
+    translate: 8% -20%;
+    rotate: 12deg;
+  }
+}
+#malbit-home .mini-stage.clock img + img {
+  visibility: hidden;
+}
+.mini-stage.clock::after {
+  content: '';
+  position: absolute;
+  top: 19%;
+  height: 60%;
+  aspect-ratio: 1;
+  left: 68%;
+  translate: -50% 0;
+  background:
+    radial-gradient(circle, #ffc77d 0 5%, transparent 6%),
+    radial-gradient(circle, #19275a 0 58%, transparent 59%),
+    repeating-conic-gradient(#ffdd8c 0 2deg, #22396f 2deg 30deg);
+  border: 3px solid #ffd892;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.mini-stage.clock i {
+  clip-path: none;
+  position: absolute;
+  width: 4px;
+  height: 24%;
+  left: calc(68% - 2px);
+  top: 25%;
+  border-radius: 5px;
+  background: #fff2ad;
+  opacity: 1;
+  z-index: 1;
+  transform-origin: bottom center;
+  animation: clock-sweep 2.6s both;
+  rotate: var(--hour);
+}
+.mini-stage.clock[data-subject='시침'] i {
+  height: 16%;
+  top: 33%;
+}
+.mini-stage.clock[data-subject='초침'] i {
+  background: #ff927b;
+  animation-timing-function: steps(60);
+}
+@keyframes clock-sweep {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: var(--hour);
+  }
+}

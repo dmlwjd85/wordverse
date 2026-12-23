@@ -1,3 +1,4 @@
+import { invite, fragments, memoryGame } from './curiosity';
 import { solved, missed, hintUsed, noteAttempt, rememberRoot } from './insights';
 import { constellationWords, skyWord, showSky } from './constellation';
 import { teenCourse } from './teen';
@@ -8,7 +9,7 @@ import { definitionFor } from './expedition';
 import { generalCourse } from './general';
 import { adultStatus } from './adultProgress';
 import { freeDays, courseAccess, type Access } from './access';
-import { rowFor } from './connections';
+import { branchPages, rowFor } from './connections';
 import type { Word } from './words';
 import './week.css';
 import './question.css';
@@ -503,6 +504,7 @@ export function mountWeek(
     const share = make(area, 'div', 'tell');
     make(share, 'strong', '', monthFor(index) + 1 + '장 · 콩별이의 편지');
     lesson(make(share, 'p', 'camp-letter'), day.line);
+    if (!previewing && !actions.trial) fragments(share, day, log, actions.save);
     if (day.id === days.length && permissions().canEnd)
       lesson(
         make(share, 'p', 'afterword'),
@@ -510,6 +512,7 @@ export function mountWeek(
       );
     make(share, 'strong', '', '이야기를 들려줘');
     lesson(make(share, 'p'), day.speak);
+    if (!actions.trial) memoryGame(area, day, log, previewing ? undefined : actions.save);
     const earned = earnedFrom(log);
     const count = earned.stars.size;
     const target = nextMilestone(count);
@@ -747,6 +750,7 @@ export function mountWeek(
           if (rare) make(ribbon, 'span', '', '나무 별 ·');
           make(action, 'small', 'sky-invite', '궁금한 글자를 톡! 한자 별자리가 열려.');
           const example = title(action, mission.discovery);
+          invite(action, day, mission, log, previewing || actions.trial ? undefined : actions.save);
           const countScene = (index === 0 && n < 3) || mission.view === 'count';
           const gained = gain.added.length > 0 && !previewing;
           if (gained || countScene) {
@@ -766,7 +770,11 @@ export function mountWeek(
           }
           const paths = make(action, 'div', 'after-answer');
           const tail = row ?? (rare && progress.general ? rowFor('수목', '나무') : undefined);
-          if (tail && !actions.trial)
+          if (
+            tail &&
+            !actions.trial &&
+            (progress.general || branchPages(tail, undefined, earnedFrom(log).rows).length)
+          )
             btn(
               paths,
               'branch-off',

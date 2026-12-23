@@ -141,6 +141,7 @@ function save() {
 }
 function switchBook(next: Journal, access: Access, preview = false) {
   q<HTMLDialogElement>('.hanja-sky')?.close();
+  q<HTMLDialogElement>('.little-story')?.close();
   q('.flight')?.remove();
   q<HTMLDialogElement>('.follow')?.close();
   q<HTMLDialogElement>('.color-guide')?.close();
