@@ -92,7 +92,7 @@
   top: 60%;
   border-width: 0 0 calc(var(--size) * 0.018);
 }
-#malbit-home :is(.returning, .waking) .eye {
+#malbit-home :is(.returning, .befriended, .waking) .eye {
   width: 7%;
   height: 10%;
   top: 49%;
@@ -101,7 +101,7 @@
   border: 0;
   background: radial-gradient(circle at 65% 29%, white 15%, #48273d 19%, #652e34);
 }
-#malbit-home :is(.returning, .waking) .eye + .eye {
+#malbit-home :is(.returning, .befriended, .waking) .eye + .eye {
   left: 62%;
 }
 #malbit-home .sleep {

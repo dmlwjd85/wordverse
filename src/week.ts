@@ -12,6 +12,7 @@ import { rowFor } from './connections';
 import type { Word } from './words';
 import './week.css';
 import './question.css';
+import { inviteOnShortcut } from './wish';
 import { moving } from './motion';
 import { fly } from './flight';
 import { refresh } from './icons';
@@ -590,6 +591,7 @@ export function mountWeek(
       }
       const mission = missions[n];
       const area = scene('encounter', index);
+      if (!actions.trial) inviteOnShortcut(area);
       const track = top(area, index, n);
       const attempt = 'basic-' + index + '-' + day.missions.indexOf(mission);
       const meaning = mission.sentence ? mission.clue : definitionFor(mission.target);
@@ -818,9 +820,9 @@ export function mountWeek(
         }
       }
       confirmAnswer(choices, action);
-      if (optional) {
+      if (optional || area.querySelector('.wish-reminder')) {
         // Keep the full-size reading prompt on small screens. Only scroll when
-        // the extra picture or text clue has pushed confirmation out of view.
+        // the guest reminder or extra clue has pushed confirmation out of view.
         choices.addEventListener('click', () => {
           action.querySelector('.answer-confirm:enabled')?.scrollIntoView({
             block: 'nearest',

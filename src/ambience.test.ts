@@ -4,7 +4,6 @@ import {
   DUCKED_LEVEL,
   bgmUrl,
   createAmbience,
-  greetingUrl,
   savedChoice,
   type Bed,
   type Clip,
@@ -97,9 +96,7 @@ async function flush() {
 describe('비춤 소리', () => {
   it('오디오 주소를 사이트 경로 아래에 둔다', () => {
     expect(bgmUrl()).toBe(import.meta.env.BASE_URL + 'audio/wordverse-bgm.mp3');
-    expect(greetingUrl()).toBe(import.meta.env.BASE_URL + 'audio/bichum-vocabulary-greeting.mp3');
     expect(import.meta.env.BASE_URL.endsWith('/')).toBe(true);
-    expect(bgmUrl()).not.toBe(greetingUrl());
   });
 
   it('켜기 끄기와 빈 값만 설정으로 인정한다', () => {
@@ -114,7 +111,6 @@ describe('비춤 소리', () => {
     const saved = store('on');
     const ambience = createAmbience(player, saved);
     expect(ambience.sound).toBe(true);
-    expect(ambience.chosen).toBe(true);
     expect(player.resumes()).toBe(0);
     expect(player.clips).toHaveLength(0);
     ambience.unlock();
@@ -137,45 +133,39 @@ describe('비춤 소리', () => {
       },
       store(),
     );
-    expect(ambience.chosen).toBe(false);
     ambience.enable();
     expect(ready).toBe(true);
   });
 
-  it('소리를 켜면 배경음을 낮추고 인사를 한 번만 시작한다', async () => {
-    const player = bed();
-    const saved = store();
-    const ambience = createAmbience(player, saved);
-    expect(ambience.sound).toBe(false);
-    ambience.enable();
-    expect(saved.value).toBe('on');
-    await flush();
-    expect(player.ramps[0]?.gain).toBe(DUCKED_LEVEL);
-    expect(player.ramps[0]?.seconds).toBeGreaterThan(0);
-    expect(DUCKED_LEVEL).toBeLessThan(BGM_LEVEL);
-    const voice = player.clips.find((clip) => !clip.loop);
-    const music = player.clips.find((clip) => clip.loop);
-    expect(voice?.url).toBe(greetingUrl());
-    expect(music?.url).toBe(bgmUrl());
-    expect(music?.loop).toBe(true);
-    voice?.finish();
-    expect(player.ramps.at(-1)?.gain).toBe(BGM_LEVEL);
-    expect(music?.stopped).toBe(false);
-    ambience.disable();
-    expect(saved.value).toBe('off');
-    expect(ambience.chosen).toBe(true);
-    expect(player.ramps.at(-1)?.gain).toBe(0);
-    expect(music?.stopped).toBe(true);
-    expect(music?.after).toBeGreaterThan(0);
-    ambience.enable();
-    await flush();
-    expect(player.clips.filter((clip) => !clip.loop)).toHaveLength(1);
-    expect(player.ramps.at(-1)?.gain).toBe(BGM_LEVEL);
+  it('기본은 소리 켜짐, 첫 동작과 무음 해제에는 음악만 재생한다', async () => {
+    for (const value of [null, 'on', 'bad']) {
+      const player = bed();
+      const saved = store(value);
+      const ambience = createAmbience(player, saved);
+      expect(ambience.sound).toBe(true);
+      expect(player.clips).toHaveLength(0);
+      ambience.unlock();
+      ambience.unlock();
+      await flush();
+      expect(player.clips.map(c => c.url)).toEqual([bgmUrl()]);
+      expect(player.ramps.at(-1)?.gain).toBe(BGM_LEVEL);
+      ambience.disable();
+      expect(saved.value).toBe('off');
+      expect(createAmbience(bed(), saved).sound).toBe(false);
+      expect(player.ramps.at(-1)?.gain).toBe(0);
+      expect(player.clips[0].stopped).toBe(true);
+      expect(player.clips[0].after).toBeGreaterThan(0);
+      ambience.enable();
+      await flush();
+      expect(saved.value).toBe('on');
+      expect(player.clips.map(c => c.url)).toEqual([bgmUrl(), bgmUrl()]);
+      expect(player.clips.every(c => c.loop)).toBe(true);
+    }
   });
 
   it('꺼 둔 상태의 첫 손길은 음악을 시작하지 않는다', () => {
     const player = bed();
-    const ambience = createAmbience(player, store());
+    const ambience = createAmbience(player, store('off'));
     ambience.unlock();
     expect(player.resumes()).toBe(0);
     expect(player.clips).toHaveLength(0);
@@ -187,23 +177,22 @@ describe('비춤 소리', () => {
     ambience.enable();
     ambience.disable();
     player.release();
-    player.release();
     await flush();
-    expect(ambience.greeted).toBe(false);
-    expect(player.clips).toHaveLength(2);
+    expect(player.clips).toHaveLength(1);
     expect(player.clips.every((clip) => clip.stopped)).toBe(true);
   });
 
-  it('인사와 겹치지 않게 한 번씩 읽고, 끝나면 배경음이 돌아온다', async () => {
+  it('별의 대사를 멈추고 훈음과 낱말을 차례로 읽은 뒤 음악이 돌아온다', async () => {
     const player = bed();
-    const sound = createAmbience(player, store());
+    const sound = createAmbience(player, store('off'));
     expect(sound.reading()).toBeUndefined();
     sound.enable();
     await flush();
-    const greeting = player.clips.find((c) => !c.loop)!;
+    const reaction = sound.reading()!;
+    await reaction.say('까꿍.mp3');
     const speaker = sound.reading()!;
-    expect(greeting.stopped).toBe(true);
-    greeting.finish();
+    expect(player.clips.at(-1)?.stopped).toBe(true);
+    reaction.stop();
     expect(player.ramps.at(-1)?.gain).toBe(DUCKED_LEVEL);
     await speaker.say('물-수.mp3');
     await speaker.say('속-중.mp3');
@@ -229,11 +218,11 @@ describe('비춤 소리', () => {
       const pending = speaker.say('물-수.mp3');
       if (mute) sound.disable();
       else speaker.stop();
-      for (let i = 0; i < 3; i++) player.release();
+      for (let i = 0; i < 2; i++) player.release();
       await pending;
       await speaker.say('속-중.mp3');
       expect(player.clips.filter((c) => !c.loop).every((c) => c.stopped)).toBe(true);
-      expect(player.clips.map((clip) => clip.url)).toEqual([greetingUrl(), bgmUrl(), '물-수.mp3']);
+      expect(player.clips.map((clip) => clip.url)).toEqual([bgmUrl(), '물-수.mp3']);
     }
   });
 });

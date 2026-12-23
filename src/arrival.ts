@@ -1,3 +1,4 @@
+import { befriend, stopWish } from './wish';
 import { first } from './lexicon';
 import { btn, icon, make, tint, lesson, liveInk } from './ui';
 import { refresh } from './icons';
@@ -11,6 +12,7 @@ export function arrive(
   tone: (rank: number, win?: boolean) => void,
 ) {
   function start(label: string) {
+    stopWish();
     stage.replaceChildren();
     stage.className = 'arrival' + (label ? ' returning' : '');
     const lights = make(stage, 'div', 'sky-lights');
@@ -21,7 +23,9 @@ export function arrive(
       a.style.top = (i < 2 ? [18, 9][i] : ((i * 17.87) % 43) + 8) + '%';
       a.style.animationDelay = i < 2 ? i * 4.3 + 's' : -i * 0.32 + 's';
     }
-    const star = btn(stage, 'wish', label || '별을 깨워 줘', () => (label ? begin() : wake()));
+    const star = make(stage, 'button', 'wish') as HTMLButtonElement;
+    star.type = 'button';
+    star.setAttribute('aria-label', label ? '별과 놀기' : '별을 톡 눌러 깨워 줘');
     const face = make(star, 'span', 'wish-face');
     face.setAttribute('aria-hidden', 'true');
     make(face, 'i', 'eye');
@@ -29,8 +33,9 @@ export function arrive(
     make(face, 'i', 'smile');
     if (!label) make(face, 'span', 'sleep', 'Z');
     const words = make(stage, 'div', 'invitation');
+    const message = make(words, 'h1', '', label ? '우리, 또 만났네!' : '쉿, 별이 잠들었어');
+    befriend(stage, star, message);
     if (label) {
-      make(words, 'h1', '', '우리, 또 만났네!');
       const next = btn(words, 'launch', label, () => begin(), label);
       icon(next, 'chevron-right');
       const again = btn(words, 'rewind', '처음 장면 다시 보기', () => {
@@ -40,15 +45,16 @@ export function arrive(
       icon(again, 'rotate-ccw');
       again.append('처음 장면 다시 보기');
     } else {
-      make(words, 'h1', '', '쉿, 별이 잠들었어');
-      const call = btn(words, 'tap', '별을 톡 눌러 깨워 줘', wake);
-      icon(call, 'hand');
-      call.append('별을 톡 눌러 깨워 줘');
+      const call = btn(words, 'tap', '탐험 시작하기', wake, '탐험 시작하기');
+      icon(call, 'chevron-right');
       const trial = make(words, 'a', 'try-lake', '가입 없이 99일 탐험하기') as HTMLAnchorElement;
       trial.href = '?start=1';
     }
+    const nudge = make(stage, 'span', 'wish-nudge', '별을 톡톡 눌러 봐!');
+    nudge.setAttribute('aria-hidden', 'true');
     refresh();
     function wake() {
+      stopWish();
       tone(3, true);
       stage.className = 'arrival waking';
       star.disabled = true;

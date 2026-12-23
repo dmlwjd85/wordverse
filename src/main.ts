@@ -21,6 +21,7 @@ import { setupFullscreen } from './fullscreen';
 import { setupMotion } from './motion';
 import { setupSound, tone } from './ambience';
 import './arrival.css';
+import { stopWish } from './wish';
 import { arrive } from './arrival';
 import { lake } from './lake';
 import { chapters, days, earnedFrom, nextMilestone, totalStars } from './expedition';
@@ -956,6 +957,7 @@ function show(
   const welcome = q('.welcome');
   welcome.hidden = !opening;
   welcome.inert = !opening;
+  stopWish();
   q('.arrival').replaceChildren();
   if (opening) {
     lake(q<HTMLCanvasElement>('.lake'));

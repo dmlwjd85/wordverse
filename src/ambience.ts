@@ -1,17 +1,16 @@
 import { activityNow, cancelStudy, isInactive, setupActivity, studyDelay } from './activity';
 import { refresh } from './icons';
-import { icon, make } from './ui';
+import { icon } from './ui';
 
 const storageKey = 'malbit:sound';
 const VOICE = 1;
 const FADE_IN = 1.15;
 const FADE_OUT = 0.65;
-const DUCK_IN = 0.4;
 const DUCK_OUT = 0.85;
 
 /** Gentle lullaby under the UI chimes. */
 export const BGM_LEVEL = 0.14;
-/** Background level while the greeting is speaking. */
+/** Background level under speech. */
 export const DUCKED_LEVEL = 0.035;
 
 export type Clip = {
@@ -38,14 +37,9 @@ export function bgmUrl() {
   return import.meta.env.BASE_URL + 'audio/wordverse-bgm.mp3';
 }
 
-export function greetingUrl() {
-  return import.meta.env.BASE_URL + 'audio/bichum-vocabulary-greeting.mp3';
-}
-
 export function createAmbience(bed: Bed, store: SoundStore) {
-  let sound = savedChoice(store.get()) === 'on';
-  let greeted = false;
-  let greetingPending = false;
+  // A visitor can mute this device. New visitors hear music after their first gesture.
+  let sound = savedChoice(store.get()) !== 'off';
   let active = false;
   let generation = 0;
   let music: Clip | undefined;
@@ -56,7 +50,6 @@ export function createAmbience(bed: Bed, store: SoundStore) {
     generation += 1;
     speech += 1;
     active = false;
-    greetingPending = false;
     const fading = music;
     const speaking = voice;
     music = undefined;
@@ -70,43 +63,14 @@ export function createAmbience(bed: Bed, store: SoundStore) {
     }
   }
 
-  async function speak(ticket: number) {
-    const id = ++speech;
-    greetingPending = true;
-    let clip: Clip | undefined;
-    try {
-      clip = await bed.play(greetingUrl(), false, () => id === speech);
-    } catch {
-      clip = undefined;
-    }
-    if (id !== speech || ticket !== generation || !sound) {
-      clip?.stop();
-      return;
-    }
-    if (!clip) {
-      greetingPending = false;
-      bed.ramp(BGM_LEVEL, DUCK_OUT);
-      return;
-    }
-    greeted = true;
-    greetingPending = false;
-    voice = clip;
-    clip.onended = () => {
-      if (voice === clip) voice = undefined;
-      if (sound && id === speech) bed.ramp(BGM_LEVEL, DUCK_OUT);
-    };
-  }
-
   async function start() {
     if (active) return;
     active = true;
     const ticket = generation;
-    const greet = !greeted && !greetingPending;
-    bed.ramp(greet ? DUCKED_LEVEL : BGM_LEVEL, greet ? DUCK_IN : FADE_IN);
-    if (greet) void speak(ticket);
+    bed.ramp(BGM_LEVEL, FADE_IN);
     let clip: Clip | undefined;
     try {
-      clip = await bed.play(bgmUrl(), true);
+      clip = await bed.play(bgmUrl(), true, () => ticket === generation && sound);
     } catch {
       clip = undefined;
     }
@@ -123,14 +87,11 @@ export function createAmbience(bed: Bed, store: SoundStore) {
   }
 
   return {
-    // A single review owns the voice channel through the final word. A late
-    // greeting or a slow download must not interrupt a newer reading.
+    // Reactions and lesson readings share one cancellable voice channel.
     reading() {
       if (!sound) return;
       const id = ++speech;
       let part = 0;
-      greeted = true;
-      greetingPending = false;
       voice?.stop();
       voice = undefined;
       bed.resume();
@@ -164,12 +125,6 @@ export function createAmbience(bed: Bed, store: SoundStore) {
     },
     get sound() {
       return sound;
-    },
-    get greeted() {
-      return greeted;
-    },
-    get chosen() {
-      return savedChoice(store.get()) != null;
     },
     enable() {
       sound = true;
@@ -254,9 +209,9 @@ function createBed() {
         })
         .then((bytes) => context.decodeAudioData(bytes));
       pending.catch(() => decoded.delete(url));
-      // Keep only the recent questions, the greeting and the music decoded.
+      // Keep only the recent clips and the music decoded.
       if (decoded.size >= 16) {
-        const oldest = [...decoded.keys()].find((key) => key !== bgmUrl() && key !== greetingUrl());
+        const oldest = [...decoded.keys()].find((key) => key !== bgmUrl());
         if (oldest) decoded.delete(oldest);
       }
       decoded.set(url, pending);
@@ -374,11 +329,10 @@ function createBed() {
     } catch {
       if (current && !current()) return;
       // One missing reading should never switch off Web Audio for the music.
-      if (!loop && url !== greetingUrl()) return;
+      if (!loop) return;
       mode = 'html';
-      stopNode(loop ? loopNode : voiceNode, 0);
-      if (loop) loopNode = undefined;
-      else voiceNode = undefined;
+      stopNode(loopNode, 0);
+      loopNode = undefined;
       return htmlPlay(url, loop);
     }
   }
@@ -479,23 +433,16 @@ export function setupSound(root: HTMLElement) {
   const toggle = root.querySelector<HTMLButtonElement>('.audio')!;
   function apply() {
     const on = ambience.sound;
-    const hint = !on && !ambience.chosen;
     toggle.replaceChildren();
     icon(toggle, on ? 'volume-2' : 'volume-x');
-    if (hint) make(toggle, 'span', '', '소리 켜기');
-    toggle.classList.toggle('listen', hint);
     toggle.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
-    toggle.title = hint ? '소리를 켤 수 있어' : on ? '소리 끄기' : '소리 켜기';
+    toggle.title = on ? '소리 끄기' : '소리 켜기';
     toggle.setAttribute('aria-pressed', String(on));
     refresh();
   }
   toggle.onclick = () => {
     if (ambience.sound) ambience.disable();
-    else {
-      const welcome = !ambience.greeted;
-      ambience.enable();
-      if (!welcome) tone(2);
-    }
+    else ambience.enable();
     apply();
   };
   root.addEventListener(

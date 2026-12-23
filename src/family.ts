@@ -126,6 +126,7 @@ export function setupFamily(
   const pending = () => status === 'waiting' || status === 'memory';
   function showTitle() {
     root.classList.toggle('signed-in', Boolean(uid));
+    root.classList.toggle('guest-ready', ready && !uid && !school && !locked);
     trigger.replaceChildren();
     const label = current
       ? current.name
