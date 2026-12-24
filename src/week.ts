@@ -1,3 +1,4 @@
+import { deskButton } from './hunterDesk';
 import { measurementControl } from './guestStudy';
 import { inviteToContinue } from './guestInvite';
 import { invite, fragments, memoryGame } from './curiosity';
@@ -365,6 +366,7 @@ export function mountWeek(
           : next + 1 + '일 차 ' + days[next].count + '문제를 맞히면 ' + (next + 2) + '일 차가 열려!';
       make(area, 'p', 'chart-note', message);
     }
+    if (!actions.trial && !previewing) deskButton(area, log);
     const coursePath = make(area, 'div', 'choices');
     if (progress.general) {
       btn(
@@ -498,6 +500,8 @@ export function mountWeek(
     const world = planet(area, index);
     icon(world, 'check');
     title(area, progress.next === undefined ? allDone : days[index].name + ' 탐험 완료!');
+    if (!actions.trial && !previewing && [3,10,30,60,100,180,365].includes(index+1))
+      deskButton(area, log);
     const memory = make(area, 'div', 'memory');
     const seen = new Set<string>();
     for (const m of orderMissions(day, log.below)) {

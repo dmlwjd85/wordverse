@@ -1,3 +1,4 @@
+import { setHunterReader } from './hunterDesk';
 import { clearSample, linkedStudy, pendingStudy, sameStudy, type PendingStudy } from './guestLink';
 import { report } from './report';
 import { fullAccess, guestNeedsLogin, type Access } from './access';
@@ -77,16 +78,21 @@ export function setupFamily(
   const exercises = '.encounter, .teen-options, .general-options';
   const studying = () => !dialog.open && !!drawer?.querySelector(exercises);
   if (drawer) {
+    function attend() {
+      if (!document.hidden && studying() && !previewing && current)
+        root.dispatchEvent(new Event('lesson-visit'));
+    }
+    document.addEventListener('visibilitychange', attend);
     let lesson: Element | null = null;
     new MutationObserver(() => {
       const next = drawer.querySelector(exercises);
       if (lesson === next) return;
       lesson = next;
-      if (next && studying()) study?.touch();
+      if (next && studying()) { study?.touch(); attend(); }
       else if (!drawer.querySelector('.expedition.loading')) study?.stop();
     }).observe(drawer, { childList: true, subtree: true });
     const activity = () => {
-      if (studying()) study?.touch();
+      if (studying()) { study?.touch(); attend(); }
     };
     drawer.addEventListener('click', activity, true);
     drawer.addEventListener('keydown', activity, true);
@@ -98,6 +104,16 @@ export function setupFamily(
     study?.dispose();
     study = uid && child ? svc.studyPulse(uid, child.id) : undefined;
     current = child;
+    const parent=uid;
+    setHunterReader(parent && child ? {
+      name: child.name,
+      read: async (attempt) => {
+        if (uid!==parent || current?.id!==child.id || previewing) throw Error('session');
+        await queue?.flush();
+        if (uid!==parent || current?.id!==child.id || previewing) throw Error('session');
+        return svc.hunter(parent,child.id,attempt);
+      },
+    } : undefined);
   }
   let previewing = false;
   const mergeFrom = !school && new URLSearchParams(location.search).get('merge');

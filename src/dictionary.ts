@@ -124,7 +124,7 @@ export function dictionary(
         const pair = make(card, 'div', 'dict-pair');
         for (const [i, ch] of [...word].entries()) {
           const root = roots[i];
-          const hun = row ? spokenGloss(parts(row)[i]) : publishedHun(ch, root);
+          const hun = row ? spokenGloss(parts(row)[i]) : publishedHun(ch, root, roots);
           const b = btn(pair, 'dict-part', (hun ?? '') + ' ' + ch + '의 다른 뜻 보기', () =>
             select(ch),
           );
@@ -150,12 +150,12 @@ export function dictionary(
         const glyph = btn(
           card,
           'dict-orb',
-          value.hun + ' ' + sound + ' 한자 보기',
+          publishedHun(sound, root) + ' ' + sound + ' 한자 보기',
           () => reveal(glyph, sound, root),
           sound,
         );
         tint(glyph, value.grade - 1);
-        const label = btn(card, 'dict-label', value.hun + ' ' + sound + ' 별자리', () =>
+        const label = btn(card, 'dict-label', publishedHun(sound, root) + ' ' + sound + ' 별자리', () =>
           glyph.click(),
         );
         make(label, 'strong', '', publishedHun(sound, root));

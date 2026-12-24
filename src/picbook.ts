@@ -309,3 +309,36 @@ export function studyPulse(uid: string, reader: string) {
     }
   };
 }
+
+// Both games read the same child. A sibling switch, reset, or a second device
+// winning the same exam cannot overwrite a newer certificate or a study book.
+export async function hunter(uid:string, id:string, attempt?:import('./hunter').Attempt) {
+  const ref=owner(uid);
+  if(!validId(id))throw Error('missing');
+  const {hunterState}=await import('./hunter');
+  const access=await family(uid);
+  owner(uid);
+  if(access.room && access.room.childId!==id && access.access!=='master' &&
+     (await paidUntil(uid)).until<=Date.now())throw Error('class');
+  const paid=access.access!=='free';
+  function read(data:Record<string,unknown>){
+    owner(uid);
+    const child=parseFamily(data).children.find(c=>c.id===id);
+    if(!child)throw Error('missing');
+    const profiles=data.wordverseV1 as Record<string,Record<string,unknown>>;
+    return hunterState(child.book,profiles[id].hunterV1,paid,attempt);
+  }
+  if(!attempt) {
+    const data=(await getDoc(ref)).data()??{};
+    const summary=read(data).summary;
+    const {hunterBag}=await import('./hunterBag');
+    const bag=await hunterBag(data.wordverseV1[id],summary.reset);
+    owner(uid);
+    return {...summary,bag};
+  }
+  return runTransaction(db,async tx=>{
+    const {proof,summary}=read((await tx.get(ref)).data()??{});
+    tx.update(ref,new FieldPath('wordverseV1',id,'hunterV1'),proof);
+    return summary;
+  });
+}

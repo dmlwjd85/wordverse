@@ -87,7 +87,7 @@ export function generalCourse(
       const root = term.roots[i];
       const b = btn(links, 'dict-chip', '', () => explore(ch, root));
       liveInk(b, () => {
-        const label = publishedHun(ch, root) ?? root;
+        const label = publishedHun(ch, root, term.roots) ?? root;
         b.textContent = label + ' ';
         colorWord(b, ch, wordRanks(ch, root));
         b.setAttribute('aria-label', label + ' ' + ch + '의 모든 뜻 보기');

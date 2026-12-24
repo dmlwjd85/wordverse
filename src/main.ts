@@ -1,6 +1,8 @@
 import { reach } from './guestStudy';
 import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
+import { visitLesson } from './studyVisits';
+import { deskButton } from './hunterDesk';
 import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
 import { teenStatus } from './teenSchedule';
@@ -727,6 +729,7 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       );
     else make(panel, 'div', 'subtext', '자주 쓰는 뜻부터 살펴봐. 10위부터는 금빛을 함께 써.');
   } else {
+    if(!trial && progress.recordable) deskButton(panel, book.week);
     make(panel, 'div', 'wvtitle', '내가 모은 별 ' + earned.stars.size + ' / ' + totalStars);
     make(
       panel,
@@ -1187,6 +1190,9 @@ setupSound(root);
 setupFullscreen(root);
 q('[data-place="week"] span').textContent = days.length + '일 탐험';
 // A shared trial URL must never restore a child or overwrite the device's guest journal.
+root.addEventListener('lesson-visit', () => {
+  if (!trial && progress.recordable && visitLesson(book.week)) save();
+});
 const persist = trial ? undefined : setupFamily(root, switchBook, school, protectedGuest);
 setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
 sky.resize();

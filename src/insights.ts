@@ -1,6 +1,7 @@
 import { malbitKey } from './malbitKeys';
 
-export type Insights = {
+import { koreaDay, visitDays, type Visits } from './studyVisits';
+export type Insights = Visits & {
   piecesV1?: Record<string, number>;
   echoV1?: Record<string, number>;
   openedV1?: string[];
@@ -16,6 +17,7 @@ export function noteAttempt(log: Insights, day: number, flag: number) {
 }
 
 export function insights(...logs: Insights[]): Insights {
+  const visits = visitDays(koreaDay(), ...logs);
   const roots = new Set<string>();
   const merged: Insights = {};
   for (const log of logs) {
@@ -45,6 +47,7 @@ export function insights(...logs: Insights[]): Insights {
       }
     }
   }
+  if (visits.length) merged.studyDaysV1 = visits;
   if (roots.size) merged.openedV1 = [...roots];
   return merged;
 }

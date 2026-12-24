@@ -1,3 +1,4 @@
+import { shortHun } from './shortHun';
 import { malbitKey } from './malbitKeys.ts';
 // v1 contains only reviewed readings, characters, glosses and colour assignments.
 // No sentence, query, account or learning record is sent to the dictionary.
@@ -30,12 +31,12 @@ export function approved(sound: string, root: string): Entry | undefined {
 }
 // Correct spelling and reading errors in the first publication at display time only.
 // Any later edited wording takes precedence immediately.
-export function publishedHun(sound: string, root: string) {
+export function publishedHun(sound: string, root: string, origin?: string) {
   const hun = approved(sound, root)?.hun;
   if (sound + root === '연然' && hun === '불사를') return '그럴';
   if (sound + root === '비備' && hun === '깆출') return '갖출';
   if (sound + root === '순瞬' && hun === '눈 깜작일') return '눈 깜짝일';
-  return hun;
+  return hun && shortHun(sound + root, hun, origin);
 }
 let pending = false;
 export async function refreshFeed() {
