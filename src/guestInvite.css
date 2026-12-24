@@ -1,0 +1,134 @@
+#malbit-home .keep-stars {
+  display: none;
+}
+#malbit-home.guest-ready .keep-stars {
+  display: grid;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  width: min(100%, 560px);
+  box-sizing: border-box;
+  color: #fff;
+  padding: 14px 36px 14px 16px;
+  text-align: left;
+  border: 1px solid #afa6ff70;
+  border-radius: 22px;
+  background: radial-gradient(circle at top left, #443771, #1a204be8 70%);
+  box-shadow: 0 8px 22px #08072230;
+  word-break: keep-all;
+  line-height: 1.4;
+}
+#malbit-home .keep-message,
+#malbit-home .keep-choices {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#malbit-home .keep-message strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffebad;
+}
+#malbit-home .keep-message p {
+  font-size: 14px;
+  margin: 3px 0 0;
+  color: #f1efff;
+  line-height: 1.4;
+}
+#malbit-home .keep-star {
+  width: 43px;
+  height: 43px;
+  flex: none;
+  filter: drop-shadow(0 0 9px #ffe28959);
+  background:
+    radial-gradient(circle at 39% 54%, #60332a 1.8px, transparent 2.1px),
+    radial-gradient(circle at 61% 54%, #60332a 1.8px, transparent 2.1px),
+    radial-gradient(ellipse 2px 1.6px at 50% 63%, #803948 1.6px, transparent 2px),
+    url(./wish.svg) center / contain no-repeat;
+}
+#malbit-home .keep-stars button {
+  padding: 0 13px;
+  min-height: 42px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 750;
+}
+#malbit-home .keep-login {
+  background: #ffdfa0;
+  color: #2d2150;
+}
+#malbit-home .keep-join {
+  border: 1px solid #cfc9ff90;
+  color: #fff;
+  background: #ffffff0e;
+}
+#malbit-home .keep-stars .keep-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 34px;
+  width: 34px;
+  padding: 0;
+  color: #dedaf9;
+  font-size: 21px;
+}
+#malbit-home.trying .story:has(.after-answer .launch:disabled) .keep-stars {
+  visibility: hidden;
+}
+#malbit-home .first-journey {
+  color: #ffdf92;
+  background: #a9b4ff13;
+  padding: 14px 16px;
+  margin: 14px 0;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+#malbit-home .first-journey p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #eef0ff;
+}
+#malbit-home .linked-notice {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  border-radius: 22px;
+  padding: 11px 18px;
+  background: #fff0c9;
+  color: #231f42;
+  font-weight: 800;
+  font-size: 15px;
+  width: max-content;
+  max-width: 94vw;
+  pointer-events: none;
+  box-shadow: 0 5px 28px #0004;
+}
+@container (max-width:610px) {
+  #malbit-home.guest-ready .keep-stars {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+    padding: 12px;
+  }
+  #malbit-home .keep-message {
+    padding-right: 17px;
+    justify-content: center;
+  }
+  #malbit-home .keep-message strong {
+    font-size: clamp(13px, 3.8cqw, 16px);
+  }
+  #malbit-home .keep-message p {
+    font-size: clamp(12px, 3.4cqw, 14px);
+  }
+  #malbit-home .keep-choices button {
+    flex: 1;
+  }
+  #malbit-home .keep-star {
+    width: 34px;
+    height: 34px;
+  }
+}

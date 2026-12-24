@@ -1,3 +1,4 @@
+import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
 import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
@@ -1004,6 +1005,7 @@ function show(
       panel,
       {
         trial: trial ? {
+          carry: school ? undefined : () => carrySample(book),
           exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
           next: () => location.assign(school ? '/picbook/school/trial/' : '/picbook/trial/'),
         } : undefined,
@@ -1011,6 +1013,13 @@ function show(
           const previous = earned;
           earned = earnedFrom(book.week);
           collect(stars, row);
+          // Only check sign-in after the first answer in the isolated sample.
+          // Never open a saved profile or write the device journal from this page.
+          if (trial && !school && !protectedGuest && book.week.steps[0] === 1) {
+            void import('./picbook').then(api => api.observe(uid => {
+              root.classList.toggle('guest-ready', !uid);
+            })).catch(() => {});
+          }
           if (!trial) root.dispatchEvent(new Event('lesson-completed'));
           return {
             added: [...earned.stars].filter((s) => !previous.stars.has(s)),

@@ -277,7 +277,7 @@
   #malbit-home .wish-reminder .wish-login {gap:4px}
   #malbit-home .wish-reminder .wish-login strong svg {display:none}
 }
-@media (max-height: 680px) {
+@media (max-height: 800px) {
   @container (max-width: 590px) {
     #malbit-home.guest-ready .encounter:not(.found):has(> .wish-reminder) .story:not(:has(.with-art, .retry)) {
       grid-template-columns: repeat(2, minmax(0, 1fr));

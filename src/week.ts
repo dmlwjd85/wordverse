@@ -1,3 +1,4 @@
+import { inviteToContinue } from './guestInvite';
 import { invite, fragments, memoryGame } from './curiosity';
 import { solved, missed, hintUsed, noteAttempt, rememberRoot } from './insights';
 import { constellationWords, skyWord, showSky } from './constellation';
@@ -43,7 +44,7 @@ import { places } from './places';
 
 const trialLength = 2;
 interface WeekActions {
-  trial?: { exit: () => void; next: () => void };
+  trial?: { exit: () => void; next: () => void; carry?: () => boolean };
   save: () => void;
   allMeanings: (ch: string, root: string) => void;
   collect: (stars: Sense[], row?: Word) => { added: Sense[]; count: number };
@@ -143,7 +144,10 @@ export function mountWeek(
         : '회원가입하고 나만의 우주를 완성해 볼래? 이 기기의 탐험 기록을 내 우주로 옮길 수 있어.',
     );
     if (signed) navigate('가족 쿠폰 등록 · 이용권', area, () => location.assign('/picbook/passes/'));
-    else navigate('나만의 우주 만들기', area, () => location.assign('/picbook/signup?universe=1'));
+    else {
+      navigate('로그인하고 이어 가기', area, () => host.closest('#malbit-home')?.querySelector<HTMLButtonElement>('.account')?.click());
+      btn(area, 'rewind', '회원가입하고 이어 가기', () => location.assign('/picbook/signup?universe=1'), '회원가입하고 이어 가기');
+    }
     btn(
       area,
       'rewind',
@@ -530,6 +534,7 @@ export function mountWeek(
         target ? target + '개까지 ' + (target - count) + '개 남았어요' : '모든 별을 모았어요',
       );
     }
+    if (!previewing && !actions.trial) inviteToContinue(area);
     const go = make(area, 'div', 'camp-actions');
     if (progress.general) navigate(previewing ? '청소년편 미리보기' : '청소년편', go, teen);
     if (progress.adult) navigate(previewing ? '성인편 미리보기' : '성인편', go, general);
@@ -791,6 +796,7 @@ export function mountWeek(
             make(paths, 'div', 'reading-slot'),
             onward ?? (() => play(n + 1)),
           );
+          if (onward && actions.trial?.carry) inviteToContinue(action, actions.trial.carry);
           answerReading(mission, ribbon, pair, example, next, peek);
           refresh();
           panel.scrollTop = 0;
