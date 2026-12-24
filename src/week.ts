@@ -1,3 +1,4 @@
+import { measurementControl } from './guestStudy';
 import { inviteToContinue } from './guestInvite';
 import { invite, fragments, memoryGame } from './curiosity';
 import { solved, missed, hintUsed, noteAttempt, rememberRoot } from './insights';
@@ -44,6 +45,7 @@ import { places } from './places';
 
 const trialLength = 2;
 interface WeekActions {
+  guestAttempt?: (index: number) => void;
   trial?: { exit: () => void; next: () => void; carry?: () => boolean };
   save: () => void;
   allMeanings: (ch: string, root: string) => void;
@@ -710,7 +712,10 @@ export function mountWeek(
           markRetry(log, attempt, j !== mission.answer);
           if (j !== mission.answer) {
             if (index === 0 && n === 0 && !log.steps[0] && below !== undefined) log.below = below;
-            if (!previewing) actions.save();
+            if (!previewing) {
+              actions.save();
+              actions.guestAttempt?.(index);
+            }
             suggest(true);
             pick.classList.add('tried');
             return;
@@ -724,6 +729,7 @@ export function mountWeek(
           // Sound may have been switched on since the question appeared.
           prepareAnswer(mission);
           record(index, n + 1);
+          if (!previewing) actions.guestAttempt?.(index);
           const row = rowFor(mission.word, mission.stars[0].gloss);
           const gain = actions.collect(mission.stars, row);
           const rare = mission.stars.some((star) => star.id === '수나무');
@@ -834,6 +840,7 @@ export function mountWeek(
         }
       }
       confirmAnswer(choices, action);
+      if (!previewing && actions.guestAttempt) measurementControl(area);
       if (optional || area.querySelector('.wish-reminder')) {
         // Keep the full-size reading prompt on small screens. Only scroll when
         // the guest reminder or extra clue has pushed confirmation out of view.

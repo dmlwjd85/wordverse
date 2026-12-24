@@ -132,3 +132,17 @@
     height: 34px;
   }
 }
+#malbit-home .study-privacy { display:none }
+#malbit-home.guest-ready .encounter:not(.found) > .study-privacy {
+  display:block;
+  max-width:465px;
+  line-height:1.6;
+  color:#d7e3fc;
+  font-size:13px;
+  margin-top:-5px;
+  text-align:center;
+}
+#malbit-home .study-privacy summary {cursor:pointer; padding:5px 14px; border-radius:20px; background:#0c143678}
+#malbit-home .study-privacy[open] {padding:12px 16px; border-radius:17px; background:#101839ec}
+#malbit-home .study-privacy[open] p {margin:8px 0}
+#malbit-home .study-privacy button[hidden] {display:none}

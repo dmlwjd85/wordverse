@@ -1,3 +1,4 @@
+import { reach } from './guestStudy';
 import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
 import { startUpdates } from './appUpdates';
@@ -1009,17 +1010,15 @@ function show(
           exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
           next: () => location.assign(school ? '/picbook/school/trial/' : '/picbook/trial/'),
         } : undefined,
+        guestAttempt: school || protectedGuest ? undefined : (index) => {
+          if (root.classList.contains('signed-in')) return;
+          const target = reach(book.week.steps, index + 1, trial);
+          void import('./picbook').then(api => api.guestAnswer(target.day, target.done)).catch(() => {});
+        },
         collect: (stars, row) => {
           const previous = earned;
           earned = earnedFrom(book.week);
           collect(stars, row);
-          // Only check sign-in after the first answer in the isolated sample.
-          // Never open a saved profile or write the device journal from this page.
-          if (trial && !school && !protectedGuest && book.week.steps[0] === 1) {
-            void import('./picbook').then(api => api.observe(uid => {
-              root.classList.toggle('guest-ready', !uid);
-            })).catch(() => {});
-          }
           if (!trial) root.dispatchEvent(new Event('lesson-completed'));
           return {
             added: [...earned.stars].filter((s) => !previous.stars.has(s)),
@@ -1217,6 +1216,13 @@ function openRequested(preview = false) {
   const study = requested.get('study');
   if (study === 'context' || study === 'browse' || study === 'lens') openSchool('', study === 'browse');
   if (requested.has('guide')) openColorGuide(root);
+}
+if (trial && !school && !protectedGuest) {
+  // Show the statistics control before the first submission. No sample
+  // page visit or session restoration is recorded as a learning event.
+  void import('./picbook').then(api => api.observe(uid => {
+    root.classList.toggle('guest-ready', !uid);
+  })).catch(() => {});
 }
 if (!protectedGuest) openRequested();
 else if (trial) {
