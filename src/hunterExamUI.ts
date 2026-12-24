@@ -35,6 +35,15 @@ export function openSchool(dialog:HTMLDialogElement,reader:Reader|undefined,log:
       if(dialog.open)desk();
     }
   }
+  function launchGame(view: HTMLElement, signed: boolean) {
+    const link = document.createElement('a');
+    link.className = 'ac-hunt';
+    // Use the current Firebase session on bichum.net. Never send IDs or tokens in the link.
+    const base = import.meta.env.DEV ? '' : 'https://bichum.net';
+    link.href = base + '/catchhunter/' + (signed ? '?from=school' : '');
+    link.textContent = signed ? '캐치헌터에서 사냥하기  ›' : '캐치헌터 연습하기  ›';
+    view.append(link);
+  }
   function desk(saved?:HunterSummary){
     const view=screen('헌터 육성 학교');
     const progress=saved??years(log,curriculum);
@@ -67,6 +76,7 @@ export function openSchool(dialog:HTMLDialogElement,reader:Reader|undefined,log:
       if(ok&&(next<=7||saved.paid))action(view,rankName(next)+' 시험 시작',()=>ask(exam(next,saved.reset),0));
       else action(view,'진도 새로고침',refresh,'ac-alt');
     }else element(view,'h3','','모든 빛을 모은 SSS급 헌터예요!');
+    launchGame(view,!!saved);
     element(view,'p','ac-note','하루 쉬어도 응시 자격은 그대로예요. 캐치헌터에서 같은 우주를 고르면 합격한 색까지 사냥할 수 있어요.');
     const list=element(view,'ol','ac-list');
     ranks.forEach((_,i)=>{
@@ -134,6 +144,7 @@ export function openSchool(dialog:HTMLDialogElement,reader:Reader|undefined,log:
       const item=element(view,'p','ac-review',q.scene.replace(/[\[\]]/g,''));
       element(item,'b','',q.answers[0]+' · '+names[q.color-1]).style.color=tones[q.color-1];
     });
+    if(result.pass)launchGame(view,true);
     action(view,'자격증 보기',refresh);
   }
   void refresh();
