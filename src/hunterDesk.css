@@ -42,3 +42,10 @@ dialog.academy::backdrop{background:#03081ecc}
 .academy .ac-meter{background:#2d446c;border-radius:9px;overflow:hidden}
 .ac-meter div{height:6px;background:#82efd5}
 .academy .ac-review{padding:12px;border-radius:12px;background:#1c2a49}
+
+.academy .ac-hunt {
+  display: block; text-align: center; margin: 12px 0; padding: 12px 14px;
+  font-size: 16px; font-weight: 800; line-height: 1.45; text-decoration: none;
+  color: #112c41; background: #83f8df; border-radius: 14px;
+}
+.academy .ac-hunt:focus-visible { outline: 3px solid #ffe264; outline-offset: 3px; }
