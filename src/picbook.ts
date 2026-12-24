@@ -1,3 +1,5 @@
+import { guestKey, visits, closeGuest } from './lib/guestKey';
+import { recorder } from './guestStudy';
 import { readCoupon, voucherId } from './couponClock';
 import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
@@ -20,6 +22,7 @@ import {
   Timestamp,
   deleteField,
   updateDoc,
+  setDoc,
   getFirestore,
   runTransaction,
 } from 'firebase/firestore/lite';
@@ -67,10 +70,28 @@ if (demo) {
 export function observe(callback: (uid: string | null) => void) {
   return onAuthStateChanged(auth, (u) => callback(u?.uid ?? null));
 }
+const recordGuest = recorder(async (id, day, done, first) => {
+  if (auth.currentUser) throw Error('member');
+  const ref = doc(db, visits, id);
+  const fields = { day, done, seen: serverTimestamp() };
+  if (first) await setDoc(ref, { ...fields, firstAt: serverTimestamp() });
+  else await updateDoc(ref, fields);
+});
+export async function guestAnswer(day: number, done: number) {
+  await auth.authStateReady();
+  if (!auth.currentUser && navigator.onLine) await recordGuest(day, done);
+}
 export async function login(id: string, password: string) {
   const email = loginEmail(id);
   if (!email || !password) throw new Error('input');
   await signInWithEmailAndPassword(auth, email, password);
+  const visitor = guestKey();
+  if (visitor) {
+    closeGuest(visitor.id);
+    if (visitor.sent) {
+      void updateDoc(doc(db, visits, visitor.id), { outcome: 'login', ended: serverTimestamp() }).catch(() => {});
+    }
+  }
 }
 export const logout = () => signOut(auth);
 function owner(uid: string) {
@@ -304,10 +325,17 @@ export async function hunter(uid:string, id:string, attempt?:import('./hunter').
     owner(uid);
     const child=parseFamily(data).children.find(c=>c.id===id);
     if(!child)throw Error('missing');
-    const profiles=data.wordverseV1 as Record<string,{hunterV1?:unknown}>;
+    const profiles=data.wordverseV1 as Record<string,Record<string,unknown>>;
     return hunterState(child.book,profiles[id].hunterV1,paid,attempt);
   }
-  if(!attempt) return read((await getDoc(ref)).data()??{}).summary;
+  if(!attempt) {
+    const data=(await getDoc(ref)).data()??{};
+    const summary=read(data).summary;
+    const {hunterBag}=await import('./hunterBag');
+    const bag=await hunterBag(data.wordverseV1[id],summary.reset);
+    owner(uid);
+    return {...summary,bag};
+  }
   return runTransaction(db,async tx=>{
     const {proof,summary}=read((await tx.get(ref)).data()??{});
     tx.update(ref,new FieldPath('wordverseV1',id,'hunterV1'),proof);

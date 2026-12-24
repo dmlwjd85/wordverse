@@ -69,7 +69,17 @@ export function report(parent: HTMLElement, log: Log) {
       : '새 문장의 빈칸을 채우면 여기에 기록이 쌓여요.',
   );
   make(parent, 'small', 'family-foot', '이번 업데이트 이후 처음 푼 문장 문제부터 기록해요. ');
+  const echoes = Object.values(log.echoV1 ?? {});
+  if (echoes.length) {
+    make(parent, 'h3', '', '다시 만난 글자');
+    make(parent, 'p', 'insight-summary',
+      '이전 수업의 낱말에서 뜻에 맞는 글자를 ' + echoes.length + '번 중 ' +
+      echoes.filter(x => x === 1).length + '번 첫 시도에 찾았어요.');
+    make(parent, 'small', 'family-foot',
+      '그림과 색이 없는 선택 활동이에요. 수업마다 처음 고른 답만 세요. 장기 기억을 측정한 결과는 아니에요.');
+  }
   if (!data.records.length) return;
+  make(parent, 'h3', '', '문장별 기록');
   make(parent, 'small', 'family-foot', '낱말을 누르면 아이가 푼 문장이 보여요.');
   const history = make(parent, 'div', 'insight-list');
   for (const { day, item, independent, helped, retried } of data.records) {

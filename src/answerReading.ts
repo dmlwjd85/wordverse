@@ -93,7 +93,7 @@ export function answerReading(
     if (
       url &&
       speaker &&
-      !pair.closest('#malbit-home')?.querySelector('dialog[open]:not(.hanja-sky)')
+      !pair.closest('#malbit-home')?.querySelector('dialog[open]:not(.hanja-sky,.little-story)')
     )
       return speaker.say(url);
   }

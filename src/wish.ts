@@ -43,7 +43,7 @@ function voice(id: string, play?: () => void, reset?: () => void) {
 let introduced = false;
 function inviteToLogIn(container: HTMLElement) {
   const home = container.closest<HTMLElement>('#malbit-home')!;
-  const guide = btn(container, 'wish-login', '로그인하고 내 별 이어서 모으기', () => {
+  const guide = btn(container, 'wish-login', '로그인 또는 회원가입하고 내 별 이어서 모으기', () => {
     if (!home.classList.contains('guest-ready')) return;
     stopWish();
     const dialog = home.querySelector<HTMLDialogElement>('.family')!;
@@ -55,8 +55,8 @@ function inviteToLogIn(container: HTMLElement) {
     }
   });
   guide.setAttribute('aria-haspopup', 'dialog');
-  make(guide, 'span', '', '모은 별을 네 우주에 저장할까?');
-  const invite = make(guide, 'strong', '', '로그인');
+  make(guide, 'span', '', '내 별, 이어서 모을까?');
+  const invite = make(guide, 'strong', '', '로그인 · 가입');
   icon(invite, 'chevron-right');
 }
 

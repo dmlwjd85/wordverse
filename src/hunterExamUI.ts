@@ -47,6 +47,12 @@ export function openSchool(dialog:HTMLDialogElement,reader:Reader|undefined,log:
     element(caption,'b','',saved?reader!.name+' · '+rankName(tier):'나의 학습 기록');
     element(caption,'small','','최근 '+run+'일 연속 학습 접속');
     element(view,'p','ac-row','기본 '+progress.basic+'일　청소년 '+progress.teen+'일　성인 '+progress.adult+'일');
+    if(saved?.bag){
+      const {kinds,catches}=saved.bag;
+      element(view,'p','ac-rule','캐치헌터 가방 · '+kinds.toLocaleString('ko-KR')+'종 · 총 '+catches.toLocaleString('ko-KR')+'회 포획');
+    }else if(saved?.bag===null){
+      element(view,'p','ac-rule','가방은 캐치헌터에서 확인해 주세요.');
+    }
     if(!saved){
       element(view,'p','ac-tip',reader?'기기의 진도예요. 연결 후 자격증을 확인해 주세요.':'비춤 어휘에 로그인하고 내 우주를 선택하면 시험을 볼 수 있어요.');
       if(reader)action(view,'다시 확인',refresh);
@@ -61,7 +67,7 @@ export function openSchool(dialog:HTMLDialogElement,reader:Reader|undefined,log:
       if(ok&&(next<=7||saved.paid))action(view,rankName(next)+' 시험 시작',()=>ask(exam(next,saved.reset),0));
       else action(view,'진도 새로고침',refresh,'ac-alt');
     }else element(view,'h3','','모든 빛을 모은 SSS급 헌터예요!');
-    element(view,'p','ac-note','쉬어도 응시 자격은 그대로예요. 합격한 색까지 사냥할 수 있어요. 렌즈 사냥은 이용권이 필요해요.');
+    element(view,'p','ac-note','하루 쉬어도 응시 자격은 그대로예요. 캐치헌터에서 같은 우주를 고르면 합격한 색까지 사냥할 수 있어요.');
     const list=element(view,'ol','ac-list');
     ranks.forEach((_,i)=>{
       const row=element(list,'li',i+1===next&&tier?'next':'');

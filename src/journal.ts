@@ -25,6 +25,7 @@ const keys = {
   stars: 'malbit:discovery:v1',
   week: 'malbit:week:1',
   linked: 'malbit:guest-linked:1',
+  updated: 'malbit:guest-updated:1',
 };
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -119,6 +120,8 @@ export function hasProgress(book: Journal) {
     book.treasures.length > 0 ||
     !!book.week.openedV1?.length ||
     !!book.week.contextV1 ||
+    !!book.week.echoV1 ||
+    !!book.week.piecesV1 ||
     !!book.week.cultureV1 ||
     !!book.week.retry?.length ||
     !!book.week.teenV1 ||
@@ -140,6 +143,7 @@ export function mergeGuest(account: Journal, device: Journal) {
 export function guestBook() {
   try {
     return journal({
+      updatedAt: time(Number(localStorage.getItem(keys.updated))),
       treasures: parse(localStorage.getItem(keys.treasures)),
       week: parse(localStorage.getItem(keys.week)),
       stars: parse(localStorage.getItem(keys.stars)),
@@ -169,10 +173,23 @@ export function markGuestLinked(snapshot: Journal) {
 }
 export function saveGuest(book: Journal) {
   try {
-    localStorage.removeItem(keys.linked);
+    if (localStorage.getItem(keys.linked)) {
+      const previous = guestBook();
+      // Merely browsing an already linked universe must not offer it to a sibling.
+      const progress = (b: Journal) =>
+        JSON.stringify({
+          ...b,
+          updatedAt: 0,
+          stars: { ...b.stars, current: '' },
+          week: { ...b.week, last: 0 },
+        });
+      if (progress(previous) === progress(journal(book))) return;
+    }
     localStorage.setItem(keys.treasures, JSON.stringify(book.treasures));
     localStorage.setItem(keys.week, JSON.stringify(book.week));
     localStorage.setItem(keys.stars, JSON.stringify(book.stars));
+    localStorage.setItem(keys.updated, String(time(book.updatedAt)));
+    localStorage.removeItem(keys.linked);
   } catch {
     /* A private window may only have in-memory progress. */
   }

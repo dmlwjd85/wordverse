@@ -2,6 +2,8 @@ import { malbitKey } from './malbitKeys';
 
 import { koreaDay, visitDays, type Visits } from './studyVisits';
 export type Insights = Visits & {
+  piecesV1?: Record<string, number>;
+  echoV1?: Record<string, number>;
   openedV1?: string[];
   contextV1?: Record<string, number>;
 };
@@ -17,28 +19,37 @@ export function noteAttempt(log: Insights, day: number, flag: number) {
 export function insights(...logs: Insights[]): Insights {
   const visits = visitDays(koreaDay(), ...logs);
   const roots = new Set<string>();
-  const contextV1: Record<string, number> = {};
+  const merged: Insights = {};
   for (const log of logs) {
     if (Array.isArray(log.openedV1))
       for (const ch of log.openedV1)
         if (typeof ch === 'string' && /^\p{Script=Han}$/u.test(ch)) roots.add(malbitKey('', ch));
-    if (!log.contextV1 || typeof log.contextV1 !== 'object' || Array.isArray(log.contextV1))
-      continue;
-    for (const [key, flag] of Object.entries(log.contextV1))
-      if (
-        /^(0|[1-9]\d{0,2})$/.test(key) &&
-        +key < 365 &&
-        Number.isInteger(flag) &&
-        flag > 0 &&
-        flag <= 7
-      )
-        contextV1[key] = (contextV1[key] ?? 0) | flag;
+    // Union the six page tiles and the first answers seen on separate devices.
+    // A conflict (both answers recorded) is never counted as independent success.
+    for (const [field, max] of [
+      ['contextV1', 7],
+      ['piecesV1', 63],
+      ['echoV1', 3],
+    ] as const) {
+      const data = log[field];
+      if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
+      for (const [key, flag] of Object.entries(data)) {
+        if (
+          /^(0|[1-9]\d{0,2})$/.test(key) &&
+          +key < 365 &&
+          Number.isInteger(flag) &&
+          flag > 0 &&
+          flag <= max
+        ) {
+          const result = (merged[field] ??= {});
+          result[key] = (result[key] ?? 0) | flag;
+        }
+      }
+    }
   }
-  return {
-    ...(visits.length ? {studyDaysV1:visits} : {}),
-    ...(roots.size ? { openedV1: [...roots] } : {}),
-    ...(Object.keys(contextV1).length ? { contextV1 } : {}),
-  };
+  if (visits.length) merged.studyDaysV1 = visits;
+  if (roots.size) merged.openedV1 = [...roots];
+  return merged;
 }
 
 export function rememberRoot(log: Insights, root: string) {

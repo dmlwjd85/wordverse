@@ -1,3 +1,5 @@
+import { reach } from './guestStudy';
+import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
 import { visitLesson } from './studyVisits';
 import { deskButton } from './hunterDesk';
@@ -143,6 +145,7 @@ function save() {
 }
 function switchBook(next: Journal, access: Access, preview = false) {
   q<HTMLDialogElement>('.hanja-sky')?.close();
+  q<HTMLDialogElement>('.little-story')?.close();
   q('.flight')?.remove();
   q<HTMLDialogElement>('.follow')?.close();
   q<HTMLDialogElement>('.color-guide')?.close();
@@ -1006,9 +1009,15 @@ function show(
       panel,
       {
         trial: trial ? {
+          carry: school ? undefined : () => carrySample(book),
           exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
           next: () => location.assign(school ? '/picbook/school/trial/' : '/picbook/trial/'),
         } : undefined,
+        guestAttempt: school || protectedGuest ? undefined : (index) => {
+          if (root.classList.contains('signed-in')) return;
+          const target = reach(book.week.steps, index + 1, trial);
+          void import('./picbook').then(api => api.guestAnswer(target.day, target.done)).catch(() => {});
+        },
         collect: (stars, row) => {
           const previous = earned;
           earned = earnedFrom(book.week);
@@ -1213,6 +1222,13 @@ function openRequested(preview = false) {
   const study = requested.get('study');
   if (study === 'context' || study === 'browse' || study === 'lens') openSchool('', study === 'browse');
   if (requested.has('guide')) openColorGuide(root);
+}
+if (trial && !school && !protectedGuest) {
+  // Show the statistics control before the first submission. No sample
+  // page visit or session restoration is recorded as a learning event.
+  void import('./picbook').then(api => api.observe(uid => {
+    root.classList.toggle('guest-ready', !uid);
+  })).catch(() => {});
 }
 if (!protectedGuest) openRequested();
 else if (trial) {

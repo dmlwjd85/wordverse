@@ -70,4 +70,6 @@ export function hunterState(book:Journal,data:unknown,paid:boolean,attempt?:Atte
   const tier=proof.passes.length+1;
   return {proof,summary:{...progress,reset:proof.reset,tier,paid,run:streak(book.week)}};
 }
-export type HunterSummary = ReturnType<typeof hunterState>['summary'];
+export type HunterSummary = ReturnType<typeof hunterState>['summary'] & {
+  bag?: Awaited<ReturnType<typeof import('./hunterBag').hunterBag>>;
+};
