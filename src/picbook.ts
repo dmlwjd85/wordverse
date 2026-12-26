@@ -3,6 +3,7 @@ import { recorder } from './guestStudy';
 import { readCoupon, voucherId } from './couponClock';
 import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
+import { googleAvailable } from './lib/googleAvailability';
 import { initializeApp } from 'firebase/app';
 import {
   connectAuthEmulator,
@@ -66,6 +67,9 @@ const db = getFirestore(app);
 if (demo) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8790);
+}
+export function canUseGoogle() {
+  return googleAvailable(config.apiKey, demo);
 }
 export function observe(callback: (uid: string | null) => void) {
   return onAuthStateChanged(auth, (u) => callback(u?.uid ?? null));

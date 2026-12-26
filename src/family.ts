@@ -249,11 +249,35 @@ export function setupFamily(
     const form = make(dialog, 'form', 'family-form') as HTMLFormElement;
     const id = entry(form, '비춤 통합 아이디', 'text', 'username', '영문 소문자·숫자 4~16자');
     const password = entry(form, '비밀번호', 'password', 'current-password', '통합 비밀번호');
+    const save = make(form, 'label', 'remember-login');
+    const rememberId = make(save, 'input', '') as HTMLInputElement;
+    rememberId.type = 'checkbox';
+    save.append('이 기기에 아이디 기억하기');
     submit(form, '로그인', async () => {
-      await svc.login(id.value, password.value);
+      const raw = id.value.trim().toLowerCase();
+      const keep = rememberId.checked;
+      await svc.login(raw, password.value);
+      try {
+        const key = 'bichum:remember-login:v1';
+        if (keep) localStorage.setItem(key, raw);
+        else if (localStorage.getItem(key) === raw) localStorage.removeItem(key);
+      } catch { /* Private browsing may block storage. */ }
       password.value = '';
     });
-    const signup = make(dialog, 'a', 'family-link', '회원가입하고 이어 가기') as HTMLAnchorElement;
+    const google = make(dialog, 'a', 'family-google', 'Google로 로그인') as HTMLAnchorElement;
+    google.setAttribute('aria-disabled', 'true');
+    void svc.canUseGoogle().then(ready => {
+      if (ready) {
+        google.href = '/picbook/login?universe=1&google=1';
+        google.removeAttribute('aria-disabled');
+      } else {
+        google.textContent = 'Google 로그인 준비 중';
+      }
+    });
+    const links = make(dialog, 'div', 'family-auth-links');
+    const recover = make(links, 'a', 'family-link', '아이디 찾기') as HTMLAnchorElement;
+    recover.href = '/picbook/login?universe=1&find=1';
+    const signup = make(links, 'a', 'family-link', '회원가입하고 이어 가기') as HTMLAnchorElement;
     signup.href = '/picbook/signup?universe=1';
     if (locked) {
       action(dialog, 'quiet-family', '통합 홈으로', () => location.assign('/picbook/together/'));
@@ -414,6 +438,7 @@ export function setupFamily(
   }
   function controls() {
     const bar = make(dialog, 'div', 'family-bar');
+    action(bar, 'quiet-family', '내 아이디 · Google 연결', () => location.assign('/picbook/mypage'));
     action(bar, 'quiet-family', '가족 쿠폰 등록', () => location.assign('/picbook/passes/'));
     action(bar, 'quiet-family', '학교 코드 등록', () => location.assign('/picbook/school/'));
     action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/together/'));
