@@ -20,6 +20,7 @@ import {
   type Child,
   type Family,
 } from './journal';
+import type { Coins } from './coins';
 import { Outbox, type SyncState } from './sync';
 import './family.css';
 
@@ -469,6 +470,18 @@ export function setupFamily(
       action(area, 'quiet-family', '다시 저장', () => void queue?.flush());
     } else if (current) area.textContent = current.name + '의 우주 · ' + statusText[status];
   }
+  // The coin is confirmed only after the account has saved the finished lesson.
+  function paid({ added, have }: Coins) {
+    if (data) data.coins = have;
+    if (!added) return;
+    root.querySelector('.coin-notice')?.remove();
+    const notice = make(root, 'div', 'coin-notice');
+    notice.setAttribute('role', 'status');
+    make(notice, 'span', '', '놀이터 코인 ' + added + '개를 받았어! 지금 ' + have + '개');
+    const go = make(notice, 'a', '', '놀이터 가기') as HTMLAnchorElement;
+    go.href = '/playground/';
+    window.setTimeout(() => notice.remove(), 9000);
+  }
   function choose() {
     if (!data) return;
     frame(
@@ -552,6 +565,11 @@ export function setupFamily(
         '학습 리포트  ›',
       );
     }
+    const purse = make(dialog, 'p', 'family-foot coin-purse');
+    make(purse, 'b', '', '놀이터 코인 ' + data.coins + '개');
+    purse.append(' 하루 수업을 처음 마칠 때마다 1개씩 받아요. 놀이터에서 하루 한 판은 무료이고, 더 할 때 코인을 써요. ');
+    const play = make(purse, 'a', '', '놀이터 가기') as HTMLAnchorElement;
+    play.href = '/playground/';
     const add = action(dialog, 'primary-family', '아이 우주 만들기', () => editProfile());
     icon(add, 'plus');
     controls();
@@ -781,7 +799,11 @@ export function setupFamily(
     if (locked && !dialog.open) waiting();
     queue = new Outbox(
       next,
-      (id, book) => svc.update(next, id, { book }),
+      async (id, book) => {
+        const saved = await svc.update(next, id, { book });
+        if (uid === next && 'coins' in saved) paid(saved.coins);
+        return saved;
+      },
       (s) => {
         status = s;
         showTitle();
