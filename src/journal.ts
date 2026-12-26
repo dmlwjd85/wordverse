@@ -2,6 +2,7 @@ import { teenRecord } from './teenSchedule';
 import { insights } from './insights';
 import { adultRecord, cultureRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
+import { coinField, coinsLeft } from './coins';
 import { extras, words } from './words';
 import { readLog, type Log } from './expedition';
 import { findSense, first, senses } from './lexicon';
@@ -15,7 +16,7 @@ export type Journal = {
   updatedAt: number;
 };
 export type Child = { id: string; name: string; planet: number; createdAt: number; book: Journal };
-export type Family = { parent: string; children: Child[] };
+export type Family = { parent: string; children: Child[]; coins: number };
 export type Profile = Pick<Child, 'name' | 'planet'>;
 
 const validTreasures = new Set(words.filter((w) => extras.has(w[0])).map((w) => w[0] + '/' + w[1]));
@@ -228,6 +229,7 @@ export function parseFamily(data: unknown): Family {
   return {
     parent: typeof user.nickname === 'string' ? user.nickname.slice(0, 24) : '픽쳐북',
     children,
+    coins: coinsLeft(user[coinField]),
   };
 }
 

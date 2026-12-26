@@ -848,3 +848,47 @@
   text-align: left;
   border-radius: 15px;
 }
+
+#malbit-home .family > .coin-purse {
+  margin: 14px 0 0;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+#malbit-home .coin-purse b {
+  display: block;
+  color: var(--gold);
+  font-size: 16px;
+}
+#malbit-home .coin-purse a {
+  color: var(--gold);
+  text-decoration: underline;
+}
+#malbit-home .coin-notice {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 94vw;
+  padding: 8px 8px 8px 18px;
+  border-radius: 22px;
+  background: #fff0c9;
+  color: #231f42;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.4;
+  word-break: keep-all;
+  box-shadow: 0 5px 28px #0004;
+}
+#malbit-home .coin-notice a {
+  flex: none;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #231f42;
+  color: #fff0c9;
+  text-decoration: none;
+}
