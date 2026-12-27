@@ -285,6 +285,10 @@
   color: #cfddfb;
   font-size: 13px;
 }
+#malbit-home .child-open .reader-coins {
+  color: #ffe299;
+  font-weight: 700;
+}
 #malbit-home .child-open progress {
   width: 100%;
   height: 6px;

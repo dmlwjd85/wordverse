@@ -3,8 +3,7 @@ import { days, type Log } from './expedition';
 import { teenStatus, teenSteps } from './teenSchedule';
 
 // 놀이터 코인. 로그인한 아이가 하루 수업을 처음으로 끝까지 마치면 하나를 받는다.
-// 회원 문서의 coinsV1에 받은 수(got)와 쓴 수(used)를 따로 적는다. 비춤 어휘는 got만,
-// 놀이터(picbook의 src/lib/coins.ts)는 used만 늘리므로 두 앱이 서로의 값을 덮어쓰지 않는다.
+// wordverseV1.<아이 ID>.coinsV1에 적립한다. 예전 가족 잔액은 놀이터에서 배분한다.
 export const coinField = 'coinsV1';
 export type Coins = { added: number; have: number };
 

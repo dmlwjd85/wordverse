@@ -253,14 +253,15 @@ export function update(
     // Counted against the stored book inside the transaction, so a retry, a replay
     // or a second device never pays twice. Guest work was done before signing in.
     const added = 'device' in change ? 0 : coinsEarned(child.book.week, book.week);
-    const purse = doc.get(coinField);
+    const purse = doc.get(path(coinField));
     if (added)
       tx.update(
         parent, path(active), book, path('savedAt'), serverTimestamp(),
-        new FieldPath(coinField, 'got'), coinsGot(purse) + added,
+        path(coinField, 'got'), coinsGot(purse) + added,
       );
     else tx.update(parent, path(active), book, path('savedAt'), serverTimestamp());
-    return { ...child, book, coins: { added, have: coinsLeft(purse) + added } };
+    const balance = coinsLeft(purse) + added;
+    return { ...child, book, balance, coins: { added, have: balance } };
   });
 }
 

@@ -64,20 +64,25 @@ it('하루 수업의 마지막 별을 모을 때만 코인을 하나 받는다',
   expect(mock.state.data.wordverseV1[b].savedAt.seconds).toBe(123);
   expect(mock.state.data.coinsV1).toBeUndefined();
   expect(await save(b, book([6]))).toEqual({ added: 1, have: 1 });
-  expect(await save(a, book([6, 6, 6]))).toEqual({ added: 1, have: 2 });
+  expect(await save(a, book([6, 6, 6]))).toEqual({ added: 1, have: 1 });
+  expect(mock.state.data.coinsV1).toBeUndefined();
+  expect(parseFamily(mock.state.data).children.map(c => c.balance)).toEqual([1, 1]);
   expect(mock.state.data.playgroundV1).toEqual({ hockey: { rev: 'keep' } });
 });
 it('복습하거나 같은 저장을 다시 보내도 코인이 늘지 않는다', async () => {
   await save(a, book([6, 6, 6]));
   expect(await save(a, book([6, 6, 6]))).toEqual({ added: 0, have: 1 });
   expect(await save(a, book([6, 2]))).toEqual({ added: 0, have: 1 });
-  expect(mock.state.data.coinsV1).toEqual({ got: 1 });
+  expect(mock.state.data.wordverseV1[a].coinsV1).toEqual({ got: 1 });
 });
 it('연결이 끊긴 동안 마친 수업은 한꺼번에 받고 놀이터가 쓴 수는 그대로 둔다', async () => {
-  mock.state.data.coinsV1 = { got: 4, used: 3, day: 20000, last: 'x' };
+  mock.state.data.coinsV1 = { got: 19, used: 6 };
+  mock.state.data.wordverseV1[b].coinsV1 = { got: 4, used: 3, day: 20000, last: 'x' };
   expect(await save(b, book([6, 6, 6, 1]))).toEqual({ added: 3, have: 4 });
-  expect(mock.state.data.coinsV1).toEqual({ got: 7, used: 3, day: 20000, last: 'x' });
-  expect(parseFamily(mock.state.data).coins).toBe(4);
+  expect(mock.state.data.wordverseV1[b].coinsV1).toEqual({ got: 7, used: 3, day: 20000, last: 'x' });
+  expect(parseFamily(mock.state.data).children.find(c => c.id === b)?.balance).toBe(4);
+  expect(parseFamily(mock.state.data).sharedCoins).toBe(13);
+  expect(mock.state.data.coinsV1).toEqual({ got: 19, used: 6 });
 });
 it('로그인 전에 푼 기록을 합칠 때는 코인을 주지 않는다', async () => {
   const saved = await update('member', b, { device: book([6, 6]), reset: false });

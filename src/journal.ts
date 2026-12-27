@@ -15,8 +15,8 @@ export type Journal = {
   stars: Discovery;
   updatedAt: number;
 };
-export type Child = { id: string; name: string; planet: number; createdAt: number; book: Journal };
-export type Family = { parent: string; children: Child[]; coins: number };
+export type Child = { balance?: number; id: string; name: string; planet: number; createdAt: number; book: Journal };
+export type Family = { parent: string; children: Child[]; sharedCoins: number };
 export type Profile = Pick<Child, 'name' | 'planet'>;
 
 const validTreasures = new Set(words.filter((w) => extras.has(w[0])).map((w) => w[0] + '/' + w[1]));
@@ -220,6 +220,7 @@ export function parseFamily(data: unknown): Family {
       name: child.name,
       planet: child.planet,
       createdAt: time(child.createdAt),
+      balance: coinsLeft(child[coinField]),
       book: Object.hasOwn(child, 'bookV2')
         ? { ...journal(child.bookV2), afterReset: true }
         : journal(child.book),
@@ -229,7 +230,7 @@ export function parseFamily(data: unknown): Family {
   return {
     parent: typeof user.nickname === 'string' ? user.nickname.slice(0, 24) : '픽쳐북',
     children,
-    coins: coinsLeft(user[coinField]),
+    sharedCoins: coinsLeft(user[coinField]),
   };
 }
 

@@ -35,7 +35,7 @@ describe('12월 15일 비춤 회원 초기화', () => {
     fresh.week.steps[0] = 1;
     const profile = { name: '하늘', planet: 1, createdAt: 10, book: old, bookV2: fresh };
     expect(parseFamily({ wordverseV1: { [id]: profile } }).children).toEqual([
-      { id, name: '하늘', planet: 1, createdAt: 10, book: fresh },
+      { id, name: '하늘', planet: 1, createdAt: 10, balance: 0, book: fresh },
     ]);
     expect(combine(old, fresh).week.steps[0]).toBe(1);
   });
