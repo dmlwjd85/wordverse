@@ -1,10 +1,11 @@
 import { expect,it } from 'vitest'
-import {dictionaryEntries} from '../malbitFeed'
+import {dictionaryEntries,startFeed} from '../malbitFeed'
 import {palette} from '../malbitFeed'
 import {displayMark,markFor,meaningOrder} from './rarity'
 import order from './meaning-order.json'
 
 it('retains ten colours, every published grade and the original within-sound order',()=>{
+  startFeed(false)
   expect(palette.length).toBe(10)
   expect(Object.keys(order).sort()).toEqual(dictionaryEntries().map(([k])=>k).sort())
   const counts=[0,0,0,0]
