@@ -45,6 +45,7 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/auth', () => ({ getAuth: () => ({ currentUser: mock.state.user }) }));
 vi.mock('firebase/firestore/lite', () => ({
   getFirestore: () => ({}),
+  serverTimestamp: () => ({ seconds: 123, nanoseconds: 0 }),
   doc: (_: unknown, path: string) => path,
   FieldPath: mock.FieldPath,
   getDoc: mock.getDoc,

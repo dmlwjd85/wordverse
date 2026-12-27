@@ -6,6 +6,8 @@ export type SyncState = 'saved' | 'saving' | 'waiting' | 'memory';
 export class Outbox {
   private readonly pending = new Map<string, Journal>();
   private running = false;
+  private retry?: ReturnType<typeof setTimeout>;
+  private delay = 3000;
   private closed = false;
   private volatile = false;
   private prefix: string;
@@ -45,6 +47,7 @@ export class Outbox {
   }
   close() {
     this.closed = true;
+    clearTimeout(this.retry);
   }
   stage(id: string, book: Journal) {
     if (this.closed) return;
@@ -66,12 +69,22 @@ export class Outbox {
       this.report(this.volatile ? 'memory' : 'waiting');
       return;
     }
+    clearTimeout(this.retry);
     this.running = true;
     this.report('saving');
     try {
+      const failed = new Set<string>();
       while (!this.closed && this.pending.size) {
-        const [id, snapshot] = this.pending.entries().next().value!;
-        await this.send(id, snapshot);
+        const next = [...this.pending.entries()].find(([id]) => !failed.has(id));
+        if (!next) break;
+        const [id, snapshot] = next;
+        try {
+          await this.send(id, snapshot);
+        } catch {
+          // One interrupted family write must not starve another child.
+          failed.add(id);
+          continue;
+        }
         if (this.pending.get(id) !== snapshot) continue;
         this.pending.delete(id);
         try {
@@ -81,9 +94,13 @@ export class Outbox {
           /* a later retry is idempotent */
         }
       }
-    } catch {
-      /* retain the snapshot and retry on reconnect or on request */
     } finally {
+      if (!this.closed && this.pending.size) {
+        this.retry = setTimeout(() => void this.flush(), this.delay);
+        this.delay = Math.min(this.delay * 2, 60000);
+      } else {
+        this.delay = 3000;
+      }
       this.running = false;
       if (!this.closed) this.report(!this.pending.size ? 'saved' : this.volatile ? 'memory' : 'waiting');
     }

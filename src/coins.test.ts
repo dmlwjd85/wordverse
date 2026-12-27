@@ -37,6 +37,7 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/auth', () => ({ getAuth: () => ({ currentUser: mock.state.user }) }));
 vi.mock('firebase/firestore/lite', () => ({
   getFirestore: () => ({}),
+  serverTimestamp: () => ({ seconds: 123, nanoseconds: 0 }),
   doc: (_: unknown, path: string) => path,
   FieldPath: mock.FieldPath,
   runTransaction: async (_: unknown, fn: (tx: typeof mock.tx) => unknown) => fn(mock.tx),
@@ -60,6 +61,7 @@ beforeEach(() => {
 it('하루 수업의 마지막 별을 모을 때만 코인을 하나 받는다', async () => {
   expect(days[2].count).toBe(6);
   expect(await save(b, book([5]))).toEqual({ added: 0, have: 0 });
+  expect(mock.state.data.wordverseV1[b].savedAt.seconds).toBe(123);
   expect(mock.state.data.coinsV1).toBeUndefined();
   expect(await save(b, book([6]))).toEqual({ added: 1, have: 1 });
   expect(await save(a, book([6, 6, 6]))).toEqual({ added: 1, have: 2 });

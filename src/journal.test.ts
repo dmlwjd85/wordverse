@@ -134,6 +134,35 @@ describe('픽쳐북과 연결한 아이의 우주', () => {
     await vi.waitFor(() => expect(mem.size).toBe(0));
     expect(send).toHaveBeenCalledWith(id, bookAt(3));
   });
+  it('저장 실패 뒤 자동 재시도하며 같은 가족의 다른 아이를 막지 않는다', async () => {
+    vi.useFakeTimers();
+    const saved: string[] = [];
+    let interrupted = true;
+    const q = new Outbox('retry', async (key, b) => {
+      if (key === 'first' && interrupted) throw Error('temporary');
+      saved.push(key);
+      return child(key, b);
+    }, () => {});
+    try {
+      q.stage('first', bookAt(1));
+      q.stage('second', bookAt(2));
+      await vi.advanceTimersByTimeAsync(10);
+      expect(saved).toEqual(['second']);
+      interrupted = false;
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(saved).toEqual(['second', 'first']);
+      interrupted = true;
+      q.stage('first', bookAt(3));
+      await vi.advanceTimersByTimeAsync(10);
+      q.close();
+      interrupted = false;
+      await vi.advanceTimersByTimeAsync(65000);
+      expect(saved).toEqual(['second', 'first']);
+    } finally {
+      q.close();
+      vi.useRealTimers();
+    }
+  });
   it('저장 중 추가로 푼 문제와 다른 아이의 진도를 모두 보낸다', async () => {
     const saved: string[] = [];
     const queue = new Outbox(

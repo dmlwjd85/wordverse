@@ -605,6 +605,7 @@ export function mountWeek(
       }
       const mission = missions[n];
       const area = scene('encounter', index);
+      area.dataset.studyDay = String(index + 1);
       if (!actions.trial) inviteOnShortcut(area);
       const track = top(area, index, n);
       const attempt = 'basic-' + index + '-' + day.missions.indexOf(mission);

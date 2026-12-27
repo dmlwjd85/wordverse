@@ -80,8 +80,9 @@ export function setupFamily(
   const studying = () => !dialog.open && !!drawer?.querySelector(exercises);
   if (drawer) {
     function attend() {
-      if (!document.hidden && studying() && !previewing && current)
-        root.dispatchEvent(new Event('lesson-visit'));
+      if (document.hidden || !studying() || previewing || !current) return;
+      study?.touch(Number(drawer?.querySelector<HTMLElement>('.encounter')?.dataset.studyDay) || 0);
+      root.dispatchEvent(new Event('lesson-visit'));
     }
     document.addEventListener('visibilitychange', attend);
     let lesson: Element | null = null;
@@ -89,11 +90,11 @@ export function setupFamily(
       const next = drawer.querySelector(exercises);
       if (lesson === next) return;
       lesson = next;
-      if (next && studying()) { study?.touch(); attend(); }
+      if (next && studying()) { attend(); }
       else if (!drawer.querySelector('.expedition.loading')) study?.stop();
     }).observe(drawer, { childList: true, subtree: true });
     const activity = () => {
-      if (studying()) { study?.touch(); attend(); }
+      if (studying()) { attend(); }
     };
     drawer.addEventListener('click', activity, true);
     drawer.addEventListener('keydown', activity, true);
@@ -840,7 +841,10 @@ export function setupFamily(
       void reload(false);
     }
   };
-  window.addEventListener('online', () => void queue?.flush());
+  const resume = () => { if (!document.hidden) void queue?.flush(); };
+  window.addEventListener('online', resume);
+  window.addEventListener('pageshow', resume);
+  document.addEventListener('visibilitychange', resume);
   showTitle();
   start();
   return (book: Journal) => {

@@ -256,10 +256,10 @@ export function update(
     const purse = doc.get(coinField);
     if (added)
       tx.update(
-        parent, path(active), book,
+        parent, path(active), book, path('savedAt'), serverTimestamp(),
         new FieldPath(coinField, 'got'), coinsGot(purse) + added,
       );
-    else tx.update(parent, path(active), book);
+    else tx.update(parent, path(active), book, path('savedAt'), serverTimestamp());
     return { ...child, book, coins: { added, have: coinsLeft(purse) + added } };
   });
 }
@@ -268,9 +268,9 @@ export function update(
 // Expiry also covers an abrupt close, loss of connectivity or a sign-out.
 export function studyPulse(uid: string, reader: string) {
   const slot = 'v_' + crypto.getRandomValues(new Uint32Array(3)).join('_');
-  let sent = 0, generation = 0;
+  let sent = 0, generation = 0, lastDay = 0;
   let pending = Promise.resolve();
-  function queue(active: boolean) {
+  function queue(active: boolean, day = 0) {
     const turn = ++generation;
     const started = Date.now();
     pending = pending.then(async () => {
@@ -289,7 +289,7 @@ export function studyPulse(uid: string, reader: string) {
             value.at.toMillis() > Date.now() - 180000
         ).slice(-15);
         const next: Record<string, unknown> = Object.fromEntries(others);
-        if (active) next[slot] = { reader, at: serverTimestamp() };
+        if (active) next[slot] = { reader, at: serverTimestamp(), ...(day ? { day } : {}) };
         // A single indexed timestamp lets the master find active families
         // beyond the loaded page without scanning the entire directory.
         tx.update(user, {
@@ -306,10 +306,12 @@ export function studyPulse(uid: string, reader: string) {
     sent = 0;
     queue(false);
   }
-  function touch() {
-    if (document.hidden || !navigator.onLine || (sent && Date.now() - sent < 40000)) return;
+  function touch(position = 0) {
+    const day = Number.isInteger(position) && position > 0 && position <= 365 ? position : 0;
+    if (document.hidden || !navigator.onLine || (sent && day === lastDay && Date.now() - sent < 40000)) return;
+    lastDay = day;
     sent = Date.now();
-    queue(true);
+    queue(true, day);
   }
   const hide = () => { if (document.hidden) stop(); };
   document.addEventListener('visibilitychange', hide);
