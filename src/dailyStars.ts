@@ -3,6 +3,7 @@
 import { doc, FieldPath, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore/lite'
 import type { Auth } from 'firebase/auth'
 import { appendCoin, logField } from './coinLog'
+import { projectGifts, receipt, starKey } from './starGifts'
 
 const kstDay = (ms: number) => Math.floor((ms + 32400000) / 86400000)
 export const dailyAmount = 2
@@ -28,22 +29,30 @@ export async function hostingDay() {
   return () => kstDay(base + performance.now() - start)
 }
 
-export async function creditVisit(db: Firestore, auth: Auth, uid: string, child: string, day: () => number) {
+export async function creditVisit(db: Firestore, auth: Auth, uid: string, child: string, day?: () => number) {
   const signedIn = () => !!uid && auth.currentUser?.uid === uid && !auth.currentUser.isAnonymous
   if (!signedIn() || !/^[a-f0-9]{32}$/.test(child)) return
   const profile = doc(db, 'users', uid)
   const path = (...fields: string[]) => new FieldPath('wordverseV1', child, ...fields)
   return runTransaction(db, async tx => {
-    const snap = await tx.get(profile)
+    const [snap, issued] = await Promise.all([
+      tx.get(profile), tx.get(doc(db, 'users', uid, 'passes', starKey(child))),
+    ])
     if (!signedIn() || !snap.exists() || !snap.get(path('name'))) return
-    const gift = dailyGift(snap.get(path('coinsV1')) ?? {}, day())
-    if (!gift) return
-    const log = appendCoin(snap.get(path(logField)), {
-      kind: 'daily', delta: dailyAmount, ref: '', left: gift.left,
-    }, serverTimestamp())
-    tx.update(profile, path('coinsV1', 'got'), gift.got,
-      path('coinsV1', 'dailyAt'), serverTimestamp(), path(logField), log)
-    return gift
+    const wallet = snap.get(path('coinsV1')) ?? {}
+    const raw = snap.get(path(logField))
+    const gifts = receipt(child, issued.data())
+    const next = projectGifts(wallet, raw, gifts)
+    const daily = day && dailyGift({ ...wallet, got: next.got }, day())
+    if (!daily && !next.increase) return
+    const log = daily ? appendCoin(next.increase ? next.log : raw, {
+      kind: 'daily', delta: dailyAmount, ref: '', left: daily.left,
+    }, serverTimestamp()) : next.log
+    const got = daily?.got ?? next.got
+    tx.update(profile, path('coinsV1', 'got'), got, path(logField), log,
+      ...(daily ? [path('coinsV1', 'dailyAt'), serverTimestamp()] : []),
+      ...(next.increase ? [path('coinsV1', 'masterTotal'), gifts.total] : []))
+    return { got, left: daily?.left ?? next.left }
   })
 }
 
