@@ -16,6 +16,7 @@ const shared = [
   ['src/entry.ts', 'src/entry.ts'],
   ['src/school', 'src/school'],
   ['src/lib/couponClock.ts', 'src/couponClock.ts'],
+  ['src/lib/coinLog.ts', 'src/coinLog.ts'],
   ['src/lib/appUpdates.ts', 'src/appUpdates.ts'],
   ['scripts/check-shared.mjs', 'scripts/check-shared.mjs'],
 ]

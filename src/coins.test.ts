@@ -99,3 +99,15 @@ it('잘못된 값은 0개로 읽는다', () => {
   for (const raw of [undefined, null, {}, { got: 'many' }, { got: -2 }, { got: 1.5 }, { got: 1, used: 5 }])
     expect(coinsLeft(raw)).toBe(0);
 });
+it('통장에 새로 끝낸 과정과 일차, 잔액만 쓰고 복습·가져오기·형제는 구별한다', async () => {
+  await save(a, book([6, 6, 6]));
+  await save(a, book([6, 6, 6]));
+  const log = () => mock.state.data.wordverseV1[a].coinLogV1;
+  expect(log().head).toMatchObject({ kind: 'lesson', ref: 'b3', delta: 1, left: 1 });
+  expect(log().past).toEqual([]);
+  await save(a, book([6, 6, 6, 6], { teenV1: { [teenDays[0].key]: teenSteps } }));
+  expect(log().past).toHaveLength(1);
+  expect(log().head).toMatchObject({ ref: 'b4,t1', delta: 2, left: 3 });
+  await update('member', b, { device: book([6]), reset: false });
+  expect(mock.state.data.wordverseV1[b].coinLogV1).toBeUndefined();
+});

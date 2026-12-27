@@ -1,4 +1,4 @@
-import { adultStatus } from './adultProgress';
+import { adultStatus, fullDay } from './adultProgress';
 import { days, type Log } from './expedition';
 import { teenStatus, teenSteps } from './teenSchedule';
 
@@ -16,15 +16,20 @@ export function coinsLeft(raw: unknown) {
   return Math.max(0, coinsGot(raw) - count((raw as { used?: unknown } | undefined)?.used));
 }
 
-/** 끝까지 마친 하루 수업의 수. 기본편, 청소년편, 성인편, 성인 교양편을 모두 센다. */
-export function lessonsDone(log: Log) {
-  return (
-    days.filter((day, i) => log.steps[i] === day.count).length +
-    teenStatus(log).steps.filter((n) => n === teenSteps).length +
-    adultStatus(log).completed +
-    adultStatus(log, true).completed
-  );
+// Keep the course as well as the day number. A single sync can award several lessons.
+function completed(log: Log) {
+  const keys: string[] = [];
+  const collect = (track: string, steps: number[], goal: number) =>
+    steps.forEach((n, i) => { if (n === goal) keys.push(track + (i + 1)); });
+  days.forEach((day, i) => { if (log.steps[i] === day.count) keys.push('b' + (i + 1)); });
+  collect('t', teenStatus(log).steps, teenSteps);
+  collect('a', adultStatus(log).masks, fullDay);
+  collect('c', adultStatus(log, true).masks, fullDay);
+  return keys;
 }
-/** 저장된 기록보다 새로 마친 수업의 수. 복습이나 다시 보낸 저장은 0이다. */
-export const coinsEarned = (before: Log, after: Log) =>
-  Math.max(0, lessonsDone(after) - lessonsDone(before));
+export const lessonsDone = (log: Log) => completed(log).length;
+export function rewardedLessons(before: Log, after: Log) {
+  const seen = new Set(completed(before));
+  const done = completed(after);
+  return done.filter(key => !seen.has(key)).slice(0, Math.max(0, done.length - seen.size));
+}

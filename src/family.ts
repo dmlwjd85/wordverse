@@ -580,6 +580,9 @@ export function setupFamily(
       purse.append('가족 코인 ' + data.sharedCoins + '개는 놀이터에서 나눌 수 있어요. ');
     const play = make(purse, 'a', '', '놀이터 가기') as HTMLAnchorElement;
     play.href = '/playground/';
+    purse.append(' · ');
+    const bookLink = make(purse, 'a', '', '코인 통장') as HTMLAnchorElement;
+    bookLink.href = '/playground/?coins=1';
     const add = action(dialog, 'primary-family', '아이 우주 만들기', () => editProfile());
     icon(add, 'plus');
     controls();

@@ -3,7 +3,8 @@ import { recorder } from './guestStudy';
 import { readCoupon, voucherId } from './couponClock';
 import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
-import { coinField, coinsEarned, coinsGot, coinsLeft } from './coins';
+import { appendCoin, logField } from './coinLog';
+import { coinField, rewardedLessons, coinsGot, coinsLeft } from './coins';
 import { googleAvailable } from './lib/googleAvailability';
 import { initializeApp } from 'firebase/app';
 import {
@@ -260,15 +261,21 @@ export function update(
     const active = doc.get(path('bookV2')) !== undefined ? 'bookV2' : 'book';
     // Counted against the stored book inside the transaction, so a retry, a replay
     // or a second device never pays twice. Guest work was done before signing in.
-    const added = 'device' in change ? 0 : coinsEarned(child.book.week, book.week);
+    const lessons = 'device' in change ? [] : rewardedLessons(child.book.week, book.week);
+    const added = lessons.length;
     const purse = doc.get(path(coinField));
     const stored = cloudJournal(book);
     const changes: unknown[] = [path('savedAt'), serverTimestamp()];
     if (stored.worldV1) changes.push(path('worldV1'), stored.worldV1);
-    if (added)
-      changes.push(path(coinField, 'got'), coinsGot(purse) + added);
+    const got = coinsGot(purse) + added;
+    const balance = coinsLeft({ ...purse, got });
+    if (added) {
+      const log = appendCoin(doc.get(path(logField)), {
+        kind: 'lesson', ref: lessons.join(','), delta: added, left: balance,
+      }, serverTimestamp());
+      changes.push(path(coinField, 'got'), got, path(logField), log);
+    }
     tx.update(parent, path(active), stored.book, ...changes);
-    const balance = coinsLeft(purse) + added;
     return { ...child, book, balance, coins: { added, have: balance } };
   });
 }
