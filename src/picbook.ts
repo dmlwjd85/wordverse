@@ -4,6 +4,7 @@ import { readCoupon, voucherId } from './couponClock';
 import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
 import { retention } from './retention';
+import { creditVisit, watchVisits } from './dailyStars';
 import { appendCoin, logField } from './coinLog';
 import { coinField, rewardedLessons, coinsGot, coinsLeft } from './coins';
 import { googleAvailable } from './lib/googleAvailability';
@@ -172,6 +173,13 @@ async function paidUntil(uid: string) {
   }));
   return { until: Math.max(0, ...deadlines), coupon: passes.docs.some(p => p.id.startsWith('voucher_')) };
 }
+export function watchDailyStars(uid: string, id: string, received: (balance: number) => void) {
+  return watchVisits(async day => {
+    const gift = await creditVisit(db, auth, uid, id, day);
+    if (gift && auth.currentUser?.uid === uid) received(gift.left);
+  });
+}
+
 export async function family(uid: string) {
   const [paid, room, data, admin] = await Promise.all([
     paidUntil(uid).catch(() => ({ until: 0, coupon: false })),
@@ -309,7 +317,9 @@ export function update(
       changes.push(path(coinField, 'got'), got, path(logField), log);
     }
     tx.update(parent, path(active), stored.book, ...changes);
-    return { ...child, book, balance, coins: { added, have: balance } };
+    const latest = 'b' + (book.week.last + 1);
+    const rewarded = lessons.includes(latest) ? latest : lessons.at(-1);
+    return { ...child, book, balance, rewarded, coins: { added, have: balance } };
   });
 }
 

@@ -23,6 +23,7 @@ import {
   type Family,
 } from './journal';
 import { incomingGame, gameForReader } from './starGame';
+import { rewardWord } from './rewardWord';
 import { starReward } from './starReward';
 import type { Coins } from './coins';
 import { Outbox, type SyncState } from './sync';
@@ -82,6 +83,7 @@ export function setupFamily(
   let study: ReturnType<Service['studyPulse']> | undefined;
   let game = school ? undefined : incomingGame();
   let reward: ReturnType<typeof starReward> | undefined;
+  let stopDaily: (() => void) | undefined;
   const dockReward = (justCredited = false) => {
     if (!reward) return;
     const slot = root.querySelector<HTMLElement>('.camp .star-return-slot');
@@ -140,6 +142,13 @@ export function setupFamily(
     reward?.clear();
     reward = undefined;
     if (child || current || previewing) game = gameForReader(game, uid, child?.id);
+    stopDaily?.();
+    stopDaily = undefined;
+    if (uid && child && !previewing) {
+      stopDaily = svc.watchDailyStars(uid, child.id, have => {
+        if (current?.id === child.id) current.balance = have;
+      });
+    }
     study?.dispose();
     study = uid && child ? svc.studyPulse(uid, child.id) : undefined;
     current = child;
@@ -515,12 +524,12 @@ export function setupFamily(
     } else if (current) area.textContent = current.name + '의 우주 · ' + statusText[status];
   }
   // The coin is confirmed only after the account has saved the finished lesson.
-  function paid(id: string, { added, have }: Coins) {
+  function paid(id: string, { added, have }: Coins, key: string | undefined, log: Journal['week']) {
     const reader = data?.children.find((child) => child.id === id);
     if (reader) reader.balance = have;
     if (!added || current?.id !== id) return;
     reward?.clear();
-    reward = starReward(root, { added, have }, gameForReader(game, uid, id));
+    reward = starReward(root, { added, have }, gameForReader(game, uid, id), rewardWord(key, log));
     game = undefined;
     dockReward(true);
   }
@@ -634,7 +643,7 @@ export function setupFamily(
     }
     const purse = make(dialog, 'p', 'family-foot coin-purse');
     make(purse, 'b', '', '나만의 놀이터 별');
-    purse.append(' 새 수업을 마칠 때마다 1별을 받아요. 놀이터 1별은 통장의 1코인이에요. ');
+    purse.append(' 매일 첫 접속에 2별, 새 수업을 마칠 때마다 1별을 받아요. 놀이터 1별은 통장의 1코인이에요. ');
     if (data.sharedCoins)
       purse.append('가족 코인 ' + data.sharedCoins + '개는 놀이터에서 나눌 수 있어요. ');
     const play = make(purse, 'a', '', '놀이터 가기') as HTMLAnchorElement;
@@ -885,7 +894,7 @@ export function setupFamily(
       async (id, book) => {
         const saved = await svc.update(next, id, { book });
         if (uid === next) acceptJournal(id, saved.book);
-        if (uid === next && 'coins' in saved) paid(id, saved.coins);
+        if (uid === next && 'coins' in saved) paid(id, saved.coins, saved.rewarded, saved.book.week);
         return saved;
       },
       (s) => {

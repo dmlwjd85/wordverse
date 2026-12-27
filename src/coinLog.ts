@@ -3,7 +3,7 @@
 // The last confirmed server date drives pruning, never a device's wall clock.
 export const logField = 'coinLogV1'
 export type CoinEvent = {
-  kind: 'lesson' | 'gift' | 'free' | 'play'
+  kind: 'lesson' | 'gift' | 'daily' | 'free' | 'play'
   ref: string
   delta: number
   left: number
@@ -15,7 +15,7 @@ function valid(row: RecordRow) {
     typeof row.ref === 'string' && row.ref.length <= 12000 &&
     Number.isSafeInteger(row.left) && row.left >= 0 && Number.isSafeInteger(row.delta) &&
     (row.kind === 'free' ? row.delta === 0 : row.kind === 'play' ? row.delta === -1 :
-      (row.kind === 'gift' || row.kind === 'lesson') && row.delta > 0)
+      (row.kind === 'daily' ? row.delta === 2 : (row.kind === 'gift' || row.kind === 'lesson') && row.delta > 0))
 }
 export function logRows(raw: unknown, today?: number): RecordRow[] {
   const data = raw as { head?: RecordRow; past?: RecordRow[] } | undefined
