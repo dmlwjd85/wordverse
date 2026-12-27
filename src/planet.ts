@@ -6,6 +6,8 @@ import { moving } from './motion';
 import { planetSVG, portrait } from './planetArt';
 import { buddy, choose, districtOf, districts, finishedPlanet, friends, picked, planets, regionProgress, teaser, unlocked, type PlanetBook } from './planetStory';
 import { greeting } from './planetGreeting';
+import { morning, tale } from './planetMorning';
+import { koreaDay } from './studyVisits';
 import './planet.css';
 
 export function lastIsland(book: PlanetBook) {
@@ -29,13 +31,19 @@ export function invite(book: PlanetBook, index: number) {
 export function friendNote(parent: HTMLElement, book: PlanetBook, open: (index: number) => void) {
   const note = greeting(book);
   if (!note) return;
-  const card = btn(parent, 'planet-hello', '', () => open(note.index));
+  const event = morning(book);
+  const card = btn(parent, 'planet-hello', '', () => open(event?.index ?? note.index));
+  card.classList.toggle('new-morning', !!event);
   card.removeAttribute('aria-label');
+  if (event && parent.classList.contains('question')) {
+    lesson(make(card,'span'), note.speaker + ' · 어제 고른 ' + event.ref + '에 생긴 일 ›');
+    return card;
+  }
   if (note.who !== undefined) make(card, 'span', 'hello-friend').innerHTML = portrait(note.who);
   const text = make(card, 'span', 'hello-text');
-  const head = make(text, 'span', 'hello-head', note.speaker + ' · ' + note.when);
-  make(head, 'span', '', (note.index + 1) + '일 차 다시 보기 ›');
-  lesson(make(text, 'span', 'hello-message'), note.message);
+  const head = make(text, 'span', 'hello-head', note.speaker + ' · ' + (event ? '어젯밤' : note.when));
+  make(head, 'span', '', event ? '오늘 생긴 일 보기 ›' : (note.index + 1) + '일 차 다시 보기 ›');
+  lesson(make(text, 'span', 'hello-message'), event?.hook ?? note.message);
   return card;
 }
 
@@ -185,6 +193,7 @@ export function decorate(area: HTMLElement, book: PlanetBook, day: number, save:
   const reaction = make(tools,'p','planet-reaction');
   reaction.setAttribute('role','status');
   const next = make(tools,'div','planet-next');
+  const promise = make(tools,'p','dawn-promise');
   const gift = make(tools,'div','planet-gift');
   let active = day;
   const visited = districts.map((_,i)=>regionProgress(book,i).latest);
@@ -312,6 +321,10 @@ export function decorate(area: HTMLElement, book: PlanetBook, day: number, save:
       reaction.replaceChildren();
       lesson(make(reaction,'span'), '[수중/물] · '+p.choices[k][2]);
     }
+    const edit = book.planetV1?.[i];
+    promise.hidden = !edit || koreaDay(edit.at) !== koreaDay();
+    if (edit && !promise.hidden)
+      promise.textContent = '☾  ' + tale(i,edit.pick).clue + ' 내일 만나면 보여 줄게!';
     const end=i===district.end-1;
     gift.hidden=!state.complete || !end;
     const memories:Record<number,string>={

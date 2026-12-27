@@ -22,6 +22,10 @@
 #malbit-home .return-row {--ink:#86efce; border-radius:16px; background:#ffffff0b; padding:10px 16px}
 #malbit-home .return-row:nth-child(2) {--ink:#96caff}
 #malbit-home .return-row:nth-child(3) {--ink:#ffd58e}
+#malbit-home .return-row:nth-child(4) {--ink:#e5bcff}
+#malbit-home .return-tabs button {font-size:clamp(13px,3.6vw,15px);padding-inline:3px;min-width:0}
+#malbit-home .return-row:not(.friend-result) {padding-block:7px}
+#malbit-home .friend-result {padding:18px}
 #malbit-home .return-title {font-size:17px}
 #malbit-home .return-title b {font-size:23px; color:var(--ink)}
 #malbit-home .return-track {background:#6176aa4d; border-radius:5px; margin:7px 0; height:5px}

@@ -2,7 +2,8 @@ import { treeRoots } from './malbitKeys';
 import { reach } from './guestStudy';
 import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
-import { visitApp, visitLesson } from './studyVisits';
+import { koreaDay, visitApp, visitLesson } from './studyVisits';
+import { recordFriendEvent } from './friendVisits';
 import { deskButton } from './hunterDesk';
 import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
@@ -984,6 +985,14 @@ function read(k = 0) {
   refresh();
 }
 let greetingOnEntry = false;
+let arrivalDay = 0;
+function refreshMorning() {
+  if (!document.hidden && page === 'arrival' && arrivalDay && arrivalDay !== koreaDay() && !trial)
+    show('arrival');
+}
+document.addEventListener('visibilitychange', refreshMorning);
+window.addEventListener('pageshow', refreshMorning);
+window.addEventListener('focus', refreshMorning);
 function show(
   next: Page,
   wide = false,
@@ -1003,6 +1012,7 @@ function show(
   if (next === 'arrival' || next === 'week') receiveProgress();
   sky.overview = wide;
   const opening = page === 'arrival';
+  if (opening) arrivalDay = koreaDay();
   if (page !== 'week') landscape(q('.wvworld'), page === 'home' && !wide ? mapPlace : undefined);
   sky.backdrop = page !== 'home';
   if (page !== 'home') sky.paint(); // The map paints after placing its labels.
@@ -1242,8 +1252,14 @@ setupSound(root);
 setupFullscreen(root);
 q('[data-place="week"] span').textContent = days.length + '일 탐험';
 // A shared trial URL must never restore a child or overwrite the device's guest journal.
-root.addEventListener('lesson-visit', () => {
-  if (!trial && progress.recordable && visitLesson(book.week)) save();
+root.addEventListener('friend-tap', () => {
+  if (!trial && progress.recordable && recordFriendEvent(book.week, 'tap')) persist?.(book);
+});
+root.addEventListener('lesson-visit', event => {
+  if (trial || !progress.recordable) return;
+  const opened = event instanceof CustomEvent && event.detail === true && recordFriendEvent(book.week, 'lesson');
+  if (visitLesson(book.week)) save();
+  else if (opened) persist?.(book);
 });
 root.addEventListener('app-visit', () => {
   if (!trial && progress.recordable && visitApp(book.week)) persist?.(book);

@@ -1,6 +1,8 @@
 import { teenRecord } from './teenSchedule';
 import { nameRecord, planetRecord } from './planetStory';
 import { insights } from './insights';
+import { friendDays } from './friendVisits';
+import { koreaDay } from './studyVisits';
 import { adultRecord, cultureRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
 import { coinField, coinsLeft } from './coins';
@@ -210,9 +212,10 @@ export const validId = (id: string) => /^[a-f0-9]{32}$/.test(id);
 // Older tabs replace the entire lesson book. Keep decorations alongside it,
 // scoped to the same child and the same pre/post-reset generation.
 export function cloudJournal(book: Journal) {
-  const { planetV1, planetName, appDaysV1, studyStartV1, ...week } = book.week;
-  const returnsV1 = appDaysV1 || studyStartV1 ? {
+  const { planetV1, planetName, appDaysV1, studyStartV1, friendDaysV1, ...week } = book.week;
+  const returnsV1 = appDaysV1 || studyStartV1 || friendDaysV1 ? {
     source: book.afterReset ? 'bookV2' : 'book',
+    ...(friendDaysV1 ? {friendDaysV1} : {}),
     ...(appDaysV1 ? {appDaysV1} : {}),
     ...(studyStartV1 ? {studyStartV1} : {}),
   } : undefined;
@@ -232,6 +235,7 @@ function readChild(child: Record<string, unknown>) {
   if (visits.source === source) {
     const {appDaysV1, studyStartV1} = visits;
     Object.assign(result.week, insights(result.week, {
+      ...friendDays(koreaDay(), visits.friendDaysV1),
       appDaysV1: Array.isArray(appDaysV1) ? appDaysV1 : [],
       studyStartV1: Array.isArray(studyStartV1) ? studyStartV1 : [],
     }));

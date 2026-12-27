@@ -47,6 +47,8 @@ import { places } from './places';
 import { decorate, friendNote, invite as planetInvite, lastIsland } from './planet';
 import { planets, unlocked } from './planetStory';
 import { greeting } from './planetGreeting';
+import { morning } from './planetMorning';
+import { morningView } from './morningView';
 
 const trialLength = 2;
 interface WeekActions {
@@ -507,7 +509,28 @@ export function mountWeek(
     for (let n = 0; n < total; n++) make(stars, 'i', n < step ? 'lit' : '', '✦');
     return stars;
   }
-  function openPlanet(index?: number) {
+  function openPlanet(index?: number, resume?: number) {
+    const event = index !== undefined && !actions.trial && !previewing ? morning(log) : undefined;
+    if (event && event.index === index) {
+      welcome = undefined;
+      const area = scene('dawn', index);
+      make(area,'small','dawn-kicker','✦  행성 친구의 소식');
+      title(area, resume === undefined ? '밤새 무슨 일이 생겼을까?' : event.hook);
+      morningView(area,log,event);
+      const next = resume ?? progress.next;
+      if (next !== undefined && progress.canOpen(next))
+        navigate((next+1)+'일 차 · '+(log.steps[next] ? '이어서 탐험하기' : '함께 탐험하기'),area,()=>void launch(next));
+      else if (permissions().boundary) navigate('100일 차로',area,nextChapter);
+      else navigate('탐험 지도 보기',area,chart);
+      const nav = make(area,'div','dawn-nav');
+      btn(nav,'chip','어제 꾸민 곳으로',()=>studio(index),'어제 꾸민 곳으로');
+      btn(nav,'chip','처음 화면으로',actions.home,'처음 화면으로');
+      refresh();
+      return;
+    }
+    studio(index);
+  }
+  function studio(index?: number) {
     const last = index !== undefined && unlocked(log, index) ? index : lastIsland(log);
     if (last < 0 || actions.trial) return chart();
     const area = scene('planet-studio', last);
@@ -695,7 +718,8 @@ export function mountWeek(
       const action = make(area, 'div', 'story');
       const question = make(action, 'div', 'question');
       if (welcome && index === dayIndex) {
-        lesson(make(question, 'small', 'planet-call'), welcome.speaker + ' “' + welcome.message + '”');
+        if (morning(log)) friendNote(question, log, i => openPlanet(i,index));
+        else lesson(make(question, 'small', 'planet-call'), welcome.speaker + ' “' + welcome.message + '”');
         welcome = undefined;
       } else if (!actions.trial && n === 0 && index < planets.length)
         make(question, 'small', 'planet-call', planetInvite(log,index));

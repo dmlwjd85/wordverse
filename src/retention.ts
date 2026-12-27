@@ -1,6 +1,7 @@
 import { firstWindow, koreaDay, type Visits } from './studyVisits';
+import { friendDays, type FriendVisits } from './friendVisits';
 
-export const targets = [7, 30, 100] as const;
+export const targets = [1, 7, 30, 100] as const;
 export const dateLabel = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
 export function cohort() {
   return {
@@ -11,6 +12,26 @@ export function cohort() {
 export function retention(today = koreaDay()) {
   const study = new Map<string, ReturnType<typeof cohort>>();
   const app = new Map<string, ReturnType<typeof cohort>>();
+  const friends = new Map<string, { tapped: number; learned: number }>();
+  const ongoing = { tapped: 0, learned: 0 };
+  function countTaps(record: FriendVisits) {
+    const { friendDaysV1 } = friendDays(today, record.friendDaysV1);
+    for (const [date, [tap, lesson]] of Object.entries(friendDaysV1 ?? {})) {
+      if (!tap) continue;
+      const day = Number(date);
+      if (day === today) {
+        ongoing.tapped++;
+        if (lesson > tap) ongoing.learned++;
+        continue;
+      }
+      for (const key of ['', dateLabel(day).slice(0, 7)]) {
+        const group = friends.get(key) ?? { tapped: 0, learned: 0 };
+        group.tapped++;
+        if (lesson > tap) group.learned++;
+        friends.set(key, group);
+      }
+    }
+  }
   function count(groups: typeof app, days: number[]) {
     const first = days[0];
     if (!first) return;
@@ -31,8 +52,9 @@ export function retention(today = koreaDay()) {
     }
   }
   return {
-    today, study, app,
-    add(record: Visits) {
+    today, study, app, friends, ongoing,
+    add(record: Visits & FriendVisits) {
+      countTaps(record);
       count(study, firstWindow(today, record.studyStartV1, record.studyDaysV1));
       count(app, firstWindow(today, record.appDaysV1));
     },

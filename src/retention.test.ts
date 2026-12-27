@@ -10,9 +10,9 @@ it('counts exact return days once per child, excluding entire unfinished dates',
   stats.add({studyDaysV1:[today-100, today-92, today-70, today]});
   stats.add({studyDaysV1:[today-7, today],appDaysV1:[today-31, today-24]});
   stats.add({});
-  expect(stats.study.get('')?.rates.map(r=>[r.eligible, r.returned])).toEqual([[2,1],[2,2],[1,1]]);
-  expect(stats.app.get('')?.rates.map(r=>[r.eligible, r.returned])).toEqual([[1,1],[1,0],[0,0]]);
-  expect(stats.study.get('')?.rates[2].next).toBe(today+1);
+  expect(stats.study.get('')?.rates.map(r=>[r.eligible, r.returned])).toEqual([[3,0],[2,1],[2,2],[1,1]]);
+  expect(stats.app.get('')?.rates.map(r=>[r.eligible, r.returned])).toEqual([[1,0],[1,1],[1,0],[0,0]]);
+  expect(stats.study.get('')?.rates[3].next).toBe(today+1);
   expect([...stats.study].filter(([key])=>key).reduce((n,[,g])=>n+g.count,0)).toBe(3);
   expect(percent(0,0)).toBe('—');
   expect(percent(0,1)).toBe('0%');

@@ -89,20 +89,29 @@ export function setupFamily(
     appDay = day;
     root.dispatchEvent(new Event('app-visit'));
   }
-  root.addEventListener('click', visit, true);
+  root.addEventListener('click', e => {
+    visit();
+    if (!document.hidden && !dialog.open && !locked && !previewing && uid && current &&
+        e.target instanceof Element && e.target.closest('button.planet-hello'))
+      root.dispatchEvent(new Event('friend-tap'));
+  }, true);
   root.addEventListener('keydown', visit, true);
   if (drawer) {
+    let opening = false;
     function attend() {
       if (document.hidden || !studying() || previewing || !current) return;
       visit();
       study?.touch(Number(drawer?.querySelector<HTMLElement>('.encounter')?.dataset.studyDay) || 0);
-      root.dispatchEvent(new Event('lesson-visit'));
+      root.dispatchEvent(new CustomEvent('lesson-visit', { detail: opening }));
+      opening = false;
     }
     document.addEventListener('visibilitychange', attend);
     let lesson: Element | null = null;
     new MutationObserver(() => {
       const next = drawer.querySelector(exercises);
       if (lesson === next) return;
+      if (!next) opening = false;
+      else if (!lesson) opening = true;
       lesson = next;
       if (next && studying()) { attend(); }
       else if (!drawer.querySelector('.expedition.loading')) study?.stop();

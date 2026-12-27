@@ -1,0 +1,68 @@
+#malbit-home button.planet-hello.new-morning {
+  background:linear-gradient(115deg,#183461fa,#332757fa);
+  border-color:#ffe0a6a6;
+}
+#malbit-home .new-morning .hello-head span {color:#ffdf91}
+#malbit-home .question .new-morning {
+  width:fit-content;min-height:40px;margin:0 auto 4px;padding:5px 12px;
+  font-size:14px;color:#ffe7ae;text-align:center;
+}
+#malbit-home .dawn-promise {
+  margin:0;line-height:1.5;font-size:15px;color:#ffe4a1;word-break:keep-all;
+}
+#malbit-home .expedition.dawn {
+  width:min(880px,100%);gap:14px;word-break:keep-all;text-align:center;
+}
+#malbit-home .dawn-kicker {font-size:16px;font-weight:750;color:#ffe69e}
+#malbit-home .dawn .trip-title {font-size:clamp(22px,4cqw,34px);line-height:1.3}
+#malbit-home .dawn-page {
+  display:grid;width:100%;grid-template-columns:1.1fr 1fr;align-items:center;gap:12px;
+}
+#malbit-home .dawn-art {position:relative;width:100%;margin:auto}
+#malbit-home .dawn-art svg {width:100%;height:auto;display:block}
+#malbit-home .dawn-token {
+  display:none;position:absolute;bottom:4%;right:10%;width:35%;
+  filter:drop-shadow(0 2px 12px #fbe99f75);
+}
+#malbit-home .is-today .dawn-token {display:block}
+#malbit-home .dawn-copy {display:flex;flex-direction:column;align-items:center;gap:10px}
+#malbit-home .dawn-toggle {
+  border-radius:32px;display:flex;padding:4px;gap:4px;
+  background:#091634da;border:1px solid #a3bfe380;
+}
+#malbit-home .dawn-toggle button {
+  border-radius:24px;color:#c0daff;font-size:16px;font-weight:750;height:40px;min-width:87px;
+}
+#malbit-home .dawn-toggle [aria-pressed=true] {background:#ffdf97;color:#1b244b}
+#malbit-home .dawn-note {
+  width:100%;border-radius:24px;border:1px solid #9cdfff88;
+  background:linear-gradient(128deg,#17385ded,#241e4fed);
+  padding:14px 22px;text-align:left;
+}
+#malbit-home .dawn-by {display:flex;align-items:center;gap:6px;font-size:16px;color:#a6eeff}
+#malbit-home .dawn-portrait svg {display:block;width:55px;height:38px}
+#malbit-home .dawn-word {margin-left:auto;padding:2px 12px;border-radius:22px;background:#0a173c;font-weight:800}
+#malbit-home .dawn-note p {margin:5px 0 0;font-weight:650;line-height:1.58;font-size:clamp(17px,2.4cqw,21px)}
+#malbit-home .dawn-where {font-size:14px;color:#c3defa}
+#malbit-home .dawn-nav {display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#malbit-home .dawn-nav button {font-size:15px;min-height:42px}
+@container (max-width:700px) {
+  #malbit-home .expedition.dawn {gap:9px}
+  #malbit-home .dawn-page {display:flex;flex-direction:column;gap:3px}
+  #malbit-home .dawn-art {width:min(100%,37svh,340px)}
+  #malbit-home .dawn-copy {width:min(100%,430px);gap:7px}
+  #malbit-home .dawn-note {padding:9px 15px}
+  #malbit-home .dawn-nav button {font-size:14px;padding-inline:10px}
+}
+@media (max-height:700px) {
+  #malbit-home .dawn-art {width:min(100%,31svh)}
+  #malbit-home .dawn-kicker {display:none}
+  #malbit-home .dawn-note p {font-size:16px;line-height:1.45}
+  #malbit-home .expedition.dawn {gap:6px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #malbit-home .is-today .dawn-token {animation:dawn-open .58s cubic-bezier(.2,.75,.35,1.3)}
+  #malbit-home .dawn-guest {animation:dawn-float 3s ease-in-out infinite}
+  @keyframes dawn-open {from{opacity:0;transform:translate(-35%,18%) scale(.25) rotate(-20deg)}}
+  @keyframes dawn-float {50%{transform:translateY(-4px) rotate(4deg)}}
+}
