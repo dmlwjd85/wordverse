@@ -6,6 +6,7 @@ import { koreaDay, visitApp, visitLesson } from './studyVisits';
 import { recordFriendEvent } from './friendVisits';
 import { appOpen, exercise, markReplyDay, offered, sent } from './replyStats';
 import { sealBook } from './planetReply';
+import { deliverFromHome } from './planetBook';
 import { deskButton } from './hunterDesk';
 import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
@@ -1056,6 +1057,7 @@ function show(
       planetWelcome(q('.arrival'), book.week, (index) =>
         show('week',false,index,undefined,{month:0,book:false,planet:true}));
     window.dispatchEvent(new Event('bichum:home'));
+    if (!trial && progress.recordable) deliverFromHome(book.week);
   }
   root
     .querySelectorAll<HTMLElement>('.navitem')
@@ -1284,6 +1286,12 @@ root.addEventListener('app-visit', () => {
   if (visitApp(book.week) || returned) persist?.(book);
 });
 const persist = trial ? undefined : setupFamily(root, switchBook, school, protectedGuest, syncPlanet);
+window.addEventListener('bichum:parent-post',()=>{
+  if(trial || !progress.recordable) return;
+  const day=Number(panel.querySelector<HTMLElement>('.encounter')?.dataset.studyDay);
+  if(page==='arrival' || panel.querySelector('.planet-studio') || day>=101)
+    deliverFromHome(book.week,day-1);
+});
 setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
 sky.resize();
 function openRequested(preview = false) {

@@ -56,6 +56,24 @@ footer small{font-weight:500}
 .read footer{padding-top:4px;font-size:16px}
 .thanks{display:grid;gap:6px;flex-basis:100%;padding:10px}
 .thanks strong{font-size:22px;color:#ffdf8f}
+.compose-form{display:grid;width:min(100%,610px);gap:9px}
+.compose-form label{display:grid;gap:5px;font-weight:750;color:#fff0c0;font-size:16px;text-align:left}
+.compose textarea{box-sizing:border-box;resize:vertical;width:100%;font:500 17px/1.55 system-ui,sans-serif;color:#291f48;background:#fffae9;padding:12px;border-radius:12px;border:2px solid #f3d494}
+.compose textarea:focus-visible{outline:3px solid #84dbc9}
+.post-controls{display:flex;gap:10px;justify-content:center}
+.post-status{font-size:14px;flex-basis:100%}
+.post-receipt{flex-basis:100%;font-size:21px;color:#ffe393}
+.compose .art{min-height:200px}
+.compose .art>svg{max-height:32dvh}
+.compose .copy{padding:20px 26px}
+.compose .copy p{font-size:16px;line-height:1.5}
+.compose .copy h2{font-size:21px}
+.letter .guide strong{font-size:17px}
+.letter .copy p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:20px;line-height:1.7}
+.letter .copy small{color:#864730}
+.letter .copy h2{font-size:21px}
+.letter footer,.compose footer{padding-top:18px}
+.family-letter{color:#ffebae}
 @media(max-width:675px){
  header{gap:6px;padding:10px}
  header strong{font-size:16px}
@@ -84,6 +102,12 @@ footer small{font-weight:500}
  .guide select{width:100%;max-width:100%}
  .choose .art,.choose .art>svg{height:clamp(112px,22dvh,225px)}
  .favorite .copy{padding:22px}
+ .compose .art,.compose .art>svg{min-height:0;height:clamp(110px,20dvh,200px)}
+ .compose .copy{padding:13px 16px}
+ .compose .copy h2{font-size:18px}
+ .compose .copy p{font-size:15px;line-height:1.45}
+ .letter .copy p{font-size:18px}
+ .letter .guide strong{font-size:16px;text-align:center}
 }
 @media(max-height:520px) and (min-width:560px){
  .read article{grid-template-columns:.78fr 1fr}

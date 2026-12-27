@@ -1,4 +1,5 @@
 import { teenRecord } from './teenSchedule';
+import { readParentLetter, type ParentLetter } from './parentLetter';
 import { nameRecord, planetRecord } from './planetStory';
 import { albumRecord, editionRecord, favoriteRecord, replyRecord } from './planetReply';
 import { replyDays } from './replyStats';
@@ -20,7 +21,7 @@ export type Journal = {
   stars: Discovery;
   updatedAt: number;
 };
-export type Child = { balance?: number; id: string; name: string; planet: number; createdAt: number; book: Journal };
+export type Child = { balance?: number; id: string; name: string; planet: number; createdAt: number; book: Journal; parentLetter?: ParentLetter };
 export type Family = { parent: string; children: Child[]; sharedCoins: number };
 export type Profile = Pick<Child, 'name' | 'planet'>;
 
@@ -293,13 +294,15 @@ export function parseFamily(data: unknown): Family {
       !validPlanet(child.planet)
     )
       continue;
+    const book=readChild(child);
+    const parentLetter=readParentLetter(child.parentLetterV1,book.afterReset?'bookV2':'book',book.week.steps);
     children.push({
       id,
       name: child.name,
       planet: child.planet,
       createdAt: time(child.createdAt),
       balance: coinsLeft(child[coinField]),
-      book: readChild(child),
+      book,...(parentLetter?{parentLetter}:{}),
     });
   }
   children.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));

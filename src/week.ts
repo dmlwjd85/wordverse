@@ -46,7 +46,7 @@ import { landscape } from './landscape';
 import { places } from './places';
 import { decorate, friendNote, invite as planetInvite, lastIsland } from './planet';
 import { planets, unlocked, finishedPlanet } from './planetStory';
-import { openKeepsake, type BookMode } from './planetBook';
+import { deliverFromHome, openKeepsake, type BookMode } from './planetBook';
 import { greeting } from './planetGreeting';
 import { morning } from './planetMorning';
 import { morningView } from './morningView';
@@ -550,6 +550,7 @@ export function mountWeek(
     }
     welcome = undefined;
     planetPanel(area, last, progress.next);
+    if(!previewing && !actions.trial) deliverFromHome(log);
     btn(area, 'rewind', '탐험 지도 보기', chart, '탐험 지도 보기');
     refresh();
   }
@@ -994,6 +995,7 @@ export function mountWeek(
       refresh();
     }
     play(step);
+    if(index>=100 && !previewing && !actions.trial) deliverFromHome(log,index);
   }
   if (openGeneral === 'teen') teen();
   else if (openGeneral) general(openGeneral === 'culture');

@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
+import { parentLetter } from './parentLetter';
+import { hundredPages } from './planetPages';
 import { journal } from './journal';
-import { family, update } from './picbook';
+import { family, update, changeParentLetter, readerChild } from './picbook';
 import { resetMarker } from './memberReset';
 import { choose, namePlanet, picked, starName } from './planetStory';
 
@@ -140,4 +142,24 @@ it('기존 진도를 두 기기에서 꾸며도 일차별로 합쳐지고 이전
   expect(picked(final.week,0)).toBe(2);
   expect(picked(final.week,1)).toBeUndefined();
   expect(final.week.steps[2]).toBe(0);
+});
+
+it('stores one family letter without overwriting a sibling, an earlier letter, or a reset generation',async()=>{
+  const id='a'.repeat(32),other='c'.repeat(32);
+  const book=journal({week:{steps:Array(100).fill(6)}});
+  const page=hundredPages(book.week,'하늘')[0];
+  const send=parentLetter(page,'사랑해');
+  const child={name:'하늘',planet:1,book};
+  mock.state.data={wordverseV1:{[id]:child,[other]:{...child,name:'구름'}}};
+  const post=(text:string)=>changeParentLetter('member',id,false,()=>true,{send:{...send,text}});
+  await expect(post('사랑해')).resolves.toBe('sent');
+  await expect(post('다른 편지')).resolves.toBe('exists');
+  expect((await readerChild('member',id))?.parentLetter?.text).toBe('사랑해');
+  expect((await readerChild('member',other))?.parentLetter).toBeUndefined();
+  await changeParentLetter('member',id,false,()=>true,{open:send.at});
+  expect((await readerChild('member',id))?.parentLetter?.opened).toBe(true);
+  expect(()=>changeParentLetter('member',id,false,()=>false,{send})).toThrow();
+  mock.state.data.wordverseV1[id].bookV2=book;
+  expect((await readerChild('member',id))?.parentLetter).toBeUndefined();
+  await expect(post('이전 세션')).rejects.toThrow();
 });

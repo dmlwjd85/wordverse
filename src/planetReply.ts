@@ -65,7 +65,7 @@ export function snapshot(book:PlanetBook, end:number, focus?:number) {
   return book.steps.slice(0,end+1).map((step,i) => step !== 6 ? '-' :
     (i===end ? focus : undefined) ?? picked(book,i) ?? '.').join('');
 }
-function validScene(steps:number[], scene:unknown, length:number): scene is string {
+export function validScene(steps:number[], scene:unknown, length:number): scene is string {
   return typeof scene==='string' && scene.length===length && [...scene].every((c,i)=>
     c==='-' || (unlocked({steps},i) && (c==='.' || (/^[0-9]$/.test(c) && !!planets[i].choices[Number(c)]))));
 }

@@ -1,4 +1,5 @@
 import { setHunterReader } from './hunterDesk';
+import { parentPost, setParentPost, type ParentPost } from './parentLetter';
 import { clearSample, linkedStudy, pendingStudy, sameStudy, type PendingStudy } from './guestLink';
 import { report } from './report';
 import { showRetention } from './retentionView';
@@ -137,6 +138,37 @@ export function setupFamily(
       if (dialog.open) study?.stop();
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
   }
+  function bindPost(child?:Child) {
+    const parent=uid;
+    if(!parent || !child || previewing) return setParentPost();
+    const reset=!!child.book.afterReset;
+    const active=()=>parentPost===post && parent===uid && current?.id===child.id &&
+      !!current.book.afterReset===reset && !previewing;
+    const post:ParentPost={
+      sent:!!child.parentLetter,letter:child.parentLetter,
+      async send(letter) {
+        if(!active()) throw Error('session');
+        await queue?.flush();
+        const result=await svc.changeParentLetter(parent,child.id,reset,active,{send:letter});
+        if(!active()) throw Error('session');
+        post.sent=true;
+        if(result==='sent') post.letter=letter;
+        else post.letter=(await svc.readerChild(parent,child.id))?.parentLetter;
+        return result;
+      },
+      async acknowledge(at) {
+        await svc.changeParentLetter(parent,child.id,reset,active,{open:at});
+      }
+    };
+    setParentPost(post);
+  }
+  function receivePost(child:Child) {
+    if (!child.parentLetter || !parentPost || current?.id!==child.id ||
+        !!current.book.afterReset!==!!child.book.afterReset) return;
+    parentPost.sent=true;
+    parentPost.letter=child.parentLetter;
+    if(!child.parentLetter.opened) window.dispatchEvent(new Event('bichum:parent-post'));
+  }
   function changeReader(child?: Child) {
     appDay = 0;
     reward?.clear();
@@ -152,6 +184,7 @@ export function setupFamily(
     study?.dispose();
     study = uid && child ? svc.studyPulse(uid, child.id) : undefined;
     current = child;
+    bindPost(child);
     const parent=uid;
     setHunterReader(parent && child ? {
       name: child.name,
@@ -797,6 +830,8 @@ export function setupFamily(
       if (selected && current) {
         selected.book = combine(selected.book, current.book);
         current = selected; // Same reader, keep the current study signal.
+        if(restarted) bindPost(selected);
+        else receivePost(selected);
         if (!changed && !restarted) syncPlanet?.(selected.book);
       }
       if ((changed || restarted) && (current || previewing)) {
@@ -951,8 +986,11 @@ export function setupFamily(
     const epoch = version, id = current.id;
     refreshing = true;
     try {
-      const latest = await svc.readerJournal(uid, id);
-      if (latest && version === epoch) acceptJournal(id, latest);
+      const latest = await svc.readerChild(uid, id);
+      if (latest && version === epoch) {
+        receivePost(latest);
+        acceptJournal(id, latest.book);
+      }
     } catch {
       // Never replace the local book or the outbox after a failed read.
     } finally {

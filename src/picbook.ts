@@ -1,5 +1,6 @@
 import { guestKey, visits, closeGuest } from './lib/guestKey';
 import { recorder } from './guestStudy';
+import { readParentLetter, type ParentLetter } from './parentLetter';
 import { readCoupon, voucherId } from './couponClock';
 import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
@@ -250,10 +251,35 @@ export function newId() {
 }
 
 // Read only the signed-in family's existing document when returning to a device.
-export async function readerJournal(uid: string, id: string) {
+export async function readerChild(uid: string, id: string) {
   const snapshot = await getDoc(owner(uid));
   owner(uid);
-  return parseFamily(snapshot.data()).children.find(c => c.id === id)?.book;
+  return parseFamily(snapshot.data()).children.find(c => c.id === id);
+}
+
+// A separately scoped one-time letter, never part of a lesson save or an export.
+export function changeParentLetter(uid:string,id:string,reset:boolean,active:()=>boolean,
+    change:{send:ParentLetter}|{open:number}) {
+  const ref=owner(uid);
+  if(!validId(id) || !active()) throw Error('session');
+  return runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    owner(uid);
+    const child=parseFamily(snap.data()).children.find(c=>c.id===id);
+    if(!active() || !child || !!child.book.afterReset!==reset) throw Error('session');
+    const source=reset?'bookV2':'book';
+    const path=new FieldPath('wordverseV1',id,'parentLetterV1');
+    if('send' in change) {
+      if(child.parentLetter) return 'exists' as const;
+      const letter=readParentLetter({...change.send,source,opened:false},source,child.book.week.steps);
+      if(!letter) throw Error('progress');
+      tx.update(ref,path,{...letter,source});
+    } else {
+      if(!child.parentLetter || change.open!==child.parentLetter.at) throw Error('letter');
+      if(!child.parentLetter.opened) tx.update(ref,new FieldPath('wordverseV1',id,'parentLetterV1','opened'),true);
+    }
+    return 'sent' as const;
+  });
 }
 
 // Update only the chosen child's nested fields. Re-read on contention so two

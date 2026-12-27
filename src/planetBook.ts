@@ -2,7 +2,8 @@ import { planetSVG } from './planetArt';
 import { hundredSky, visitor } from './planetIllustrations';
 import { albumMoments, dateText, exchange, hundredPages, memories, momentPage, sameMoment, type Page } from './planetPages';
 import { albumRecord, chooseFavorite, editionRecord, favoriteRecord, paths, type Moment } from './planetReply';
-import { finishedPlanet, nameRecord, planetRecord, planets, type PlanetBook } from './planetStory';
+import { buddy, finishedPlanet, nameRecord, picked, planetRecord, planets, type PlanetBook } from './planetStory';
+import { canDeliver, cleanLetter, deliveredPage, letterLimit, parentLetter, parentPost, type Sender } from './parentLetter';
 import { koreaDay } from './studyVisits';
 import css from './planetBook.css?inline';
 
@@ -52,10 +53,20 @@ function download(pages:Page[]) {
   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
 }
 
-export type BookMode='album'|'choose'|'book'|'read';
-type Options={save?:()=>void; onClose?:()=>void};
+export type BookMode='album'|'choose'|'book'|'read'|'letter';
+type Options={save?:()=>void; onClose?:()=>void; sender?:Sender};
+
+export function deliverFromHome(book:PlanetBook,index=-1) {
+  const letter=parentPost?.letter;
+  if(!letter || letter.opened || !canDeliver(book,letter,index) || document.hidden ||
+      document.querySelector('dialog[open]')) return;
+  openKeepsake(book,'','letter');
+}
+
 export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album',options:Options={}) {
   const {save,onClose}=options;
+  const sender=options.sender??parentPost;
+  const post=parentPost;
   const ready=finishedPlanet(book);
   const canPick=!!save && finishedPlanet(book,99);
   if ((mode==='book' || mode==='read') && !ready || mode==='choose' && !canPick) throw Error('locked');
@@ -81,6 +92,84 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
   let syncPage=()=>{};
   let moments:Moment[]=[];
   let finished=false;
+  let composing=false;
+  let sending=false;
+  function compose() {
+    if (!sender || sender.sent || composing) return;
+    composing=true;
+    shell.className='compose';
+    label.textContent='부모님의 답장';
+    dialog.setAttribute('aria-label',label.textContent);
+    tools.replaceChildren();
+    nav.hidden=true;
+    foot.replaceChildren();
+    content.replaceChildren();
+    const heading=el(guide,'strong','','어떤 장면이 가장 마음에 남으셨어요?');
+    const select=el(guide,'select','scene-pick');
+    select.setAttribute('aria-label','마음에 남는 장면');
+    const placeholder=el(select,'option','','책에서 한 장면을 골라 주세요');
+    placeholder.value='';
+    placeholder.disabled=true;
+    pages.forEach((page,i)=>{
+      el(select,'option','',(i+1)+'쪽 · '+page.title+' · '+page.label).value=String(i);
+    });
+    select.value='';
+    const form=el(foot,'div','compose-form');
+    const field=el(form,'label','','“'+author+'”에게 전할 말');
+    const input=el(field,'textarea');
+    input.rows=3;
+    input.maxLength=letterLimit;
+    input.autocomplete='off';
+    input.placeholder='네가 이 장면을 읽어 줄 때 나는…';
+    const status=el(form,'small','post-status');
+    status.setAttribute('role','status');
+    const controls=el(form,'div','post-controls');
+    const back=button(controls,'돌아가기',()=>render('read',pages.length-1));
+    const send=button(controls,'친구에게 맡기기',async()=>{
+      const text=cleanLetter(input.value);
+      const page=pages[Number(select.value)];
+      if (sending || !text || !page || !select.value || !dialog.open) return;
+      if(!navigator.onLine) {
+        status.textContent='아직 보내지 않았어요. 연결되면 이 화면에서 다시 눌러 주세요.';
+        return;
+      }
+      sending=true;
+      select.disabled=input.disabled=send.disabled=back.disabled=true;
+      status.textContent='친구에게 답장을 맡기고 있어요…';
+      try {
+        const result=await sender.send(parentLetter(page,text));
+        sender.sent=true;
+        if (!dialog.open) return;
+        input.value='';
+        guide.replaceChildren();
+        foot.replaceChildren();
+        el(foot,'strong','post-receipt',result==='sent'?'답장을 잘 맡겼어요!':'이미 맡긴 편지가 있어요. 기존 답장을 간직할게요.');
+        el(foot,'span','post-status','101일 차에 행성 친구가 이 장면과 편지를 함께 전해요.');
+        button(foot,'닫기',()=>dialog.close(),'gold');
+        foot.scrollIntoView({block:'nearest'});
+      } catch {
+        select.disabled=input.disabled=send.disabled=back.disabled=false;
+        status.textContent='전송을 확인하지 못했어요. 연결과 학습 기록 저장 상태를 확인한 뒤 다시 눌러 주세요.';
+      } finally { sending=false; }
+    },'gold send-parent');
+    send.disabled=true;
+    function update() {
+      status.textContent=input.value.length+' / '+letterLimit+'자 · 이 아이에게 한 통만 보낼 수 있어요. 보낸 뒤에는 바꿀 수 없어요.';
+      send.disabled=!select.value || !cleanLetter(input.value);
+    }
+    input.oninput=update;
+    select.onchange=()=>{
+      const page=pages[Number(select.value)];
+      if(!page) return;
+      heading.textContent='이 장면과 함께 어떤 말을 남기고 싶으세요?';
+      content.replaceChildren();
+      draw(content,page);
+      update();
+    };
+    update();
+    dialog.scrollTop=0;
+    select.focus({preventScroll:true});
+  }
   function show(index:number) {
     if(mode==='read' && index>=pages.length) {
       finished=true;
@@ -88,7 +177,8 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
       foot.replaceChildren();
       const end=el(foot,'div','thanks');
       el(end,'strong','','끝까지 들어 주셔서 고맙습니다.');
-      el(end,'span','','부모님, 마음에 남는 장면 하나를 아이에게 들려주세요.');
+      el(end,'span','',sender?.sent?'친구가 부모님의 답장을 맡아 두었어요.':'부모님, 마음에 남는 장면 하나를 아이에게 들려주세요.');
+      if(sender && !sender.sent) button(foot,'부모님이 답장 남기기',compose,'read-start write-parent');
       button(foot,'마지막 장으로',()=>show(n));
       button(foot,'처음부터 다시 읽기',()=>show(0),'gold');
       foot.scrollIntoView({block:'nearest'});
@@ -124,15 +214,30 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
   }
   function render(view:BookMode,index=0,focus?:Moment) {
     mode=view;
+    composing=false;
     shell.className=mode;
     syncPage=()=>{};
-    const titles={album:'추억 앨범',choose:'추억 앨범',book:'나의 100일 그림책',read:'부모님께 읽어 드리기'};
+    const titles={album:'추억 앨범',choose:'추억 앨범',book:'나의 100일 그림책',read:'부모님께 읽어 드리기',letter:'부모님이 보낸 편지'};
     dialog.style.width=mode==='read'?'min(96vw,1120px)':'min(94vw,920px)';
     label.textContent=titles[mode];
     dialog.setAttribute('aria-label',label.textContent);
     foot.replaceChildren();
     tools.replaceChildren();
     guide.replaceChildren();
+    if(mode==='letter' && post?.letter) {
+      const letter=post.letter;
+      const speaker=picked(book,0)===undefined?'호수 친구':buddy(book);
+      el(guide,'strong','',speaker+'  “부모님이 네게 편지를 맡기셨어!”');
+      pages=[deliveredPage(letter)];
+      show(0);
+      button(foot,'마음에 간직할게',()=>dialog.close(),'gold keep-letter');
+      el(foot,'small','','추억 앨범에서 언제든 다시 읽을 수 있어.');
+      if(!letter.opened) {
+        letter.opened=true;
+        void post.acknowledge(letter.at).catch(()=>{ delete letter.opened; });
+      }
+      return;
+    }
     if (mode==='choose') {
       moments=albumMoments(book);
       const selected=focus??book.favoriteV1?.moment;
@@ -189,9 +294,19 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
           if (canPick) button(foot,book.favoriteV1?'♥ 마지막 장 바꾸기':'♥ 마지막 장 고르기',()=>render('choose'),'choose-start');
           button(foot,'추억 앨범',()=>render('album'));
           const status=el(foot,'span');
-          button(foot,'비춤 픽쳐북에서 읽기',()=>{
-            if(!document.querySelector('#malbit-home .account[data-sync="saved"]')) {
-              status.textContent='계정에 저장되면 같은 아이의 보관함에서 열 수 있어.';
+          const shelf=button(foot,'비춤 픽쳐북에서 읽기',async()=>{
+            const account=document.querySelector<HTMLElement>('#malbit-home .account');
+            if(account?.dataset.sync==='saving') {
+              shelf.disabled=true;
+              status.textContent='책을 저장하고 있어. 끝나면 보관함을 열게.';
+              for(let i=0; i<55 && account.dataset.sync==='saving'; i++) {
+                await new Promise(resolve=>setTimeout(resolve,100));
+                if(!shelf.isConnected || !dialog.open || post!==parentPost) return;
+              }
+              shelf.disabled=false;
+            }
+            if(account?.dataset.sync!=='saved' || !account.isConnected) {
+              status.textContent='계정에 저장이 끝나면 다시 눌러 줘.';
               return;
             }
             location.assign('/picbook/bookshelf?planetBook=1');
@@ -202,6 +317,8 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
       return;
     }
     const stamps=memories(book);
+    if (ready && post?.letter?.opened)
+      button(foot,'부모님의 편지 다시 읽기',()=>render('letter'),'family-letter');
     const refs:Moment[]=[];
     if(canPick) button(foot,book.favoriteV1?'♥ 마지막 장 바꾸기':'♥ 가장 행복한 순간 고르기',
       ()=>render('choose',0,refs[n]),'choose-start');
@@ -232,7 +349,7 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
     show(starts.at(-1)!);
   }
   dialog.onkeydown=e=>{
-    if(e.composedPath()[0] instanceof HTMLSelectElement) return;
+    if(composing || mode==='letter' || e.composedPath()[0] instanceof HTMLSelectElement) return;
     if(e.key==='ArrowRight' || e.key==='ArrowLeft') {
       e.preventDefault();
       show(finished ? n : n+(e.key==='ArrowRight'?1:-1));
@@ -247,13 +364,13 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
   return ()=>dialog.close();
 }
 
-// Public, read-only entry used by the same-origin Picbook shelf. The host
-// supplies one selected profile only. No account lookup, storage or tracking.
+// The shelf supplies the active profile and a narrowly scoped send callback.
+// No credentials or private messages are passed to the reader.
 type Raw=Record<string,unknown>;
 function object(value:unknown):Raw {
   return value && typeof value==='object' && !Array.isArray(value) ? value as Raw : {};
 }
-export function mountHundred(child:Raw, close:()=>void) {
+export function mountHundred(child:Raw, close:()=>void,send?:Sender['send']) {
   const source=Object.hasOwn(child,'bookV2')?'bookV2':'book';
   const week=object(object(child[source]).week);
   const steps=Array.isArray(week.steps)?week.steps.slice(0,365).map(n=>n===6?6:0):[];
@@ -267,5 +384,5 @@ export function mountHundred(child:Raw, close:()=>void) {
     ...editionRecord(steps,week.editionV1,saved.editionV1),
     ...favoriteRecord(steps,koreaDay(),week.favoriteV1,saved.favoriteV1),
   };
-  return openKeepsake(book,child.name,'book',{onClose:close});
+  return openKeepsake(book,child.name,'book',{onClose:close,sender:send?{sent:child.parentSent===true,send}:undefined});
 }
