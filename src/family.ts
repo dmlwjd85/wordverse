@@ -493,7 +493,7 @@ export function setupFamily(
   function controls() {
     const bar = make(dialog, 'div', 'family-bar');
     action(bar, 'quiet-family', '내 아이디 · Google 연결', () => location.assign('/picbook/mypage'));
-    action(bar, 'quiet-family', '가족 쿠폰 등록', () => location.assign('/picbook/passes/'));
+    action(bar, 'quiet-family', '이용권 안내 · 쿠폰 등록', () => location.assign('/picbook/passes/'));
     action(bar, 'quiet-family', '학교 코드 등록', () => location.assign('/picbook/school/'));
     action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/together/'));
     if (data?.access === 'master')
