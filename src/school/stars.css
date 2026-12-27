@@ -1,0 +1,10 @@
+/* Mark the existing glyph. No text nodes, width or baseline changes. */
+[data-bichum-stars]{position:relative}
+[data-bichum-stars]::before{
+ content:attr(data-bichum-stars);position:absolute;pointer-events:none;user-select:none;
+ left:50%;top:50%;transform:translate(-50%,-241%);white-space:nowrap;
+ font:bold clamp(5px,.32em,1em)/1 "DejaVu Sans","Segoe UI Symbol","Apple Symbols",sans-serif;
+ color:currentColor;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;
+ letter-spacing:0;text-shadow:0 0 .16em rgba(30,37,58,.48);text-decoration:none
+}
+@media(forced-colors:active){[data-bichum-stars]::before{color:CanvasText;text-shadow:none}}

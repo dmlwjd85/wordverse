@@ -1,3 +1,4 @@
+import { wordKey } from './lexicon';
 import { deskButton } from './hunterDesk';
 import { measurementControl } from './guestStudy';
 import { inviteToContinue } from './guestInvite';
@@ -835,7 +836,7 @@ export function mountWeek(
           const gloss = make(pick, 'span', 'gloss');
           liveInk(pick, () => {
             const current = soundChoice(option)!;
-            tint(char, current.sense.rank);
+            tint(char, current.sense.rank, current.sense.char + current.sense.root);
             gloss.textContent = '(' + current.gloss + ')';
             pick.setAttribute('aria-label', current.sense.char + ', ' + current.gloss);
           });
@@ -912,7 +913,7 @@ function illuminate(
   liveInk(parent, () => {
     const tones = reading(m.target);
     stars.forEach((star, i) => {
-      if (text[i] !== '?') tint(star, tones[i]);
+      if (text[i] !== '?') tint(star, tones[i], wordKey(tones, i));
     });
   });
 }

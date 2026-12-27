@@ -70,3 +70,26 @@ header strong{font-size:18px}
 @media(max-width:400px){header{padding:10px 3%;gap:4px}header a{font-size:12px}header button{padding:5px 8px}header strong{font-size:16px}}
 
 @media(max-width:460px){nav:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}nav button{font-size:14px}}
+
+/* Ten colours. The additional distinction is entirely in the mark. */
+.rare{position:relative;white-space:nowrap}
+.rare::before{content:attr(data-stars);position:absolute;left:50%;top:50%;pointer-events:none;user-select:none;
+ font:bold max(6px,.32em)/1 "DejaVu Sans","Segoe UI Symbol","Apple Symbols",sans-serif;
+ transform:translate(-50%,-244%);letter-spacing:0;white-space:nowrap;color:#ffe488;
+ text-decoration:none;-webkit-text-stroke:0; -webkit-text-fill-color:currentColor}
+.rare[data-grade="9"]::before{color:#e0efff}
+.preview{line-height:2.05}
+.part,.roots button,.peer{line-height:1.86;padding-block:5px}
+.rare.glint::before{animation:sense-glint .78s ease-out 1}
+@keyframes sense-glint{0%,100%{filter:none}40%{filter:drop-shadow(0 0 .42em currentColor);transform:translate(-50%,-244%) scale(1.18);color:white}}
+@media(prefers-reduced-motion:reduce){.rare.glint::before{animation:none}}
+@media(forced-colors:active){.rare::before,.rare[data-grade="9"]::before{color:CanvasText;animation:none}}
+.star-guide summary{font-size:14px;line-height:1.5;padding:9px 13px}
+.guide-silver{color:#d8e8ff;margin-left:auto}.guide-gold{color:#ffe48d}
+.star-guide .demo-line{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:0 8px 15px}
+.demo-line strong,.demo-line small{display:block}
+.demo-line strong{font-size:clamp(21px,4.6vw,31px);line-height:2}
+.demo-line small{font-size:13px}
+@media(max-width:365px){.guide-silver,.guide-gold{font-size:12px}.star-guide summary{gap:5px;padding-inline:8px}}
+
+.roots .star-order{font-size:11px;color:#bfcde0;letter-spacing:.01em;white-space:nowrap;margin-left:7px}

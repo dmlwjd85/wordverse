@@ -1,3 +1,6 @@
+import './school/stars.css';
+import { senseAttrs } from './school/rarity';
+import { wordKey } from './lexicon';
 import { lessonText } from './lesson';
 import { colors, type Hit } from './lexicon';
 export function make(parent: HTMLElement, tag: string, cls = '', text = '') {
@@ -22,13 +25,23 @@ export function icon(el: HTMLElement, name: string) {
   i.dataset.lucide = name;
   i.setAttribute('aria-hidden', 'true');
 }
-export function tint(el: HTMLElement, rank: number) {
+export function tint(el: HTMLElement, rank: number, key?: string) {
+  if (el.dataset.bichumStars) {
+    delete el.dataset.bichumStars;
+    delete el.dataset.bichumOrder;
+    el.removeAttribute('aria-description');
+  }
+  if (rank >= 8) {
+    for (const [name, value] of Object.entries(senseAttrs(key, rank + 1))) {
+      if (value != null) el.setAttribute(name, String(value));
+    }
+  }
   el.style.color = colors[rank];
 }
 export function colorWord(el: HTMLElement, text: string, ranks: number[]) {
   text.split('').forEach((ch, i) => {
     const g = make(el, 'span', '', ch);
-    if (ranks[i] != null && ranks[i] >= 0) tint(g, ranks[i]);
+    if (ranks[i] != null && ranks[i] >= 0) tint(g, ranks[i], wordKey(ranks, i));
   });
 }
 

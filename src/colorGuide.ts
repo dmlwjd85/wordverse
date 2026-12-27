@@ -20,11 +20,16 @@ export const colorNames = [
 const groups = ['대표', '대표', '대표', '발견', '발견', '발견', '탐험', '탐험', '희귀', '금빛 별'];
 // Pick one reading per tier from the active dictionary. Never copy a rank
 // from an old lesson or save the tutorial examples as discoveries.
-export function tierExamples() {
+function tierPairs() {
   const entries = dictionaryEntries().filter(([key]) => key[0] === '수');
   return colors.map((_, index) => {
     const matches = entries.filter(([, e]) => e.grade === index + 1);
     const pair = matches.find(([key]) => key === '수樹') ?? matches[0];
+    return pair;
+  });
+}
+export function tierExamples() {
+  return tierPairs().map(pair => {
     return pair ? (publishedHun('수', pair[0][1]) ?? pair[1].hun) : undefined;
   });
 }
@@ -103,6 +108,7 @@ export function openColorGuide(root: HTMLElement) {
     liveInk(list, () => {
       list.replaceChildren();
       const examples = tierExamples();
+      const pairs = tierPairs();
       colorNames.forEach((name, i) => {
         const row = make(list, 'li');
         row.style.setProperty('--tier', colors[i]);
@@ -112,7 +118,7 @@ export function openColorGuide(root: HTMLElement) {
         const reading = make(row, 'span');
         if (examples[i]) {
           reading.append(examples[i] + ' ');
-          tint(make(reading, 'b', '', '수'), i);
+          tint(make(reading, 'b', '', '수'), i, pairs[i]?.[0]);
         }
       });
     });
@@ -120,7 +126,7 @@ export function openColorGuide(root: HTMLElement) {
       dialog,
       'p',
       '',
-      '열 번째부터는 모두 금빛이에요. 색이 같아도 뜻은 여러 가지일 수 있어요. 색은 단어의 난이도나 내 점수와 관계없어요.',
+      '9번은 은빛 ✦예요. 열 번째부터는 모두 금빛이에요. 같은 소리 안에서 10번은 ★, 11번은 ★★, 12번부터는 ★★★로 보여요. 색은 단어의 난이도나 내 점수와 관계없어요.',
     );
     lesson(
       make(dialog, 'p'),
