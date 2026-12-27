@@ -46,7 +46,7 @@ import { landscape } from './landscape';
 import { places } from './places';
 import { decorate, friendNote, invite as planetInvite, lastIsland } from './planet';
 import { planets, unlocked, finishedPlanet } from './planetStory';
-import { openKeepsake } from './planetBook';
+import { openKeepsake, type BookMode } from './planetBook';
 import { greeting } from './planetGreeting';
 import { morning } from './planetMorning';
 import { morningView } from './morningView';
@@ -558,9 +558,25 @@ export function mountWeek(
     if (!previewing && !actions.trial) {
       const links=make(area,'div','album-links');
       albumButton(links);
+      if (finishedPlanet(log,99) && !finishedPlanet(log)) {
+        const invite=make(links,'strong','','99일 차 ✦ 언제 가장 행복했어?');
+        links.prepend(invite);
+        const pick=btn(links,'chip favorite-open','가장 행복했던 순간 고르기',
+          ()=>keepsake('choose'),'');
+        function update() {
+          const saved=!!log.favoriteV1;
+          invite.textContent=saved?'100일 그림책에 담을 순간을 골랐어!':'99일 차 ✦ 언제 가장 행복했어?';
+          pick.textContent=saved?'♥ 마지막 장 바꾸기':'♥ 가장 행복했던 순간 고르기';
+          pick.setAttribute('aria-label',pick.textContent);
+        }
+        links.addEventListener('favorite',update);
+        update();
+        area.querySelector('.planet-wrap')?.before(links);
+      }
       if (finishedPlanet(log)) {
-        btn(links,'chip album-book','나의 100일 그림책',()=>keepsake(true),'✦ 나의 100일 그림책');
+        btn(links,'chip album-book','나의 100일 그림책',()=>keepsake('book'),'✦ 나의 100일 그림책');
         if (index===99) {
+          btn(links,'chip family-read','부모님께 읽어 드리기',()=>keepsake('read'),'부모님께 읽어 드리기');
           const message=make(links,'strong','','우리가 만든 그림책이 완성됐어!');
           links.prepend(message);
           area.querySelector('.planet-wrap')?.before(links);
@@ -590,11 +606,14 @@ export function mountWeek(
     make(sync,'span','delayed','아직 이 기기에만 있어요. 연결되면 다시 저장할게요.');
     make(sync,'span','volatile','아직 저장하지 못했어요. 창을 닫지 말고 연결을 확인해 주세요.');
   }
-  function keepsake(asBook=false) {
+  function keepsake(mode:BookMode='album') {
     if (previewing || actions.trial || document.querySelector('.wv-keepsake[open]')) return;
     if (finishedPlanet(log) && !log.editionV1) actions.save();
     const author=document.querySelector('#malbit-home .account[data-sync]:not([data-sync=""]) .account-name')?.textContent;
-    openKeepsake(log,author||'나',asBook);
+    openKeepsake(log,author||'나',mode,{save:()=>{
+      actions.save();
+      host.querySelector('.album-links')?.dispatchEvent(new Event('favorite'));
+    }});
   }
   function albumButton(parent:HTMLElement) {
     return btn(parent,'chip album-open','추억 앨범',()=>keepsake(),'추억 앨범');

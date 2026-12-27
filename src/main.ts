@@ -159,6 +159,7 @@ function syncPlanet(remote: Journal) {
     if (panel.querySelector('.birthday')) return;
     const delta = receiveProgress();
     if (!delta) return;
+    panel.querySelector('.album-links')?.dispatchEvent(new Event('favorite'));
     if (page === 'arrival') show('arrival');
     else if (panel.querySelector('.dawn')) panel.querySelector('.dawn')?.dispatchEvent(new Event('reply-sync'));
     else if (panel.querySelector('.chart')) show('week');
@@ -176,6 +177,7 @@ function receiveProgress() {
       JSON.stringify(week.repliesV1) === JSON.stringify(book.week.repliesV1) &&
       JSON.stringify(week.albumV1) === JSON.stringify(book.week.albumV1) &&
       JSON.stringify(week.editionV1) === JSON.stringify(book.week.editionV1) &&
+      JSON.stringify(week.favoriteV1) === JSON.stringify(book.week.favoriteV1) &&
       JSON.stringify(week.planetName) === JSON.stringify(book.week.planetName)) return;
   // Keep the reference held by the current lesson and its decoration controls.
   Object.assign(book.week, week);

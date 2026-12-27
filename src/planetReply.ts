@@ -43,10 +43,13 @@ export type Letter = { index: number; pick: number; sign: Sign; choice: 0 | 1; a
 // record of each day's final answer and the illustration the child saw.
 export type Stamp = Letter & { scene?: string; from?: { sign: Sign; choice: 0 | 1 } };
 export type Edition = { at: number; scene: string; planetName?: PlanetName };
+export type Moment = { kind:'reply'|'news'; stamp:Stamp } | { kind:'place'; index:number; scene:string };
+export type Favorite = { at:number; moment:Moment };
 export type Mailbox = {
   repliesV1?: Record<string, Letter>;
   albumV1?: Record<string, Stamp>;
   editionV1?: Edition;
+  favoriteV1?: Favorite;
 };
 
 function valid(steps:number[], day:number, item:Letter) {
@@ -58,7 +61,7 @@ function valid(steps:number[], day:number, item:Letter) {
 
 // Keep only indices into the published artwork. A sparse, unchanged sky takes
 // very little space even across hundreds of days. No images or user text.
-function snapshot(book:PlanetBook, end:number, focus?:number) {
+export function snapshot(book:PlanetBook, end:number, focus?:number) {
   return book.steps.slice(0,end+1).map((step,i) => step !== 6 ? '-' :
     (i===end ? focus : undefined) ?? picked(book,i) ?? '.').join('');
 }
@@ -100,6 +103,44 @@ export function albumRecord(steps:number[], today:number, ...sources:unknown[]):
     }
   }
   return Object.keys(album).length ? {albumV1:album} : {};
+}
+
+// A favourite is a snapshot, not a pointer to the mutable reply for the day.
+// Only earned illustration indices and already revealed branches can be saved.
+export function favoriteRecord(steps:number[], today:number, ...sources:unknown[]):Mailbox {
+  if (!finishedPlanet({steps},99)) return {};
+  let best:Favorite|undefined;
+  for (const source of sources) {
+    if (!source || typeof source!=='object') continue;
+    const {at,moment}=source as Favorite;
+    if (!Number.isSafeInteger(at) || at<1 || koreaDay(at)>today || !moment) continue;
+    let item:Favorite;
+    const kind=moment.kind;
+    if (kind==='place') {
+      const {index,scene}=moment;
+      if (!Number.isInteger(index) || index<0 || index>=99 ||
+          !validScene(steps,scene,index+1) || scene.includes('-')) continue;
+      item={at,moment:{kind,index,scene}};
+    } else if (kind==='reply' || kind==='news') {
+      const sent=moment.stamp?.at;
+      if (!Number.isSafeInteger(sent) || sent>at || moment.stamp.index>=99) continue;
+      const day=koreaDay(sent);
+      if (kind==='news' && day>=koreaDay(at)) continue;
+      const stamp=albumRecord(steps,today,{[day]:moment.stamp}).albumV1?.[day];
+      if (!stamp) continue;
+      item={at,moment:{kind,stamp}};
+    } else continue;
+    if (!best || at>best.at || (at===best.at && JSON.stringify(item)>JSON.stringify(best))) best=item;
+  }
+  return best ? {favoriteV1:best} : {};
+}
+
+export function chooseFavorite(book:PlanetBook, moment:Moment, now=Date.now()) {
+  const at=Math.max(now,(book.favoriteV1?.at??0)+1);
+  const choice=favoriteRecord(book.steps,koreaDay(now),{at,moment}).favoriteV1;
+  if (!choice) return false;
+  book.favoriteV1=choice;
+  return true;
 }
 
 export function editionRecord(steps:number[], ...sources:unknown[]):Mailbox {
