@@ -74,6 +74,30 @@ footer small{font-weight:500}
 .letter .copy h2{font-size:21px}
 .letter footer,.compose footer{padding-top:18px}
 .family-letter{color:#ffebae}
+.letter .guide{text-align:center}
+.spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,1.6vw,16px)}
+.spread figure{display:flex;flex-direction:column;margin:0;overflow:hidden;border-radius:17px;
+ background:#302f63;box-shadow:inset 0 0 0 1px #ffffff30}
+.spread figcaption{padding:7px 4px;background:#bcf6e5;color:#193f45;
+ font-size:clamp(14px,1.85vw,17px);font-weight:800;text-align:center;text-wrap:balance}
+.spread figure+figure figcaption{background:#ffdfac;color:#60351e}
+.spread .art,.spread .art>svg{min-height:0;height:clamp(98px,min(32vw,26dvh),250px);max-height:none}
+.spread .art{overflow:hidden;grid-template-columns:minmax(0,1fr)}
+.spread .seal{width:min(25%,9dvh)}
+.caption{display:grid;text-align:center;gap:2px;padding:9px 6px 12px;margin:auto 0;text-wrap:balance}
+.caption small{font-weight:500;color:#d7d8fc}
+.caption strong{font-size:clamp(15px,2.2vw,19px);line-height:1.4}
+.family-note{display:block;margin-top:14px;padding:14px clamp(16px,3vw,30px);box-shadow:0 3px 0 #ac91a8}
+.family-note small{color:#864730}
+.family-note p{white-space:pre-wrap;margin:4px 0 0}
+.talk{display:flex;align-items:flex-start;gap:12px;margin:18px auto 0;max-width:720px}
+.pal{flex:none;width:clamp(52px,11vw,84px);padding-top:6px}
+.pal svg{width:100%;display:block}
+.bubble{flex:1;background:#292953;border:1px solid #535488;border-radius:5px 20px 20px;padding:12px 18px}
+.bubble strong,.single-prompt{color:#ffdf96}
+.bubble p{margin:3px 0 9px;line-height:1.55}
+.talk-turn{color:#bcf6e5;border-color:#76bcba}
+.single-prompt{margin:20px auto 0;text-align:center}
 @media(max-width:675px){
  header{gap:6px;padding:10px}
  header strong{font-size:16px}
@@ -108,6 +132,15 @@ footer small{font-weight:500}
  .compose .copy p{font-size:15px;line-height:1.45}
  .letter .copy p{font-size:18px}
  .letter .guide strong{font-size:16px;text-align:center}
+ .spread figcaption{display:grid;align-items:center;min-height:3.5em;padding:4px 6px;line-height:1.35}
+ .caption{line-height:1.35;padding:7px 5px 9px}
+ .caption small{font-size:13px}
+ .family-note{padding:11px 14px;margin-top:10px}
+ .family-note p{font-size:17px}
+ .talk{gap:4px;margin-top:14px}
+ .bubble{padding:10px 12px}
+ .bubble strong{font-size:14px}
+ .letter footer small{flex-basis:100%}
 }
 @media(max-height:520px) and (min-width:560px){
  .read article{grid-template-columns:.78fr 1fr}

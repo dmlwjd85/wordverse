@@ -1,9 +1,9 @@
-import { planetSVG } from './planetArt';
+import { planetSVG, portrait } from './planetArt';
 import { hundredSky, visitor } from './planetIllustrations';
 import { albumMoments, dateText, exchange, hundredPages, memories, momentPage, sameMoment, type Page } from './planetPages';
 import { albumRecord, chooseFavorite, editionRecord, favoriteRecord, paths, type Moment } from './planetReply';
 import { buddy, finishedPlanet, nameRecord, picked, planetRecord, planets, type PlanetBook } from './planetStory';
-import { canDeliver, cleanLetter, deliveredPage, letterLimit, parentLetter, parentPost, type Sender } from './parentLetter';
+import { canDeliver, cleanLetter, deliveredPage, familyScenes, letterLimit, parentLetter, parentPost, type Sender } from './parentLetter';
 import { koreaDay } from './studyVisits';
 import css from './planetBook.css?inline';
 
@@ -20,19 +20,56 @@ function button(root:ParentNode,label:string,fn:()=>void,cls='') {
   b.onclick=fn;
   return b;
 }
-function draw(root:ParentNode,page:Page) {
-  const leaf=el(root,'article',page.cover?'cover':page.favorite?'favorite':'');
+function illustrate(leaf:HTMLElement,page:Page) {
   const art=el(leaf,'div','art');
   art.setAttribute('role','img');
   art.setAttribute('aria-label',page.heart?'백 개의 별이 감싼 내 행성':page.title+' 그림');
   // The only markup is locally drawn SVG. Even the author's name is a text node.
   art.innerHTML=page.heart ? hundredSky(page.book) : planetSVG(page.book,page.focus,'letter');
   if(page.seal) el(art,'span','seal').innerHTML=visitor(page.seal);
+}
+function draw(root:ParentNode,page:Page) {
+  const leaf=el(root,'article',page.cover?'cover':page.favorite?'favorite':'');
+  illustrate(leaf,page);
   const copy=el(leaf,'div','copy');
   el(copy,'small','',page.label);
   el(copy,'h2','',page.title);
   for(const line of page.lines) el(copy,'p',line.startsWith('나  “')?'reply':'',line);
   if(page.note) el(copy,'p','note',page.note);
+}
+
+function sceneCard(root:HTMLElement,who:string,page:Page) {
+  const card=el(root,'figure');
+  el(card,'figcaption','',who);
+  illustrate(card,page);
+  const details=el(card,'div','caption');
+  el(details,'small','',page.label);
+  el(details,'strong','',page.title);
+}
+
+function familyTalk(root:HTMLElement,book:PlanetBook,same:boolean) {
+  const questions=same ? [
+    '“하나, 둘, 셋!” 하고 이 그림에서 가장 좋아하는 곳을 함께 짚어 볼래?',
+    '이번엔 서로 물어봐. “여기를 보니까 어떤 기분이 들어?”',
+  ] : [
+    '네 그림을 보여 주면서 “나는 이때가 제일 행복했어요” 하고 그날 이야기를 들려줄래?',
+    '부모님이 고른 그림을 보며 여쭤봐. “제가 이 장면을 읽어 드릴 때 어떤 생각이 드셨어요?”',
+  ];
+  const talk=el(root,'div','talk');
+  const pick=picked(book,0);
+  if(pick!==undefined) el(talk,'span','pal').innerHTML=portrait(pick);
+  const bubble=el(talk,'div','bubble');
+  el(bubble,'strong','',pick===undefined?'호수 친구':buddy(book));
+  const question=el(bubble,'p','',questions[0]);
+  question.setAttribute('aria-live','polite');
+  let second=false;
+  const nextLabel=same?'서로 물어보기':'부모님께 물어보기';
+  const turn=button(bubble,nextLabel,()=>{
+    second=!second;
+    question.textContent=questions[second?1:0];
+    turn.textContent=second?'첫 질문 다시 보기':nextLabel;
+    turn.scrollIntoView({block:'nearest'});
+  },'talk-turn');
 }
 function download(pages:Page[]) {
   const doc=document.implementation.createHTMLDocument(pages[0].title);
@@ -88,6 +125,7 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
   const next=button(nav,'다음 ›',()=>show(n+1));
   const foot=el(shell,'footer');
   let pages:Page[]=[];
+  let favorite:PlanetBook['favoriteV1'];
   let n=0;
   let syncPage=()=>{};
   let moments:Moment[]=[];
@@ -137,7 +175,7 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
       select.disabled=input.disabled=send.disabled=back.disabled=true;
       status.textContent='친구에게 답장을 맡기고 있어요…';
       try {
-        const result=await sender.send(parentLetter(page,text));
+        const result=await sender.send(parentLetter(page,text,Date.now(),favorite));
         sender.sent=true;
         if (!dialog.open) return;
         input.value='';
@@ -227,9 +265,26 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
     if(mode==='letter' && post?.letter) {
       const letter=post.letter;
       const speaker=picked(book,0)===undefined?'호수 친구':buddy(book);
-      el(guide,'strong','',speaker+'  “부모님이 네게 편지를 맡기셨어!”');
-      pages=[deliveredPage(letter)];
-      show(0);
+      const scenes=familyScenes(book,letter);
+      if(scenes) {
+        nav.hidden=true;
+        content.replaceChildren();
+        const line=scenes.same?'어? 둘이 똑같은 장면을 골랐어!':'와, 둘이 서로 다른 장면을 골랐네!';
+        el(guide,'strong','',speaker+'  “'+line+'”');
+        const spread=el(content,'div','spread');
+        sceneCard(spread,'내가 가장 행복했던 순간',scenes.child);
+        sceneCard(spread,'부모님 마음에 남은 장면',scenes.parent);
+        const note=el(content,'article','family-note');
+        el(note,'small','','부모님이 보낸 편지');
+        el(note,'p','',letter.text);
+        familyTalk(content,book,scenes.same);
+        dialog.scrollTop=0;
+      } else {
+        el(guide,'strong','',speaker+'  “부모님이 네게 편지를 맡기셨어!”');
+        pages=[deliveredPage(letter)];
+        show(0);
+        el(content,'p','single-prompt','부모님께 “이 장면에서 어떤 부분이 제일 좋으셨어요?” 하고 여쭤볼래?');
+      }
       button(foot,'마음에 간직할게',()=>dialog.close(),'gold keep-letter');
       el(foot,'small','','추억 앨범에서 언제든 다시 읽을 수 있어.');
       if(!letter.opened) {
@@ -282,6 +337,7 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
       return;
     }
     if (mode==='book' || mode==='read') {
+      favorite=book.favoriteV1;
       pages=hundredPages(book,author);
       if(mode==='read') {
         button(tools,'책으로',()=>render('book',n));

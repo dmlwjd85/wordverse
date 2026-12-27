@@ -1,13 +1,15 @@
 import { finishedPlanet, nameRecord, type PlanetBook, type PlanetName } from './planetStory';
-import { paths, restore, snapshot, validScene } from './planetReply';
+import { favoriteRecord, paths, restore, snapshot, validScene, type Favorite } from './planetReply';
 import type { Sign } from './planetMorning';
-import type { Page } from './planetPages';
+import { hundredPages, momentPage, sameMoment, type Page } from './planetPages';
 import { koreaDay } from './studyVisits';
 
 export const letterLimit=240;
+type Pair={favorite:Favorite;same:boolean};
 export type ParentLetter={
   at:number; text:string; opened?:true;
-  picture:{scene:string;focus:number;title:string;label:string;seal?:Sign;heart?:true;planetName?:PlanetName};
+  picture:{scene:string;focus:number;title:string;label:string;seal?:Sign;heart?:true;planetName?:PlanetName;
+    pair?:Pair|null};
 };
 export type Sender={
   sent:boolean;
@@ -29,12 +31,20 @@ export function cleanLetter(value:unknown) {
 
 // Freeze the actual picture. Page numbers can shift when mail arrives or the
 // author changes the last page. Free text stays out of the downloadable book.
-export function parentLetter(page:Page,text:string,at=Date.now()):ParentLetter {
+export function parentLetter(page:Page,text:string,at=Date.now(),favorite?:Favorite):ParentLetter {
   const {book,focus,title,label,seal,heart}=page;
   const body=cleanLetter(text);
   if (!body) throw Error('empty');
-  return {at,text:body,picture:{scene:snapshot(book,99),focus,title,label,
+  // The same memory may appear twice, with a different title on the final page.
+  // null means the child hadn't chosen one yet. Older letters omit this field.
+  const pair=favorite?{favorite,same:sameMoment(favorite.moment,page.moment)}:null;
+  return {at,text:body,picture:{scene:snapshot(book,99),focus,title,label,pair,
     ...(seal?{seal}:{}),...(heart?{heart:true as const,...nameRecord(book.steps,book.planetName)}:{})}};
+}
+function readPair(pair:Pair|null|undefined,steps:number[],at:number) {
+  if(pair===undefined) return {};
+  const favorite=favoriteRecord(steps,Math.min(koreaDay(),koreaDay(at)),pair?.favorite).favoriteV1;
+  return {pair:favorite && typeof pair?.same==='boolean' ? {favorite,same:pair.same} : null};
 }
 export function readParentLetter(raw:unknown, source:'book'|'bookV2', steps:number[]):ParentLetter|undefined {
   if (!raw || typeof raw!=='object' || !finishedPlanet({steps})) return;
@@ -48,12 +58,39 @@ export function readParentLetter(raw:unknown, source:'book'|'bookV2', steps:numb
       !Number.isInteger(focus) || focus<0 || focus>=scene.length || scene[focus]==='-' ||
       (seal!==undefined && (typeof seal!=='string' || !Object.hasOwn(paths,seal)))) return;
   return {at:item.at,text,...(item.opened===true?{opened:true as const}:{}),
-    picture:{scene,focus,title,label,...(seal?{seal}:{}),
+    picture:{scene,focus,title,label,...readPair(item.picture.pair,steps,item.at),...(seal?{seal}:{}),
       ...(heart===true?{heart:true as const,...nameRecord(steps.slice(0,100),planetName)}:{})}};
 }
 export function deliveredPage(letter:ParentLetter):Page {
-  const {scene,planetName,...picture}=letter.picture;
-  return {...picture,book:{...restore(scene),planetName},lines:[letter.text]};
+  const {scene,planetName,focus,title,label,seal,heart}=letter.picture;
+  return {focus,title,label,seal,heart,book:{...restore(scene),planetName},lines:[letter.text]};
+}
+
+// Recover pre-comparison letters only if we can still identify the printed
+// page and the child hasn't picked a new favourite since the reading.
+function originalPair(book:PlanetBook,{picture,at}:ParentLetter):Pair|undefined {
+  const favorite=book.favoriteV1;
+  if(!favorite || favorite.at>at) return;
+  const page=hundredPages(book,'',at).find(p=>p.focus===picture.focus && p.label===picture.label &&
+    p.title===picture.title && p.seal===picture.seal && !!p.heart===!!picture.heart &&
+    snapshot(p.book,99)===picture.scene);
+  if(page) return {favorite,same:sameMoment(favorite.moment,page.moment)};
+}
+export function familyScenes(book:PlanetBook,letter:ParentLetter) {
+  const {pair}=letter.picture;
+  const chosen=pair===undefined?originalPair(book,letter):pair;
+  if(!chosen) return;
+  const child=momentPage(chosen.favorite.moment,koreaDay(letter.at));
+  const parent=deliveredPage(letter);
+  if(chosen.same) {
+    // Do not substitute the child's artwork for an inconsistent saved picture.
+    if(parent.heart || child.focus!==parent.focus || child.seal!==parent.seal ||
+        snapshot(child.book,99)!==letter.picture.scene) return;
+    // The final page has a special heading. Show the original scene title on both sides.
+    parent.label=child.label;
+    parent.title=child.title;
+  }
+  return {child,parent,same:chosen.same};
 }
 // Starting lesson 101 is sufficient even for a family who studies several
 // lessons in a day. On a later visit, offer the letter before the next lesson.

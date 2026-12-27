@@ -6,7 +6,7 @@ import { koreaDay } from './studyVisits';
 export type Page = {
   label:string; title:string; lines:string[]; book:PlanetBook; focus:number;
   seal?:Sign; heart?:boolean; cover?:boolean; note?:string;
-  favorite?:boolean;
+  favorite?:boolean; moment?:Moment;
 };
 const plain = (s:string) => s.replace(/\[([^/\]]+)[^\]]*\]/g,'$1');
 const who = (book:PlanetBook) => picked(book,0)===undefined ? '호수 친구' : buddy(book);
@@ -89,14 +89,17 @@ export function hundredPages(source:PlanetBook, author:string, now=Date.now()):P
     {book:restore(scene.slice(0,7)),focus:0,label:'첫 번째 밤  ·  별빛 호수',title:'딱 한 줄의 초대장',
       lines:['백 번째 밤, 별빛 호수에서 작은 봉투를 건졌어.','“우리 별이 처음 빛나던 날로 같이 가 볼래?”','글씨를 보니 '+pal+'의 편지였어.']},
   ];
-  const travelled=sample(choices,letters.length?4:7).map(i=>{
+  const travelled:Page[]=sample(choices,letters.length?4:7).map(i=>{
     const t=tale(i,picked(book,i)!);
-    return {book:restore(scene.slice(0,i+1)),focus:i,label:(i+1)+'일 차  ·  '+t.place,
+    const moment:Moment={kind:'place',index:i,scene:scene.slice(0,i+1)};
+    return {moment,book:restore(moment.scene),focus:i,label:(i+1)+'일 차  ·  '+t.place,
       title:plain(t.ref)+'  ·  '+t.hint,lines:[plain(t.caption)]};
   });
   const favorite=source.favoriteV1?.moment;
   const mail=sample(letters,4).flatMap(stamp=>{
     const pair=exchange(stamp,koreaDay(now));
+    pair[0].moment={kind:'reply',stamp};
+    if(pair[1]) pair[1].moment={kind:'news',stamp};
     // Keep a reply beside its outcome. A chosen outcome becomes the reveal
     // on the last page, with the child's original reply earlier in the story.
     return sameMoment({kind:'news',stamp},favorite) ? pair.slice(0,1) : pair;
@@ -117,7 +120,7 @@ export function hundredPages(source:PlanetBook, author:string, now=Date.now()):P
     const label=page.label+'  ·  ♥';
     const lines= favorite.kind==='place' && picked(page.book,page.focus)!==undefined
       ? [page.title,...page.lines] : page.lines;
-    pages.push({...page,favorite:true,label,title,lines,
+    pages.push({...page,moment:favorite,favorite:true,label,title,lines,
       note:'내가 고른 마지막 장  ·  '+author+' 지음'});
   }
   return pages;
