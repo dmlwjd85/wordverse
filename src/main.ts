@@ -4,6 +4,7 @@ import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
 import { koreaDay, visitApp, visitLesson } from './studyVisits';
 import { recordFriendEvent } from './friendVisits';
+import { appOpen, exercise, markReplyDay, offered, sent } from './replyStats';
 import { deskButton } from './hunterDesk';
 import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
@@ -152,11 +153,12 @@ function syncPlanet(remote: Journal) {
   if (trial || !progress.recordable || !!book.afterReset !== !!remote.afterReset) return;
   otherDevice = remote;
   // Don't replace a question, an open letter or a celebration mid-interaction.
-  if (page === 'arrival' || panel.querySelector('.chart, .planet-studio')) {
+  if (page === 'arrival' || panel.querySelector('.chart, .planet-studio, .dawn')) {
     if (panel.querySelector('.birthday')) return;
     const delta = receiveProgress();
     if (!delta) return;
     if (page === 'arrival') show('arrival');
+    else if (panel.querySelector('.dawn')) panel.querySelector('.dawn')?.dispatchEvent(new Event('reply-sync'));
     else if (panel.querySelector('.chart')) show('week');
     else if (delta === 'steps') show('week',false,undefined,undefined,{month:0, book:false, planet:true});
     else panel.querySelector('.planet-wrap')?.dispatchEvent(new Event('planet-update'));
@@ -169,6 +171,7 @@ function receiveProgress() {
   const week = merged.week;
   const changed = week.steps.some((n,i) => n !== book.week.steps[i]);
   if (!changed && JSON.stringify(week.planetV1) === JSON.stringify(book.week.planetV1) &&
+      JSON.stringify(week.repliesV1) === JSON.stringify(book.week.repliesV1) &&
       JSON.stringify(week.planetName) === JSON.stringify(book.week.planetName)) return;
   // Keep the reference held by the current lesson and its decoration controls.
   Object.assign(book.week, week);
@@ -987,8 +990,9 @@ function read(k = 0) {
 let greetingOnEntry = false;
 let arrivalDay = 0;
 function refreshMorning() {
-  if (!document.hidden && page === 'arrival' && arrivalDay && arrivalDay !== koreaDay() && !trial)
-    show('arrival');
+  if (document.hidden || trial || root.querySelector('.family[open]')) return;
+  const viewedDay = page === 'arrival' ? arrivalDay : Number(panel.querySelector<HTMLElement>('.dawn')?.dataset.day);
+  if (viewedDay && viewedDay !== koreaDay()) show('arrival');
 }
 document.addEventListener('visibilitychange', refreshMorning);
 window.addEventListener('pageshow', refreshMorning);
@@ -1070,6 +1074,11 @@ function show(
       {
         home: () => show('arrival'),
         greet,
+        reply: didSend => {
+          if (trial || !progress.recordable) return;
+          const counted = root.classList.contains('signed-in') && markReplyDay(book.week,didSend ? sent : offered);
+          if (didSend || counted) persist?.(book);
+        },
         trial: trial ? {
           carry: school ? undefined : () => carrySample(book),
           exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
@@ -1258,11 +1267,14 @@ root.addEventListener('friend-tap', () => {
 root.addEventListener('lesson-visit', event => {
   if (trial || !progress.recordable) return;
   const opened = event instanceof CustomEvent && event.detail === true && recordFriendEvent(book.week, 'lesson');
+  const studied = markReplyDay(book.week,exercise);
   if (visitLesson(book.week)) save();
-  else if (opened) persist?.(book);
+  else if (opened || studied) persist?.(book);
 });
 root.addEventListener('app-visit', () => {
-  if (!trial && progress.recordable && visitApp(book.week)) persist?.(book);
+  if (trial || !progress.recordable) return;
+  const returned = markReplyDay(book.week,appOpen);
+  if (visitApp(book.week) || returned) persist?.(book);
 });
 const persist = trial ? undefined : setupFamily(root, switchBook, school, protectedGuest, syncPlanet);
 setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');

@@ -1,4 +1,5 @@
 import { laterDays, type PlanetDay } from './planetMonth';
+import type { Mailbox } from './planetReply';
 import { letterDays, letterDistricts } from './planetLetters';
 import { yearDays, yearDistricts } from './planetYear';
 
@@ -100,7 +101,7 @@ export const districtOf = (i: number) => districts.findIndex(d => i >= d.start &
 
 export type PlanetLog = Record<string, { pick: number; at: number }>;
 export type PlanetName = {day:number; pick:number; at:number};
-export type PlanetBook = { steps: number[]; planetV1?: PlanetLog; planetName?: PlanetName };
+export type PlanetBook = Mailbox & { steps: number[]; planetV1?: PlanetLog; planetName?: PlanetName };
 export const unlocked = (book: PlanetBook, i: number) =>
   !!planets[i] && book.steps[i] === 6;
 export const finishedPlanet = (book: PlanetBook, days=100) =>

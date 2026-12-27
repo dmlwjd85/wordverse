@@ -1,5 +1,5 @@
 #malbit-home .return-tabs {
-  display:flex; border:1px solid #7189cb77; padding:4px; gap:4px;
+  display:grid;grid-template-columns:1fr 1fr; border:1px solid #7189cb77; padding:4px; gap:4px;
   background:#0c1634; border-radius:16px;
 }
 #malbit-home .return-tabs button {
@@ -26,6 +26,15 @@
 #malbit-home .return-tabs button {font-size:clamp(13px,3.6vw,15px);padding-inline:3px;min-width:0}
 #malbit-home .return-row:not(.friend-result) {padding-block:7px}
 #malbit-home .friend-result {padding:18px}
+#malbit-home .return-row.reply-result {padding:13px 15px}
+#malbit-home .reply-result .return-title small {font-size:13px;color:#c6d9f8}
+#malbit-home .reply-metric {
+  display:grid;grid-template-columns:1fr auto minmax(68px,auto);align-items:center;
+  gap:6px;margin-top:9px;font-size:14px;color:#dce8ff;
+}
+#malbit-home .reply-metric b {color:var(--ink);font-size:18px;text-align:right}
+#malbit-home .return-copy.reply-difference {margin:4px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px}
+#malbit-home .reply-difference strong {color:#fce0a6}
 #malbit-home .return-title {font-size:17px}
 #malbit-home .return-title b {font-size:23px; color:var(--ink)}
 #malbit-home .return-track {background:#6176aa4d; border-radius:5px; margin:7px 0; height:5px}

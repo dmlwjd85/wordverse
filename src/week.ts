@@ -54,6 +54,7 @@ const trialLength = 2;
 interface WeekActions {
   home: () => void;
   greet?: boolean;
+  reply?: (sent: boolean) => void;
   guestAttempt?: (index: number) => void;
   trial?: { exit: () => void; next: () => void; carry?: () => boolean };
   save: () => void;
@@ -515,15 +516,18 @@ export function mountWeek(
       welcome = undefined;
       const area = scene('dawn', index);
       make(area,'small','dawn-kicker','✦  행성 친구의 소식');
-      title(area, resume === undefined ? '밤새 무슨 일이 생겼을까?' : event.hook);
-      morningView(area,log,event);
+      title(area, event.previous ? '네 답장 덕분에 생긴 일이야!' : resume === undefined ? '밤새 무슨 일이 생겼을까?' : event.hook);
+      const selected = morningView(area,log,event,didSend=>{
+        actions.reply?.(didSend);
+        if (didSend) actions.tone(3,true);
+      });
       const next = resume ?? progress.next;
       if (next !== undefined && progress.canOpen(next))
         navigate((next+1)+'일 차 · '+(log.steps[next] ? '이어서 탐험하기' : '함께 탐험하기'),area,()=>void launch(next));
       else if (permissions().boundary) navigate('100일 차로',area,nextChapter);
       else navigate('탐험 지도 보기',area,chart);
       const nav = make(area,'div','dawn-nav');
-      btn(nav,'chip','어제 꾸민 곳으로',()=>studio(index),'어제 꾸민 곳으로');
+      btn(nav,'chip','이 낱말로 꾸민 곳으로',()=>studio(selected()),'꾸민 곳으로');
       btn(nav,'chip','처음 화면으로',actions.home,'처음 화면으로');
       refresh();
       return;

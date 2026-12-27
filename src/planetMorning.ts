@@ -1,5 +1,6 @@
 import { districtOf, districts, planets, unlocked, type PlanetBook } from './planetStory';
 import { koreaDay } from './studyVisits';
+import { paths, replyRecord, type Letter } from './planetReply';
 
 export const signs = ['sprout', 'bell', 'wing', 'star', 'drop', 'boat', 'letter', 'moon'] as const;
 export type Sign = typeof signs[number];
@@ -219,7 +220,7 @@ export function tale(index: number, pick: number) {
   }
   return { index, pick, ref, hint, caption, place, sign, hook, answer, clue: seeds[sign] };
 }
-export type Morning = ReturnType<typeof tale>;
+export type Morning = ReturnType<typeof tale> & { previous?: Letter; extra?: ReturnType<typeof tale> };
 
 // Use the last actual edit in yesterday's Korean calendar day, even if a child
 // decorated an older lesson. A new edit of that same scene supersedes the old one.
@@ -234,5 +235,10 @@ export function morning(book: PlanetBook, now = Date.now()): Morning | undefined
     latest = edit.at;
     index = i;
   }
-  return index < 0 ? undefined : tale(index, book.planetV1![index].pick);
+  const extra = index < 0 ? undefined : tale(index, book.planetV1![index].pick);
+  const previous = replyRecord(book.steps,yesterday+1,book.repliesV1).repliesV1?.[yesterday];
+  if (!previous) return extra;
+  const [text, sign, hook, answer] = paths[previous.sign][previous.choice];
+  const base = tale(previous.index, previous.pick);
+  return { ...base, sign, hook, answer, previous, extra, caption:'어제 네가 보낸 답장이야. “'+text+'”' };
 }

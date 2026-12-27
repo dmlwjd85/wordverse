@@ -299,6 +299,7 @@ export function update(
     const changes: unknown[] = [path('savedAt'), serverTimestamp()];
     if (stored.worldV1) changes.push(path('worldV1'), stored.worldV1);
     if (stored.returnsV1) changes.push(path('returnsV1'), stored.returnsV1);
+    if (stored.mailV1) changes.push(path('mailV1'), stored.mailV1);
     const got = coinsGot(purse) + added;
     const balance = coinsLeft({ ...purse, got });
     if (added) {

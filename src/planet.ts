@@ -36,13 +36,13 @@ export function friendNote(parent: HTMLElement, book: PlanetBook, open: (index: 
   card.classList.toggle('new-morning', !!event);
   card.removeAttribute('aria-label');
   if (event && parent.classList.contains('question')) {
-    lesson(make(card,'span'), note.speaker + ' · 어제 고른 ' + event.ref + '에 생긴 일 ›');
+    lesson(make(card,'span'), note.speaker + (event.previous ? ' · 네 답장 덕분에 생긴 일 ›' : ' · 어제 고른 ' + event.ref + '에 생긴 일 ›'));
     return card;
   }
   if (note.who !== undefined) make(card, 'span', 'hello-friend').innerHTML = portrait(note.who);
   const text = make(card, 'span', 'hello-text');
-  const head = make(text, 'span', 'hello-head', note.speaker + ' · ' + (event ? '어젯밤' : note.when));
-  make(head, 'span', '', event ? '오늘 생긴 일 보기 ›' : (note.index + 1) + '일 차 다시 보기 ›');
+  const head = make(text, 'span', 'hello-head', note.speaker + ' · ' + (event?.previous ? '답장이 왔어' : event ? '어젯밤' : note.when));
+  make(head, 'span', '', event?.extra ? '소식 두 개 보기 ›' : event ? '오늘 생긴 일 보기 ›' : (note.index + 1) + '일 차 다시 보기 ›');
   lesson(make(text, 'span', 'hello-message'), event?.hook ?? note.message);
   return card;
 }

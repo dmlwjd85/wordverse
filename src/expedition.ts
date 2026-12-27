@@ -1,5 +1,7 @@
 import { teenRecord, type TeenRecord } from './teenSchedule';
 import { nameRecord, planetRecord, type PlanetLog, type PlanetName } from './planetStory';
+import { replyRecord, type Mailbox } from './planetReply';
+import { koreaDay } from './studyVisits';
 import { insights, type Insights } from './insights';
 import { adultRecord, cultureRecord, type AdultRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
@@ -160,7 +162,7 @@ export function orderMissions(day: Day, below: boolean) {
   return day.id === 1 && below ? [list[1], list[0], ...list.slice(2)] : list;
 }
 
-export type Log = AdultRecord &
+export type Log = AdultRecord & Mailbox &
   Insights &
   TeenRecord & {
     general?: string[];
@@ -189,6 +191,7 @@ export function readLog(raw: string | null, calendar = days): Log {
       below: data.below === true,
       ...(steps[99] >= 3 ? { day100Word } : {}),
       ...planetRecord(steps, data.planetV1),
+      ...replyRecord(steps, koreaDay(), data.repliesV1),
       ...nameRecord(steps, data.planetName),
       ...(Array.isArray(data.retry) && data.retry.length
         ? {

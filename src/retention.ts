@@ -1,5 +1,6 @@
 import { firstWindow, koreaDay, type Visits } from './studyVisits';
 import { friendDays, type FriendVisits } from './friendVisits';
+import { compareReplies, replyGroups, type ReplyStats } from './replyStats';
 
 export const targets = [1, 7, 30, 100] as const;
 export const dateLabel = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
@@ -13,6 +14,7 @@ export function retention(today = koreaDay()) {
   const study = new Map<string, ReturnType<typeof cohort>>();
   const app = new Map<string, ReturnType<typeof cohort>>();
   const friends = new Map<string, { tapped: number; learned: number }>();
+  const replies = new Map<string, ReturnType<typeof replyGroups>>();
   const ongoing = { tapped: 0, learned: 0 };
   function countTaps(record: FriendVisits) {
     const { friendDaysV1 } = friendDays(today, record.friendDaysV1);
@@ -52,8 +54,9 @@ export function retention(today = koreaDay()) {
     }
   }
   return {
-    today, study, app, friends, ongoing,
-    add(record: Visits & FriendVisits) {
+    today, study, app, friends, ongoing, replies,
+    add(record: Visits & FriendVisits & ReplyStats) {
+      compareReplies(replies,record,today);
       countTaps(record);
       count(study, firstWindow(today, record.studyStartV1, record.studyDaysV1));
       count(app, firstWindow(today, record.appDaysV1));

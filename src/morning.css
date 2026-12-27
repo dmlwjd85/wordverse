@@ -66,3 +66,51 @@
   @keyframes dawn-open {from{opacity:0;transform:translate(-35%,18%) scale(.25) rotate(-20deg)}}
   @keyframes dawn-float {50%{transform:translateY(-4px) rotate(4deg)}}
 }
+
+#malbit-home .reply-panel {
+  box-sizing:border-box;width:100%;padding:10px 14px 12px;
+  border:1px solid #81e6df69;border-radius:20px;
+  background:linear-gradient(115deg,#123557f5,#162652f2);
+  text-align:left;color:#e5f5ff;font-size:15px;
+}
+#malbit-home .reply-panel[hidden] {display:none}
+#malbit-home .reply-prompt,#malbit-home .reply-receipt {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+  font-size:14px;color:#c9e5f8;line-height:1.45;
+}
+#malbit-home .reply-prompt strong,#malbit-home .reply-sent {font-size:16px;color:#a2ffdf}
+#malbit-home .reply-options {margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#malbit-home .reply-options button {
+  background:#c8f7f1;color:#133357;border:1px solid #e0fffc;
+  border-radius:14px;min-height:47px;padding:6px 9px;font-size:16px;
+  line-height:1.35;font-weight:750;word-break:keep-all;white-space:normal;
+}
+#malbit-home .reply-options button:nth-child(2) {background:#d2dfff;border-color:#eff6ff}
+#malbit-home .reply-options button:is(:focus-visible,:hover) {background:#ffe8ad}
+#malbit-home :is(.reply-receipt,.reply-prompt) button {
+  min-height:36px;flex:none;text-decoration:underline;text-underline-offset:4px;
+  font-size:14px;font-weight:700;color:#ffe6a8;padding-inline:4px;
+}
+#malbit-home .dawn-toggle:has(button:nth-child(3)) button {min-width:0;padding:0 13px}
+@container (max-width:700px) {
+  #malbit-home .expedition.dawn {gap:7px}
+  #malbit-home .dawn-kicker {display:none}
+  #malbit-home .dawn-art {width:min(100%,27svh,285px)}
+  #malbit-home .dawn-copy {gap:5px}
+  #malbit-home .reply-panel {padding:8px 11px 10px}
+  #malbit-home .reply-options button {font-size:15px;min-height:45px}
+  #malbit-home .dawn-note p {line-height:1.45;margin-top:2px}
+}
+@media (max-height:710px) {
+  #malbit-home .dawn-art {width:min(100%,19svh)}
+  #malbit-home .dawn-toggle button {height:35px;font-size:14px}
+  #malbit-home .reply-options button {font-size:14px;padding-inline:5px}
+  #malbit-home .dawn-portrait svg {width:43px;height:30px}
+  #malbit-home .dawn-where {font-size:13px}
+  #malbit-home .dawn-note {padding:6px 12px}
+  #malbit-home .dawn-copy {gap:3px}
+  #malbit-home .dawn .trip-title {font-size:20px}
+  #malbit-home .dawn .launch {min-height:45px;height:auto;padding-block:9px}
+  #malbit-home .reply-options {margin-top:5px}
+  #malbit-home .reply-prompt strong {font-size:15px}
+}
