@@ -1,6 +1,6 @@
 import { teenRecord, type TeenRecord } from './teenSchedule';
 import { nameRecord, planetRecord, type PlanetLog, type PlanetName } from './planetStory';
-import { replyRecord, type Mailbox } from './planetReply';
+import { albumRecord, editionRecord, replyRecord, type Mailbox } from './planetReply';
 import { koreaDay } from './studyVisits';
 import { insights, type Insights } from './insights';
 import { adultRecord, cultureRecord, type AdultRecord } from './adultProgress';
@@ -192,6 +192,8 @@ export function readLog(raw: string | null, calendar = days): Log {
       ...(steps[99] >= 3 ? { day100Word } : {}),
       ...planetRecord(steps, data.planetV1),
       ...replyRecord(steps, koreaDay(), data.repliesV1),
+      ...albumRecord(steps, koreaDay(), data.albumV1, data.repliesV1),
+      ...editionRecord(steps, data.editionV1),
       ...nameRecord(steps, data.planetName),
       ...(Array.isArray(data.retry) && data.retry.length
         ? {

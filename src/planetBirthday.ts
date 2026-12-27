@@ -2,31 +2,9 @@ import { buddy, picked, starName, type PlanetBook } from './planetStory';
 import { planetSVG } from './planetArt';
 import { make, btn } from './ui';
 
-// Exactly one point per lesson. Even spacing along the outline keeps the
-// cleft and tip readable. These are decorations, never dictionary credits.
-function heartPoints() {
-  const samples = Array.from({length:1001},(_,j)=>{
-    const t=j*Math.PI/500;
-    return [260+14.6*16*Math.sin(t)**3,181-12.2*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))];
-  });
-  let length=0;
-  const distances=samples.map(([x,y],j)=>length+=j===0?0:Math.hypot(x-samples[j-1][0],y-samples[j-1][1]));
-  return Array.from({length:100},(_,i)=>samples[distances.findIndex(v=>v>=i*length/100)].map(Math.round));
-}
-const outline=heartPoints();
-export function hundredSky(book:PlanetBook) {
-  const focus=book.planetName?.day??6;
-  const keepsake=book.planetName;
-  const story=keepsake ? {...book,planetV1:{...book.planetV1,[focus]:keepsake}} : book;
-  const globe=planetSVG(story,focus,'letter');
-  const lights=outline.map(([x,y],i)=>`<g class="hundred-star" transform="translate(${x} ${y})">
-    <path style="animation-delay:${i*16}ms" transform="scale(${i%5===0?1.22:.77})"
-     fill="${i%5===0?'#fffbe4':i%2?'#ffcb65':'#ffa8c6'}" d="M0-8Q1-1 7 0Q1 1 0 8Q-1 1-7 0Q-1-1 0-8"/></g>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 408" aria-hidden="true">
-    <polygon points="${outline.join(' ')}" fill="#e573ae16" stroke="#eb8dca66" stroke-width="3"/>
-    <g transform="translate(117 98) scale(.55)">${globe.replace('viewBox=', 'width="520" height="408" viewBox=')}</g>
-    ${lights}<text x="260" y="341" font-size="29" fill="#ffea9d" text-anchor="middle" font-family="sans-serif" font-weight="bold">100</text></svg>`;
-}
+import { hundredSky } from './planetIllustrations';
+export { hundredSky } from './planetIllustrations';
+
 export function messages(book:PlanetBook) {
   const who=picked(book,0)===undefined?'호수 친구':buddy(book);
   const sky=starName(book)||'우리 별';

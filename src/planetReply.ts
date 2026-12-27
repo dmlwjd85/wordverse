@@ -1,4 +1,4 @@
-import { planets, unlocked, type PlanetBook } from './planetStory';
+import { finishedPlanet, nameRecord, picked, planets, unlocked, type PlanetBook, type PlanetName } from './planetStory';
 import type { Morning, Sign } from './planetMorning';
 import { koreaDay } from './studyVisits';
 
@@ -39,7 +39,92 @@ export const paths: Record<Sign, [Path, Path]> = {
 };
 
 export type Letter = { index: number; pick: number; sign: Sign; choice: 0 | 1; at: number };
-export type Mailbox = { repliesV1?: Record<string, Letter> };
+// The inbox expires after two mornings. The album is a separate, permanent
+// record of each day's final answer and the illustration the child saw.
+export type Stamp = Letter & { scene?: string; from?: { sign: Sign; choice: 0 | 1 } };
+export type Edition = { at: number; scene: string; planetName?: PlanetName };
+export type Mailbox = {
+  repliesV1?: Record<string, Letter>;
+  albumV1?: Record<string, Stamp>;
+  editionV1?: Edition;
+};
+
+function valid(steps:number[], day:number, item:Letter) {
+  const {index, pick, sign, choice, at} = item;
+  return Number.isInteger(index) && unlocked({ steps },index) && Number.isInteger(pick) &&
+    !!planets[index].choices[pick] && typeof sign === 'string' && Object.hasOwn(paths, sign) &&
+    (choice === 0 || choice === 1) && Number.isSafeInteger(at) && koreaDay(at) === day;
+}
+
+// Keep only indices into the published artwork. A sparse, unchanged sky takes
+// very little space even across hundreds of days. No images or user text.
+function snapshot(book:PlanetBook, end:number, focus?:number) {
+  return book.steps.slice(0,end+1).map((step,i) => step !== 6 ? '-' :
+    (i===end ? focus : undefined) ?? picked(book,i) ?? '.').join('');
+}
+function validScene(steps:number[], scene:unknown, length:number): scene is string {
+  return typeof scene==='string' && scene.length===length && [...scene].every((c,i)=>
+    c==='-' || (unlocked({steps},i) && (c==='.' || (/^[0-9]$/.test(c) && !!planets[i].choices[Number(c)]))));
+}
+export function restore(scene:string):PlanetBook {
+  const planetV1:NonNullable<PlanetBook['planetV1']>={};
+  const steps = [...scene].map((c,i)=>{
+    if (c==='-') return 0;
+    if (c!=='.') planetV1[i]={ pick:Number(c), at:1 };
+    return 6;
+  });
+  return {steps,planetV1};
+}
+function wins(letter:Letter, prior?:Letter) {
+  const key=({index,pick,sign,choice,at}:Letter)=>JSON.stringify({index,pick,sign,choice,at});
+  return !prior || letter.at>prior.at || (letter.at===prior.at && key(letter)>key(prior));
+}
+export function albumRecord(steps:number[], today:number, ...sources:unknown[]):Mailbox {
+  const album:Record<string,Stamp>={};
+  for (const source of sources) {
+    if (!source || typeof source!=='object' || Array.isArray(source)) continue;
+    for (const [key,value] of Object.entries(source as Record<string,Stamp>)) {
+      const day=Number(key);
+      if (!value || !Number.isInteger(day) || day<1 || day>today || String(day)!==key || !valid(steps,day,value)) continue;
+      const {index,pick,sign,choice,at,scene,from}=value;
+      const stamp:Stamp={index,pick,sign,choice,at};
+      if (validScene(steps,scene,index+1) && scene[index]===String(pick)) {
+        stamp.scene=scene;
+        if (from && typeof from.sign==='string' && Object.hasOwn(paths,from.sign) &&
+            (from.choice===0 || from.choice===1) && paths[from.sign][from.choice][1]===sign)
+          stamp.from={sign:from.sign,choice:from.choice};
+      }
+      const prior=album[key];
+      if (wins(stamp,prior) || (!wins(prior,stamp) && (Number(!!stamp.scene)>Number(!!prior.scene) ||
+          (!!stamp.scene===!!prior.scene && JSON.stringify(stamp)>JSON.stringify(prior))))) album[key]=stamp;
+    }
+  }
+  return Object.keys(album).length ? {albumV1:album} : {};
+}
+
+export function editionRecord(steps:number[], ...sources:unknown[]):Mailbox {
+  if (!finishedPlanet({steps})) return {};
+  let best:Edition|undefined;
+  for (const source of sources) {
+    if (!source || typeof source!=='object') continue;
+    const {at,scene,planetName}=source as Edition;
+    if (!Number.isSafeInteger(at) || at<1 || at>8640000000000000 ||
+        !validScene(steps,scene,100) || scene.includes('-')) continue;
+    const item={at,scene,...nameRecord(steps.slice(0,100),planetName)};
+    if (!best || at<best.at || (at===best.at && JSON.stringify(item)>JSON.stringify(best))) best=item;
+  }
+  return best ? {editionV1:best} : {};
+}
+
+// The original hundred lessons remain the same when the learner redecorates.
+// Reserve the last spot for the first decoration after the final quiz.
+export function sealBook(book:PlanetBook, now=Date.now()) {
+  if (!finishedPlanet(book)) return;
+  if (!book.editionV1) book.editionV1={at:now,scene:snapshot(book,99),...nameRecord(book.steps.slice(0,100),book.planetName)};
+  const edition=book.editionV1;
+  if (edition.scene[99]==='.' && picked(book,99)!==undefined)
+    book.editionV1={...edition,scene:edition.scene.slice(0,99)+picked(book,99)};
+}
 
 export function replyRecord(steps: number[], today: number, ...sources: unknown[]): Mailbox {
   const result: Record<string, Letter> = {};
@@ -49,12 +134,10 @@ export function replyRecord(steps: number[], today: number, ...sources: unknown[
       const value = (source as Record<string, Letter>)[day];
       if (!value) continue;
       const {index, pick, sign, choice, at} = value;
-      if (!Number.isInteger(index) || !unlocked({ steps },index) || !Number.isInteger(pick) ||
-          !planets[index].choices[pick] || typeof sign !== 'string' || !Object.hasOwn(paths, sign) ||
-          (choice !== 0 && choice !== 1) || !Number.isSafeInteger(at) || koreaDay(at) !== day) continue;
+      if (!valid(steps,day,value)) continue;
       const prior = result[day];
       const letter = { index, pick, sign, choice, at };
-      if (!prior || at > prior.at || (at === prior.at && JSON.stringify(letter) > JSON.stringify(prior)))
+      if (wins(letter,prior))
         result[day] = letter;
     }
   }
@@ -70,5 +153,8 @@ export function replyTo(book: PlanetBook, event: Morning, choice: 0 | 1, now = D
   const at = Math.max(now, (old?.at ?? 0) + 1);
   if (koreaDay(at) !== day) return false;
   (book.repliesV1 ??= {})[day] = { index, pick, sign, choice, at };
+  const stamp:Stamp={index,pick,sign,choice,at,scene:snapshot(book,index,pick)};
+  if (event.previous) stamp.from={sign:event.previous.sign,choice:event.previous.choice};
+  (book.albumV1 ??= {})[day]=stamp;
   return true;
 }

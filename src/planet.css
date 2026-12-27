@@ -1,3 +1,7 @@
+#malbit-home .album-links {display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:center}
+#malbit-home .album-links strong {color:#ffeca6;word-break:keep-all}
+#malbit-home .album-links .chip {min-height:44px;font-weight:750;color:#e3edff;border:1px solid #8195c9}
+#malbit-home .album-links .album-book {background:#ffe3a0;color:#312554;border-color:#ffe3a0}
 #malbit-home .planet-studio {
   width: min(984px,100%);
   gap: 14px;

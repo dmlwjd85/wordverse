@@ -5,6 +5,7 @@ import { constellationWords, showSky, type Reveal } from './constellation';
 import { koreaDay, visitApp, visitLesson } from './studyVisits';
 import { recordFriendEvent } from './friendVisits';
 import { appOpen, exercise, markReplyDay, offered, sent } from './replyStats';
+import { sealBook } from './planetReply';
 import { deskButton } from './hunterDesk';
 import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
@@ -146,6 +147,7 @@ function save() {
   state.found = Array.from(discovered);
   state.current = focus.id;
   book.updatedAt = Date.now();
+  if (progress.recordable && !trial) sealBook(book.week,book.updatedAt);
   persist?.(book);
 }
 let otherDevice: Journal | undefined;
@@ -172,6 +174,8 @@ function receiveProgress() {
   const changed = week.steps.some((n,i) => n !== book.week.steps[i]);
   if (!changed && JSON.stringify(week.planetV1) === JSON.stringify(book.week.planetV1) &&
       JSON.stringify(week.repliesV1) === JSON.stringify(book.week.repliesV1) &&
+      JSON.stringify(week.albumV1) === JSON.stringify(book.week.albumV1) &&
+      JSON.stringify(week.editionV1) === JSON.stringify(book.week.editionV1) &&
       JSON.stringify(week.planetName) === JSON.stringify(book.week.planetName)) return;
   // Keep the reference held by the current lesson and its decoration controls.
   Object.assign(book.week, week);
@@ -184,6 +188,7 @@ function receiveProgress() {
 }
 function switchBook(next: Journal, access: Access, preview = false) {
   otherDevice = undefined;
+  document.querySelector<HTMLDialogElement>('.wv-keepsake[open]')?.close();
   q<HTMLDialogElement>('.hanja-sky')?.close();
   q<HTMLDialogElement>('.little-story')?.close();
   q('.flight')?.remove();
@@ -1304,6 +1309,11 @@ function openRequested(preview = false) {
     });
   else if (preview || requested.has('map')) show('week');
   else show('arrival');
+  if (!preview && requested.has('album') && requested.has('planet')) {
+    const album=panel.querySelector<HTMLButtonElement>('.album-open');
+    // The family selector publishes the new child's label after switching books.
+    queueMicrotask(()=>{ if (album?.isConnected) album.click(); });
+  }
   const study = requested.get('study');
   if (study === 'context' || study === 'browse' || study === 'lens') openSchool('', study === 'browse');
   if (requested.has('guide')) openColorGuide(root);

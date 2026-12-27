@@ -45,7 +45,8 @@ import { btn, icon, make, tint, lesson, liveInk } from './ui';
 import { landscape } from './landscape';
 import { places } from './places';
 import { decorate, friendNote, invite as planetInvite, lastIsland } from './planet';
-import { planets, unlocked } from './planetStory';
+import { planets, unlocked, finishedPlanet } from './planetStory';
+import { openKeepsake } from './planetBook';
 import { greeting } from './planetGreeting';
 import { morning } from './planetMorning';
 import { morningView } from './morningView';
@@ -385,6 +386,7 @@ export function mountWeek(
     const coursePath = make(area, 'div', 'choices');
     if (!actions.trial && lastIsland(log) >= 0)
       btn(coursePath, 'chip', '내 행성 꾸미기', () => openPlanet(), '✦ 내 행성 꾸미기');
+    if (!actions.trial && !previewing && lastIsland(log)>=0) albumButton(coursePath);
     if (progress.general) {
       btn(
         coursePath,
@@ -527,6 +529,7 @@ export function mountWeek(
       else if (permissions().boundary) navigate('100일 차로',area,nextChapter);
       else navigate('탐험 지도 보기',area,chart);
       const nav = make(area,'div','dawn-nav');
+      albumButton(nav);
       btn(nav,'chip','이 낱말로 꾸민 곳으로',()=>studio(selected()),'꾸민 곳으로');
       btn(nav,'chip','처음 화면으로',actions.home,'처음 화면으로');
       refresh();
@@ -551,6 +554,18 @@ export function mountWeek(
   }
   function planetPanel(area: HTMLElement, index: number, next?: number) {
     decorate(area, log, index, () => { if (!previewing) actions.save(); }, () => actions.tone(3,true));
+    if (!previewing && !actions.trial) {
+      const links=make(area,'div','album-links');
+      albumButton(links);
+      if (finishedPlanet(log)) {
+        btn(links,'chip album-book','나의 100일 그림책',()=>keepsake(true),'✦ 나의 100일 그림책');
+        if (index===99) {
+          const message=make(links,'strong','','우리가 만든 그림책이 완성됐어!');
+          links.prepend(message);
+          area.querySelector('.planet-wrap')?.before(links);
+        }
+      }
+    }
     const nav = make(area, 'div', 'planet-nav');
     btn(nav, 'chip', '오늘은 여기까지', actions.home, '오늘은 여기까지');
     if (next !== undefined && progress.canOpen(next))
@@ -573,6 +588,15 @@ export function mountWeek(
     make(sync,'span','sending','행성과 진도를 저장하고 있어요.');
     make(sync,'span','delayed','아직 이 기기에만 있어요. 연결되면 다시 저장할게요.');
     make(sync,'span','volatile','아직 저장하지 못했어요. 창을 닫지 말고 연결을 확인해 주세요.');
+  }
+  function keepsake(asBook=false) {
+    if (previewing || actions.trial || document.querySelector('.wv-keepsake[open]')) return;
+    if (finishedPlanet(log) && !log.editionV1) actions.save();
+    const author=document.querySelector('#malbit-home .account[data-sync]:not([data-sync=""]) .account-name')?.textContent;
+    openKeepsake(log,author||'나',asBook);
+  }
+  function albumButton(parent:HTMLElement) {
+    return btn(parent,'chip album-open','추억 앨범',()=>keepsake(),'추억 앨범');
   }
   function finish(index: number, day: Day) {
     region = days[index === days.length - 1 ? index : (progress.next ?? index)].region;

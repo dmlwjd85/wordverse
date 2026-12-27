@@ -19,12 +19,17 @@ const letters = Array.from({ length: 12 }, (_, i) => {
   return JSON.parse(readFileSync(path, 'utf8')) as Letter;
 });
 const builtAt = Date.now();
+let reader: string;
 export default defineConfig({
   base: '/wordverse/',
   plugins: [{
     name: 'bichum-release',
+    apply: 'build',
+    buildStart() {
+      reader = this.emitFile({type:'chunk', id:'./src/planetBook.ts', preserveSignature:'strict'});
+    },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'release.json', source: JSON.stringify({ builtAt }) });
+      this.emitFile({ type: 'asset', fileName: 'release.json', source: JSON.stringify({ builtAt, reader:this.getFileName(reader) }) });
     },
   }],
   define: {

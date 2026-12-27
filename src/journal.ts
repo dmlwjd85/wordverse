@@ -1,6 +1,6 @@
 import { teenRecord } from './teenSchedule';
 import { nameRecord, planetRecord } from './planetStory';
-import { replyRecord } from './planetReply';
+import { albumRecord, editionRecord, replyRecord } from './planetReply';
 import { replyDays } from './replyStats';
 import { insights } from './insights';
 import { friendDays } from './friendVisits';
@@ -102,6 +102,8 @@ export function combine(left: Journal, right: Journal): Journal {
       ...(day100Word ? { day100Word } : {}),
       ...planetRecord(steps, left.week.planetV1, right.week.planetV1),
       ...replyRecord(steps, koreaDay(), left.week.repliesV1, right.week.repliesV1),
+      ...albumRecord(steps, koreaDay(), left.week.albumV1, right.week.albumV1, left.week.repliesV1, right.week.repliesV1),
+      ...editionRecord(steps, left.week.editionV1, right.week.editionV1),
       ...nameRecord(steps, left.week.planetName, right.week.planetName),
       ...teenRecord(left.week.teenV1, right.week.teenV1),
       ...adultRecord(left.week.adultV1, right.week.adultV1),
@@ -216,7 +218,12 @@ export const validId = (id: string) => /^[a-f0-9]{32}$/.test(id);
 // Older tabs replace the entire lesson book. Keep decorations alongside it,
 // scoped to the same child and the same pre/post-reset generation.
 export function cloudJournal(book: Journal) {
-  const { planetV1, planetName, appDaysV1, studyStartV1, friendDaysV1, repliesV1, replyDaysV1, ...week } = book.week;
+  const { planetV1, planetName, appDaysV1, studyStartV1, friendDaysV1, repliesV1, replyDaysV1, albumV1, editionV1, ...week } = book.week;
+  const keepsakesV1 = albumV1 || editionV1 ? {
+    source: book.afterReset ? 'bookV2' : 'book',
+    ...(albumV1 ? {albumV1} : {}),
+    ...(editionV1 ? {editionV1} : {}),
+  } : undefined;
   const mailV1 = repliesV1 || replyDaysV1 ? {
     source: book.afterReset ? 'bookV2' : 'book',
     ...(repliesV1 ? {repliesV1} : {}),
@@ -233,7 +240,7 @@ export function cloudJournal(book: Journal) {
     ...(planetV1 ? {planetV1} : {}),
     ...(planetName ? {planetName} : {}),
   } : undefined;
-  return { book: { ...book, week }, ...(worldV1 ? {worldV1} : {}), ...(returnsV1 ? {returnsV1} : {}), ...(mailV1 ? {mailV1} : {}) };
+  return { book: { ...book, week }, ...(keepsakesV1 ? {keepsakesV1} : {}), ...(worldV1 ? {worldV1} : {}), ...(returnsV1 ? {returnsV1} : {}), ...(mailV1 ? {mailV1} : {}) };
 }
 
 function readChild(child: Record<string, unknown>) {
@@ -241,6 +248,11 @@ function readChild(child: Record<string, unknown>) {
   const result = journal(child[source]);
   if (source === 'bookV2') result.afterReset = true;
   const mail = object(child.mailV1);
+  const keepsakes = object(child.keepsakesV1);
+  const archive = keepsakes.source === source ? keepsakes : {};
+  Object.assign(result.week,
+    albumRecord(result.week.steps,koreaDay(),result.week.albumV1,archive.albumV1,mail.source===source ? mail.repliesV1 : undefined),
+    editionRecord(result.week.steps,result.week.editionV1,archive.editionV1));
   if (mail.source === source) {
     const week = result.week;
     Object.assign(week, replyRecord(week.steps,koreaDay(),week.repliesV1,mail.repliesV1),
