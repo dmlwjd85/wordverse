@@ -30,6 +30,7 @@ import {
 } from 'firebase/firestore/lite';
 import {
   journal,
+  cloudJournal,
   cleanName,
   mergeGuest,
   combine,
@@ -208,6 +209,13 @@ export function newId() {
   ).join('');
 }
 
+// Read only the signed-in family's existing document when returning to a device.
+export async function readerJournal(uid: string, id: string) {
+  const snapshot = await getDoc(owner(uid));
+  owner(uid);
+  return parseFamily(snapshot.data()).children.find(c => c.id === id)?.book;
+}
+
 // Update only the chosen child's nested fields. Re-read on contention so two
 // devices never overwrite a sibling, the bookshelf, purchases or 비춤 픽쳐북 edits.
 export function update(
@@ -237,9 +245,9 @@ export function update(
         throw new Error('duplicate');
       if ('create' in change) {
         if (doc.get(path()) !== undefined) throw new Error('duplicate');
-        const entry = { name, planet, createdAt: Date.now(), book: change.book };
-        tx.update(parent, path(), entry);
-        return { id, ...entry };
+        const entry = { name, planet, createdAt: Date.now() };
+        tx.update(parent, path(), { ...entry, ...cloudJournal(change.book) });
+        return { id, ...entry, book: change.book };
       }
       if (!child) throw new Error('missing');
       tx.update(parent, path('name'), name, path('planet'), planet);
@@ -254,12 +262,12 @@ export function update(
     // or a second device never pays twice. Guest work was done before signing in.
     const added = 'device' in change ? 0 : coinsEarned(child.book.week, book.week);
     const purse = doc.get(path(coinField));
+    const stored = cloudJournal(book);
+    const changes: unknown[] = [path('savedAt'), serverTimestamp()];
+    if (stored.worldV1) changes.push(path('worldV1'), stored.worldV1);
     if (added)
-      tx.update(
-        parent, path(active), book, path('savedAt'), serverTimestamp(),
-        path(coinField, 'got'), coinsGot(purse) + added,
-      );
-    else tx.update(parent, path(active), book, path('savedAt'), serverTimestamp());
+      changes.push(path(coinField, 'got'), coinsGot(purse) + added);
+    tx.update(parent, path(active), stored.book, ...changes);
     const balance = coinsLeft(purse) + added;
     return { ...child, book, balance, coins: { added, have: balance } };
   });

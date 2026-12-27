@@ -1,4 +1,5 @@
 import { teenRecord } from './teenSchedule';
+import { nameRecord, planetRecord } from './planetStory';
 import { insights } from './insights';
 import { adultRecord, cultureRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
@@ -81,19 +82,22 @@ export function combine(left: Journal, right: Journal): Journal {
       : left.week.steps[0] > right.week.steps[0]
         ? left
         : right;
+  const steps = left.week.steps.map((n, i) => {
+    if (i === 0 && n === 1 && right.week.steps[0] === 1 && left.week.below !== right.week.below)
+      return 2;
+    return Math.max(n, right.week.steps[i]);
+  });
   return {
     ...(latest.afterReset ? { afterReset: true as const } : {}),
     treasures: Array.from(new Set([...left.treasures, ...right.treasures])),
     week: {
-      steps: left.week.steps.map((n, i) => {
-        if (i === 0 && n === 1 && right.week.steps[0] === 1 && left.week.below !== right.week.below)
-          return 2;
-        return Math.max(n, right.week.steps[i]);
-      }),
+      steps,
       last: latest.week.last,
       ...(latest.week.retry?.length ? { retry: [...latest.week.retry] } : {}),
       below: firstDay.week.below,
       ...(day100Word ? { day100Word } : {}),
+      ...planetRecord(steps, left.week.planetV1, right.week.planetV1),
+      ...nameRecord(steps, left.week.planetName, right.week.planetName),
       ...teenRecord(left.week.teenV1, right.week.teenV1),
       ...adultRecord(left.week.adultV1, right.week.adultV1),
       ...cultureRecord(left.week.cultureV1, right.week.cultureV1),
@@ -202,6 +206,33 @@ export const validName = (name: string) =>
 export const validPlanet = (planet: unknown): planet is number =>
   typeof planet === 'number' && Number.isInteger(planet) && planet >= 0 && planet < 7;
 export const validId = (id: string) => /^[a-f0-9]{32}$/.test(id);
+
+// Older tabs replace the entire lesson book. Keep decorations alongside it,
+// scoped to the same child and the same pre/post-reset generation.
+export function cloudJournal(book: Journal) {
+  const { planetV1, planetName, ...week } = book.week;
+  const worldV1 = planetV1 || planetName ? {
+    source: book.afterReset ? 'bookV2' : 'book',
+    ...(planetV1 ? {planetV1} : {}),
+    ...(planetName ? {planetName} : {}),
+  } : undefined;
+  return { book: { ...book, week }, ...(worldV1 ? {worldV1} : {}) };
+}
+
+function readChild(child: Record<string, unknown>) {
+  const source = Object.hasOwn(child,'bookV2') ? 'bookV2' : 'book';
+  const result = journal(child[source]);
+  if (source === 'bookV2') result.afterReset = true;
+  const world = object(child.worldV1);
+  if (world.source === source) {
+    const week = result.week;
+    Object.assign(week,
+      planetRecord(week.steps, week.planetV1, world.planetV1),
+      nameRecord(week.steps, week.planetName, world.planetName));
+  }
+  return result;
+}
+
 export function parseFamily(data: unknown): Family {
   const user = object(data),
     profiles = object(user.wordverseV1);
@@ -221,9 +252,7 @@ export function parseFamily(data: unknown): Family {
       planet: child.planet,
       createdAt: time(child.createdAt),
       balance: coinsLeft(child[coinField]),
-      book: Object.hasOwn(child, 'bookV2')
-        ? { ...journal(child.bookV2), afterReset: true }
-        : journal(child.book),
+      book: readChild(child),
     });
   }
   children.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));

@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { journal } from './journal';
 import { family, update } from './picbook';
 import { resetMarker } from './memberReset';
+import { choose, namePlanet, picked, starName } from './planetStory';
 
 const mock = vi.hoisted(() => {
   const state = {
@@ -95,4 +96,48 @@ it('회원 본인 접속 시 두 프로필을 한 번에 초기화하고 이전 
   expect(state.writes).toBe(3);
   expect(state.data.bookshelf).toEqual(before.bookshelf);
   expect(state.data.nickname).toEqual(before.nickname);
+});
+
+it('기존 진도를 두 기기에서 꾸며도 일차별로 합쳐지고 이전 버전의 수업 저장 뒤에도 남는다', async () => {
+  const { state } = mock;
+  const a = 'a'.repeat(32), b = 'b'.repeat(32);
+  state.user.metadata.creationTime = '2026-12-25T00:00:00Z';
+  const original = { week: { steps: [...Array(37).fill(6), 2], last: 37 } };
+  const sibling = { name: '강', planet: 2, createdAt: 12, book: original };
+  state.data = { nickname: '가족', bookshelf: ['첫 책'], wordverseV1: {
+    [a]: { name: '하늘', planet: 1, createdAt: 11, book: original, coinsV1: { got: 37 } },
+    [b]: structuredClone(sibling),
+  }};
+  const first = (await family('member')).children[0].book;
+  const second = journal(first);
+  expect(choose(first.week,37,1)).toBe(false);
+  choose(first.week,0,1);
+  choose(first.week,36,0);
+  namePlanet(first.week,36);
+  choose(second.week,1,1);
+  await update('member',a,{book:first});
+  await update('member',a,{book:second});
+  const stored = state.data.wordverseV1[a];
+  expect(stored.coinsV1).toEqual({got:37});
+  expect(stored.book.week.steps.slice(0,38)).toEqual(original.week.steps);
+  expect(stored.book.week.planetV1).toBeUndefined();
+  expect(stored.worldV1.source).toBe('book');
+  stored.book = original;
+  const restored = (await family('member')).children[0].book;
+  expect([0,1,36].map(i=>picked(restored.week,i))).toEqual([1,1,0]);
+  expect(starName(restored.week)).toEqual(starName(first.week));
+  expect(state.data.wordverseV1[b]).toEqual(sibling);
+  expect(state.data.bookshelf).toEqual(['첫 책']);
+  stored.bookV2 = {week:{steps:[6,6]}};
+  const reset = (await family('member')).children[0].book;
+  expect(reset.week.planetV1).toBeUndefined();
+  expect(starName(reset.week)).toBe('');
+  choose(reset.week,0,2);
+  await update('member',a,{book:reset});
+  await update('member',a,{book:first});
+  const final = (await family('member')).children[0].book;
+  expect(stored.worldV1.source).toBe('bookV2');
+  expect(picked(final.week,0)).toBe(2);
+  expect(picked(final.week,1)).toBeUndefined();
+  expect(final.week.steps[2]).toBe(0);
 });

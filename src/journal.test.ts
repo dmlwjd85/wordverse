@@ -134,6 +134,27 @@ describe('픽쳐북과 연결한 아이의 우주', () => {
     await vi.waitFor(() => expect(mem.size).toBe(0));
     expect(send).toHaveBeenCalledWith(id, bookAt(3));
   });
+  it('오프라인 꾸미기를 재시작 후 다른 기기와 합치고 전송한 기록만 비운다', async () => {
+    const mem = new Map<string,string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k:string)=>mem.get(k),
+      setItem: (k:string,v:string)=>mem.set(k,v),
+      removeItem: (k:string)=>mem.delete(k),
+    });
+    const first = journal({week:{steps:[6], planetV1:{0:{pick:2,at:41}}}});
+    const other = journal({week:{steps:[6,6], planetV1:{1:{pick:1,at:49}}}});
+    const stale = new Outbox('test', async () => {throw Error('offline');}, () => {});
+    stale.stage(id, first);
+    stale.close();
+    const send = vi.fn(async (i:string,b:Journal)=>child(i,b));
+    const resumed = new Outbox('test',send,()=>{});
+    resumed.recover([child(id,other)]);
+    await vi.waitFor(()=>expect(mem.size).toBe(0));
+    expect(send.mock.calls[0][1].week.planetV1).toEqual({0:{pick:2,at:41},1:{pick:1,at:49}});
+    resumed.recover([child(id,other)]);
+    expect(send).toHaveBeenCalledTimes(1);
+    resumed.close();
+  });
   it('저장 실패 뒤 자동 재시도하며 같은 가족의 다른 아이를 막지 않는다', async () => {
     vi.useFakeTimers();
     const saved: string[] = [];

@@ -62,6 +62,7 @@ export function setupFamily(
   select: (book: Journal, access: Access, preview?: boolean) => void,
   school = false,
   locked = false,
+  syncPlanet?: (book: Journal) => void,
 ) {
   const trigger = root.querySelector<HTMLButtonElement>('.account')!;
   const dialog = make(root, 'dialog', 'family') as HTMLDialogElement;
@@ -356,7 +357,10 @@ export function setupFamily(
   function finishImport(child: Child, pending: PendingStudy) {
     linkedStudy(pending);
     deferImport = true;
-    if (!school && !mergeFrom) history.replaceState(history.state, '', '?start=1');
+    if (!school && !mergeFrom) {
+      const planet = new URLSearchParams(location.search).has('planet');
+      history.replaceState(history.state, '', planet ? '?planet=1' : '?start=1');
+    }
     enterProfile(child);
     if (mergeFrom) return;
     root.querySelector('.linked-notice')?.remove();
@@ -393,7 +397,8 @@ export function setupFamily(
         row,
         'span',
         '',
-        '푼 문제 ' + completed(book) + '개 · 별 ' + book.stars.found.length + '개',
+        '푼 문제 ' + completed(book) + '개 · 별 ' + book.stars.found.length + '개' +
+          (book.week.planetV1 ? ' · 꾸민 날 ' + Object.keys(book.week.planetV1).length + '일' : ''),
       );
     }
     make(
@@ -402,7 +407,7 @@ export function setupFamily(
       'family-foot',
       source === 'sample'
         ? '이번 체험만 연결해요. 기기에 있던 다른 기록은 그대로예요.'
-        : '같은 문제와 별은 한 번만 세요. 원래 기록은 이 기기에 남아요.',
+        : '같은 문제와 별은 한 번만 세요. 같은 날을 두 번 꾸몄다면 나중에 고른 그림을 남겨요. 원래 기록은 이 기기에 남아요.',
     );
     const alert = make(dialog, 'p', 'family-alert');
     alert.setAttribute('role', 'alert');
@@ -499,7 +504,7 @@ export function setupFamily(
         dialog,
         'p',
         'family-copy',
-        '아이의 별명과 행성을 골라 주세요. 탐험 진도와 발견한 별을 아이별로 모아 둘게요.',
+        '아이의 별명과 행성을 골라 주세요. 탐험 진도와 발견한 별, 꾸민 행성을 아이별로 모아 둘게요.',
       );
     if (fullAccess(data.access)) {
       const holder = make(dialog, 'div', 'preview-entry');
@@ -516,7 +521,7 @@ export function setupFamily(
         dialog,
         'p',
         'family-foot',
-        '아이마다 1일 차부터 시작해요. 별 여섯 개를 모으면 다음 수업이 바로 열려요.',
+        '다른 기기에서도 이 계정으로 로그인하고 같은 아이를 고르면 진도와 꾸민 행성이 이어져요.',
       );
     }
     if (mergeFrom)
@@ -706,6 +711,7 @@ export function setupFamily(
         const student = data.children.find((c) => c.id === result.room?.childId);
         if (!student) return location.replace('/picbook/school/');
         if (restore || changed || current?.id !== student.id) enter(student);
+        else acceptJournal(student.id, student.book);
         return;
       }
       const selected = data.children.find((c) => c.id === current?.id);
@@ -713,6 +719,7 @@ export function setupFamily(
       if (selected && current) {
         selected.book = combine(selected.book, current.book);
         current = selected; // Same reader, keep the current study signal.
+        if (!changed && !restarted) syncPlanet?.(selected.book);
       }
       if ((changed || restarted) && (current || previewing)) {
         if (current && selected) select(journal(selected.book), data.access);
@@ -806,6 +813,7 @@ export function setupFamily(
       next,
       async (id, book) => {
         const saved = await svc.update(next, id, { book });
+        if (uid === next) acceptJournal(id, saved.book);
         if (uid === next && 'coins' in saved) paid(id, saved.coins);
         return saved;
       },
@@ -845,7 +853,31 @@ export function setupFamily(
       void reload(false);
     }
   };
-  const resume = () => { if (!document.hidden) void queue?.flush(); };
+  function acceptJournal(id: string, saved: Journal) {
+    if (!current || current.id !== id || previewing) return;
+    if (saved.afterReset && !current.book.afterReset) {
+      void reload(false);
+      return;
+    }
+    current.book = combine(current.book, saved);
+    syncPlanet?.(current.book);
+  }
+  let refreshing = false;
+  async function resume() {
+    if (document.hidden) return;
+    void queue?.flush();
+    if (!uid || !current || previewing || refreshing || loading || !navigator.onLine) return;
+    const epoch = version, id = current.id;
+    refreshing = true;
+    try {
+      const latest = await svc.readerJournal(uid, id);
+      if (latest && version === epoch) acceptJournal(id, latest);
+    } catch {
+      // Never replace the local book or the outbox after a failed read.
+    } finally {
+      refreshing = false;
+    }
+  }
   window.addEventListener('online', resume);
   window.addEventListener('pageshow', resume);
   document.addEventListener('visibilitychange', resume);

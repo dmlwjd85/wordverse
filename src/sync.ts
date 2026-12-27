@@ -37,11 +37,14 @@ export class Outbox {
     }
   }
   recover(children: Child[]) {
+    if (this.closed) return;
     for (const child of children) {
-      const dirty = this.pending.get(child.id) ?? this.read(child.id);
+      const dirty = this.unsent(child.id);
       if (!dirty) continue;
       child.book = combine(child.book, dirty);
-      this.pending.set(child.id, child.book);
+      // A different device may have decorated more days since we went offline.
+      // Persist the exact snapshot flush() will compare before clearing it.
+      this.retain(child.id, child.book);
     }
     void this.flush();
   }
@@ -52,8 +55,15 @@ export class Outbox {
   stage(id: string, book: Journal) {
     if (this.closed) return;
     const copy = journal(book);
-    const older = this.pending.get(id) ?? this.read(id);
-    const value = older ? combine(older, copy) : copy;
+    const older = this.unsent(id);
+    this.retain(id, older ? combine(older, copy) : copy);
+    void this.flush();
+  }
+  private unsent(id: string) {
+    const a = this.pending.get(id), b = this.read(id);
+    return a && b ? combine(a,b) : a ?? b;
+  }
+  private retain(id: string, value: Journal) {
     this.pending.set(id, value);
     try {
       if (this.storage) this.storage.setItem(this.prefix + id, JSON.stringify(value));
@@ -61,7 +71,6 @@ export class Outbox {
     } catch {
       this.volatile = true;
     }
-    void this.flush();
   }
   async flush() {
     if (this.closed || this.running || !this.pending.size) return;

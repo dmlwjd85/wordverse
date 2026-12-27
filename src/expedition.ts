@@ -1,4 +1,5 @@
 import { teenRecord, type TeenRecord } from './teenSchedule';
+import { nameRecord, planetRecord, type PlanetLog, type PlanetName } from './planetStory';
 import { insights, type Insights } from './insights';
 import { adultRecord, cultureRecord, type AdultRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
@@ -165,6 +166,8 @@ export type Log = AdultRecord &
     general?: string[];
     retry?: string[];
     day100Word?: '귀가' | '동물';
+    planetV1?: PlanetLog;
+    planetName?: PlanetName;
     steps: number[];
     last: number;
     below: boolean;
@@ -185,6 +188,8 @@ export function readLog(raw: string | null, calendar = days): Log {
       last: Number.isInteger(data.last) && calendar[data.last] ? data.last : 0,
       below: data.below === true,
       ...(steps[99] >= 3 ? { day100Word } : {}),
+      ...planetRecord(steps, data.planetV1),
+      ...nameRecord(steps, data.planetName),
       ...(Array.isArray(data.retry) && data.retry.length
         ? {
             retry: [
