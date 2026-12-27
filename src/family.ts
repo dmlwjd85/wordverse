@@ -1,6 +1,8 @@
 import { setHunterReader } from './hunterDesk';
 import { clearSample, linkedStudy, pendingStudy, sameStudy, type PendingStudy } from './guestLink';
 import { report } from './report';
+import { showRetention } from './retentionView';
+import { koreaDay } from './studyVisits';
 import { fullAccess, guestNeedsLogin, type Access } from './access';
 import { art } from './sky';
 import { icon, btn, make } from './ui';
@@ -79,9 +81,20 @@ export function setupFamily(
   const drawer = root.querySelector<HTMLElement>('.drawer');
   const exercises = '.encounter, .teen-options, .general-options';
   const studying = () => !dialog.open && !!drawer?.querySelector(exercises);
+  let appDay = 0;
+  function visit() {
+    if (document.hidden || dialog.open || locked || previewing || !uid || !current) return;
+    const day = koreaDay();
+    if (appDay === day) return;
+    appDay = day;
+    root.dispatchEvent(new Event('app-visit'));
+  }
+  root.addEventListener('click', visit, true);
+  root.addEventListener('keydown', visit, true);
   if (drawer) {
     function attend() {
       if (document.hidden || !studying() || previewing || !current) return;
+      visit();
       study?.touch(Number(drawer?.querySelector<HTMLElement>('.encounter')?.dataset.studyDay) || 0);
       root.dispatchEvent(new Event('lesson-visit'));
     }
@@ -104,6 +117,7 @@ export function setupFamily(
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
   }
   function changeReader(child?: Child) {
+    appDay = 0;
     root.querySelector('.coin-notice')?.remove();
     study?.dispose();
     study = uid && child ? svc.studyPulse(uid, child.id) : undefined;
@@ -120,6 +134,7 @@ export function setupFamily(
     } : undefined);
   }
   let previewing = false;
+  let requestedStats = !school && new URLSearchParams(location.search).get('retention') === '1';
   const mergeFrom = !school && new URLSearchParams(location.search).get('merge');
   const returnHome = () =>
     location.replace(mergeFrom === 'bookshelf' ? '/picbook/bookshelf' : '/picbook/together/');
@@ -338,6 +353,7 @@ export function setupFamily(
     dialog.close();
     select(journal(child.book), data.access);
     showTitle();
+    visit();
   }
   function offerDeviceInstead(pending: PendingStudy, redisplay: () => void) {
     if (pending.source !== 'sample') return;
@@ -490,6 +506,29 @@ export function setupFamily(
     go.href = '/playground/';
     window.setTimeout(() => notice.remove(), 9000);
   }
+  function statistics() {
+    if (!uid || school || data?.access !== 'master') return;
+    const epoch = version, parent = uid;
+    frame('워드버스 · 마스터', '재방문율');
+    const panel = make(dialog, 'div', 'return-report');
+    const active = () => dialog.open && panel.isConnected && uid === parent &&
+      version === epoch && data?.access === 'master';
+    make(panel, 'p', 'family-copy', '아이들의 방문 날짜를 집계하고 있어요.').setAttribute('role', 'status');
+    const actions = make(dialog, 'div', 'return-actions');
+    action(actions, 'quiet-family', '계정으로', choose);
+    const again = action(actions, 'quiet-family', '새로고침', statistics);
+    again.disabled = true;
+    void svc.readRetention(parent, active).then(stats => {
+      if (stats && active()) showRetention(panel, stats);
+    }).catch(() => {
+      if (!active()) return;
+      panel.replaceChildren();
+      make(panel, 'p', 'family-alert', '집계하지 못했어요. 마스터 권한과 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    }).finally(() => { again.disabled = false; });
+  }
+  dialog.addEventListener('close', () => {
+    if (!dialog.open && dialog.querySelector('.return-report')) dialog.replaceChildren();
+  });
   function choose() {
     if (!data) return;
     frame(
@@ -506,6 +545,8 @@ export function setupFamily(
         'family-copy',
         '아이의 별명과 행성을 골라 주세요. 탐험 진도와 발견한 별, 꾸민 행성을 아이별로 모아 둘게요.',
       );
+    if (!school && data.access === 'master')
+      action(dialog, 'quiet-family return-open', '재방문율 보기', statistics);
     if (fullAccess(data.access)) {
       const holder = make(dialog, 'div', 'preview-entry');
       const peek = action(holder, 'quiet-family', '전체 수업 미리보기', preview);
@@ -710,6 +751,13 @@ export function setupFamily(
       const changed = data && result.access !== data.access;
       data = result;
       queue?.recover(data.children);
+      if (restore && requestedStats) {
+        requestedStats = false;
+        if (data.access === 'master') return statistics();
+        choose();
+        make(dialog, 'p', 'family-alert', '재방문율은 마스터 계정에서 확인할 수 있어요.');
+        return;
+      }
       if (school) {
         const student = data.children.find((c) => c.id === result.room?.childId);
         if (!student) return location.replace('/picbook/school/');
@@ -771,6 +819,7 @@ export function setupFamily(
   }
   function session(next: string | null) {
     if (ready && uid === next) return;
+    if (dialog.querySelector('.return-report')) dialog.replaceChildren();
     const initial = !ready;
     root.querySelector('.linked-notice')?.remove();
     ready = true;
@@ -807,7 +856,7 @@ export function setupFamily(
       if (school) return location.replace('/picbook/school/');
       const requested = new URLSearchParams(location.search).get('login') === '1';
       if (initial && requested) history.replaceState(history.state, '', '?start=1');
-      if (initial && (dialog.open || requested)) signIn();
+      if (initial && (dialog.open || requested || requestedStats)) signIn();
       else dialog.close();
       return;
     }
@@ -868,6 +917,7 @@ export function setupFamily(
   let refreshing = false;
   async function resume() {
     if (document.hidden) return;
+    visit();
     void queue?.flush();
     if (!uid || !current || previewing || refreshing || loading || !navigator.onLine) return;
     const epoch = version, id = current.id;

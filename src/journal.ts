@@ -210,19 +210,32 @@ export const validId = (id: string) => /^[a-f0-9]{32}$/.test(id);
 // Older tabs replace the entire lesson book. Keep decorations alongside it,
 // scoped to the same child and the same pre/post-reset generation.
 export function cloudJournal(book: Journal) {
-  const { planetV1, planetName, ...week } = book.week;
+  const { planetV1, planetName, appDaysV1, studyStartV1, ...week } = book.week;
+  const returnsV1 = appDaysV1 || studyStartV1 ? {
+    source: book.afterReset ? 'bookV2' : 'book',
+    ...(appDaysV1 ? {appDaysV1} : {}),
+    ...(studyStartV1 ? {studyStartV1} : {}),
+  } : undefined;
   const worldV1 = planetV1 || planetName ? {
     source: book.afterReset ? 'bookV2' : 'book',
     ...(planetV1 ? {planetV1} : {}),
     ...(planetName ? {planetName} : {}),
   } : undefined;
-  return { book: { ...book, week }, ...(worldV1 ? {worldV1} : {}) };
+  return { book: { ...book, week }, ...(worldV1 ? {worldV1} : {}), ...(returnsV1 ? {returnsV1} : {}) };
 }
 
 function readChild(child: Record<string, unknown>) {
   const source = Object.hasOwn(child,'bookV2') ? 'bookV2' : 'book';
   const result = journal(child[source]);
   if (source === 'bookV2') result.afterReset = true;
+  const visits = object(child.returnsV1);
+  if (visits.source === source) {
+    const {appDaysV1, studyStartV1} = visits;
+    Object.assign(result.week, insights(result.week, {
+      appDaysV1: Array.isArray(appDaysV1) ? appDaysV1 : [],
+      studyStartV1: Array.isArray(studyStartV1) ? studyStartV1 : [],
+    }));
+  }
   const world = object(child.worldV1);
   if (world.source === source) {
     const week = result.week;

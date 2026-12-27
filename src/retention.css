@@ -1,0 +1,33 @@
+#malbit-home .return-tabs {
+  display:flex; border:1px solid #7189cb77; padding:4px; gap:4px;
+  background:#0c1634; border-radius:16px;
+}
+#malbit-home .return-tabs button {
+  flex:1; min-height:42px; font-size:15px; font-weight:700; color:#c6d6ff;
+  border-radius:12px; white-space:nowrap;
+}
+#malbit-home .return-tabs [aria-pressed=true] {background:#cfecff; color:#112951}
+#malbit-home .return-copy, #malbit-home .return-foot {
+  color:#c6d4ef; font-size:14px; line-height:1.55; margin:12px 0;
+}
+#malbit-home .return-filters, #malbit-home .return-title, #malbit-home .return-detail {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px;
+}
+#malbit-home .return-filters {font-size:14px; color:#dbe8ff}
+#malbit-home .return-filters select {
+  color-scheme:dark; border-radius:10px; background:#152249; color:#eff7ff;
+  border:1px solid #7798d599; padding:8px; font:inherit; min-height:40px;
+}
+#malbit-home .return-results {margin-top:12px; display:grid; gap:8px; font-variant-numeric:tabular-nums}
+#malbit-home .return-row {--ink:#86efce; border-radius:16px; background:#ffffff0b; padding:10px 16px}
+#malbit-home .return-row:nth-child(2) {--ink:#96caff}
+#malbit-home .return-row:nth-child(3) {--ink:#ffd58e}
+#malbit-home .return-title {font-size:17px}
+#malbit-home .return-title b {font-size:23px; color:var(--ink)}
+#malbit-home .return-track {background:#6176aa4d; border-radius:5px; margin:7px 0; height:5px}
+#malbit-home .return-track div {background:var(--ink); height:100%; border-radius:inherit}
+#malbit-home .return-detail {font-size:14px; color:#d1ddfb}
+#malbit-home .return-foot strong {color:#f7fbff}
+#malbit-home .return-foot p {margin:5px 0}
+#malbit-home .family .return-actions {display:flex; gap:10px}
+#malbit-home .return-actions button {flex:1}

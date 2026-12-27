@@ -44,12 +44,14 @@ import { art } from './sky';
 import { btn, icon, make, tint, lesson, liveInk } from './ui';
 import { landscape } from './landscape';
 import { places } from './places';
-import { decorate, invite as planetInvite, lastIsland } from './planet';
-import { planets } from './planetStory';
+import { decorate, friendNote, invite as planetInvite, lastIsland } from './planet';
+import { planets, unlocked } from './planetStory';
+import { greeting } from './planetGreeting';
 
 const trialLength = 2;
 interface WeekActions {
   home: () => void;
+  greet?: boolean;
   guestAttempt?: (index: number) => void;
   trial?: { exit: () => void; next: () => void; carry?: () => boolean };
   save: () => void;
@@ -117,6 +119,8 @@ export function mountWeek(
   openGeneral: boolean | 'teen' | 'culture' = false,
 ) {
   const host = panel.parentElement!;
+  const dayIndex = day;
+  let welcome = actions.greet && !actions.trial && !previewing && !entry?.book ? greeting(log) : undefined;
   const feedback = host.querySelector<HTMLElement>('.live')!;
   function scene(mode: string, index?: number) {
     stopAnswerReading();
@@ -370,6 +374,10 @@ export function mountWeek(
           : next + 1 + '일 차 ' + days[next].count + '문제를 맞히면 ' + (next + 2) + '일 차가 열려!';
       make(area, 'p', 'chart-note', message);
     }
+    if (welcome) {
+      friendNote(area, log, openPlanet);
+      welcome = undefined;
+    }
     if (!actions.trial && !previewing) deskButton(area, log);
     const coursePath = make(area, 'div', 'choices');
     if (!actions.trial && lastIsland(log) >= 0)
@@ -499,11 +507,17 @@ export function mountWeek(
     for (let n = 0; n < total; n++) make(stars, 'i', n < step ? 'lit' : '', '✦');
     return stars;
   }
-  function openPlanet() {
-    const last = lastIsland(log);
+  function openPlanet(index?: number) {
+    const last = index !== undefined && unlocked(log, index) ? index : lastIsland(log);
     if (last < 0 || actions.trial) return chart();
     const area = scene('planet-studio', last);
     title(area, '낱말로 만든 나의 행성');
+    if (index === undefined && welcome) {
+      const card = friendNote(area, log, openPlanet);
+      area.addEventListener('click', () => card?.remove(), { once: true });
+      area.addEventListener('planet-update', () => card?.remove(), { capture: true, once: true });
+    }
+    welcome = undefined;
     planetPanel(area, last, progress.next);
     btn(area, 'rewind', '탐험 지도 보기', chart, '탐험 지도 보기');
     refresh();
@@ -680,7 +694,10 @@ export function mountWeek(
       showPicture(!!original);
       const action = make(area, 'div', 'story');
       const question = make(action, 'div', 'question');
-      if (!actions.trial && n === 0 && index < planets.length)
+      if (welcome && index === dayIndex) {
+        lesson(make(question, 'small', 'planet-call'), welcome.speaker + ' “' + welcome.message + '”');
+        welcome = undefined;
+      } else if (!actions.trial && n === 0 && index < planets.length)
         make(question, 'small', 'planet-call', planetInvite(log,index));
       const puzzle = make(action, 'div', 'puzzle');
       const vista = make(puzzle, 'div', 'orb-scene');
@@ -907,7 +924,7 @@ export function mountWeek(
   }
   if (openGeneral === 'teen') teen();
   else if (openGeneral) general(openGeneral === 'culture');
-  else if (entry?.planet) openPlanet();
+  else if (entry?.planet) openPlanet(day);
   else if (entry?.book) void readBook(entry.month);
   else if (day === undefined) chart();
   else void launch(day);

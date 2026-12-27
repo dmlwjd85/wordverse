@@ -5,6 +5,7 @@ import { namePlanet, starLabel, starName } from './planetStory';
 import { moving } from './motion';
 import { planetSVG, portrait } from './planetArt';
 import { buddy, choose, districtOf, districts, finishedPlanet, friends, picked, planets, regionProgress, teaser, unlocked, type PlanetBook } from './planetStory';
+import { greeting } from './planetGreeting';
 import './planet.css';
 
 export function lastIsland(book: PlanetBook) {
@@ -25,14 +26,27 @@ export function invite(book: PlanetBook, index: number) {
   ][index];
 }
 
-export function planetWelcome(stage: HTMLElement, book: PlanetBook, open: () => void) {
+export function friendNote(parent: HTMLElement, book: PlanetBook, open: (index: number) => void) {
+  const note = greeting(book);
+  if (!note) return;
+  const card = btn(parent, 'planet-hello', '', () => open(note.index));
+  card.removeAttribute('aria-label');
+  if (note.who !== undefined) make(card, 'span', 'hello-friend').innerHTML = portrait(note.who);
+  const text = make(card, 'span', 'hello-text');
+  const head = make(text, 'span', 'hello-head', note.speaker + ' · ' + note.when);
+  make(head, 'span', '', (note.index + 1) + '일 차 다시 보기 ›');
+  lesson(make(text, 'span', 'hello-message'), note.message);
+  return card;
+}
+
+export function planetWelcome(stage: HTMLElement, book: PlanetBook, open: (day?: number) => void) {
   const latest = lastIsland(book);
   if (latest < 0) return;
   const day=latest+1;
   const yearDone=finishedPlanet(book,365);
   const caption=yearDone?'나의 첫 책 · 내 행성 꾸미기':
     isOccasion(day) && finishedPlanet(book,day)?'내 행성 · '+occasions[day]:'내 행성 꾸미기';
-  const art = btn(stage, 'planet-return', caption, open);
+  const art = btn(stage, 'planet-return', caption, () => open());
   art.innerHTML = yearDone?yearTree(book):planetSVG(book);
   make(art, 'span', '', caption);
   stage.querySelector('.wish')?.replaceWith(art);
@@ -41,7 +55,11 @@ export function planetWelcome(stage: HTMLElement, book: PlanetBook, open: () => 
     h.textContent = picked(book, 0) === undefined ? '내 행성에 놀러 갈까?' : buddy(book) + '의 행성에 온 걸 환영해!';
     const name=starName(book);
     if(name) h.textContent=name+'에 돌아왔구나!';
-    if (latest<planets.length-1 && !book.steps[latest+1]) h.after(make(stage, 'p', 'planet-reminder', invite(book, latest + 1)));
+    const card = friendNote(stage, book, open);
+    if (card) {
+      h.textContent = name ? name + '에 돌아왔구나!' : '다시 만나서 반가워!';
+      h.after(card);
+    } else if (latest<planets.length-1 && !book.steps[latest+1]) h.after(make(stage, 'p', 'planet-reminder', invite(book, latest + 1)));
   }
   stage.classList.add('has-planet');
 }

@@ -361,3 +361,41 @@
   #malbit-home .festival-actions .chip {padding:3px;font-size:15px}
   #malbit-home .planet-days.triple button {min-height:36px}
 }
+
+#malbit-home button.planet-hello {
+  display:flex;
+  text-align:left;
+  width:min(100%,490px);
+  min-height:0;
+  height:auto;
+  flex:none;
+  gap:10px;
+  align-items:center;
+  padding:12px 17px;
+  border:1px solid #99e8ff78;
+  border-radius:22px;
+  background:linear-gradient(120deg,#173965f7,#191e4ef5);
+  box-shadow:0 6px 22px #0509274d,inset 0 1px #ffffff21;
+  color:#fff;
+  word-break:keep-all;
+  white-space:normal;
+  line-height:1.5;
+  font-size:clamp(15px,1.85cqw,17px);
+  font-weight:600;
+}
+#malbit-home button.planet-hello:is(:hover,:focus-visible) {border-color:#b9f8ff}
+#malbit-home .hello-friend {flex:none;width:clamp(43px,8cqw,62px)}
+#malbit-home .hello-friend svg {width:100%;display:block}
+#malbit-home .hello-text {display:block;flex:1}
+#malbit-home .hello-head {
+  display:flex;justify-content:space-between;gap:2px 6px;flex-wrap:wrap;
+  color:#a6eeff;font-weight:750;font-size:14px;margin-bottom:4px;
+}
+#malbit-home .hello-head span {color:#ffda8f}
+#malbit-home .arrival:has(.planet-hello) {gap:10px}
+#malbit-home .arrival:has(.planet-hello) button.planet-return {width:clamp(194px,min(48svh,91cqw),490px)}
+@media (max-height:720px) {
+  #malbit-home .arrival:has(.planet-hello) button.planet-return {width:min(35svh,84cqw);min-width:170px}
+  #malbit-home button.planet-hello {gap:7px;padding:9px 12px}
+  #malbit-home .hello-head {font-size:13px}
+}

@@ -2,7 +2,7 @@ import { treeRoots } from './malbitKeys';
 import { reach } from './guestStudy';
 import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
-import { visitLesson } from './studyVisits';
+import { visitApp, visitLesson } from './studyVisits';
 import { deskButton } from './hunterDesk';
 import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
@@ -983,6 +983,7 @@ function read(k = 0) {
   render();
   refresh();
 }
+let greetingOnEntry = false;
 function show(
   next: Page,
   wide = false,
@@ -991,6 +992,8 @@ function show(
   entry?: { month: number; book: boolean; planet?: boolean },
   general: boolean | 'teen' | 'culture' = false,
 ) {
+  const greet = greetingOnEntry;
+  greetingOnEntry = false;
   close();
   stopAnswerReading();
   cancelStudy(timer);
@@ -1029,8 +1032,8 @@ function show(
       tone,
     );
     if (!trial && progress.recordable)
-      planetWelcome(q('.arrival'), book.week, () =>
-        show('week',false,undefined,undefined,{month:0,book:false,planet:true}));
+      planetWelcome(q('.arrival'), book.week, (index) =>
+        show('week',false,index,undefined,{month:0,book:false,planet:true}));
     window.dispatchEvent(new Event('bichum:home'));
   }
   root
@@ -1056,6 +1059,7 @@ function show(
       panel,
       {
         home: () => show('arrival'),
+        greet,
         trial: trial ? {
           carry: school ? undefined : () => carrySample(book),
           exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
@@ -1241,11 +1245,15 @@ q('[data-place="week"] span').textContent = days.length + '일 탐험';
 root.addEventListener('lesson-visit', () => {
   if (!trial && progress.recordable && visitLesson(book.week)) save();
 });
+root.addEventListener('app-visit', () => {
+  if (!trial && progress.recordable && visitApp(book.week)) persist?.(book);
+});
 const persist = trial ? undefined : setupFamily(root, switchBook, school, protectedGuest, syncPlanet);
 setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
 sky.resize();
 function openRequested(preview = false) {
   if (trial) return show('week', false, 0, false);
+  greetingOnEntry = !preview;
   const requested = new URLSearchParams(location.search);
   const dayNumber = Number(requested.get('day'));
   const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));

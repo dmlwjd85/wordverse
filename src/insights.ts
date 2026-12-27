@@ -1,6 +1,6 @@
 import { malbitKey } from './malbitKeys';
 
-import { koreaDay, visitDays, type Visits } from './studyVisits';
+import { firstWindow, koreaDay, visitDays, type Visits } from './studyVisits';
 export type Insights = Visits & {
   piecesV1?: Record<string, number>;
   echoV1?: Record<string, number>;
@@ -17,7 +17,10 @@ export function noteAttempt(log: Insights, day: number, flag: number) {
 }
 
 export function insights(...logs: Insights[]): Insights {
-  const visits = visitDays(koreaDay(), ...logs);
+  const today = koreaDay();
+  const visits = visitDays(today, ...logs);
+  const start = firstWindow(today, ...logs.flatMap(log => [log.studyStartV1, log.studyDaysV1]));
+  const app = firstWindow(today, ...logs.map(log => log.appDaysV1));
   const roots = new Set<string>();
   const merged: Insights = {};
   for (const log of logs) {
@@ -48,6 +51,8 @@ export function insights(...logs: Insights[]): Insights {
     }
   }
   if (visits.length) merged.studyDaysV1 = visits;
+  if (start.length) merged.studyStartV1 = start;
+  if (app.length) merged.appDaysV1 = app;
   if (roots.size) merged.openedV1 = [...roots];
   return merged;
 }

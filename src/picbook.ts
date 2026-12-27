@@ -3,6 +3,7 @@ import { recorder } from './guestStudy';
 import { readCoupon, voucherId } from './couponClock';
 import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
+import { retention } from './retention';
 import { appendCoin, logField } from './coinLog';
 import { coinField, rewardedLessons, coinsGot, coinsLeft } from './coins';
 import { googleAvailable } from './lib/googleAvailability';
@@ -20,6 +21,11 @@ import {
   FieldPath,
   getDoc,
   getDocs,
+  query,
+  orderBy,
+  documentId,
+  startAfter,
+  limit,
   collection,
   serverTimestamp,
   Timestamp,
@@ -113,6 +119,31 @@ export async function classroom(uid: string) {
   if (!room.exists() || room.get('open') !== true || room.get('until')?.toMillis() <= Date.now())
     return;
   return { childId: String(member.get('childId')), until: Number(room.get('until').toMillis()) };
+}
+// Read on demand only. Firestore independently restricts users.list to admins.
+// Reduce each page immediately. No individual records are returned to the view.
+export async function readRetention(uid: string, active: () => boolean) {
+  owner(uid);
+  if (!(await getDoc(doc(db, 'admins', uid))).exists()) throw Error('permission-denied');
+  const summary = retention();
+  const size = 60;
+  let cursor = '';
+  while (active()) {
+    owner(uid);
+    const request = query(collection(db, 'users'), orderBy(documentId()),
+      ...(cursor ? [startAfter(cursor)] : []), limit(size));
+    const page = await getDocs(request);
+    owner(uid);
+    if (!active()) return;
+    for (const row of page.docs) {
+      const profiles = row.get('wordverseV1');
+      if (profiles) {
+        for (const child of parseFamily({ wordverseV1: profiles }).children) summary.add(child.book.week);
+      }
+      cursor = row.id;
+    }
+    if (page.size < size) return summary;
+  }
 }
 export async function learned(uid: string) {
   owner(uid);
@@ -267,6 +298,7 @@ export function update(
     const stored = cloudJournal(book);
     const changes: unknown[] = [path('savedAt'), serverTimestamp()];
     if (stored.worldV1) changes.push(path('worldV1'), stored.worldV1);
+    if (stored.returnsV1) changes.push(path('returnsV1'), stored.returnsV1);
     const got = coinsGot(purse) + added;
     const balance = coinsLeft({ ...purse, got });
     if (added) {
