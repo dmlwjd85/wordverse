@@ -1,0 +1,113 @@
+#malbit-home .star-return-slot:empty { display:none }
+#malbit-home .star-return-slot { width:min(100%, 392px) }
+#malbit-home .coin-notice {
+  position:fixed;
+  inset:max(10px,env(safe-area-inset-top)) 0 auto;
+  margin:auto;
+  z-index:50;
+  display:grid;
+  grid-template-columns:72px minmax(0,1fr) 32px;
+  align-items:center;
+  gap:8px 9px;
+  box-sizing:border-box;
+  width:min(382px,94vw);
+  padding:10px 12px 12px;
+  border:1px solid #ffdd87;
+  border-radius:25px;
+  color:#fff;
+  background:radial-gradient(ellipse at 5% 2%,#3f5488,transparent 60%),linear-gradient(145deg,#212c58,#111936);
+  text-align:left;
+  text-shadow:none;
+  box-shadow:inset 0 0 0 3px #ffffff0b,0 6px 24px #080c2559;
+  font-size:16px;
+  line-height:1.4;
+  font-weight:700;
+}
+#malbit-home .coin-notice.reward-docked {
+  position:relative; inset:auto; z-index:auto;
+  grid-template-columns:72px minmax(0,1fr);
+  width:100%;
+}
+#malbit-home .reward-text { display:grid; gap:3px; overflow-wrap:anywhere; word-break:keep-all }
+#malbit-home .reward-text strong { color:#fff0ad; font-size:clamp(16px,4.4vw,19px); font-weight:900; letter-spacing:-.04em }
+#malbit-home .reward-text span { color:#e0eaff; font-size:14px }
+#malbit-home .reward-close {
+  grid-column:-2; grid-row:1;
+  color:#e5eaff; font:24px/1 system-ui; border:0; background:#ffffff12; border-radius:50%;
+  width:34px; height:34px; padding:0; cursor:pointer; align-self:start;
+}
+#malbit-home .reward-link {
+  grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:9px;
+  color:#37250f; background:linear-gradient(#fff5be,#ffd469); font-size:16px;
+  border-radius:15px; min-height:44px; font-weight:900; text-decoration:none; letter-spacing:-.035em;
+  box-shadow:inset 0 -3px 0 #e9a43b; text-align:center;
+}
+#malbit-home .reward-link::after { content:'›'; font:800 22px/1 system-ui }
+#malbit-home .reward-link:hover { filter:brightness(1.08) }
+#malbit-home .coin-notice :focus-visible { outline:3px solid #80f7ff; outline-offset:2px }
+#malbit-home .reward-art {
+  position:relative; width:72px; height:61px; display:block; pointer-events:none;
+  background:radial-gradient(ellipse,#ffe3974d 0,transparent 70%);
+}
+#malbit-home .reward-book {
+  position:absolute; bottom:3px; left:6px; width:58px; height:46px; border-radius:8px 10px 9px 8px;
+  background:#164e85; transform:rotate(-8deg); box-shadow:0 4px 0 #0a244b,0 8px 8px #090e3544;
+}
+#malbit-home .reward-pages {
+  position:absolute; inset:3px 3px 0 4px; border-radius:6px;
+  background:linear-gradient(#fff9e0 0 6%,#fac881 6% 9%,#fff7ce 9% 15%,#5e545e 15% 24%,#fff 24%);
+}
+#malbit-home .reward-cover {
+  position:absolute; inset:11px 0 -1px; border-radius:5px 5px 8px 7px;
+  display:grid; place-items:center; font-size:12px; font-weight:900; color:#08345f;
+  background:linear-gradient(110deg,#8bf9da,#58ceee); border-top:2px solid #d9fff5;
+  box-shadow:inset 4px 0 #1c7ca0,inset 0 -3px #25a2c9;
+}
+#malbit-home .reward-flight {
+  position:absolute; left:21px; top:-4px; width:32px; height:32px;
+  filter:drop-shadow(0 2px 0 #db7419) drop-shadow(0 0 6px #ffdb66);
+}
+#malbit-home .reward-star {
+  display:block; width:100%; height:100%;
+  clip-path:polygon(50% 0,65% 31%,100% 37%,75% 62%,81% 97%,50% 80%,18% 97%,24% 62%,0 37%,35% 31%);
+  background:radial-gradient(circle at 37% 31%,white 2%,#fff5a0 18%,#ffcf31 57%,#ff911a);
+}
+#malbit-home .reward-spark { position:absolute; left:31px; top:12px; font:17px/1 system-ui; color:#fff5a8; opacity:0 }
+#malbit-home:not(.still) .coin-notice:not(.reward-settled) .reward-flight {
+  animation:wv-bank-flight 1.54s both;
+}
+#malbit-home:not(.still) .coin-notice:not(.reward-settled) .reward-book {
+  animation:wv-bank-bounce .54s .97s ease-out;
+}
+#malbit-home:not(.still) .coin-notice:not(.reward-settled) .reward-spark {
+  animation:wv-bank-spark .59s .99s ease-out;
+}
+@keyframes wv-bank-flight {
+  0% { transform:translate(min(30vw,128px), 25svh) scale(.25) rotate(-60deg); opacity:0 }
+  16% { transform:translate(min(35vw,150px), 20svh) scale(1.55) rotate(5deg); opacity:1; animation-timing-function:ease-in }
+  38% { transform:translate(min(32vw,134px), 10svh) scale(1.5) rotate(80deg) }
+  54% { transform:translate(37px, -9px) scale(1.25) rotate(300deg); animation-timing-function:ease-in }
+  68% { transform:translate(0,20px) scale(.15) rotate(360deg); opacity:0 }
+  74% { transform:translate(0,16px) scale(.3); opacity:0 }
+  89% { transform:translate(0,-4px) scale(1.15); opacity:1 }
+  100% { transform:none; opacity:1 }
+}
+@keyframes wv-bank-bounce {
+  27% { transform:translateY(4px) scale(1.09,.86) rotate(-3deg) }
+  63% { transform:translateY(-4px) scale(.98,1.07) rotate(-11deg) }
+}
+@keyframes wv-bank-spark {
+  0% { transform:rotate(var(--turn)) translateX(8px) scale(.35); opacity:0 }
+  32% { opacity:1 }
+  100% { transform:rotate(var(--turn)) translateX(45px) scale(.75); opacity:0 }
+}
+@media(max-width:360px) {
+  #malbit-home .coin-notice { column-gap:4px; padding:9px }
+  #malbit-home .reward-text span { font-size:13px }
+}
+@media(max-height:510px) and (min-width:620px) {
+  #malbit-home .coin-notice:not(.reward-docked) {
+    grid-template-columns:72px 1fr auto 36px; width:min(610px,96vw); padding:6px 10px;
+  }
+  #malbit-home .coin-notice:not(.reward-docked) .reward-link { grid-column:3; padding:0 14px }
+}

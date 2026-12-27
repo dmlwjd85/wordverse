@@ -577,6 +577,7 @@ export function mountWeek(
     top(area, index, days[index].count);
     if (!personal) icon(planet(area, index), 'check');
     title(area, progress.next === undefined ? allDone : days[index].name + ' 탐험 완료!');
+    if (!previewing && !actions.trial) make(area, 'div', 'star-return-slot');
     if (personal) planetPanel(area, index, index+1);
     if (!actions.trial && !previewing && [3,10,30,60,100,180,365].includes(index+1))
       deskButton(area, log);

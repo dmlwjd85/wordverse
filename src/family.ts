@@ -22,6 +22,8 @@ import {
   type Child,
   type Family,
 } from './journal';
+import { incomingGame, gameForReader } from './starGame';
+import { starReward } from './starReward';
 import type { Coins } from './coins';
 import { Outbox, type SyncState } from './sync';
 import './family.css';
@@ -78,6 +80,13 @@ export function setupFamily(
   // Only a lesson in the foreground counts. The family dialog, map, preview
   // and login screens must never make a child look active.
   let study: ReturnType<Service['studyPulse']> | undefined;
+  let game = school ? undefined : incomingGame();
+  let reward: ReturnType<typeof starReward> | undefined;
+  const dockReward = (justCredited = false) => {
+    if (!reward) return;
+    const slot = root.querySelector<HTMLElement>('.camp .star-return-slot');
+    if (slot) reward.dock(slot, justCredited);
+  };
   const drawer = root.querySelector<HTMLElement>('.drawer');
   const exercises = '.encounter, .teen-options, .general-options';
   const studying = () => !dialog.open && !!drawer?.querySelector(exercises);
@@ -108,6 +117,7 @@ export function setupFamily(
     document.addEventListener('visibilitychange', attend);
     let lesson: Element | null = null;
     new MutationObserver(() => {
+      dockReward();
       const next = drawer.querySelector(exercises);
       if (lesson === next) return;
       if (!next) opening = false;
@@ -127,7 +137,9 @@ export function setupFamily(
   }
   function changeReader(child?: Child) {
     appDay = 0;
-    root.querySelector('.coin-notice')?.remove();
+    reward?.clear();
+    reward = undefined;
+    if (child || current || previewing) game = gameForReader(game, uid, child?.id);
     study?.dispose();
     study = uid && child ? svc.studyPulse(uid, child.id) : undefined;
     current = child;
@@ -507,13 +519,10 @@ export function setupFamily(
     const reader = data?.children.find((child) => child.id === id);
     if (reader) reader.balance = have;
     if (!added || current?.id !== id) return;
-    root.querySelector('.coin-notice')?.remove();
-    const notice = make(root, 'div', 'coin-notice');
-    notice.setAttribute('role', 'status');
-    make(notice, 'span', '', '놀이터 별 ' + added + '개를 받았어! 지금 ' + have + '개');
-    const go = make(notice, 'a', '', '놀이터 가기') as HTMLAnchorElement;
-    go.href = '/playground/';
-    window.setTimeout(() => notice.remove(), 9000);
+    reward?.clear();
+    reward = starReward(root, { added, have }, gameForReader(game, uid, id));
+    game = undefined;
+    dockReward(true);
   }
   function statistics() {
     if (!uid || school || data?.access !== 'master') return;
@@ -830,6 +839,7 @@ export function setupFamily(
     if (ready && uid === next) return;
     if (dialog.querySelector('.return-report')) dialog.replaceChildren();
     const initial = !ready;
+    if (!initial || !next || next !== game?.uid) game = undefined;
     root.querySelector('.linked-notice')?.remove();
     ready = true;
     version++;
