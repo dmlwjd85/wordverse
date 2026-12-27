@@ -376,9 +376,25 @@ export function studyPulse(uid: string, reader: string) {
         ).slice(-15);
         const next: Record<string, unknown> = Object.fromEntries(others);
         if (active) next[slot] = { reader, at: serverTimestamp(), ...(day ? { day } : {}) };
+        // Keep a server timestamp for each of the last three reporting windows.
+        // A new lesson after 21:00 must not erase the child's previous attendance.
+        const activity: Record<string, unknown> = {};
+        if (active && /^[a-f0-9]{32}$/.test(reader)) {
+          const field = 'studyWindowsV1.' + reader;
+          const last = snapshot.get(field);
+          const windows = new Map<number, Timestamp>();
+          for (const at of [last?.at, last?.previous, last?.older]) {
+            if (!(at instanceof Timestamp)) continue;
+            const key = Math.floor((at.toMillis() - 43200000) / 86400000);
+            if (!windows.has(key)) windows.set(key, at);
+          }
+          const [previous, older] = windows.values();
+          activity[field] = { at: serverTimestamp(), ...(previous && { previous }), ...(older && { older }) };
+        }
         // A single indexed timestamp lets the master find active families
         // beyond the loaded page without scanning the entire directory.
         tx.update(user, {
+          ...activity,
           studyNowV1: Object.keys(next).length ? next : deleteField(),
           ...(active ? { studyLastV1: serverTimestamp() } : {}),
         });
