@@ -87,7 +87,7 @@ export function renderMeanings(
     });
     row.removeAttribute('aria-label');
     const ch = make(row, 'b', 'dict-orb', sound);
-    tint(ch, grade - 1);
+    tint(ch, grade - 1, sound + root);
     const label = make(row, 'span');
     make(label, 'strong', '', hun);
     make(label, 'small', '', grade + '단계');
@@ -101,7 +101,7 @@ export function renderMeanings(
     if (audible) play(entry.grade - 1);
     detail.replaceChildren();
     const title = make(detail, 'div', 'meaning-title', entry.hun + ' ');
-    tint(make(title, 'strong', '', sound), entry.grade - 1);
+    tint(make(title, 'strong', '', sound), entry.grade - 1, sound + entry.root);
     make(title, 'span', 'meaning-root', '　' + entry.root);
     if (reveal) {
       const peek = btn(

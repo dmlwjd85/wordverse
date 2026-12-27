@@ -83,7 +83,7 @@ export function showSky(anchor: HTMLElement, sound: string, root: string, items:
   btn(body, 'sky-close', '별자리 닫기', () => dlg.close(), '×');
   make(body, 'small', 'sky-label', '✦　한자 별자리　✦');
   const title = make(body, 'div', 'sky-title', (publishedHun(sound, root) ?? '') + ' ');
-  tint(make(title, 'strong', '', sound), rank);
+  tint(make(title, 'strong', '', sound), rank, sound + root);
   const stage = make(body, 'div', 'sky-stage');
   const svg = document.createElementNS(svgNS, 'svg');
   svg.setAttribute('viewBox', '0 0 360 326');

@@ -13,10 +13,23 @@ export function rankFor(ch: string, root: string) {
   const grade = approved(ch, root)?.grade ?? grades[malbitKey(ch, root)];
   return grade ? grade - 1 : -1;
 }
+// Keep resolved roots beside the existing zero-based colour array. These
+// ephemeral keys never change stored progress or the format of lesson marks.
+const senseKeys = new WeakMap<number[], string[]>();
+export const wordKey = (tones: number[], at: number) => senseKeys.get(tones)?.[at];
+export function rowRanks(row: Word) {
+  const senses = parts(row);
+  const tones = senses.map(s => s.rank);
+  senseKeys.set(tones, senses.map(s => s.char + s.root));
+  return tones;
+}
 export function wordRanks(word: string, hanja: string) {
   const roots = Array.from(hanja.replaceAll(' ', ''));
   let i = 0;
-  return Array.from(word, (ch) => (ch === ' ' ? -1 : rankFor(ch, roots[i++] ?? '')));
+  const keys = Array.from(word, (ch) => ch === ' ' ? '' : ch + (roots[i++] ?? ''));
+  const tones = keys.map(k => k ? rankFor(k[0], k.slice(1)) : -1);
+  senseKeys.set(tones, keys);
+  return tones;
 }
 const waterOrder = ['물', '셈', '손', '목숨', '지키다', '뛰어나다', '받다', '머리', '짐승', '나무'];
 export type Sense = {
@@ -313,7 +326,7 @@ export function analyze(text: string): Hit[] {
     const row = interpret(word, text, i);
     hits.push(
       row
-        ? { at: i, word, tones: parts(row).map((s) => s.rank), row }
+        ? { at: i, word, tones: rowRanks(row), row }
         : { at: i, word, tones: [], ambiguous: groups.get(word) },
     );
     i += 2;

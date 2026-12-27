@@ -1,3 +1,4 @@
+import { treeRoots } from './malbitKeys';
 import { reach } from './guestStudy';
 import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
@@ -36,6 +37,7 @@ import { refresh } from './icons';
 import {
   colors,
   wordRanks,
+  rowRanks,
   findSense,
   meaningsFor,
   first,
@@ -244,7 +246,7 @@ function reveal(tree = '가로수', recalled = false) {
   make(card, 'div', 'lead', state.rare ? '발견한 나무 별' : '숨은 나무 별');
   const ball = make(card, 'div', 'quizball', '수');
   ball.style.backgroundImage = 'url(' + art[6] + ')';
-  tint(ball, findSense('수나무').rank);
+  tint(ball, findSense('수나무').rank, '수樹');
   const title = lesson(make(card, 'div', 'wvtitle'), '‘[' + tree + ']’의 [수/나무]는 무슨 뜻일까?');
   const clue = lesson(
     make(card, 'div', 'subtext'),
@@ -340,7 +342,7 @@ function choices(rows: Word[], title: string, sense?: Sense) {
     colorWord(
       make(pick, 'strong'),
       row[0],
-      parts(row).map((s) => s.rank),
+      rowRanks(row),
     );
     make(
       pick,
@@ -481,6 +483,7 @@ function marker(
   v: { x: number; y: number; r: number },
   char: string,
   rank: number,
+  key: string,
   label: string,
   fn: () => void,
   main = false,
@@ -488,7 +491,7 @@ function marker(
   const b = btn(layer, 'star ' + (main ? 'focus' : 'direct'), label, fn);
   position(b, v.x, v.y, 2 * v.r);
   const g = make(b, 'span', 'glyph', char);
-  if (rank >= 0) tint(g, rank);
+  if (rank >= 0) tint(g, rank, key);
   return b;
 }
 function cycle(step: number) {
@@ -531,7 +534,7 @@ function draw() {
   for (const entry of [...trail, focus].slice(-4)) {
     if (trailEl.childElementCount) icon(trailEl, 'chevron-right');
     const t = make(trailEl, 'span', '', entry.char);
-    tint(t, entry.rank);
+    tint(t, entry.rank, entry.char + entry.root);
   }
   sky.select =
     focus.id === '수나무'
@@ -552,6 +555,7 @@ function draw() {
       center,
       focus.char,
       focus.rank,
+      focus.char + focus.root,
       focus.displayGloss + ' ' + focus.char + ' · 뜻과 낱말',
       () =>
         possible.length > 1 || published.length || !focus.links.some(usable)
@@ -597,21 +601,21 @@ function draw() {
       if (!n) {
         if (focus.id === '수나무') {
           const tree = ['가로수', '과수원', '수목원'][i];
-          const b = marker(v, tree[0], tree[0] === '수' ? 9 : 0, tree, () => reveal(tree));
+          const b = marker(v, tree[0], wordRanks(tree, treeRoots[tree])[0], tree[0] + treeRoots[tree][0], tree, () => reveal(tree));
           const label = make(b, 'span', 'label');
           colorWord(label, tree, analyze(tree)[0].tones);
           return;
         }
         return;
       }
-      const b = marker(v, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.displayGloss, () =>
+      const b = marker(v, n.to.char, n.to.rank, n.to.char + n.to.root, n.word[0] + ' · ' + n.to.displayGloss, () =>
         visit(n.to, n.word),
       );
       const cap = make(b, 'span', 'label');
       colorWord(
         make(cap, 'b'),
         n.word[0],
-        parts(n.word).map((s) => s.rank),
+        rowRanks(n.word),
       );
       const simple: Record<string, string> = {
         수상: n.word[1] === '물' ? '물 위' : '상 받기',
@@ -624,14 +628,14 @@ function draw() {
       if (simple[n.word[0]]) make(cap, 'em', '', simple[n.word[0]]);
     });
     for (const { route: n, view } of next) {
-      const b = marker(view, n.to.char, n.to.rank, n.word[0] + ' · ' + n.to.displayGloss, () =>
+      const b = marker(view, n.to.char, n.to.rank, n.to.char + n.to.root, n.word[0] + ' · ' + n.to.displayGloss, () =>
         visit(n.to, n.word),
       );
       b.classList.replace('direct', 'next-star');
       colorWord(
         make(b, 'span', 'label'),
         n.word[0],
-        parts(n.word).map((s) => s.rank),
+        rowRanks(n.word),
       );
     }
     if (progress.general) {
@@ -639,6 +643,7 @@ function draw() {
         sky.mystery,
         state.rare ? '수' : '?',
         state.rare ? findSense('수나무').rank : -1,
+        '수樹',
         '나무 별 찾기',
         () => reveal(),
       );
@@ -715,7 +720,7 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       );
       const orb = make(b, 'div', 'ball', '수');
       orb.style.setProperty('--shade', colors[s.rank]);
-      tint(orb, s.rank);
+      tint(orb, s.rank, s.char + s.root);
       lesson(make(b, 'b'), row ? wordRef(row) : senseRef(s));
       make(b, 'small', '', s.id === '수나무' && !state.rare ? '나무 별' : s.displayGloss);
     }
@@ -810,7 +815,7 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       nav.replaceChildren();
       for (const s of items.slice(start, start + step)) {
         const b = btn(grid, 'tile', s.displayGloss + ' ' + s.char, () => visit(s));
-        tint(make(b, 'b', '', s.char), s.rank);
+        tint(make(b, 'b', '', s.char), s.rank, s.char + s.root);
         make(b, 'small', '', s.displayGloss);
       }
       if (start > 0) btn(nav, 'chip', '이전', () => fill(start - step), '이전');
@@ -869,19 +874,23 @@ function read(k = 0) {
     const marks = s.marks.filter((m) => m.end <= n),
       latest = marks.at(-1);
     const tones = new Map<number, number>();
+    const keys = new Map<number, string>();
     for (const m of s.marks)
       wordRanks(m.word, m.hanja).forEach((c, j) => {
-        if (c >= 0) tones.set(m.from + j, c);
+        if (c >= 0) {
+          tones.set(m.from + j, c);
+          keys.set(m.from + j, m.word[j] + m.hanja.replaceAll(' ', '')[m.word.slice(0, j).replaceAll(' ', '').length]);
+        }
       });
     source.replaceChildren();
     mirror.replaceChildren();
     for (const [j, ch] of s.text.split('').entries()) {
       const t = make(source, 'span', j < n ? 'done' : j === n && n < typed.length ? 'mis' : '', ch);
-      if (tones.has(j)) tint(t, tones.get(j)!);
+      if (tones.has(j)) tint(t, tones.get(j)!, keys.get(j));
     }
     for (const [j, ch] of typed.split('').entries()) {
       const t = make(mirror, 'span', '', ch);
-      if (j < n && tones.has(j)) tint(t, tones.get(j)!);
+      if (j < n && tones.has(j)) tint(t, tones.get(j)!, keys.get(j));
     }
     if (playing) input.scrollLeft = input.scrollWidth;
     mirror.style.transform = 'translateX(' + -input.scrollLeft + 'px)';

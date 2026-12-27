@@ -117,7 +117,7 @@ export function dictionary(
             () => reveal(letter, ch, roots[i], { word, roots, meaning }),
             ch,
           );
-          tint(letter, ranks[i]);
+          tint(letter, ranks[i], ch + roots[i]);
         }
         make(card, 'small', 'dict-source', '위 글자를 누르면 한자 별자리가 보여.');
         if (meaning) make(card, 'div', 'dict-definition', meaning);
@@ -129,7 +129,7 @@ export function dictionary(
             select(ch),
           );
           if (hun) b.append(hun + ' ');
-          tint(make(b, 'b', '', ch), wordRanks(ch, root)[0]);
+          tint(make(b, 'b', '', ch), wordRanks(ch, root)[0], ch + root);
         }
         if (row) {
           lesson(make(card, 'p', 'dict-example'), row[3].replaceAll(word, wordRef(row)));
@@ -154,7 +154,7 @@ export function dictionary(
           () => reveal(glyph, sound, root),
           sound,
         );
-        tint(glyph, value.grade - 1);
+        tint(glyph, value.grade - 1, sound + root);
         const label = btn(card, 'dict-label', publishedHun(sound, root) + ' ' + sound + ' 별자리', () =>
           glyph.click(),
         );

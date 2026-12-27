@@ -1,7 +1,7 @@
 import {names,senseIndex,clearIndex,filteredChoices,links,identity,notebook,savedItem,matchesFor,isRootQuery,searchWords,type ReadKey} from './browse'
 import {edition} from './edition24'
 import { recommend, choicesFor, terms } from './recommend'
-import { glyph as finishGlyph } from './finish'
+import {paintSense} from './starGlyph'
 import { general } from './general'
 import { sources, part } from './index'
 import { subscribeFeed } from '../malbitFeed'
@@ -26,7 +26,7 @@ function paintWord(node:HTMLElement,word:string,origin:string) {
   for(const [i,ch] of [...word].entries()){
     const glyph=el(node,'span',ch)
     const entry=part(ch,origin[i],origin)
-    if(entry) finishGlyph(glyph,entry.color)
+    if(entry) paintSense(glyph,entry.key,entry.color)
   }
 }
 const samples=['수상 스키 대회에서 수상했어요.', '분모와 분자를 비교해요. 물 분자가 운동해요.', '물이 증발했다. 화폐를 증발했다.', '발목 부상을 입었어요. 대회에서 부상으로 상금을 받았어요.']
@@ -63,6 +63,19 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
     reveal.textContent=show?'한자 숨기기':'한자 보기'
   },'minor')
   reveal.setAttribute('aria-pressed','false')
+  const guide=el(main,'details','','star-guide')
+  const title=el(guide,'summary','십색과 별 표시')
+  el(title,'span','✦ 은빛','guide-silver')
+  el(title,'span','★ 금빛','guide-gold')
+  el(guide,'p','색은 열 가지예요. 같은 소리 안에서 9번은 은빛, 10번부터는 모두 금빛이에요. 금빛 안에서는 별 개수로 뜻의 순번을 구별해요.')
+  const line=el(guide,'div','','demo-line')
+  for (const [label,word,root] of [['9번','수도','首都'],['10번','수비','守備'],['11번','수사','搜査'],['12번 이상','수요','需要']]) {
+    const cell=el(line,'div')
+    el(cell,'small',label)
+    paintWord(el(cell,'strong'),word,root)
+    el(cell,'small',part(word[0],root[0])?.meaning+' 수')
+  }
+  el(guide,'p','‘다를 수’(13번)와 ‘나무 수’(15번)는 모두 금빛 별 세 개예요. 별은 글자의 뜻에 붙고, 낱말의 난이도와는 관계없어요.')
   const body=el(main,'section')
   let mode:boolean|'mine'=browse,active:ReadKey|undefined
   const syncSaved=()=>{
@@ -145,7 +158,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
         node.setAttribute('aria-expanded','false')
         node.setAttribute('aria-label',entry.meaning+' '+ch+' 연결 낱말')
       }
-      finishGlyph(el(node,'b',ch),entry.color)
+      paintSense(el(node,'b',ch),entry.key,entry.color)
       el(node,'span',origin[i],'origin')
       if(allowLinks)el(node,'span','⌄','chevron').setAttribute('aria-hidden','true')
     }
@@ -177,7 +190,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
     input.setAttribute('aria-label','교과 어휘 검색')
     input.value=query
     const shortcuts=el(body,'div','','row shortcuts')
-    for(const v of ['물 수','받을 수','나무 수','유리'])button(shortcuts,v,()=>{
+    for(const v of ['수','물 수','받을 수','나무 수','유리'])button(shortcuts,v,()=>{
       query=input.value=v
       active=undefined
       refresh()
@@ -246,8 +259,12 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
           b.setAttribute('aria-pressed',String(active===k))
           b.setAttribute('aria-label',k.hun+' '+k.sound+' 뜻으로 찾기')
           const ch=el(b,'b',k.sound)
-          finishGlyph(ch,part(k.sound,k.root)?.color)
+          paintSense(ch,k.key,part(k.sound,k.root)?.color)
           el(b,'span',k.root,'origin')
+          if(ch.dataset.order){
+            const label=Number(ch.dataset.order)>=12?'12번+':ch.dataset.order+'번'
+            el(b,'span',label,'star-order').setAttribute('aria-hidden','true')
+          }
         }
       }
       found=searchWords(q,active).filter(w=>!(level.selectedIndex||subject.selectedIndex)||terms[w][0].some(matches))
@@ -285,6 +302,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
     input.value=content
     const examples=el(body,'div','','row')
     if(scanning)examples.hidden=true
+    button(examples,'별 표시 예문',()=>{input.value='서울은 우리나라의 수도다. 축구 수비가 튼튼하다. 경찰이 사건을 수사했다. 쌀 수요가 늘었다.';update()})
     button(examples,'유리',()=>{input.value='자연환경이 유리한 지역에 모여 살았다. 투명한 유리 한 장을 샀다. 현실과 유리된 계획을 고쳤다.';update()})
     if(offline) button(examples,'강도',()=>{input.value=initial;update()})
 
@@ -318,7 +336,7 @@ export function render(dialog:HTMLDialogElement,initial:string,browse:boolean,of
           token.append(content.slice(pos,offset))
           const glyph=el(token,'span',content[offset],provisional?'pending':'')
           const entry=part(word[i],origin[i],origin)
-          if(entry)finishGlyph(glyph,entry.color)
+          if(entry)paintSense(glyph,entry.key,entry.color,true)
           pos=offset+1
         }
         const info=el(group,'div','','row')

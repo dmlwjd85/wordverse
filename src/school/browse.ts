@@ -1,3 +1,4 @@
+import {meaningOrder} from './rarity'
 import { dictionaryEntries } from '../malbitFeed'
 import {malbitKey} from '../malbitKeys'
 import {part} from './index'
@@ -37,7 +38,7 @@ export function readingIndex(){
       if(entry&&hun&&base!==hun)result.set(key+':'+hun,{...entry,hun})
     }
   }
-  keys=[...result.values()].sort((a,b)=>a.grade-b.grade||a.hun.localeCompare(b.hun,'ko'))
+  keys=[...result.values()].sort((a,b)=>a.grade-b.grade||(meaningOrder(a.key)??Infinity)-(meaningOrder(b.key)??Infinity)||a.hun.localeCompare(b.hun,'ko'))
   return keys
 }
 export function matchesFor(q:string) {

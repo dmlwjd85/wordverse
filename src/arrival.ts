@@ -63,7 +63,7 @@ export function arrive(
       const letter = make(drop, 'b', '', '수');
       const meaning = make(drop, 'small');
       liveInk(drop, () => {
-        tint(letter, first.rank);
+        tint(letter, first.rank, first.char + first.root);
         meaning.textContent = first.displayGloss;
       });
       const splashes = make(stage, 'div', 'splashes');
