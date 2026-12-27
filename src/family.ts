@@ -501,7 +501,7 @@ export function setupFamily(
     root.querySelector('.coin-notice')?.remove();
     const notice = make(root, 'div', 'coin-notice');
     notice.setAttribute('role', 'status');
-    make(notice, 'span', '', '놀이터 코인 ' + added + '개를 받았어! 지금 ' + have + '개');
+    make(notice, 'span', '', '놀이터 별 ' + added + '개를 받았어! 지금 ' + have + '개');
     const go = make(notice, 'a', '', '놀이터 가기') as HTMLAnchorElement;
     go.href = '/playground/';
     window.setTimeout(() => notice.remove(), 9000);
@@ -615,8 +615,8 @@ export function setupFamily(
       );
     }
     const purse = make(dialog, 'p', 'family-foot coin-purse');
-    make(purse, 'b', '', '나만의 놀이터 코인');
-    purse.append(' 하루 수업을 처음 마칠 때마다 내 우주에 코인 1개가 쌓여요. ');
+    make(purse, 'b', '', '나만의 놀이터 별');
+    purse.append(' 새 수업을 마칠 때마다 1별을 받아요. 놀이터 1별은 통장의 1코인이에요. ');
     if (data.sharedCoins)
       purse.append('가족 코인 ' + data.sharedCoins + '개는 놀이터에서 나눌 수 있어요. ');
     const play = make(purse, 'a', '', '놀이터 가기') as HTMLAnchorElement;
