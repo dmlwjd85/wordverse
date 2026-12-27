@@ -1,8 +1,9 @@
+import { tint } from './ui';
 import { activityNow, studyFrame, cancelStudy } from './activity';
 import { moving } from './motion';
 import type { Earned } from './expedition';
 import { dictionaryEntries } from './malbitFeed';
-import { byLetter, colors, type Sense } from './lexicon';
+import { byLetter, type Sense } from './lexicon';
 import type { Word } from './words';
 import {
   branches,
@@ -272,14 +273,19 @@ export class Sky {
 
   private learned?: Earned;
   private starColors = new Map<string, string>();
+  private skySenses = new Map<string, Sense>();
+  private buttonSenses = new WeakMap<HTMLButtonElement, Sense>();
   private visible = new Set<string>();
   arrange(s: Sense, previous?: Word, learned?: Earned) {
     this.learned = learned;
     this.starColors.clear();
+    this.skySenses.clear();
     this.visible = learned ? learned.letters : new Set(letters.filter((ch) => byLetter.has(ch)));
     if (learned) {
-      for (const star of learned.stars)
-        if (!this.starColors.has(star.char)) this.starColors.set(star.char, colors[star.rank]);
+      for (const star of learned.stars) {
+        if (this.skySenses.has(star.char)) continue;
+        this.skySenses.set(star.char, star);
+      }
     } else {
       // Keep the original 365-day coordinates stable. Place extra dictionary
       // sounds on an outer shell, without inventing any word connections.
@@ -395,12 +401,23 @@ export class Sky {
       const b = this.backgroundButtons[shown++];
       const route = !all && this.routes.find((r) => r.to.char === ch);
       const size = Math.round((phone ? 12 : 13) + p.depth ** 2 * (phone ? 10 : 15) + (all ? 3 : 0));
-      if (b.textContent !== ch) {
+      // Buttons are recycled as the sky moves. The same sound can now
+      // refer to another meaning without changing the visible text.
+      const sense = route ? route.to : this.skySenses.get(ch);
+      if (b.textContent !== ch || this.buttonSenses.get(b) !== sense) {
         b.textContent = ch;
         b.setAttribute('aria-label', (route ? route.word[0] + ' · ' : '') + ch + ' 별로 이동');
         b.title = route ? route.word[0] : ch + ' 별';
       }
-      b.style.color = route ? colors[route.to.rank] : (this.starColors.get(ch) ?? '');
+      if (sense) {
+        if (this.buttonSenses.get(b) !== sense) {
+          tint(b, sense.rank, ch + sense.root);
+          this.buttonSenses.set(b, sense);
+        }
+      } else {
+        if (this.buttonSenses.delete(b)) tint(b, 0);
+        b.style.color = this.starColors.get(ch) ?? '';
+      }
       b.style.fontSize = size + 'px';
       b.style.left = p.x + 'px';
       b.style.top = p.y + 'px';
