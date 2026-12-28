@@ -1,0 +1,14 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'"><title>비춤 필터</title><link rel="stylesheet" href="panel.css">
+<header><img src="assets/256.png" width="44" height="44" alt=""><div><h1>비춤 필터</h1><small id="status">준비 중</small></div><button id="power" class="main" type="button">켜기</button></header>
+<main>
+<section class="demo"><p>원의 지름과 원주를 구하려고 합니다.<br>알맞은 수를 써넣으세요.</p><small>켜면 이 글을 비롯해 화면에 보이는 한자어에 색이 입혀져요. 같은 소리라도 뜻이 다르면 색이 달라요.</small></section>
+<section><h2>칠할 곳</h2><div class="row"><button id="whole" type="button">화면 전체</button><button id="pick" type="button">네모로 고르기</button></div></section>
+<section><h2>쓰는 방법</h2>
+<label><span>켜고 끄는 단축키<small id="keynote"></small></span><button id="key" type="button" class="key"></button></label>
+<label><span>화면에 동그란 단추 띄우기<small>누르면 켜고 꺼요. 끌어서 옮기고, 길게 누르면 차림표가 나와요.</small></span><input type="checkbox" data-set="bubble"></label>
+<label><span>낱말에 마우스를 올리면 뜻 보기<small>색칠한 낱말 위에 잠깐 머물면 뜻 카드가 나와요. 전자칠판에서는 낱말을 살짝 눌러 보세요.</small></span><input type="checkbox" data-set="card"></label>
+<label><span>윈도우를 켤 때 함께 시작<small>시계 옆에 머물러요. 끄면 직접 켤 때만 떠요.</small></span><input type="checkbox" data-set="boot"></label>
+<label id="shareline"><span>화면 공유·녹화에도 색 보이기<small>온라인 수업으로 화면을 나눌 때 켜세요. 화면이 바뀔 때 색이 잠깐 깜빡일 수 있어요.</small></span><input type="checkbox" data-set="share"></label></section>
+<section class="quiet"><p>화면의 글은 이 컴퓨터 안에서만 읽어요. 저장하거나 보내지 않고, 인터넷도 쓰지 않아요. 원래 파일은 그대로예요.</p><p>글자가 아주 작거나 그림에 묻혀 있으면 잘못 읽을 수 있어요. 화면을 크게 하면 더 정확해요.</p></section>
+</main>
+<footer><button id="notice" type="button" class="link">자료 출처와 이용 조건</button><span id="version"></span></footer><script src="panel.js"></script></html>

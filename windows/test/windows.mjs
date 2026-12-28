@@ -1,0 +1,95 @@
+// 진짜 윈도우에서 설치부터 지우기까지 시험한다. 먼저 npm run build 로 설치 파일을 만들어 둔다.
+//   node test/windows.mjs
+import {execFileSync,spawn,spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+
+const here=p=>fileURLToPath(new URL(p,import.meta.url)),out=here('run/windows'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
+const {version}=JSON.parse(fs.readFileSync(here('../package.json'))),setup=here(`../dist/Bichum-Filter-Windows-${version}-setup.exe`);
+const ps=(cmd,quiet)=>{const r=spawnSync('powershell',['-NoProfile','-NonInteractive','-Command','[Console]::OutputEncoding=[Text.Encoding]::UTF8;$ProgressPreference="SilentlyContinue";'+cmd],{encoding:'utf8'});if(r.status&&!quiet)console.log('  '+String(r.stderr).trim().slice(0,400));return String(r.stdout).trim()};
+let bad=0;const steps=[];
+const say=(name,ok,more='')=>{steps.push({name,ok,more});if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+name+' '+(typeof more==='string'?more:JSON.stringify(more)))};
+const photo=name=>ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size);$i.Save('${path.join(out,name+'.png')}')`);
+const running=()=>+ps('@(Get-Process BichumFilter -ErrorAction SilentlyContinue).Count');
+const quit=async()=>{spawnSync('taskkill',['/IM','BichumFilter.exe','/F','/T'],{stdio:'ignore'});await wait(1500)};
+const keys=k=>ps(`Add-Type -AssemblyName System.Windows.Forms;[Windows.Forms.SendKeys]::SendWait('${k}')`);
+
+console.log(os.version(),os.release(),os.cpus().length+'코어',os.cpus()[0]?.model,ps('(Get-CimInstance Win32_VideoController | % { $_.Name + " " + $_.CurrentHorizontalResolution + "x" + $_.CurrentVerticalResolution }) -join ", "'));
+ps('Set-DisplayResolution -Width 1920 -Height 1080 -Force',true);await wait(1500);
+console.log('화면',ps('Add-Type -AssemblyName System.Windows.Forms;[Windows.Forms.Screen]::PrimaryScreen.Bounds.ToString()'));
+
+// 설치
+let t=Date.now();spawnSync(setup,['/S'],{stdio:'ignore'});
+const home=path.join(process.env.LOCALAPPDATA,'Programs','bichum-filter-windows'),exe=path.join(home,'BichumFilter.exe');
+for(let i=0;i<60&&!fs.existsSync(exe);i++)await wait(1000);
+await wait(2000);
+say('설치',fs.existsSync(exe),((Date.now()-t)/1000).toFixed(0)+'초, '+ps(`"{0:N0}MB" -f ((Get-ChildItem -Recurse '${home}' | Measure-Object Length -Sum).Sum/1MB)`));
+const links=ps(`@([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs')) | % { Test-Path (Join-Path $_ '비춤 필터.lnk') }`).split(/\s+/);
+say('바탕 화면과 시작 차림표',links.join()==='True,True',links);
+
+/** 시험 모듈을 끼워 실행한다 */
+const run=(module,env={},args=[],limit=150000)=>{
+  const data=fs.mkdtempSync(path.join(os.tmpdir(),'bichum-'));fs.writeFileSync(path.join(data,'settings.json'),JSON.stringify({met:true,boot:false}));
+  const r=spawnSync(exe,args,{encoding:'utf8',timeout:limit,env:{...process.env,BICHUM_DATA:data,BICHUM_TEST:pathToFileURL(here(module)).href,BICHUM_OUT:out,...env}});
+  fs.appendFileSync(path.join(out,'log.txt'),`==== ${module} ${JSON.stringify(env)} ${args}\n${r.stdout}\n${r.stderr}\n`);
+  return r;
+};
+const checks=(name,env,args)=>{
+  const dir=path.join(out,name);const r=run('check.mjs',{BICHUM_OUT:dir,...env},args);
+  let v;try{v=JSON.parse(fs.readFileSync(path.join(dir,'result.json'),'utf8'))}catch{}
+  if(!v)return say(name,false,'끝까지 돌지 못함 '+r.status+' '+String(r.stderr).slice(-300));
+  for(const s of v.steps){const {name:n,ok,...more}=s;say(name+' · '+n,ok,more)}
+};
+checks('기본',{},[]);
+checks('웹어셈블리',{BICHUM_WASM:'1'},[]);
+checks('배율 150',{},['--force-device-scale-factor=1.5']);
+
+// 다른 프로그램 위에서
+const look=(name,want)=>{
+  run('look.mjs',{BICHUM_NAME:name});let v;try{v=JSON.parse(fs.readFileSync(path.join(out,name+'.json'),'utf8'))}catch{return say(name,false,'결과 없음')}
+  const got=want.filter(w=>v.words.some(x=>x.replace('~','')===w));
+  say(name,got.length>=want.length*.8,{찾음:got.length+'/'+want.length,빠짐:want.filter(w=>!got.includes(w)),줄:v.lines,읽은시간:v.reads.map(r=>r.ms),쓰임:v.usage});
+};
+const words=['문화유산:文化遺産','조사:調査','방법:方法','검색:檢索','계획서:計劃書','역할:役割','식물:植物','과정:過程','관찰:觀察','조건:條件'];
+const text='우리 지역의 문화유산을 조사하는 방법을 알아봅시다.\r\n누리집을 검색하거나 직접 답사할 수 있습니다.\r\n조사 계획서를 작성하고 역할을 나누어 봅시다.\r\n\r\n식물의 한살이\r\n강낭콩이 싹 트고 자라는 과정을 관찰합니다.\r\n씨가 싹 트는 데 필요한 조건은 무엇일까요?\r\n';
+const file=path.join(out,'글.txt');fs.writeFileSync(file,'\ufeff'+text);
+const front=(name)=>ps(`$s=New-Object -ComObject WScript.Shell;$null=$s.AppActivate('${name}');Start-Sleep -Milliseconds 400`);
+const note=spawn('notepad.exe',[file],{stdio:'ignore'});await wait(3500);
+ps(`Add-Type 'using System;using System.Runtime.InteropServices;public class W{[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int n);}';Get-Process notepad | % { [W]::ShowWindow($_.MainWindowHandle,3) }`);await wait(800);
+look('메모장',words);note.kill();spawnSync('taskkill',['/IM','notepad.exe','/F'],{stdio:'ignore'});
+const edge=['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe','C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find(f=>fs.existsSync(f));
+if(edge){
+  const html=path.join(out,'글.html'),pdf=path.join(out,'글.pdf'),me=['--no-first-run','--no-default-browser-check','--disable-features=msEdgeWelcomePage','--user-data-dir='+path.join(os.tmpdir(),'edge-'+Date.now())];
+  fs.writeFileSync(html,`<!doctype html><html lang="ko"><meta charset="utf-8"><title>글</title><body style="font:17px/1.8 'Malgun Gothic',sans-serif;max-width:760px;margin:40px">${text.trim().split(/\r\n/).map(l=>'<p>'+l+'</p>').join('')}`);
+  const web=spawn(edge,[...me,'--start-maximized',pathToFileURL(html).href],{stdio:'ignore'});await wait(8000);
+  look('엣지 웹페이지',words);web.kill();spawnSync('taskkill',['/IM','msedge.exe','/F','/T'],{stdio:'ignore'});await wait(1500);
+  spawnSync(edge,[...me,'--headless','--disable-gpu','--no-pdf-header-footer','--print-to-pdf='+pdf,pathToFileURL(html).href],{timeout:60000,stdio:'ignore'});
+  if(fs.existsSync(pdf)){const v=spawn(edge,[...me,'--start-maximized',pathToFileURL(pdf).href],{stdio:'ignore'});await wait(9000);look('엣지 PDF',words);v.kill();spawnSync('taskkill',['/IM','msedge.exe','/F','/T'],{stdio:'ignore'});await wait(1000)}
+}
+
+// 처음 켰을 때처럼: 설정 창, 단축키, 함께 시작
+const conf=()=>{try{return JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'비춤 필터','settings.json'),'utf8'))}catch{return {}}};
+spawn(exe,[],{detached:true,stdio:'ignore'}).unref();await wait(9000);photo('처음 실행');
+say('처음 실행',running()>3&&conf().met===true,conf());
+const title=()=>ps('(Get-Process BichumFilter -ErrorAction SilentlyContinue | ? { $_.MainWindowTitle } | % { $_.MainWindowTitle }) -join ","');
+say('설정 창',title().includes('비춤'),title());
+const key='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',boot=()=>ps(`(Get-Item '${key}').Property | ? { $_ -match 'bichum|비춤' } | % { $_ + ' = ' + (Get-ItemProperty '${key}').$_ }`);
+say('함께 시작 등록',/--hidden/.test(boot()),boot());
+keys('^%b');await wait(1500);const off=conf().on;keys('^%b');await wait(1500);
+say('단축키',off===false&&conf().on===true,{한번:off,두번:conf().on});
+const cpu=()=>+ps('(Get-Process BichumFilter | Measure-Object CPU -Sum).Sum');
+await wait(4000);const c0=cpu(),t0=Date.now();await wait(15000);
+say('가만히 있을 때',true,{시피유:(100*(cpu()-c0)/((Date.now()-t0)/1000)).toFixed(1)+'% (한 코어 기준)',메모리:ps('"{0:N0}MB" -f ((Get-Process BichumFilter | Measure-Object WorkingSet64 -Sum).Sum/1MB)')});
+await quit();
+spawn(exe,['--hidden'],{detached:true,stdio:'ignore'}).unref();await wait(7000);
+say('시계 옆에서만 시작',running()>3&&!title().includes('비춤 필터'),title()||'창 없음');await quit();
+
+// 지우기
+const un=fs.readdirSync(home).find(f=>/^Uninstall.*\.exe$/.test(f));
+spawnSync(path.join(home,un),['/S'],{stdio:'ignore'});for(let i=0;i<40&&fs.existsSync(exe);i++)await wait(1000);await wait(2000);
+say('지우기',!fs.existsSync(exe)&&!boot()&&!fs.existsSync(path.join(process.env.APPDATA,'비춤 필터')),{남은시작등록:boot(),남은설정:fs.existsSync(path.join(process.env.APPDATA,'비춤 필터'))});
+fs.writeFileSync(path.join(out,'steps.json'),JSON.stringify(steps,null,1));
+console.log(bad?bad+'개 실패':'모두 통과');process.exit(bad?1:0);

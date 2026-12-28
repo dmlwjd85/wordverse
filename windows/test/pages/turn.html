@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fffdf6;font-family:"NanumBarunGothic";width:1920px;height:1080px;overflow:hidden}
+#t{font:700 46px/1.7 "NanumSquareRound";padding:60px 100px;white-space:pre-line}#v{position:absolute;right:60px;bottom:60px;width:360px;height:220px;background:#000}#c{position:absolute;left:104px;bottom:120px;width:3px;height:52px;background:#111;animation:b 1s steps(1) infinite}@keyframes b{50%{opacity:0}}
+#n{position:absolute;left:104px;bottom:60px;font-size:30px}</style><div id="t"></div><canvas id="v" width="360" height="220"></canvas><div id="c"></div><div id="n"></div>
+<script>
+const P=['분수의 덧셈\n분모가 같은 분수의 덧셈을 계산해 봅시다.\n계산 결과를 기약분수로 나타내어 보세요.\n모둠 친구들과 방법을 비교해 봅시다.','우리 지역의 문화유산\n지역의 문화유산을 조사하는 방법을 알아봅시다.\n누리집을 검색하거나 직접 답사할 수 있습니다.\n조사 계획서를 작성하고 역할을 나누어 봅시다.','식물의 한살이\n강낭콩이 싹 트고 자라는 과정을 관찰합니다.\n씨가 싹 트는 데 필요한 조건은 무엇일까요?\n물과 온도를 다르게 하여 실험해 봅시다.','대화와 공감\n상대의 처지를 생각하며 대화해 봅시다.\n상황에 알맞은 표정과 말투를 사용합니다.\n경험을 떠올려 역할극을 해 봅시다.'];
+let i=0;const show=()=>{document.getElementById('t').textContent=P[i%P.length];document.getElementById('n').textContent=(i%P.length+1)+'쪽'};show();
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){i++;show()}if(e.key==='v'){moving=!moving}});
+let moving=true;const g=document.getElementById('v').getContext('2d');let k=0;setInterval(()=>{if(!moving)return;k++;g.fillStyle='hsl('+k*7%360+',70%,50%)';g.fillRect(0,0,360,220);g.fillStyle='#fff';g.font='30px NanumGothic';g.fillText('영상 재생 중 '+k,20+k%60,120)},60);
+</script>

@@ -1,0 +1,13 @@
+*{box-sizing:border-box}html,body{margin:0;background:#f7f9fc;color:#1d2b3c;font:15px/1.6 "Malgun Gothic","Noto Sans CJK KR",sans-serif;user-select:none}
+body{display:flex;flex-direction:column;height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:18px 24px 14px;background:#12233a;color:#f4f8ff}
+h1{margin:0;font-size:21px;line-height:1.2}header small{color:#b9cbe2;font-size:14px}
+button{font:inherit;cursor:pointer;border:1px solid #c3cfde;background:#fff;border-radius:9px;padding:7px 15px;color:inherit}button:hover{border-color:#7d97b6}button:focus-visible,input:focus-visible{outline:3px solid #6aa7ff;outline-offset:2px}
+.main{margin-left:auto;min-width:92px;padding:10px 20px;font-weight:700;font-size:17px;background:#ffe28a;border-color:#ffe28a;color:#2a2100}.main.on{background:transparent;color:#f4f8ff;border-color:#5b7392}
+main{flex:1;overflow:auto;padding:16px 24px}section{margin-bottom:18px}h2{margin:0 0 8px;font-size:15px;color:#4a6079}
+.demo{background:#fff;border:1px solid #dbe4ef;border-radius:14px;padding:16px 20px}.demo p{margin:0 0 8px;font-size:23px;font-weight:700;line-height:1.5}small{display:block;color:#5c6f86;font-size:13px;line-height:1.5}
+.row{display:flex;gap:10px}.row button.now{background:#12233a;color:#fff;border-color:#12233a}
+label{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:10px 0;border-top:1px solid #e3e9f1}label>span{flex:1}input[type=checkbox]{width:22px;height:22px;accent-color:#1f6fd1;flex:none}
+.key{min-width:132px;font-weight:700}.key.wait{background:#fff6d6;border-color:#d9b645}
+.quiet p{margin:0 0 6px;font-size:13.5px;color:#4d6078}
+footer{display:flex;justify-content:space-between;align-items:center;padding:10px 24px;border-top:1px solid #e3e9f1;color:#6b7e95;font-size:13px}.link{border:none;background:none;padding:0;color:#1f6fd1;text-decoration:underline}

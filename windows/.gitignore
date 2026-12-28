@@ -1,0 +1,6 @@
+app/engine/
+app/notice.html
+test/run/
+train/*.u16
+train/*.f32
+train/wrapc
