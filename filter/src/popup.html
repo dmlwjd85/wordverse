@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>비춤 필터</title>
+<link rel="stylesheet" href="popup.css"><script defer src="engine.js"></script><script defer src="popup.js"></script></head>
+<body>
+<header><img src="assets/48.png" width="36" height="36" alt=""><h1>비춤 필터</h1><span class="chip">오프라인</span><a href="dictionary.html" target="_blank" rel="noopener">비춤 사전 열기 <span aria-hidden="true">↗</span></a></header>
+<main>
+<button id="toggle" role="switch" aria-checked="false" disabled>
+<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 12-12 4 4L7 21H3zM12 8l4 4M19 1v4m-2-2h4M18 15v6m-3-3h6"/></svg></span>
+<span class="box"><strong id="toggle-title">이 페이지에 색 입히기</strong><span id="hint">현재 탭에서만 작동해요.</span></span><span class="rail"></span></button>
+<div id="lesson-options" hidden><label><input type="checkbox" id="lesson"> 수업 화면 자동 인식</label><p id="lesson-note"></p></div>
+<p id="viewer-key" hidden></p>
+<a id="open-files" href="files.html" target="_blank" rel="noopener"><strong>파일 열기</strong><span>PPTX · PDF · 한글 · 사진</span><b aria-hidden="true">↗</b></a>
+<section>
+<div class="line"><label for="sentence" id="label">문장 분석</label><div class="links"><button id="toboard">수업판</button><button id="sample">예문</button><button id="clear">지우기</button></div></div>
+<textarea id="sentence" maxlength="1200" rows="2" placeholder="문장이나 한 글자(예: 수)를 입력하세요." spellcheck="false" autocomplete="off"></textarea>
+<p id="clip" hidden>긴 문장은 처음 1,200자까지만 분석해요.</p>
+<div id="preview" aria-label="색칠한 문장"></div>
+<div class="line sub"><span id="status" role="status"></span><div id="nav"><button id="prev" aria-label="이전 낱말">‹</button><span id="pos"></span><button id="next" aria-label="다음 낱말">›</button></div></div>
+<div id="meaning"></div>
+</section>
+<footer><button aria-expanded="false" aria-controls="guide" id="key"><span class="stripe"></span>색상표 · 단축키 <span aria-hidden="true">⌄</span></button><span>비춤 사전 2.4.1 실험판</span></footer>
+<div id="guide" hidden><p id="assigned">통합뷰어 단축키 확인 중</p><button type="button" id="shortcuts">단축키 설정 열기 ↗</button><p>‘비춤 바로 실행’은 설정창을 열지 않고 색을 켜거나 꺼요. 아이스크림 통합뷰어에서만 그림 본문까지 읽어요. 키 범위는 ‘Chrome’을 사용하세요. ‘전체’에서는 화면 권한이 없을 수 있어요. 단축키가 막히면 통합뷰어 위쪽 여백을 우클릭하고 ‘비춤 필터’를 선택하세요.</p><p>아이스크림 통합뷰어에서는 수업 화면 자동 인식이 기본 선택돼요. 가운데 본문의 글자는 켜는 즉시 색이 입혀지고, 다음 화면으로 넘겨도 이어져요. 제목처럼 그림으로 된 글자까지 함께 읽으려면 단축키로 켜세요. 색칠된 낱말을 클릭하거나 그 위에 1초 머무르면 단어 뜻과 글자별 풀이가 떠요. ‘낱말 뜻’을 누르면 수업 그림에서 찾은 단어를 골라 볼 수 있어요. 색이 빠지면 오른쪽 아래 ‘본문 다시 읽기’를 누르세요. 다른 수업 사이트에서는 직접 선택한 뒤 색을 켜세요. 현재 탭의 보이는 화면을 간헐적으로 캡처해 기기 안에서 글자를 찾습니다. 학생 명단이나 개인정보가 보일 때는 먼저 꺼 주세요. 그림 속 글자는 잘못 읽힐 수 있어요.</p><p>문장에 단서가 적을 때는 현재 글의 제목과 문단을 참고해요. 화면에서 선택한 글과 페이지 주제는 기기 밖으로 보내지 않아요.</p><p>같은 소리 안에서 많이 쓰이는 한자부터 색을 정했어요. 10위부터는 금빛을 함께 써요.</p><ol></ol>
+<p>같은 음에서 9번은 은빛 ✦, 10번은 금빛 ★, 11번은 ★★, 12번부터는 ★★★예요. 점선은 단서가 적어 먼저 추천한 뜻이에요. 낱말을 누르면 다른 뜻을 고를 수 있어요. 글자별 풀이를 누르면 같은 소리의 다른 뜻도 볼 수 있어요. 얇은 테두리가 비춤 표시예요. 9단계 은빛과 10단계 금빛은 가장자리에 빛을 더했어요.</p></div>
+</main>
+</body></html>

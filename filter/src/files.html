@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>파일 읽기 · 비춤 필터</title><link rel="icon" href="assets/48.png">
+<link rel="stylesheet" href="files.css"><script defer src="engine.js"></script>
+<script defer src="local/tesseract.js"></script><script defer src="local/fflate.js"></script><script defer src="pptx.js"></script><script defer src="files.js"></script></head>
+<body>
+<header><div class="row wrap"><img src="assets/48.png" width="38" height="38" alt=""><strong>비춤 필터</strong><span class="vr"></span><span>파일 읽기</span>
+<div class="space"></div><a href="dictionary.html" target="_blank" rel="noopener">비춤 사전 ↗</a></div></header>
+<main class="wrap">
+<input id="file" type="file" hidden accept=".pptx,.ppt,.pdf,.hwp,.hwpx,.png,.jpg,.jpeg,.webp,.bmp,.avif">
+<section id="start">
+<p class="eyebrow">기기 안에서만 분석</p>
+<h1>읽고 싶은 자료를 열어 보세요</h1>
+<p class="intro">파일 속 한자어를 뜻에 따라 색으로 구분해 드려요.</p>
+<div id="zone">
+<svg viewBox="0 0 84 76" width="84" height="76" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M9 15Q9 10 15 10H52L67 25V64Q67 69 62 69H15Q9 69 9 64Z" transform="rotate(-11 38 39)" fill="#203d5b" stroke="#466186" stroke-width="1.5"/>
+<path d="M23 9Q23 4 28 4H57L73 20V61Q73 66 68 66H28Q23 66 23 61Z" fill="#12263d" stroke="#91b7dc" stroke-width="2"/><path d="M57 4V20H73" stroke="#91b7dc" stroke-width="2"/>
+<g stroke-width="4"><path d="M35 31H47" stroke="#ff817e"/><path d="M55 31H62" stroke="#ffe264"/><path d="M35 41H62" stroke="#8df3d0"/><path d="M35 51H43" stroke="#59beff"/><path d="M51 51H62" stroke="#d495ff"/></g></svg>
+<h2>여기에 파일을 끌어 놓으세요</h2>
+<p>화면을 캡처한 뒤 <kbd>Ctrl</kbd> + <kbd>V</kbd> 로 붙여넣어도 돼요.</p>
+<button class="primary pick">파일 선택</button>
+</div>
+<div class="types"><div><strong>PPTX</strong><p>십색 표기와 발표자 노트 풀이를 넣은 복사본을 만들어요.</p></div><div><strong>PDF</strong><p>한 쪽씩 읽고 스캔본은 글자를 인식해요.</p></div><div><strong>한글 문서</strong><p>HWP 5와 HWPX의 본문을 읽기 좋게 정리해요.</p></div><div><strong>사진과 캡처</strong><p>JPG·PNG·WebP 등에서 한글을 찾아요.</p></div></div>
+<p class="small">파일당 최대 64MB · 암호 및 보안 문서는 지원하지 않아요. 원본과 분석 결과는 전송하거나 따로 저장하지 않아요.</p>
+</section>
+<div id="message" role="status" aria-live="polite"></div>
+<section id="busy" hidden><progress></progress><button id="cancel">취소</button></section>
+<section id="deck" hidden>
+<div class="row toolbar"><h1 id="deck-name"></h1><div class="space"></div><button class="pick">다른 파일</button><button id="deck-close">닫기</button></div>
+<div class="row controls">
+<label>표시 방식 <select id="deck-style"><option value="plain">색만 적용</option><option value="outline" selected>① 얇은 테두리</option><option value="underline">② 등급별 밑줄</option><option value="number">③ 작은 숫자</option></select></label>
+<label>슬라이드 배경 <select id="deck-mode"><option value="auto">자동 감지</option><option value="light">밝은 배경</option><option value="dark">어두운 배경</option></select></label>
+<div class="space"></div><button id="deck-export" class="primary">PPTX 복사본 내려받기</button>
+</div>
+<p id="deck-hint"></p>
+<div class="row"><button id="deck-prev" aria-label="이전 슬라이드">‹</button><span id="deck-index"></span><button id="deck-next" aria-label="다음 슬라이드">›</button><span id="deck-stat"></span></div>
+<div id="deck-panels">
+<section class="card"><h2>슬라이드 글자 미리보기</h2><p class="small">낱말을 눌러 뜻을 바꾸거나 원래 색을 유지할 수 있어요. 배치는 미리보기에 표시하지 않아요.</p><div id="deck-body"></div></section>
+<section class="card"><h2>발표자 노트에 추가할 풀이</h2><p class="small">기존 노트 뒤에 추가해요. ‘추천’으로 표시한 뜻을 확인해 주세요.</p><div id="deck-notes"></div></section>
+</div>
+<p class="small">일반 PPTX의 편집 가능한 본문·도형·표가 대상이에요. 그림 안의 글자와 차트, 마스터는 그대로 남겨요. 사진 배경이나 복잡한 서식은 PowerPoint에서 확인해 주세요.</p>
+</section>
+<section id="reader" hidden>
+<div class="row toolbar"><h1 id="name"></h1><div class="space"></div><button class="pick">다른 파일</button><button id="close">닫기</button></div>
+<div class="row controls">
+<div class="row" id="paging"><button id="prev" aria-label="앞쪽">‹</button><span id="pos"></span><button id="next" aria-label="뒤쪽">›</button></div>
+<button id="toggle" aria-pressed="true">색 켜짐</button><button id="edit">글자 고치기</button><button id="retry">사진으로 다시 읽기</button><button id="show" aria-pressed="true">원본 숨기기</button>
+<div class="space"></div><div class="row"><button id="smaller" aria-label="글자 작게">가−</button><button id="bigger" aria-label="글자 크게">가＋</button></div>
+</div>
+<p class="small" id="note"></p>
+<div id="sheets">
+<section id="source" class="card"><h2>원본</h2><div id="paper"></div></section>
+<section class="card" id="output"><div class="row"><h2>비춤 읽기</h2><span id="count"></span></div>
+<p id="help">색이 있는 낱말을 누르면 풀이가 열려요. 점선은 추천한 뜻이에요.</p>
+<div id="words" tabindex="0"></div>
+<div id="editor" hidden><textarea id="draft" aria-label="인식한 글자 고치기" spellcheck="false" maxlength="40000"></textarea><div class="row"><button class="primary" id="apply">고쳐서 다시 분석</button><button id="undo">취소</button></div></div>
+</section></div>
+</section>
+<dialog id="meaning" aria-labelledby="word-title"><form method="dialog"><div class="row"><h2 id="word-title"></h2><div class="space"></div><button>닫기</button></div></form><div id="detail"></div></dialog>
+</main></body></html>
