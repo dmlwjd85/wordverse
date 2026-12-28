@@ -3,7 +3,7 @@
 const CELL=8,SETTLE=170,TINY=9;                 // 칸의 크기(화소), 멈춘 것으로 보는 시간, 무시할 만큼 작은 차이 (밝기 3에 해당)
 const ports={};let conf,stream,feed,frame=null,W=0,H=0,cw=0,ch=0,timer,alive=0;
 let prev,base,bare,moved,mute,limit,calm,inked,caret,heat,heatAt=0,hot=0;
-let job=null,serial=0,margin=1,lastBig=0,arrow=[],drawn=true,waiting=null;
+let probing=false,job=null,serial=0,margin=1,lastBig=0,arrow=[],drawn=true,waiting=null;
 const lines=new Map();                          // 색칠한 글줄 번호 → {box, veiled}
 let shot=null;                                  // 그림 한 장의 화소
 const now=()=>performance.now();
@@ -42,6 +42,26 @@ async function crop(f,x,y,width,height){
   try{if(cut?.length!==n)cut=new Uint8ClampedArray(n);await own.copyTo(cut,{rect:{x,y,width,height},format:'RGBA'});return cut}
   catch{const g=new OffscreenCanvas(width,height).getContext('2d',{alpha:false,willReadFrequently:true});g.drawImage(own,x,y,width,height,0,0,width,height);return g.getImageData(0,0,width,height).data}
   finally{own.close()}
+}
+/**
+ * 우리가 올린 색이 화면 그림에 잡히는 컴퓨터인지 확인한다. 윈도우 판과 그림을 받는 방식에 따라 다르다.
+ * 거의 보이지 않는 옅은 네모를 잠깐 올렸다 내리며 그 자리의 색이 따라 바뀌는지 본다.
+ */
+async function probe(){
+  if(probing||conf.seen!==null)return;
+  probing=true;const turn=alive,wait=ms=>new Promise(r=>setTimeout(r,ms)),SIDE=4;let seen=null;
+  for(const [fx,fy] of [[.5,.62],[.22,.3],[.7,.8],[.35,.55]]){
+    while(turn===alive&&(!prev||!ports.glass))await wait(30);
+    if(turn!==alive){probing=false;return}
+    const x0=Math.floor(cw*fx),y0=Math.floor(ch*fy);
+    const tone=()=>{const v=[0,0,0];for(let y=0;y<SIDE;y++)for(let x=0;x<SIDE;x++)for(let k=0;k<3;k++)v[k]+=prev[((y0+y)*cw+x0+x)*4+k]/SIDE/SIDE;return v};
+    const before=tone();ports.glass.postMessage({probe:[x0*CELL,y0*CELL,SIDE*CELL]});await wait(420);
+    const during=tone();ports.glass.postMessage({probe:null});await wait(340);
+    if(turn!==alive){probing=false;return}
+    if(!differ(before,0,tone(),0)){seen=differ(before,0,during,0);break}
+  }
+  conf.seen=seen??true;probing=false;
+  bichum.say('eye-probe',{id:conf.id,seen:conf.seen,sure:seen!==null});
 }
 function stop(){
   alive++;clearInterval(timer);timer=null;
@@ -162,6 +182,8 @@ function hush(box,ms){const t=now()+ms,[x0,y0,x1,y1]=span([box[0]-CELL*2,box[1]-
 /** 멈춘 자리를 골라 읽게 한다 */
 function tick(){
   if(!frame||!ports.mind||!prev)return;
+  if(conf.seen===null){probe();return}
+  if(probing)return;
   const t=now();
   // 가렸던 글줄이 그대로면 다시 보인다 (화살표가 지나갔거나 창이 잠깐 덮었던 자리)
   const on=[];

@@ -1,5 +1,5 @@
 // 화면 맨 위에 놓인 투명한 유리. 글자 모양 그대로 색만 올린다. 누르고 쓰는 일은 아래 프로그램이 그대로 받는다.
-const ink=document.getElementById('ink'),tip=document.getElementById('tip'),toast=document.getElementById('toast');
+const ink=document.getElementById('ink'),tip=document.getElementById('tip'),toast=document.getElementById('toast'),probe=document.getElementById('probe');
 const ports={},lines=new Map();let ratio=1,card=true,hover,dwell,away;
 const part=(s,h,o)=>Bichum.part(s,h,o);
 
@@ -54,6 +54,7 @@ addEventListener('message',e=>{
   const p=ports[name]=e.ports[0];
   p.onmessage=({data:m})=>{
     if(m.size)fit(m.size);
+    if(m.probe!==undefined){probe.hidden=!m.probe;if(m.probe){const [x,y,side]=m.probe.map(v=>v*ratio);Object.assign(probe.style,{left:x+'px',top:y+'px',width:side+'px',height:side+'px'})}return}
     if(m.clear){const off=[...lines.keys()];clear();if(off.length)ports.eye?.postMessage({off});return}
     for(const id of m.veil||[]){const v=lines.get(id);if(v){v.canvas.hidden=true;v.canvas.style.animation='none';if(hover&&v.marks.includes(hover))quiet()}}
     for(const id of m.show||[]){const v=lines.get(id);if(v)v.canvas.hidden=false}

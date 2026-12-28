@@ -21,9 +21,10 @@ let conf={...DEFAULT};const file=()=>path.join(app.getPath('userData'),'settings
 function load(){try{conf={...DEFAULT,...JSON.parse(fs.readFileSync(file(),'utf8'))}}catch{}}
 function save(){try{fs.mkdirSync(path.dirname(file()),{recursive:true});fs.writeFileSync(file(),JSON.stringify(conf,null,1))}catch{}}
 
-// 윈도우 10(2004) 이상은 우리 색을 화면 그림에서 뺄 수 있다. 그래서 색을 켠 채로 계속 읽는다.
-const build=win?+(process.getSystemVersion().split('.')[2]||0):0,hidable=win&&build>=19041;
-const seen=()=>!hidable||conf.share;
+// 윈도우 10(2004) 이상은 우리 색을 화면 그림에서 빼 달라고 할 수 있다. 정말 빠지는지는 컴퓨터마다 달라 처음 켤 때 확인한다(eye.js의 probe).
+// 빠지면 색을 켠 채로 계속 읽고, 빠지지 않으면 읽을 때마다 색을 잠깐 거둔다.
+const build=win?+(process.getSystemVersion().split('.')[2]||0):0,hidable=win&&build>=19041||!!test&&!!process.env.BICHUM_PROBE;
+const seen=v=>!hidable||conf.share?true:v.seen??null,hides=()=>hidable&&![...views.values()].some(v=>v.seen);
 const log=(...a)=>{if(test)console.log(Date.now()%1e7,...a.map(v=>typeof v==='string'?v:JSON.stringify(v)))};
 
 /* ── 창 ── */
@@ -88,7 +89,7 @@ function wire(v){
 function watchConf(v){
   const {width,height}=pixels(v.display),r=v.display.scaleFactor,area=conf.areas[v.id];
   const hide=bubble&&!bubble.isDestroyed()&&bubble.isVisible()?[bubble.getBounds()].filter(b=>screen.getDisplayMatching(b).id===v.display.id).map(b=>[(b.x-v.display.bounds.x)*r-8,(b.y-v.display.bounds.y)*r-8,(b.x-v.display.bounds.x+b.width)*r+8,(b.y-v.display.bounds.y+b.height)*r+8]):[];
-  return {id:v.id,source:v.source?.id,width,height,ratio:r,debug:!!test,seen:seen(),area:area?area.map(n=>Math.round(n*r)):null,hide:seen()?hide:[],scale:Math.max(.3,Math.min(.75,.75/r))};
+  return {id:v.id,source:v.source?.id,width,height,ratio:r,debug:!!test,seen:seen(v),area:area?area.map(n=>Math.round(n*r)):null,hide,scale:Math.max(.3,Math.min(.75,.75/r))};
 }
 /** 켜짐·꺼짐을 화면마다 맞춘다 */
 async function sync(){
@@ -216,7 +217,7 @@ function openPanel(){
   panel.setMenu(null);panel.loadFile(here('panel.html'));
   panel.once('ready-to-show',()=>panel?.show());panel.on('closed',()=>{panel=null});
 }
-const state=()=>({...conf,key:conf.key,keyName:keyName(conf.key),keyOk,ready:mindReady,failed,blind,area:Object.keys(conf.areas).length>0,hidable,version:app.getVersion(),win});
+const state=()=>({...conf,key:conf.key,keyName:keyName(conf.key),keyOk,ready:mindReady,failed,blind,area:Object.keys(conf.areas).length>0,hidable:hides(),version:app.getVersion(),win});
 const tellPanel=()=>send(panel,'state',state());
 
 /* ── 창에서 오는 말 ── */
@@ -228,6 +229,7 @@ ipcMain.on('say',(e,name,value)=>{
   // 나중에 뜬 창(슬라이드 쇼 따위)이 맨 위를 차지했을 수 있으니, 새로 읽을 때 우리 창을 다시 올린다
   else if(name==='eye-read'&&v&&win&&Date.now()-(v.raised||0)>700){v.raised=Date.now();v.glass.moveTop();if(bubble&&!bubble.isDestroyed()&&bubble.isVisible())bubble.moveTop()}
   else if(name==='eye-lost'&&v)lost(v);
+  else if(name==='eye-probe'&&v){v.seen=value.seen;tellPanel()}
   else if(name==='eye-see'&&v){v.lost=0;if(blind){blind=false;refresh()}}
   else if(w===bubble){
     if(name==='tap')toggle();

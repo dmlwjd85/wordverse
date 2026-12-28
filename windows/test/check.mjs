@@ -33,8 +33,10 @@ export default async t=>{
     const found=await until(async()=>{const w=words(await report());return want.every(x=>w.includes(x))&&w},30000);
     const first=await report();
     say('첫 화면의 낱말',!!found,{words:words(first),kind:events.find(e=>e.name==='ready')?.value});
-    await wait(2500);const n=read().length;await wait(4000);
-    say('가만히 있으면 다시 읽지 않음',read().length-n<=1,{again:read().length-n});
+    // 우리 색을 우리가 다시 보고 껐다 켰다 하지 않는지까지 본다
+    const flicker=()=>events.filter(e=>e.name==='why'&&e.value.off.length).length;
+    await wait(2500);const n=read().length,f0=flicker();await wait(4000);
+    say('가만히 있으면 다시 읽거나 깜빡이지 않음',read().length-n<=1&&flicker()-f0<=1,{again:read().length-n,flicker:flicker()-f0,probe:events.filter(e=>e.name==='eye-probe').map(e=>e.value)});
     // 색이 화면 사진에 잡히는지: 윈도우에서는 평소에 잡히지 않아야 한다
     const plain=colour(await shot('평소'));
     t.set('share',true);await wait(3500);const shared=colour(await shot('공유할때'));
@@ -44,9 +46,9 @@ export default async t=>{
     const at=await page.webContents.executeJavaScript(`(()=>{const n=document.getElementById('t').firstChild,out=[];for(const i of [0,1]){const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect();out.push([b.left,b.top,b.right,b.bottom].map(v=>v*devicePixelRatio))}return {boxes:out,ratio:devicePixelRatio,width:innerWidth}})()`);
     const photo=nativeImage.createFromPath(path.join(out,'공유할때.png')),size=photo.getSize(),k=size.width/(at.width*at.ratio),bits=photo.toBitmap();
     const dyed=([l,t,r,b])=>{let n=0,all=0;for(let y=Math.round(t*k);y<b*k;y++)for(let x=Math.round(l*k);x<r*k;x++){const o=(y*size.width+x)*4;all++;if(Math.max(bits[o],bits[o+1],bits[o+2])-Math.min(bits[o],bits[o+1],bits[o+2])>110)n++}return +(n/all).toFixed(3)};
-    const [on,off2]=at.boxes.map(dyed);say('색이 글자 위에 놓임',on>.08&&off2<.03,{원:on,의:off2,ratio:at.ratio,photo:size});
-    await wait(1500);const m=read().length;await wait(3500);
-    say('공유할 때도 되풀이해 읽지 않음',read().length-m<=1,{again:read().length-m});
+    const [on,off2]=at.boxes.map(dyed);say('색이 글자 위에 놓임',on>.1&&off2<on/4,{원:on,의:off2,ratio:at.ratio,photo:size});
+    await wait(1500);const m=read().length,f1=flicker();await wait(3500);
+    say('공유할 때도 되풀이해 읽거나 깜빡이지 않음',read().length-m<=1&&flicker()-f1<=1,{again:read().length-m,flicker:flicker()-f1});
     t.set('share',false);await wait(1800);
     // 쪽 넘김
     const pages=[['문화유산:文化遺産','조사:調査','지역:地域'],['식물:植物','과정:過程','관찰:觀察'],['상대:相對','대화:對話','경험:經驗']],times=[];
