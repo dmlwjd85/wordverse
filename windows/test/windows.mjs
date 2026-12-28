@@ -93,9 +93,8 @@ spawn(exe,['--hidden'],{detached:true,stdio:'ignore'}).unref();await wait(7000);
 
 // 지우기
 const un=fs.readdirSync(home).find(f=>/^Uninstall.*\.exe$/.test(f));
-spawnSync(path.join(home,un),['/S'],{stdio:'ignore'});const rest=()=>[exe,path.join(process.env.APPDATA,'비춤 필터')].filter(f=>fs.existsSync(f));
-for(let i=0;i<60&&rest().length;i++)await wait(1000);
-const left=ps(`(Get-ChildItem 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall' -ErrorAction SilentlyContinue | % { (Get-ItemProperty $_.PSPath).DisplayName } | ? { $_ -match '비춤' }) -join ','`),icons=ps(`Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) '비춤 필터.lnk')`);
-say('지우기',!rest().length&&!boot()&&!left,{프로그램목록:left,바탕화면아이콘:icons,남은것:rest().map(f=>fs.statSync(f).isDirectory()?f+' '+fs.readdirSync(f):f),남은시작등록:boot()});
+spawnSync(path.join(home,un),['/S'],{stdio:'ignore'});const rest=()=>[exe,path.join(process.env.APPDATA,'비춤 필터')].filter(f=>fs.existsSync(f)),listed=()=>ps(`(Get-ChildItem 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall' -ErrorAction SilentlyContinue | % { (Get-ItemProperty $_.PSPath).DisplayName } | ? { $_ -match '비춤' }) -join ','`);
+for(let i=0;i<60&&(rest().length||listed());i++)await wait(1000);
+say('지우기',!rest().length&&!boot()&&!listed(),{남은것:rest(),프로그램목록:listed(),남은시작등록:boot(),바탕화면아이콘:ps(`Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) '비춤 필터.lnk')`)});
 fs.writeFileSync(path.join(out,'steps.json'),JSON.stringify(steps,null,1));
 console.log(bad?bad+'개 실패':'모두 통과');process.exit(bad?1:0);
