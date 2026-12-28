@@ -1,0 +1,34 @@
+비춤 문맥 엔진 1판 · 글 전체를 보고 뜻을 고르는 자료
+낱말의 바로 앞뒤뿐 아니라 화면에 보이는 글 전체에서 단서를 모아, 그 낱말이 어떤 한자어인지(또는 순우리말인지) 확률로 고릅니다. 아래 자료의 문장에서 낱말의 쓰임을 배워 숫자(무게)로만 담았습니다. 원문은 싣지 않습니다. 사용자의 화면과 글은 기기에서만 읽고 저장하거나 보내지 않으며, 학습에도 쓰지 않습니다.
+
+국립국어원 한국어기초사전 · 표준국어대사전 (2026년 공개 XML 배포본)
+뜻풀이와 예문에서 낱말, 한자, 뜻의 짝을 얻었습니다. 표준국어대사전의 예문은 출전이 적히지 않은 것만 썼습니다.
+https://krdict.korean.go.kr/ · https://stdict.korean.go.kr/
+https://github.com/spellcheck-ko/korean-dict-nikl/tree/42c0d01889f34536e9cf94fe57f62bd2055b1bde
+CC BY-SA 2.0 대한민국 https://creativecommons.org/licenses/by-sa/2.0/kr/
+
+한국어 위키백과 기여자 · 2023-11-01 덤프
+한자가 함께 적힌 자리와 낱말의 쓰임을 참고했습니다.
+https://huggingface.co/datasets/wikimedia/wikipedia · https://ko.wikipedia.org/
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+
+KLUE 벤치마크 저자 · 문장 자료
+https://github.com/KLUE-benchmark/KLUE · CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+
+수학 문장제 kuotient/orca-math-word-problems-193k-korean · CC BY-SA 4.0
+https://huggingface.co/datasets/kuotient/orca-math-word-problems-193k-korean
+원자료 microsoft/orca-math-word-problems-200k · MIT
+수학 문장제 kuotient/gsm8k-ko (원자료 openai/gsm8k · MIT · 번역본에는 따로 적힌 이용 조건이 없습니다)
+https://huggingface.co/datasets/kuotient/gsm8k-ko
+교과서 형식의 글 maywell/korean_textbooks · Apache License 2.0
+https://huggingface.co/datasets/maywell/korean_textbooks
+누리집 글 HuggingFaceFW/fineweb-2 한국어 시험 분할 · ODC-BY 1.0
+https://huggingface.co/datasets/HuggingFaceFW/fineweb-2
+
+국립국어원 「국어 사용 빈도 조사 2」(2005) 뜻별 빈도를 참고했습니다.
+비춤 수업 자료의 문장에서 낱말이 쓰이는 모습을 참고했고, 교과 낱말의 예문과 풀이 일부는 비춤에서 직접 썼습니다.
+학습 자료를 만들 때 낱말을 나누는 데 Kiwi(kiwipiepy, Apache License 2.0)를 썼습니다. 프로그램에는 들어 있지 않습니다.
+
+이 자료에서 가공한 문맥 엔진의 무게와 뜻 목록은 CC BY-SA 4.0 으로 제공합니다.
+https://creativecommons.org/licenses/by-sa/4.0/
+자동으로 고른 뜻은 틀릴 수 있습니다. 확실하지 않은 낱말에는 점선을 긋습니다.

@@ -2,12 +2,15 @@
 ;(() => {
   'use strict'
   if (globalThis.__bichumReader) return
-  const {analyze, part, palette}=globalThis.Bichum
+  const {part, palette}=globalThis.Bichum
   const skip='script,style,noscript,template,code,pre,kbd,samp,svg,math,canvas,video,audio,object,embed,iframe,input,textarea,select,option,[role="textbox"],[role="searchbox"],[hidden],[inert],[aria-hidden="true"],[contenteditable]'
   const maxRanges=12000
   // Set only inside the viewer's lesson frame (frame.js).
   const lessonFrame=globalThis.__bichumFrame
   let state={on:false},events,sheet,tip,observer,raf=0,rescan=0
+  // The dictionary answers from its own room. Count the questions so that a
+  // late answer never colours a page that was turned off or read again.
+  let turn=0,busy=false,again=false
   const registered=new Map()
   // CSS highlights have no generated content. Use the original text range
   // and a click-through canvas. Never wrap words or inject page text.
@@ -94,7 +97,7 @@
     queueStars()
   }
   let lookups=new WeakMap(),scanned=new WeakSet(),waiting,shown,dwell
-  const reset=()=>{
+  const wipe=()=>{
     hide()
     clearTimeout(rescan)
     rescan=0
@@ -118,6 +121,11 @@
     if(sheet) document.adoptedStyleSheets=document.adoptedStyleSheets.filter(s=>s!==sheet)
     sheet=undefined
     lookups=new WeakMap()
+  }
+  const reset=()=>{
+    turn++
+    again=false
+    wipe()
     return state={on:false}
   }
   function surface(element,cache) {
@@ -245,30 +253,65 @@
     shown=waiting=null
     tip?.style.setProperty('display','none','important')
   }
-  function paint(){
-    reset()
-    if (!document.body || !CSS.highlights || !globalThis.Highlight || !globalThis.StaticRange) return {on:false,message:'이 페이지는 색 표시를 지원하지 않아요.'}
-    if (document.designMode==='on') return {on:false,message:'편집 화면에서는 색을 입히지 않아요.'}
+  // Blocks that belong together are read together: one lesson page, or one
+  // article. Its whole text decides between meanings, not only the neighbours.
+  function grouped(blocks){
+    const whole=!!lessonFrame||blocks.reduce((n,b)=>n+b.text.length,0)<5000
+    return blocks.map(b=>({text:b.text,group:whole?0:b.group,context:b.context}))
+  }
+  async function paint(){
+    if (!document.body || !CSS.highlights || !globalThis.Highlight || !globalThis.StaticRange){reset();return {on:false,message:'이 페이지는 색 표시를 지원하지 않아요.'}}
+    if (document.designMode==='on'){reset();return {on:false,message:'편집 화면에서는 색을 입히지 않아요.'}}
+    if(busy){again=true;return state}
+    busy=true
+    again=false
+    clearTimeout(rescan)
+    rescan=0
+    const mine=++turn
+    if(!state.on)state={on:true,count:0,message:'읽는 중이에요.'}
+    // The page may change while the dictionary answers.
+    let changed=false
+    const gap=new MutationObserver(records=>{changed||=records.some(r=>r.target!==tip)})
+    gap.observe(document.body,{childList:true,characterData:true,subtree:true})
+    try{
+      const scan=globalThis.__bichumCollect()
+      const reply=await globalThis.__bichumAsk(grouped(scan.blocks),{lesson:!!lessonFrame||scan.school,trail:!!lessonFrame,around:[[document.title.slice(0,220),.4]]})
+      if(mine!==turn)return state
+      if(!reply){reset();return {on:false,message:'사전을 준비하지 못했어요. 페이지를 새로 고친 뒤 다시 켜 주세요.'}}
+      changed||=gap.takeRecords().length>0
+      return apply(scan,reply.hits,changed)
+    }catch(error){
+      if(mine===turn)reset()
+      return {on:false,message:'이 페이지에서는 색 표시를 사용할 수 없어요.'}
+    }finally{
+      gap.disconnect()
+      busy=false
+      if(again&&state.on)rescan=setTimeout(()=>{rescan=0;if(state.on&&!document.hidden)paint()},120)
+    }
+  }
+  function apply(scan,answers,changed){
+    wipe()
     sheet=new CSSStyleSheet()
-    const scan=globalThis.__bichumCollect()
     let {partial}=scan
     const {chars,nodes}=scan
     let ranges=0,count=0
     const surfaces=new WeakMap()
     const words=new Map()
     scanned=new WeakSet()
-    for(const {chunks,text,context} of scan.blocks){
+    for(const [n,{chunks}] of scan.blocks.entries()){
       let cursor=0
       for(const {node} of chunks)scanned.add(node)
-      for (const hit of analyze(text,false,context)){
+      for (const hit of answers[n]||[]){
         if(!hit.origin)continue
         if(ranges+hit.at.length>maxRanges){partial=true;break}
         let painted=false
         for(const [i,offset] of hit.at.entries()){
-          const entry=part(hit.word[i],hit.origin[i])
+          const entry=part(hit.word[i],hit.origin[i],hit.origin)
           if(!entry)continue
           while(cursor+1<chunks.length&&offset>=chunks[cursor+1].start)cursor++
           const {node,start}=chunks[cursor]
+          // Text replaced in the meantime is read again right after this.
+          if(!node.isConnected||node.data[offset-start]!==hit.word[i]){changed=true;continue}
           overlay(node,offset-start,entry,hit,surface(node.parentElement,surfaces))
           ranges++
           painted=true
@@ -304,14 +347,15 @@
     addEventListener('popstate',()=>{if(!globalThis.__bichumBoard?.('status')?.board)reset()},options)
     // Never touch the page's own text. Recompute boundaries when a news feed
     // changes. Batch work, ignore our tooltip, and stop on Escape or navigation.
-    let dirty=false
+    let dirty=changed
     function schedule() {
-      if(!dirty || rescan || document.hidden || !state.on || partial)return
+      if(!dirty || document.hidden || !state.on || partial)return
+      if(busy){again=true;return}
+      if(rescan)return
       rescan=setTimeout(()=>{
         rescan=0
-        if(!state.on || document.hidden)return
-        try {paint()} catch {reset()}
-      },chars>18000||nodes>6000?2000:480)
+        if(state.on && !document.hidden)paint()
+      },chars>18000||nodes>6000?2000:lessonFrame?130:420)
     }
     document.addEventListener('visibilitychange',schedule,options)
     const relevant=n=>n!==tip && (n.nodeType===Node.TEXT_NODE
@@ -379,12 +423,13 @@
     }
     observer.observe(document.body,{childList:true,characterData:true,subtree:true,...watch})
     if(document.head)observer.observe(document.head,{childList:true,characterData:true,subtree:true})
+    schedule()
     lessonFrame?.painted({count,hits:[...words.values()],text:scan.blocks.map(b=>b.text.trim()).join('\n').slice(0,600),blocks:scan.blocks})
     return state={on:true,count,partial,message:count?'':(partial?'일부만 확인했습니다.':'새로 나타나는 한자어도 확인해요.')}
   }
   globalThis.__bichumReader=command=>{
-    if(command==='off')return reset()
+    if(command==='off'){globalThis.__bichumForget?.();return reset()}
     if(command!=='on'||state.on)return state
-    try{return paint()}catch{reset();return {on:false,message:'이 페이지에서는 색 표시를 사용할 수 없어요.'}}
+    return paint()
   }
 })()

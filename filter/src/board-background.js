@@ -12,10 +12,13 @@ function limited(task,ms){
 async function prepare(){
   if(!creating)creating=(async()=>{
     if(!(await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[room]})).length)
-      await chrome.offscreen.createDocument({url:'board-ocr.html',reasons:['WORKERS'],justification:'수업 화면의 보이는 글자를 기기 안에서 한글로 인식합니다.'})
+      await chrome.offscreen.createDocument({url:'board-ocr.html',reasons:['WORKERS'],justification:'사전을 한 번만 올려 두고, 수업 화면의 글자를 기기 안에서 읽습니다.'})
   })().finally(()=>{creating=null})
   await creating
 }
+// 사전은 방 한 곳에만 올린다. 화면마다 다시 읽지 않는다.
+const screen=['scope.js','engine-lite.js','ask.js','paint.js']
+const dictionary=['engine.js','context-data.js','context.js']
 async function selected(tab){
   const window=await chrome.windows.get(tab.windowId)
   if(!window.focused||window.state==='minimized')return false
@@ -123,7 +126,7 @@ async function lessonFrame(m,sender){
   const state=await toTop(tabId,{to:'bichum-frame-state'})
   if(!state?.on)return {on:false}
   if(m.command==='load'){
-    await chrome.scripting.executeScript({target:{tabId,documentIds:[sender.documentId]},world:'ISOLATED',files:['scope.js','engine.js','paint.js']})
+    await chrome.scripting.executeScript({target:{tabId,documentIds:[sender.documentId]},world:'ISOLATED',files:screen})
     return {loaded:true}
   }
   if(m.command==='hello')toTop(tabId,{to:'bichum-frame-top',command:'hello',id:sender.documentId})
@@ -177,8 +180,19 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
     }).catch(()=>{})
     return
   }
+  if(m?.to==='bichum-wake'&&sender.id===chrome.runtime.id&&sender.tab){
+    prepare().then(()=>reply({ready:true}),()=>reply({}))
+    return true
+  }
+  // Fallback without the shared room: load the dictionary into this document.
+  if(m?.to==='bichum-frame-local'&&sender.id===chrome.runtime.id&&sender.tab&&sender.documentId){
+    chrome.scripting.executeScript({target:{tabId:sender.tab.id,documentIds:[sender.documentId]},world:'ISOLATED',files:dictionary}).then(()=>reply({loaded:true}),()=>reply({}))
+    return true
+  }
   if(m?.to==='bichum-viewer'&&m.command==='binding'&&sender.id===chrome.runtime.id&&
     sender.tab&&sender.frameId===0&&isViewer(sender.url)){
+    // The viewer is open: have the dictionary ready before the first click.
+    prepare().catch(()=>{})
     binding(sender.tab).then(reply,()=>reply({}))
     return true
   }
@@ -233,7 +247,7 @@ async function toggleText(tab){
     }})
     if(!first?.documentId||!['load','ready'].includes(first.result))return
     const target={tabId:tab.id,documentIds:[first.documentId]}
-    if(first.result==='load')await exec(target,{files:['scope.js','engine.js','paint.js']})
+    if(first.result==='load')await exec(target,{files:screen})
     if(!await selected(tab))return
     await exec(target,{func:()=>{
       if(!document.hidden&&document.hasFocus())globalThis.__bichumReader('on')
@@ -276,7 +290,7 @@ async function toggleViewer(invoked,source){
     if(!first?.documentId||!['load','ready'].includes(first.result))return
     // Keep the gesture bound to this document even if the lesson navigates.
     const target={tabId:current.id,documentIds:[first.documentId]}
-    if(first.result==='load')await run(target,{files:['scope.js','engine.js','paint.js','board.js']})
+    if(first.result==='load')await run(target,{files:[...screen,'board.js']})
     if(!await selected(current))return
     await run(target,{func:()=>{
       if(document.hidden||!/(^|\.)i-scream\.co\.kr$/i.test(location.hostname)||!/^\/multiview\//i.test(location.pathname))return
