@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "비춤 필터",
-  "version": "1.7.2",
+  "version": "1.9.0",
   "minimum_chrome_version": "116",
   "description": "웹페이지와 수업 화면, PDF·한글 문서·사진의 한자어를 뜻에 따라 색으로 구분합니다. PPTX 글자색과 발표자 노트 풀이를 기기에서 만들어 내려받습니다.",
   "icons": {
@@ -70,7 +70,8 @@
       ],
       "js": [
         "scope.js",
-        "engine.js",
+        "engine-lite.js",
+        "ask.js",
         "paint.js",
         "board.js"
       ],

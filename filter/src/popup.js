@@ -190,10 +190,10 @@ function restricted() {
 async function page(action) {
   const [{result}] = await chrome.scripting.executeScript({
     target:{tabId}, world:'ISOLATED',args:[action,lesson.checked],
-    func:(cmd,board)=>{
+    func:async(cmd,board)=>{
       if(cmd==='off')globalThis.__bichumBoard?.('off')
       if(cmd==='on'&&board)globalThis.__bichumBoard?.('on')
-      const result=globalThis.__bichumReader?.(cmd)
+      const result=await globalThis.__bichumReader?.(cmd)
       if(!result?.on&&board)globalThis.__bichumBoard?.('off')
       if(result?.on && board)return {...result,...globalThis.__bichumBoard('status')}
       return result
@@ -206,7 +206,7 @@ toggle.onclick=async()=>{
   toggle.disabled=true
   try {
     const active=toggle.getAttribute('aria-checked')==='true'
-    if (!active) await chrome.scripting.executeScript({target:{tabId},world:'ISOLATED',files:['scope.js','engine.js','paint.js',...(lesson.checked?['board.js']:[])]})
+    if (!active) await chrome.scripting.executeScript({target:{tabId},world:'ISOLATED',files:['scope.js','engine-lite.js','ask.js','paint.js',...(lesson.checked?['board.js']:[])]})
     const result=await page(active?'off':'on')
     showState(result)
     if(result.board&&result.on)window.close()

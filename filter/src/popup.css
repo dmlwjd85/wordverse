@@ -29,7 +29,7 @@ p{margin:5px 0 8px}.parts{gap:6px;flex-wrap:wrap}
 summary{font-size:12px;color:#b9cbed;cursor:pointer;padding-top:8px}details button{display:block;text-align:left;font-size:13px;border-top:1px solid var(--line);width:100%;padding:8px 0}
 details button b{margin-right:8px}#meaning:empty,#preview:empty,[hidden]{display:none!important}
 footer{padding:14px 0 4px}#key{gap:6px}.stripe{width:60px;height:6px;display:flex;border-radius:3px;overflow:hidden}.stripe i{flex:1}
-#guide{font-size:13px;color:#c7d4eb}ol{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;padding:8px 14px;list-style:none;gap:5px}li i{width:12px;height:12px;display:inline-block;margin-right:7px;border-radius:50%}
+#guide{font-size:13px;color:#c7d4eb}#guide a{color:var(--mint);white-space:nowrap}ol{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;padding:8px 14px;list-style:none;gap:5px}li i{width:12px;height:12px;display:inline-block;margin-right:7px;border-radius:50%}
 #meaning{position:relative}.title:has(button){position:sticky;top:-12px;background:var(--card);padding:6px 0}
 .title button{font-size:12px;color:var(--mint);margin-left:auto}.reading{padding:6px 0;display:grid;align-items:center;gap:6px;grid-template-columns:38px auto 1fr;border-top:1px solid var(--line)}
 .reading small:last-child{text-align:right;color:#becfea}.reading.here{background:#25435b}.reading .tag{background:none;padding:0}

@@ -2,7 +2,7 @@
 // Work with drawing runs, never a flattened image or an imported slide model.
 ;(()=>{
 'use strict'
-const {part,palette,profile,analyze,finish:{ink,colour,stops}}=globalThis.Bichum
+const {part,palette,profile,finish:{ink,colour,stops}}=globalThis.Bichum
 const P='http://schemas.openxmlformats.org/presentationml/2006/main'
 const A='http://schemas.openxmlformats.org/drawingml/2006/main'
 const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -467,16 +467,17 @@ async function prepare(data,progress=()=>{}){
     pkg.cache.delete(file)
     if(i%6===0){await pause();progress('슬라이드를 읽고 있어요',i+1,ids.length)}
   }
-  const deck=profile(slides.map(s=>s.lines.map(l=>l.text).join(' ')).join(' '))
+  const texts=slides.map(s=>s.lines.map(l=>l.text).join('\n')),all=texts.join('\n')
+  const deck=profile(all),{page,tokens}=globalThis.Bichum,whole=tokens(all.slice(0,60000))
   for(const [i,slide] of slides.entries()){
-    const local=profile(slide.lines.map(l=>l.text).join(' '))
-    for(const line of slide.lines){
-      if(!/[가-힣]/.test(line.text))continue
-      const context={article:true,lesson:true,school:true,levels:[profile(line.text),local,deck]}
-      line.hits=analyze(line.text,false,context).filter(h=>h.origin&&h.at.some((off,j)=>part(line.text[off],h.origin[j])))
+    const local=profile(texts[i]),lines=slide.lines.filter(line=>/[가-힣]/.test(line.text))
+    // 한 장의 글을 함께 읽고, 발표 자료 전체의 이야기도 참고한다
+    const found=page(lines.map(line=>({text:line.text,group:0,context:{article:true,lesson:true,school:true,levels:[profile(line.text),local,deck]}})),{lesson:true,around:[[whole,.4]]})
+    lines.forEach((line,k)=>{
+      line.hits=found[k].filter(h=>h.origin&&h.at.some((off,j)=>part(line.text[off],h.origin[j])))
       words+=line.hits.length
-      if(words>30000)fail('한자어가 3만 곳을 넘습니다. 자료를 나누어 열어 주세요.')
-    }
+    })
+    if(words>30000)fail('한자어가 3만 곳을 넘습니다. 자료를 나누어 열어 주세요.')
     if(i%3===0){await pause();progress('문장에 맞는 뜻을 찾고 있어요',i+1,ids.length)}
   }
   return {data,slides}

@@ -1,10 +1,12 @@
 // 비춤 필터 설치 파일 묶기.
 //   node filter/build.mjs                  → 큰 파일을 1.7.1 배포본에서 받아 묶는다
-//   node filter/build.mjs 배포본.zip        → 가지고 있는 배포본(어느 판이든)에서 꺼내 묶는다
+//   node filter/build.mjs 배포본.zip        → 가지고 있는 1.7.1·1.7.2 배포본에서 꺼내 묶는다
 // 큰 파일(사전 엔진, 글자 인식, PDF 도구)은 저장소에 두지 않고 vendor.json의 체크섬으로 확인한다.
+// 사전 엔진은 그대로 넣지 않고 context/의 문맥 엔진과 함께 네 파일로 다시 만든다.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
+import { crc32, deflateRawSync, gunzipSync, inflateRawSync } from 'node:zlib';
+import { bundle, engine, lite, notice, wrap } from './context/pack.mjs';
 
 const here = new URL('./', import.meta.url);
 const base = 'https://github.com/dmlwjd85/wordverse/releases/download/bichum-filter-v1.7.1/Bichum-Filter-1.7.1.zip';
@@ -83,6 +85,20 @@ for (const [path, sum] of Object.entries(JSON.parse(readFileSync(new URL('vendor
   if (!data || sha256(data) !== sum) throw Error('배포본의 파일이 vendor.json과 다릅니다. ' + path);
   if (files.has(path)) throw Error('소스와 큰 파일의 이름이 겹칩니다. ' + path);
   files.set(path, data);
+}
+// 사전 엔진(배포본) + 문맥 엔진(context/) → engine.js · engine-lite.js · context.js · context-data.js
+const mind = new URL('context/', here);
+const { pairs, ...learned } = JSON.parse(gunzipSync(readFileSync(new URL('data.json.gz', mind))));
+const words = engine(files.get('engine.js').toString('utf8'), pairs);
+for (const [path, text] of Object.entries({
+  'engine.js': words,
+  'engine-lite.js': lite(words),
+  'context.js': bundle(mind),
+  'context-data.js': wrap(JSON.stringify(learned)),
+  'notice.html': notice(readFileSync(new URL('NOTICE.txt', mind), 'utf8')),
+})) {
+  if (path !== 'engine.js' && files.has(path)) throw Error('만들 파일이 src에 이미 있습니다. ' + path);
+  files.set(path, Buffer.from(text));
 }
 const { version } = JSON.parse(files.get('manifest.json'));
 const out = new URL(`dist/Bichum-Filter-${version}.zip`, here);

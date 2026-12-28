@@ -4,7 +4,7 @@
 ;(() => {
   'use strict'
   if(globalThis.__bichumBoard)return
-  const {analyze,part,profile,palette}=globalThis.Bichum
+  const {part,profile,palette}=globalThis.Bichum
   // Keep the original ink intact. The dilated rim is clipped to the same
   // per-syllable crop as the fill, including next to punctuation or units.
   function tintMask([nx,ny,encoded],paint,dark){
@@ -603,25 +603,44 @@
       s.raised=raised
       clear()
     }
-    function lineHits(line,context,chars){
-      const hits=analyze(line.text,false,context).filter(h=>h.origin)
-      // OCR sometimes inserts a space inside one short answer. Join only
-      // neighbours whose actual ink is close and whose combined form has
-      // a dictionary meaning. Do not change ordinary text or existing hits.
-      if(!viewer||!/[가-힣] +[가-힣]/.test(line.text))return hits
+    // OCR sometimes inserts a space inside one short answer: "분 수".
+    function* splits(text){
+      if(viewer&&/[가-힣] +[가-힣]/.test(text))for(const m of text.matchAll(/(?:^|[^가-힣])([가-힣]) +([가-힣])(?=$|[^가-힣])/g))
+        yield {word:m[1]+m[2],i:m.index+m[0].indexOf(m[1]),j:m.index+m[0].length-1}
+    }
+    function lineHits(line,found,answers,chars){
+      const hits=[...found]
+      // Join only neighbours whose actual ink is close and whose combined form
+      // has a dictionary meaning. Do not change ordinary text or existing hits.
       const used=new Set(hits.flatMap(h=>h.at))
-      for(const m of line.text.matchAll(/(?:^|[^가-힣])([가-힣]) +([가-힣])(?=$|[^가-힣])/g)){
-        const j=m.index+m[0].length-1,i=m.index+m[0].indexOf(m[1])
-        const a=chars.get(i),b=chars.get(j)
-        if(!a||!b||used.has(i)||used.has(j)||b[1]-a[1]-a[3]>Math.max(a[3],b[3])*.23)continue
-        const word=m[1]+m[2],candidate=analyze(word,false,context).find(h=>h.origin&&h.word===word)
-        if(candidate)hits.push({...candidate,at:[i,j]})
+      for(const {word,i,j} of splits(line.text)){
+        const a=chars.get(i),b=chars.get(j),v=answers.get(word)
+        if(!v||!a||!b||used.has(i)||used.has(j)||b[1]-a[1]-a[3]>Math.max(a[3],b[3])*.23)continue
+        hits.push({word,origin:v.origin,gloss:v.gloss,provisional:true,basis:'붙여 읽은 말',at:[i,j],start:i,end:j+1})
       }
       return hits
     }
-    function draw(lines,rect){
+    // All lines of the slide, its title and the live text around the picture
+    // are read together.
+    async function readLines(lines){
+      const topics=profile(lines.map(v=>v.text).join(' '))
+      const heading=[document.title,...Array.from(document.querySelectorAll('h1,h2,[role=heading]')).filter(el=>visible(el,el.getBoundingClientRect())).slice(0,4).map(el=>el.innerText)].join(' ').slice(0,600)
+      const title=profile(heading),own=lessonBody()
+      const blocks=lines.map((line,i)=>({text:line.text,group:0,context:{article:true,lesson:true,school:viewer,
+        levels:[profile([lines[i-1]?.text,line.text,lines[i+1]?.text].join(' ')),topics,title]}}))
+      const words=[...new Set(lines.flatMap(line=>[...splits(line.text)].map(v=>v.word)))].slice(0,60)
+      const r=await globalThis.__bichumAsk(blocks,{lesson:true,words,around:[[heading,.5],[own.text||'',.8]]})
+      return r&&{hits:r.hits,words:new Map(words.map((w,i)=>[w,r.words[i]]))}
+    }
+    async function draw(lines,rect,read){
+      if(!read){
+        const generation=s.generation
+        read=await readLines(lines)
+        if(session!==s||generation!==s.generation)return
+        if(!read){clear();set('사전을 준비하지 못했어요. 수업 창을 새로 고쳐 주세요');return}
+      }
       clear()
-      s.drawn=[lines,rect]
+      s.drawn=[lines,rect,read]
       const own=lessonBody()
       s.lessonText=lines.map(v=>v.text).join('\n').trim().slice(0,600)
       const ratio=Math.min(devicePixelRatio||1,Math.sqrt(9600000/(innerWidth*innerHeight)),5120/innerWidth,3200/innerHeight)
@@ -629,13 +648,9 @@
       const g=layer.getContext('2d')
       const sx=layer.width/innerWidth,sy=layer.height/innerHeight
       const [l,t,r,b]=rect
-      const topics=profile(lines.map(v=>v.text).join(' '))
-      const title=profile([document.title,...Array.from(document.querySelectorAll('h1,h2,[role=heading]')).filter(el=>visible(el,el.getBoundingClientRect())).slice(0,4).map(el=>el.innerText)].join(' ').slice(0,600))
       for(const [i,line] of lines.entries()){
-        const near=profile([lines[i-1]?.text,line.text,lines[i+1]?.text].join(' '))
-        const context={article:true,levels:[near,topics,title],lesson:true,school:viewer}
         const chars=new Map(line.boxes.map(row=>[row[0],row]))
-        for(const hit of lineHits(line,context,chars)){
+        for(const hit of lineHits(line,read.hits[i]||[],read.words,chars)){
           if(!hit.origin)continue
           const data=hit.at.map((at,k)=>({box:chars.get(at),info:part(hit.word[k],hit.origin[k])}))
           if(!data.every(v=>v.box)||!data.some(v=>v.info))continue
@@ -832,7 +847,7 @@
         else if(r.paused){clear();set('일시정지');delay=1200}
         else if(r.refresh){clear();s.central=false;s.enhance=false;set('바뀐 본문 읽는 중');delay=540}
         else if(r.wait){delay=780;if(viewer&&!s.probe)set('화면 인식 대기 중')}
-        else if(Array.isArray(r.lines)){s.needsGrant=false;s.misses=0;draw(r.lines,placement);if(!s.probe)delay=750}
+        else if(Array.isArray(r.lines)){s.needsGrant=false;s.misses=0;await draw(r.lines,placement);if(!s.probe)delay=750}
       }catch{
         if(session===s&&generation===s.generation){
           clear();set('그림 인식 제한 · 페이지 글자만 표시');delay=8000
