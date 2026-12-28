@@ -1,0 +1,92 @@
+{
+  "manifest_version": 3,
+  "name": "비춤 필터",
+  "version": "1.7.2",
+  "minimum_chrome_version": "116",
+  "description": "웹페이지와 수업 화면, PDF·한글 문서·사진의 한자어를 뜻에 따라 색으로 구분합니다. PPTX 글자색과 발표자 노트 풀이를 기기에서 만들어 내려받습니다.",
+  "icons": {
+    "16": "assets/16.png",
+    "32": "assets/32.png",
+    "48": "assets/48.png",
+    "128": "assets/128.png"
+  },
+  "action": {
+    "default_title": "비춤 필터",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "assets/16.png",
+      "32": "assets/32.png",
+      "48": "assets/48.png"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "offscreen",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "https://*.i-scream.co.kr/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; connect-src 'self'; img-src 'self' blob: data:; base-uri 'none'; frame-src 'none'; form-action 'none'"
+  },
+  "background": {
+    "service_worker": "board-background.js"
+  },
+  "commands": {
+    "toggle-ice-viewer": {
+      "suggested_key": {
+        "default": "Alt+C",
+        "mac": "Command+Shift+X"
+      },
+      "description": "아이스크림 통합뷰어에서 수업 화면 켜기/끄기 (범위는 Chrome)"
+    },
+    "bichum-quick": {
+      "suggested_key": {
+        "default": "Alt+Z",
+        "mac": "Command+Shift+E"
+      },
+      "description": "비춤 바로 실행 · 통합뷰어 본문과 일반 웹페이지 켜기/끄기 (Chrome 범위)"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.i-scream.co.kr/multiview/*"
+      ],
+      "js": [
+        "viewer.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://*.i-scream.co.kr/multiview/*"
+      ],
+      "js": [
+        "scope.js",
+        "engine.js",
+        "paint.js",
+        "board.js"
+      ],
+      "run_at": "document_end",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://*.i-scream.co.kr/*"
+      ],
+      "js": [
+        "frame.js"
+      ],
+      "run_at": "document_end",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    }
+  ]
+}

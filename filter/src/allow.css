@@ -1,0 +1,9 @@
+body{margin:0;background:#0b182e;color:#eef4ff;font:16px/1.6 system-ui,sans-serif;word-break:keep-all}
+main{padding:22px 26px}
+h1{display:flex;align-items:center;gap:10px;font-size:21px;margin:0 0 10px}
+p{margin:0 0 12px}
+#origin{padding:9px 13px;border:1px solid #41627a;border-radius:10px;background:#10283b;color:#bfffe9;font-weight:700;overflow-wrap:anywhere}
+ul{margin:0 0 18px;padding-left:20px;color:#c9d6ea;font-size:15px}
+button{width:100%;padding:12px;border:0;border-radius:12px;background:#befff0;color:#092a38;font:700 17px/1.4 system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid #ffe38a;outline-offset:2px}
+#note{min-height:1.6em;margin-top:12px;color:#ffe38a}
