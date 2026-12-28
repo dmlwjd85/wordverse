@@ -10,7 +10,7 @@ def sents(t):
 def user():
     for s in json.load(open('/home/claude/eval/corpus.json')):yield 'user:'+s[0],[s[1]]
 def krdict():
-    for l in open('/home/claude/eval/work/kr.jsonl'):
+    for l in open('/home/claude/eval/w10/kr.jsonl'):
         e=json.loads(l);out=[]
         for s in e['s']:
             for t,x in s['ex']:

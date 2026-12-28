@@ -1,5 +1,5 @@
 set -e
-cd /home/claude/eval/work
+cd /home/claude/eval/w10
 python3 build_inv.py | cut -c1-70 | head -1
 node keys.mjs | head -1
 python3 can.py | cut -c1-20

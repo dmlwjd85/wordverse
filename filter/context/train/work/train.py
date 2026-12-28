@@ -61,6 +61,8 @@ def fit(A,y,C,w=None,bal='balanced'):
 def logits(m,A):
     s=m.decision_function(A)
     return np.stack([-s/2,s/2],1) if s.ndim==1 else s
+import os as _os
+SHARE1=float(_os.environ.get('SHARE1',.33));CAP1=float(_os.environ.get('CAP1',4))
 KT={}      # 한 글자: 꼬리마다 갈래가 치우친 정도
 def kind_of(k,h):
     t={T2[x] for x in one[k][h][1]};return next(iter(t)) if len(t)==1 else None
@@ -93,7 +95,7 @@ def single(k,rows,X,ii,w,lr,LX,lix,te=None,tab=.4):
     A=X[ii[g]].astype('float32')/42;Y=y[g];ww=w[g]
     if ex:
         # 손으로 쓴 예문과 사전 예문은 모두 합쳐 전체의 1/4 무게
-        e=np.array(ew);e*=min(ww.sum()*.33/e.sum(),4.)
+        e=np.array(ew);e*=min(ww.sum()*SHARE1/e.sum(),CAP1)
         A=np.vstack([A,LX[np.array(ex)].astype('float32')/42]);Y=np.concatenate([Y,ey]);ww=np.concatenate([ww,e])
     m=fit(A,Y,2.0,ww,None);cl=list(m.classes_);KT[k]=tail_table(k,rows,ii,cl)[1]
     return (cl,m)

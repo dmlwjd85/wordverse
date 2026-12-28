@@ -1,6 +1,6 @@
 // 한 글자 말이 든 문장을 꼬리마다 넉넉히 뽑는다
 import fs from 'node:fs';import readline from 'node:readline'
-const W='/home/claude/eval/work/',J=f=>JSON.parse(fs.readFileSync(W+f,'utf8'))
+const W='/home/claude/eval/w10/',J=f=>JSON.parse(fs.readFileSync(W+f,'utf8'))
 const one=J('one_inv.json'),tails=new Set(J('tails.json').slice(0,3010).map(t=>t[0]))
 const bag=new Map(),seen=new Map()
 let rnd=777;const R=()=>(rnd=(rnd*1103515245+12345)&0x7fffffff)/0x7fffffff

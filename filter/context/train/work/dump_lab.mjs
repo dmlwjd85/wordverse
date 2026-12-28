@@ -1,6 +1,6 @@
 // 뜻이 확인된 예문 → 특징
 import fs from 'node:fs';import readline from 'node:readline'
-import {W,J,tok,V,Rows,tails,inv,one,verb1,alias,VB,lesk} from './rt.mjs'
+import {W,J,tok,V,Rows,tails,inv,one,verb1,alias,VB,lesk,nearDoc} from './rt.mjs'
 import {loadBichum} from './lib_engine.mjs'
 const B=loadBichum()
 let eKey='',eHits=[]
@@ -10,7 +10,7 @@ function eng(x,l,r,a,word,prof){
   const st=x.slice(l,r),k=l+':'+st;if(k!==eKey){eKey=k;eHits=B.analyze(st,false,{levels:prof?[B.profile(st),prof]:[B.profile(st)],article:true,lesson:true,school:true})}
   const h=eHits.find(h=>h.start===a-l&&h.word===word);return h?(h.origin||'')+'|'+(h.basis||'')+(h.provisional?'~':''):'-'
 }
-const VAR={'敎':'教','絕':'絶','眞':'真','牀':'床','隷':'隸','箇':'個','强':'強','淸':'清','靑':'青','旣':'既','黃':'黄','衞':'衛','産':'産','硏':'研','尙':'尚','卽':'即','峯':'峰','裏':'裡','眾':'衆'}
+const VAR={'敎':'教','絕':'絶','眞':'真','牀':'床','隷':'隸','箇':'個','强':'強','淸':'清','靑':'青','旣':'既','黃':'黄','衞':'衛','産':'産','硏':'研','尙':'尚','卽':'即','峯':'峰','裏':'裡','眾':'衆','畵':'畫','祕':'秘','鄰':'隣'}
 const R=new Rows('lab')
 const senses=w=>w.length===1?one[w]:inv[w]
 const want=w=>{const s=senses(w);return s&&(w.length===1||Object.keys(s).length>1)}
@@ -73,7 +73,7 @@ for(const l of fs.readFileSync(W+'school_ex.txt','utf8').split('\n')){
 }
 // 풀이를 예문처럼: 예문이 없는 뜻도 저울질할 수 있게
 {const pairs=J('pairs.json'),hun={};for(const s in pairs)for(const [h,m] of pairs[s])hun[s+h]=m
- const add=(k,word,h,g)=>{const t=g+' '+[...word].map((s,i)=>h[i]&&hun[s+h[i]]?hun[s+h[i]]+'다':'').join(' ');const T=tok(t);if(!T.a.length)return;const D=V.docVector([[T,1]]);R.f.fill(0);for(let i=0;i<D.length;i++)R.f[i]=2.4*D[i];R.add([k,h,'g',-1,'','',''])}
+ const add=(k,word,h,g)=>{const t=g+' '+[...word].map((s,i)=>h[i]&&hun[s+h[i]]?hun[s+h[i]]+'다':'').join(' ');const T=tok(t);if(!T.a.length)return;const D=V.docVector([[T,1]]);R.f.fill(0);for(let i=0;i<D.length;i++)R.f[i]=2.4*D[i];nearDoc(D);R.add([k,h,'g',-1,'','',''])}
  for(const w in inv)if(Object.keys(inv[w]).length>1)for(const h in inv[w])add(w,w,h,inv[w][h][0])
  for(const w in one)for(const h in one[w])add(w,w,h,one[w][h][0])
  for(const w in verb1)if(Object.keys(verb1[w]).length>1)for(const h in verb1[w])add(w+'~',w,h,verb1[w][h][0])}

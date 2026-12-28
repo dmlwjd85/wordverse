@@ -3,7 +3,7 @@ import fs from 'node:fs';import readline from 'node:readline'
 import {tokenizer} from '/home/claude/ctx/tokens.js'
 import {loadBichum} from './lib_engine.mjs'
 const B=loadBichum()
-const W='/home/claude/eval/work/',J=f=>JSON.parse(fs.readFileSync(W+f,'utf8'))
+const W='/home/claude/eval/w10/',J=f=>JSON.parse(fs.readFileSync(W+f,'utf8'))
 const rows=J('tok_table.json'),names=J('stems.json'),tl=J('tails.json').slice(0,2500)
 const ids=new Map(names.map((n,i)=>[n,i])),table=new Map(),verbs=new Set()
 names.forEach((n,i)=>{if(n[0]==='~')verbs.add(i)});for(const [s,[st]] of rows)table.set(s,ids.get(st))

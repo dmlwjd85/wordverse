@@ -3,7 +3,7 @@ set -e
 cd /home/claude/ctx
 node build/run.mjs /home/claude/bichum-filter/
 D=/home/claude/catchhunter/dictionary/context; mkdir -p $D
-cp context.js reader.js glue.js $D/
+cp context.js signs.js reader.js glue.js $D/
 node -e "
 const fs=require('fs'),z=require('zlib');
 const b=z.gzipSync(fs.readFileSync('/home/claude/ctx/data.json'),{level:9});b[9]=255;
