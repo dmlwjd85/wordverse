@@ -1,0 +1,14 @@
+html,body{margin:0;background:transparent;overflow:hidden;width:100%;height:100%;user-select:none;cursor:default;font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif}
+#ink{position:absolute;left:0;top:0;transform-origin:0 0}
+#ink canvas{position:absolute;animation:on .12s ease-out}
+@keyframes on{from{opacity:0}to{opacity:1}}
+#tip{position:absolute;box-sizing:border-box;max-width:340px;padding:14px 18px;border-radius:14px;background:#12233a;color:#f4f8ff;border:1px solid #3a5678;box-shadow:0 8px 26px #0007;font-size:16px;line-height:1.55}
+#tip .head{display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.25}
+#tip .head strong{font-size:26px;letter-spacing:.3px}
+#tip .guess{padding:3px 8px;border-radius:6px;background:#2a4363;color:#ccdcf4;font-size:13px;font-weight:700}
+#tip .gloss{margin-top:8px}
+#tip .parts{margin-top:12px;padding-top:10px;border-top:1px solid #38506e;display:flex;flex-wrap:wrap;gap:4px 15px;color:#deebfa}
+#tip .parts span{white-space:nowrap}
+#toast{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);padding:12px 24px;border-radius:999px;background:#12233aee;color:#f4f8ff;font-size:19px;font-weight:700;box-shadow:0 6px 20px #0006}
+#probe{position:absolute;background:#ff00ff0f}
+[hidden]{display:none!important}

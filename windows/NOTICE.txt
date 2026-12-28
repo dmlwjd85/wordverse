@@ -1,0 +1,19 @@
+비춤 필터 윈도우
+
+화면의 글과 그림은 이 컴퓨터의 메모리에서만 읽고 바로 버립니다. 저장하거나 보내지 않으며, 이 프로그램은 인터넷에 접속하지 않습니다. 설정(켜짐, 단축키, 고른 자리 따위)만 이 컴퓨터에 저장합니다.
+
+글자 찾기와 읽기
+PaddleOCR 저자 · PP-OCRv6 tiny(글자 찾기), korean PP-OCRv5 mobile(글자 읽기) · Apache License 2.0
+https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx · https://huggingface.co/PaddlePaddle/korean_PP-OCRv5_mobile_rec_onnx
+비춤에서 자주 쓰지 않는 음절을 빼고 무게를 반정밀도로 줄였습니다. 캐치헌터와 같은 모델입니다.
+
+실행에 쓰는 것
+ONNX Runtime 1.31.1 · Microsoft Corporation · MIT License
+https://github.com/microsoft/onnxruntime · 함께 든 것 https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt
+(웹어셈블리 판에 함께 든 것: protobuf.js BSD-3-Clause, long.js Apache-2.0, FlatBuffers Apache-2.0, platform.js MIT, guid-typescript ISC)
+Electron · OpenJS Foundation과 기여자 · MIT License, Chromium과 그 부속
+이용 조건 전문은 설치 폴더의 LICENSE.electron.txt와 LICENSES.chromium.html에 있습니다.
+
+줄 끝에서 갈라진 낱말 잇기
+줄이 바뀐 자리가 띄어 쓴 곳인지 가리는 작은 모델입니다. 아래 문맥 엔진과 같은 자료(한국어 위키백과, KLUE, 수학 문장제, 교과서 형식의 글, 누리집 글)에서 앞뒤 글자의 빈도만 숫자로 배웠습니다. 원문은 싣지 않습니다. CC BY-SA 4.0 으로 제공합니다.
+https://creativecommons.org/licenses/by-sa/4.0/

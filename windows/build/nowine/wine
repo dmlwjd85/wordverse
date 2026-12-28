@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// 리눅스에서 설치 파일을 묶을 때 electron-builder가 wine으로 하던 일(지우기 프로그램 꺼내기)을 대신한다.
+// 맥에서 쓰는 방법과 같다: 설치 파일 안에 든 지우기 프로그램을 실행하지 않고 그대로 읽어 낸다.
+import path from 'node:path'
+import {createRequire} from 'node:module'
+const require=createRequire(import.meta.url),args=process.argv.slice(2)
+const file=args.find(a=>/\.exe$/i.test(a))
+if(args.includes('--version')){console.log('wine-9.0');process.exit(0)}
+const {UninstallerReader}=require('../../node_modules/app-builder-lib/out/targets/nsis/nsisUtil.js')
+UninstallerReader.exec(file,path.join(path.dirname(file),path.basename(file,'exe')+'__uninstaller.exe')).then(()=>process.exit(0),e=>{console.error(String(e?.stack??e));process.exit(1)})

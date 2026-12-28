@@ -1,0 +1,8 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'"><title>비춤 단추</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden;user-select:none}
+button{all:unset;box-sizing:border-box;position:absolute;inset:5px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:#12233ae6;border:2px solid #5b7392;color:#c9d6e8;font:700 15px "Malgun Gothic","Noto Sans CJK KR",sans-serif;box-shadow:0 3px 10px #0005;transition:background .15s,opacity .2s;opacity:.62}
+button:hover{opacity:1}
+button.on{opacity:.95;border-color:#ffe28a;color:#fff;background:conic-gradient(from 210deg,#e0524f,#e78a2e,#c9a216,#2fa364,#2d84d6,#5a5fd0,#a24fc0,#e0524f)}
+button.on span{background:#12233a;border-radius:50%;width:38px;height:38px;display:grid;place-items:center}
+button.wait{animation:w 1.1s ease-in-out infinite alternate}@keyframes w{to{opacity:.4}}</style>
+<button type="button" aria-pressed="false"><span>비춤</span></button><script src="bubble.js"></script></html>

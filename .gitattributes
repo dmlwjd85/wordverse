@@ -1,0 +1,3 @@
+# 윈도우에서 받아도 줄 끝이 바뀌지 않게 한다. 줄 끝이 바뀌면 엔진을 묶을 때 틀어진다.
+filter/** text=auto eol=lf
+windows/** text=auto eol=lf
