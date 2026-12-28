@@ -67,8 +67,8 @@ addEventListener('message',e=>{
   };
   p.start?.();
 });
-/** 화면의 실제 화소에 맞춘다 */
-function fit([w]){ratio=innerWidth/w;ink.style.transform='scale('+ratio+')'}
+/** 화면의 실제 화소에 맞춘다. 그림을 원래 크기로 받았으면(native) 이 창의 배율만 보면 된다. */
+function fit([w,,native]){ratio=native?1/devicePixelRatio:innerWidth/w;ink.style.transform='scale('+ratio+')'}
 
 const node=(parent,tag,cls,text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=text;parent.append(n);return n};
 /** 뜻 카드 */

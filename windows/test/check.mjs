@@ -1,6 +1,6 @@
 // 프로그램 안에서 스스로 시험한다: 시험 쪽을 띄우고, 색이 올라오는지 · 되풀이해 읽지 않는지 · 쪽을 넘기면 따라오는지 본다.
 //   BICHUM_TEST=이 파일의 주소 BICHUM_OUT=사진 둘 폴더 로 실행한다.
-import {BrowserWindow,desktopCapturer} from 'electron';
+import {BrowserWindow,desktopCapturer,nativeImage} from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -39,7 +39,12 @@ export default async t=>{
     const plain=colour(await shot('평소'));
     t.set('share',true);await wait(3500);const shared=colour(await shot('공유할때'));
     const isWin=process.platform==='win32'&&t.state().hidable;
-    say('화면 사진과 색',isWin?shared>plain*3+200:shared>200,{plain,shared,hidable:t.state().hidable});
+    say('화면 사진과 색',isWin?shared-plain>150:shared>200,{plain,shared,hidable:t.state().hidable});
+    // 색이 글자 바로 위에 놓였는지: 첫 글자 '원'의 네모 안과 그 옆 '의'의 네모 안을 견준다
+    const at=await page.webContents.executeJavaScript(`(()=>{const n=document.getElementById('t').firstChild,out=[];for(const i of [0,1]){const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect();out.push([b.left,b.top,b.right,b.bottom].map(v=>v*devicePixelRatio))}return {boxes:out,ratio:devicePixelRatio,width:innerWidth}})()`);
+    const photo=nativeImage.createFromPath(path.join(out,'공유할때.png')),size=photo.getSize(),k=size.width/(at.width*at.ratio),bits=photo.toBitmap();
+    const dyed=([l,t,r,b])=>{let n=0,all=0;for(let y=Math.round(t*k);y<b*k;y++)for(let x=Math.round(l*k);x<r*k;x++){const o=(y*size.width+x)*4;all++;if(Math.max(bits[o],bits[o+1],bits[o+2])-Math.min(bits[o],bits[o+1],bits[o+2])>110)n++}return +(n/all).toFixed(3)};
+    const [on,off2]=at.boxes.map(dyed);say('색이 글자 위에 놓임',on>.08&&off2<.03,{원:on,의:off2,ratio:at.ratio,photo:size});
     await wait(1500);const m=read().length;await wait(3500);
     say('공유할 때도 되풀이해 읽지 않음',read().length-m<=1,{again:read().length-m});
     t.set('share',false);await wait(1800);

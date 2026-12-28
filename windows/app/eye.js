@@ -1,12 +1,11 @@
 // 화면을 지켜보다가 멈춘 자리의 그림만 읽기 일꾼에게 건넨다.
 // 화면은 여기에서 비교하고 버린다. 저장하거나 보내지 않는다.
-const CELL=8,SETTLE=170,TINY=9;                 // 칸의 크기(화소), 멈춘 것으로 보는 시간, 무시할 만큼 작은 차이
+const CELL=8,SETTLE=170,TINY=9;                 // 칸의 크기(화소), 멈춘 것으로 보는 시간, 무시할 만큼 작은 차이 (밝기 3에 해당)
 const ports={};let conf,stream,feed,frame=null,W=0,H=0,cw=0,ch=0,timer,alive=0;
 let prev,base,bare,moved,mute,limit,calm,inked,caret,heat,heatAt=0,hot=0;
 let job=null,serial=0,margin=1,lastBig=0,arrow=[],drawn=true,waiting=null;
 const lines=new Map();                          // 색칠한 글줄 번호 → {box, veiled}
-const small=document.createElement('canvas'),sg=small.getContext('2d',{willReadFrequently:true,alpha:false});
-const full=document.createElement('canvas'),fg=full.getContext('2d',{willReadFrequently:true,alpha:false});
+let shot=null;                                  // 그림 한 장의 화소
 const now=()=>performance.now();
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 const TILE=8;                                   // 움직임을 세는 큰 칸 = 작은 칸 8개
@@ -30,11 +29,19 @@ async function start(){
   (async()=>{for(;;){
     const {done,value}=await feed.read();
     if(done||turn!==alive){value?.close();return}
-    try{look(value)}catch(e){bichum.say('note','보기 오류 '+String(e?.stack??e).slice(0,300))}
+    try{const px=await shrink(value);if(turn!==alive){value.close();return}look(value,px)}catch(e){value.close();bichum.say('note','보기 오류 '+String(e?.stack??e).slice(0,300))}
   }})().catch(()=>{});
   // 화면을 받기로 했는데 그림이 오지 않으면 처음부터 다시 한다
   setTimeout(()=>{if(turn===alive&&!frame)bichum.say('eye-lost',conf.id)},6000);
   if(conf.debug)bichum.say('eye-on',{id:conf.id,settings});
+}
+/** 화면의 한 부분을 원래 크기 그대로 */
+let cut=null;
+async function crop(f,x,y,width,height){
+  const own=f.clone(),n=width*height*4;
+  try{if(cut?.length!==n)cut=new Uint8ClampedArray(n);await own.copyTo(cut,{rect:{x,y,width,height},format:'RGBA'});return cut}
+  catch{const g=new OffscreenCanvas(width,height).getContext('2d',{alpha:false,willReadFrequently:true});g.drawImage(own,x,y,width,height,0,0,width,height);return g.getImageData(0,0,width,height).data}
+  finally{own.close()}
 }
 function stop(){
   alive++;clearInterval(timer);timer=null;
@@ -44,14 +51,46 @@ function stop(){
 }
 function resize(w,h){
   W=w;H=h;cw=Math.ceil(w/CELL);ch=Math.ceil(h/CELL);const n=cw*ch;
-  small.width=cw;small.height=ch;full.width=w;full.height=h;
-  prev=null;base=new Int16Array(n*3).fill(-999);bare=new Int16Array(n*3).fill(-999);
+  prev=null;base=new Float32Array(n*3).fill(-999);bare=new Float32Array(n*3).fill(-999);
   moved=new Float64Array(n).fill(now());mute=new Float64Array(n);limit=new Float64Array(n);caret=new Float64Array(n);calm=new Float64Array(n);inked=new Uint8Array(n);
   hot=Math.ceil(cw/TILE);heat=new Float32Array(hot*Math.ceil(ch/TILE));heatAt=now();
-  wipe();ports.glass?.postMessage({size:[w,h]});
+  wipe();ports.glass?.postMessage({size:[w,h,Math.abs(w-conf.width)<3]});
 }
 function wipe(){lines.clear();if(job)job.dead=true;job=null;ports.glass?.postMessage({clear:true});ports.mind?.postMessage({clear:true})}
-const same=(px,p,b,q)=>b[q]>=0&&Math.abs(px[p]-b[q])+Math.abs(px[p+1]-b[q+1])+Math.abs(px[p+2]-b[q+2])<=TINY;
+const differ=(a,p,b,q)=>3*Math.abs(a[p]-b[q])+1.4*(Math.abs(a[p+1]-b[q+1])+Math.abs(a[p+2]-b[q+2]))>TINY;
+const same=(px,p,b,q)=>b[q]>=0&&!differ(px,p,b,q);
+/**
+ * 칸마다의 평균 밝기와 색(둘). 캔버스를 거치면 지난 그림이 기억 장치에 쌓이므로 화소를 곧바로 센다.
+ * 네 화소를 한꺼번에 더해 빠르다. 오른쪽과 아래의 모자란 칸은 늘 같은 만큼 모자라므로 견주는 데 지장이 없다.
+ */
+async function shrink(f){
+  const w=f.displayWidth,h=f.displayHeight,nx=Math.ceil(w/CELL),ny=Math.ceil(h/CELL),out=new Float32Array(nx*ny*4),M=0x00ff00ff;
+  const line=nx*CELL,uv=f.format==='I420'?line/2:f.format==='NV12'?line:0;
+  const layout=uv?[{offset:0,stride:line},{offset:line*h,stride:uv},...(uv<line?[{offset:line*h+uv*(h+1>>1),stride:uv}]:[])]:[{offset:0,stride:line*4}];
+  const size=uv?line*h+line*(h+1>>1):line*4*h;
+  if(shot?.byteLength!==size+(-size&3))shot=new Uint32Array(Math.ceil(size/4));
+  await f.copyTo(shot,uv?{layout}:{layout,format:'RGBA'});
+  const px=shot,sum=v=>(v&0xffff)+(v>>>16);
+  // 가로 word개(네 화소씩), 세로 rows줄을 한 칸으로
+  const add=(from,step,rows,H,word,k,each)=>{
+    const one=new Uint32Array(nx),two=new Uint32Array(nx);
+    for(let y=0,cell=0;y<H;cell++){
+      one.fill(0);two.fill(0);
+      for(const last=Math.min(H,y+rows);y<last;y++)for(let x=0,o=(from+y*step)>>2;x<nx;x++)for(let j=0;j<word;j++){const v=px[o++];one[x]+=v&M;two[x]+=v>>>8&M}
+      each(cell*nx*4+k,one,two);
+    }
+  };
+  const both=n=>(at,a,b)=>{for(let x=0;x<nx;x++)out[at+x*4]=(sum(a[x])+sum(b[x]))/n};
+  if(uv){
+    add(0,line,CELL,h,2,0,both(CELL*CELL));
+    const H=h+1>>1,n=CELL*CELL/4;
+    if(uv<line)for(let k=1;k<3;k++)add(layout[k].offset,uv,CELL/2,H,1,k,both(n));
+    else add(line*h,uv,CELL/2,H,2,1,(at,a,b)=>{for(let x=0;x<nx;x++){out[at+x*4]=sum(a[x])/n;out[at+x*4+1]=sum(b[x])/n}});
+  }else add(0,line*4,CELL,h,CELL,0,(at,a,b)=>{                 // 빨강·초록·파랑 → 밝기와 색
+    const n=CELL*CELL;for(let x=0;x<nx;x++){const r=(a[x]&0xffff)/n,l=(a[x]>>>16)/n,g=(b[x]&0xffff)/n,y=.3*r+.59*g+.11*l;out[at+x*4]=y;out[at+x*4+1]=(l-y)*.56+128;out[at+x*4+2]=(r-y)*.71+128}
+  });
+  return out;
+}
 /** 이 칸이 읽어 둔 모습 그대로인지. 우리 색이 함께 잡히는 컴퓨터에서는 색을 거둔 모습도 그대로로 본다. */
 const known=i=>same(prev,i*4,base,i*3)||inked[i]===1&&same(prev,i*4,bare,i*3);
 /** 화살표가 그려졌을 만한 자리 */
@@ -61,17 +100,15 @@ function pointed(i,recent){
   return arrow.some(a=>(recent?t-a[2]<420:a===arrow.at(-1))&&x>a[0]-36*r&&x<a[0]+38*r&&y>a[1]-36*r&&y<a[1]+44*r);
 }
 /** 새 그림 한 장: 앞 그림과 견주어 움직인 칸을 찾는다 */
-function look(next){
+function look(next,px){
   if(!frame)bichum.say('eye-see',conf.id);
   frame?.close();frame=next;
   if(next.displayWidth!==W||next.displayHeight!==H)resize(next.displayWidth,next.displayHeight);
-  sg.imageSmoothingEnabled=true;sg.imageSmoothingQuality='medium';
-  sg.drawImage(next,0,0,W,H,0,0,W/CELL,H/CELL);
-  const px=sg.getImageData(0,0,cw,ch).data,t=now(),before=prev;prev=px;
+  const t=now(),before=prev;prev=px;
   if(!before)return;
   let cells=[];
   for(let i=0,p=0;i<cw*ch;i++,p+=4){
-    const still=Math.abs(px[p]-before[p])+Math.abs(px[p+1]-before[p+1])+Math.abs(px[p+2]-before[p+2])<=TINY;
+    const still=!differ(px,p,before,p);
     if(mute[i]>t){                              // 우리 색이 올라오는 자리
       const q=i*3;for(let k=0;k<3;k++)base[q+k]=px[p+k];
       if(!still)mute[i]=Math.min(limit[i],Math.max(mute[i],t+320));
@@ -159,8 +196,9 @@ function tick(){
   const pad=44*margin*(conf.ratio||1);
   let y0=Math.min(...dirty.map(r=>r[1]))-pad,y1=Math.max(...dirty.map(r=>r[3]))+pad;
   for(const {box} of lines.values())if(box[1]<y1&&box[3]>y0){y0=Math.min(y0,box[1]-6);y1=Math.max(y1,box[3]+6)}
-  y0=Math.max(zone[1],Math.floor(y0));y1=Math.min(zone[3],Math.ceil(y1));
-  const x0=Math.max(0,Math.floor(zone[0])),x1=Math.min(W,Math.ceil(zone[2])),w=x1-x0,h=Math.round(y1-y0);
+  // 화면 그림의 색은 두 점에 하나씩 들어 있어 짝수 자리에서 자른다
+  y0=Math.max(zone[1],Math.floor(y0))&~1;y1=Math.min(zone[3],Math.ceil(y1));
+  const x0=Math.max(0,Math.floor(zone[0]))&~1,x1=Math.min(W,Math.ceil(zone[2])),w=Math.min(W-x0,x1-x0+1&~1),h=Math.min(H-y0,Math.round(y1-y0)+1&~1);
   if(w<16||h<12){settle();return}
   // 같은 띠 안에 아직 움직이는 칸이 있으면 조금만 더 기다린다. 나누어 읽으면 색이 깜빡인다.
   waiting??=t;
@@ -174,13 +212,12 @@ function tick(){
     const off=[];for(const [id,l] of lines)if(!l.veiled&&dirty.some(r=>overlap(r,l.box))){l.veiled=true;off.push(id)}
     if(off.length){ports.glass?.postMessage({veil:off});for(const id of off){const [a,b,c,d]=span(lines.get(id).box);for(let y=b;y<d;y++)for(let x=a;x<c;x++)moved[y*cw+x]=t+140}return}
   }
-  fg.drawImage(frame,x0,y0,w,h,0,0,w,h);
-  const pixels=fg.getImageData(0,0,w,h).data;
   settle();
   for(const [id,l] of lines)if(dirty.some(r=>overlap(r,l.box)))lines.delete(id);
-  job={id:++serial,gone:[],dirty,at:t};
+  const now1=job={id:++serial,gone:[],dirty,at:t};
   if(conf.debug)bichum.say('read',{t:Math.round(t),y:[y0,y1],dirty:dirty.slice(0,8),n:cells.length});
-  ports.mind.postMessage({region:{id:job.id,rect:[x0,y0],w,h,H,dirty,scale:conf.scale||1,pixels}});
+  crop(frame,x0,y0,w,h).then(pixels=>{if(job===now1)ports.mind.postMessage({region:{id:now1.id,rect:[x0,y0],w,h,H,dirty,scale:conf.scale||1,pixels}})})
+    .catch(e=>{if(job===now1)job=null;bichum.say('note','그림 꺼내기 오류 '+String(e?.stack??e).slice(0,300))});
 }
 /** 읽기가 끝났다 */
 function done(m){

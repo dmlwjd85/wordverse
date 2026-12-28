@@ -14,7 +14,7 @@ export default async t=>{
   t.set('share',true);await wait(4000);
   const d=t.screen.getPrimaryDisplay(),[s]=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.round(d.size.width*d.scaleFactor),height:Math.round(d.size.height*d.scaleFactor)}});
   fs.writeFileSync(path.join(out,name+'.png'),s.thumbnail.toPNG());
-  const usage=t.app.getAppMetrics().map(m=>({type:m.type,name:m.name,cpu:+m.cpu.percentCPUUsage.toFixed(1),mb:Math.round(m.memory.workingSetSize/1024)}));
+  const usage=t.app.getAppMetrics().map(m=>({type:m.type,name:m.name,cpu:+m.cpu.percentCPUUsage.toFixed(1),mb:Math.round((m.memory.privateBytes||m.memory.workingSetSize)/1024)}));
   fs.writeFileSync(path.join(out,name+'.json'),JSON.stringify({state,words:r?.lines.flatMap(l=>l.words)??[],lines:r?.lines.length??0,reads,notes,usage},null,1));
   t.app.exit(0);
 };
