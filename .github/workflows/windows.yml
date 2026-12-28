@@ -40,6 +40,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+      # 덮어 설치를 시험하려고 같은 프로그램을 낮은 판 번호로 하나 더 만든다
+      - run: npx electron-builder --win --x64 -c.extraMetadata.version=0.9.0 -c.directories.output=older -c.compression=normal
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v5
+        with:
+          name: older
+          path: windows/older/*-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
 
   try:
     needs: build
@@ -65,6 +76,10 @@ jobs:
         with:
           name: installer
           path: windows/dist
+      - uses: actions/download-artifact@v6
+        with:
+          name: older
+          path: windows/older
       - run: node test/windows.mjs
       - uses: actions/upload-artifact@v5
         if: always()

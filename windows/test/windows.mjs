@@ -21,9 +21,29 @@ console.log(os.version(),os.release(),os.cpus().length+'코어',os.cpus()[0]?.mo
 ps('Set-DisplayResolution -Width 1920 -Height 1080 -Force',true);await wait(1500);
 console.log('화면',ps('Add-Type -AssemblyName System.Windows.Forms;[Windows.Forms.Screen]::PrimaryScreen.Bounds.ToString()'));
 
+const conf=()=>{try{return JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'비춤 필터','settings.json'),'utf8'))}catch{return {}}};
+const key='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',boot=()=>ps(`(Get-Item '${key}').Property | ? { $_ -match 'bichum|비춤' } | % { $_ + ' = ' + (Get-ItemProperty '${key}').$_ }`);
+const home=path.join(process.env.LOCALAPPDATA,'Programs','bichum-filter-windows'),exe=path.join(home,'BichumFilter.exe');
+
+// 앞선 판이 켜져 있는 채로 새 판을 덮어 설치하기: 설정과 함께 시작이 그대로 남아야 한다
+const older=here('../older/Bichum-Filter-Windows-0.9.0-setup.exe');
+if(fs.existsSync(older)){
+  const edition=()=>ps(`(Get-Item '${exe}').VersionInfo.ProductVersion`,true),until=async want=>{for(let i=0;i<90&&!edition().startsWith(want);i++)await wait(1000);await wait(2500)};
+  spawnSync(older,['/S'],{stdio:'ignore'});await until('0.9.0');const first=edition();
+  spawn(exe,[],{detached:true,stdio:'ignore'}).unref();await wait(12000);
+  keys('^%b');await wait(1500);
+  const before={켜짐:conf().on,시작등록:!!boot(),돌고있음:running()>3};
+  spawnSync(setup,['/S'],{stdio:'ignore'});await until(version);
+  const after={켜짐:conf().on,처음아님:conf().met,시작등록:!!boot(),돌고있음:running()>0},same=ps(`@(Get-ChildItem 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall' -ErrorAction SilentlyContinue | % { (Get-ItemProperty $_.PSPath).DisplayName } | ? { $_ -like '비춤 필터*' }).Count`);
+  say('앞선 판 위에 덮어 설치',first.startsWith('0.9.0')&&edition().startsWith(version)&&before.켜짐===false&&before.시작등록&&before.돌고있음&&after.켜짐===false&&after.처음아님===true&&after.시작등록&&+same===1,{앞:first,뒤:edition(),before,after,목록:same});
+  // 처음 까는 컴퓨터처럼 되돌린다
+  await quit();spawnSync(path.join(home,fs.readdirSync(home).find(f=>/^Uninstall.*\.exe$/.test(f))),['/S'],{stdio:'ignore'});
+  for(let i=0;i<60&&(fs.existsSync(exe)||fs.existsSync(path.join(process.env.APPDATA,'비춤 필터')));i++)await wait(1000);
+  await wait(2000);
+}
+
 // 설치
 let t=Date.now();spawnSync(setup,['/S'],{stdio:'ignore'});
-const home=path.join(process.env.LOCALAPPDATA,'Programs','bichum-filter-windows'),exe=path.join(home,'BichumFilter.exe');
 for(let i=0;i<60&&!fs.existsSync(exe);i++)await wait(1000);
 await wait(2000);
 say('설치',fs.existsSync(exe),((Date.now()-t)/1000).toFixed(0)+'초, '+ps(`"{0:N0}MB" -f ((Get-ChildItem -Recurse '${home}' | Measure-Object Length -Sum).Sum/1MB)`));
@@ -74,13 +94,11 @@ if(edge){
 }
 
 // 처음 켰을 때처럼: 설정 창, 단축키, 함께 시작
-const conf=()=>{try{return JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'비춤 필터','settings.json'),'utf8'))}catch{return {}}};
 spawn(exe,[],{detached:true,stdio:'ignore'}).unref();await wait(12000);photo('처음 실행');
 say('처음 실행',running()>3&&conf().met===true,conf());
 // 우리 프로그램이 띄운, 눈에 보이는 창의 이름들
 const title=()=>ps(`Add-Type 'using System;using System.Text;using System.Collections.Generic;using System.Runtime.InteropServices;public class E{delegate bool F(IntPtr h,IntPtr l);[DllImport("user32.dll")]static extern bool EnumWindows(F f,IntPtr l);[DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);public static string All(uint[] ids){var o=new List<string>();EnumWindows((h,l)=>{uint p;GetWindowThreadProcessId(h,out p);if(Array.IndexOf(ids,p)>=0&&IsWindowVisible(h)){var s=new StringBuilder(200);GetWindowText(h,s,200);o.Add(s.ToString());}return true;},IntPtr.Zero);return string.Join("|",o);}}';[E]::All([uint32[]]@(Get-Process BichumFilter -ErrorAction SilentlyContinue | % Id))`).split('|').filter(Boolean);
 say('설정 창',title().includes('비춤 필터'),title());
-const key='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',boot=()=>ps(`(Get-Item '${key}').Property | ? { $_ -match 'bichum|비춤' } | % { $_ + ' = ' + (Get-ItemProperty '${key}').$_ }`);
 say('함께 시작 등록',/--hidden/.test(boot()),boot());
 keys('^%b');await wait(1500);const off=conf().on;keys('^%b');await wait(1500);
 say('단축키',off===false&&conf().on===true,{한번:off,두번:conf().on});
