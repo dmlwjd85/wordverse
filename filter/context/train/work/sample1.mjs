@@ -1,6 +1,6 @@
 // 헷갈리는 말이 든 문장을 고르게 뽑는다 (형태소 분석기로 정답을 붙일 자료)
 import fs from 'node:fs';import readline from 'node:readline'
-const W='/home/claude/eval/work/',J=f=>JSON.parse(fs.readFileSync(W+f,'utf8'))
+const W='/home/claude/eval/w10/',J=f=>JSON.parse(fs.readFileSync(W+f,'utf8'))
 const inv=J('inv.json'),one=J('one_inv.json'),tails=new Set(J('tails.json').slice(0,3010).map(t=>t[0]))
 const need=new Map()
 const pr=new Map()

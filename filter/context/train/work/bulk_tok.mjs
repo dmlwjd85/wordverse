@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import readline from 'node:readline'
 import {tokenizer} from '/home/claude/ctx/tokens.js'
-const W='/home/claude/eval/work/'
+const W='/home/claude/eval/w10/'
 const rows=JSON.parse(fs.readFileSync(W+'tok_table.json')),tl=JSON.parse(fs.readFileSync(W+'tails.json')).slice(0,2500)
 const ids=new Map(),names=[],table=new Map(),verbs=new Set()
 for(const [s,[st]] of rows){let i=ids.get(st);if(i===undefined){i=names.length;ids.set(st,i);names.push(st);if(st[0]==='~')verbs.add(i)}table.set(s,i)}

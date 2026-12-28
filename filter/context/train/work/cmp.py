@@ -1,5 +1,5 @@
 import collections,sys
-rows=[l.rstrip('\n').split('\t') for l in open('/home/claude/eval/work/usr_pred.tsv')]
+rows=[l.rstrip('\n').split('\t') for l in open('/home/claude/eval/w10/usr_pred.tsv')]
 g=collections.defaultdict(list)
 for k,h,p,eng,tail,ctx in rows:
     if len(k)>1 and not k.endswith('~'):

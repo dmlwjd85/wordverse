@@ -32,6 +32,7 @@ export function connect(B,data){
       return hits
     }
     const view=R.view([[text,1],...(context?.around||[])],!!(context?.lesson||context?.school))
+    view.told=R.told(text)
     let out=R.read(text,hits,view)
     if(R.doubt){view.agree=R.agree([out]);out=R.read(text,hits,view)}
     return out
@@ -54,6 +55,7 @@ export function connect(B,data){
       // 차림표나 짧은 상자처럼 글이 적으면 그 화면의 본문도 조금 참고한다
       const small=g!==main&&g.tokens.id.length<40
       const view=R.view([[g.tokens,1],...(small?[[main.tokens,.3]]:[]),...side],lesson)
+      view.told=R.told(g.text.join('\n'))
       const olds=g.items.map(b=>old(b.text,false,b.context)),again=[]
       const first=g.items.map((b,i)=>{const h=R.read(b.text,olds[i],view);if(R.doubt)again.push(i);return h})
       if(again.length&&(g.items.length>1||again.length)){

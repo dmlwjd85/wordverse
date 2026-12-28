@@ -3,7 +3,7 @@ from train import *
 M1,KT=pickle.load(open('m1.pkl','rb'));M2,info=pickle.load(open('m2.pkl','rb'))
 WT={(w,t):(a,n) for w,t,a,n in json.load(open('wt.json'))}
 RT=collections.defaultdict(lambda:[0,0])
-for (w,t),(a_,n_) in WT.items():RT[w][0]+=a_;RT[w][1]+=n_
+for w,(a_,n_) in json.load(open('rt.json')).items():RT[w]=[a_,n_]
 def tprior(k,t):
     """꼬리마다 그 낱말로 읽힌 비율 (로그 승산)"""
     a,n=WT.get((k,t),(0,0));r=(RT[k][0]+.5)/(RT[k][1]+1)
@@ -28,7 +28,7 @@ def p2(k,A,lk='',tail=''):
     v=M2.get(k)
     ss=senses(k)
     if v is None:return None
-    cl,m,prior,scale=v
+    cl,m,prior,scale=v[:4]
     if m is None:return {cl[0]:1.} if cl else None
     if len(k)>1:A=A.copy();A[:,C0:]=0
     L=logits(m,A)[0]*scale

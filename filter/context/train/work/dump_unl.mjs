@@ -4,7 +4,7 @@ import {W,J,tok,V,Rows,tails,inv,one,verb1,VB,F,lesk} from './rt.mjs'
 import {strip} from './strip.mjs'
 import {loadBichum} from './lib_engine.mjs'
 const B=loadBichum()
-const CAP=+process.argv[2]||150
+let CAP=150
 const multi=new Set(Object.keys(inv).filter(w=>Object.keys(inv[w]).length>1)),V1=new Set(Object.keys(verb1).filter(w=>Object.keys(verb1[w]).length>1))
 const R=new Rows('unl'),U=new Rows('usr')
 const runs=/[가-힣]+/gu,got={},freq={}
@@ -38,4 +38,7 @@ for(const f of ['docs_misc.jsonl','docs_wiki.jsonl']){
   const rl=readline.createInterface({input:fs.createReadStream(W+f,{highWaterMark:1<<22})})
   for await(const l of rl){if((i++)%3)continue;const d=JSON.parse(l);if(d.id.startsWith('user'))continue;doc((d.t?d.t+'\n':'')+strip(d.x).text,f==='docs_wiki.jsonl'?'w':d.id.slice(0,2))}
 }
+CAP=500;i=0
+{const rl=readline.createInterface({input:fs.createReadStream('/home/claude/eval/big/docs_fw4.jsonl',{highWaterMark:1<<22})})
+for await(const l of rl){if((i++)%4)continue;const x=JSON.parse(l).x;doc(x.length>5000?x.slice(0,5000):x,'b')}}
 R.end();U.end();fs.writeFileSync(W+'freq.json',JSON.stringify(freq));console.log('모음',R.n,'선생님 자료',U.n)
