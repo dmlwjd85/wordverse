@@ -72,10 +72,11 @@ if(edge){
 
 // 처음 켰을 때처럼: 설정 창, 단축키, 함께 시작
 const conf=()=>{try{return JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'비춤 필터','settings.json'),'utf8'))}catch{return {}}};
-spawn(exe,[],{detached:true,stdio:'ignore'}).unref();await wait(9000);photo('처음 실행');
+spawn(exe,[],{detached:true,stdio:'ignore'}).unref();await wait(12000);photo('처음 실행');
 say('처음 실행',running()>3&&conf().met===true,conf());
-const title=()=>ps('(Get-Process BichumFilter -ErrorAction SilentlyContinue | ? { $_.MainWindowTitle } | % { $_.MainWindowTitle }) -join ","');
-say('설정 창',title().includes('비춤'),title());
+// 우리 프로그램이 띄운, 눈에 보이는 창의 이름들
+const title=()=>ps(`Add-Type 'using System;using System.Text;using System.Collections.Generic;using System.Runtime.InteropServices;public class E{delegate bool F(IntPtr h,IntPtr l);[DllImport("user32.dll")]static extern bool EnumWindows(F f,IntPtr l);[DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);public static string All(uint[] ids){var o=new List<string>();EnumWindows((h,l)=>{uint p;GetWindowThreadProcessId(h,out p);if(Array.IndexOf(ids,p)>=0&&IsWindowVisible(h)){var s=new StringBuilder(200);GetWindowText(h,s,200);o.Add(s.ToString());}return true;},IntPtr.Zero);return string.Join("|",o);}}';[E]::All([uint32[]]@(Get-Process BichumFilter -ErrorAction SilentlyContinue | % Id))`).split('|').filter(Boolean);
+say('설정 창',title().includes('비춤 필터'),title());
 const key='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',boot=()=>ps(`(Get-Item '${key}').Property | ? { $_ -match 'bichum|비춤' } | % { $_ + ' = ' + (Get-ItemProperty '${key}').$_ }`);
 say('함께 시작 등록',/--hidden/.test(boot()),boot());
 keys('^%b');await wait(1500);const off=conf().on;keys('^%b');await wait(1500);
@@ -85,11 +86,12 @@ await wait(4000);const c0=cpu(),t0=Date.now();await wait(15000);
 say('가만히 있을 때',true,{시피유:(100*(cpu()-c0)/((Date.now()-t0)/1000)).toFixed(1)+'% (한 코어 기준)',메모리:ps('"{0:N0}MB" -f ((Get-Process BichumFilter | Measure-Object WorkingSet64 -Sum).Sum/1MB)')});
 await quit();
 spawn(exe,['--hidden'],{detached:true,stdio:'ignore'}).unref();await wait(7000);
-say('시계 옆에서만 시작',running()>3&&!title().includes('비춤 필터'),title()||'창 없음');await quit();
+{const t=title();say('시계 옆에서만 시작',running()>3&&t.length>0&&!t.includes('비춤 필터'),t)}await quit();
 
 // 지우기
 const un=fs.readdirSync(home).find(f=>/^Uninstall.*\.exe$/.test(f));
-spawnSync(path.join(home,un),['/S'],{stdio:'ignore'});for(let i=0;i<40&&fs.existsSync(exe);i++)await wait(1000);await wait(2000);
-say('지우기',!fs.existsSync(exe)&&!boot()&&!fs.existsSync(path.join(process.env.APPDATA,'비춤 필터')),{남은시작등록:boot(),남은설정:fs.existsSync(path.join(process.env.APPDATA,'비춤 필터'))});
+spawnSync(path.join(home,un),['/S'],{stdio:'ignore'});const rest=()=>[exe,path.join(process.env.APPDATA,'비춤 필터')].filter(f=>fs.existsSync(f));
+for(let i=0;i<60&&rest().length;i++)await wait(1000);
+say('지우기',!rest().length&&!boot(),{남은것:rest().map(f=>fs.statSync(f).isDirectory()?f+' '+fs.readdirSync(f):f),남은시작등록:boot()});
 fs.writeFileSync(path.join(out,'steps.json'),JSON.stringify(steps,null,1));
 console.log(bad?bad+'개 실패':'모두 통과');process.exit(bad?1:0);

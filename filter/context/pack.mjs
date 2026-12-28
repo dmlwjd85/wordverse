@@ -66,7 +66,7 @@ export function lite(source) {
   });
 }
 export function bundle(dir) {
-  const strip = t => t.replace(/^import .*\n/gm, '').replace(/^export /gm, '');
+  const strip = t => t.replace(/^import .*\r?\n/gm, '').replace(/^export /gm, '');
   const code = ['context.js', 'reader.js', 'glue.js'].map(f => strip(readFileSync(new URL(f, dir), 'utf8'))).join('\n');
   return ';(()=>{\n\'use strict\'\n' + code + '\nconst data=globalThis.__bichumContext\ndelete globalThis.__bichumContext\nif(data&&globalThis.Bichum&&!globalThis.Bichum.page)connect(globalThis.Bichum,data)\n})()\n';
 }
