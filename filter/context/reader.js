@@ -68,7 +68,7 @@ const SAFE='시권액판층급량력료률율비실점품법체질론류금세�
 const NAMED=new Set('이상 이용 정수 지수 지원 성수 영수 인수 민주 경수 동수 상수 기수 장수 유지 유성 이성 이민 정민 유진 주영 전용 고은 오성 오정 신용 신영 조용 정기 정상 정식 정태 한성 문성 안정 황금 차인 원정 최고 강성 강인 백인 남성 우성 지성 진성 전병 오용'.split(' '))
 const FREE={용:/^/,식:/^/,측:/^/,급:/^/,형:/^/,별:/^로/},KIN=/^(?:우리|오빠|언니|누나|아빠|엄마)$/
 const PER=/^ ?(?:약 ?|평균 ?|최대 ?|최소 ?|하루 ?)?(?:\d|(?:한|두|세|네|몇|열|다섯|여섯|일곱|여덟|아홉) )/
-const COUNT=/^(?:장|개|명|번|분|곳|대|권|마리|그루|조각|사람|봉지|묶음|상자|그릇|접시|바퀴|송이|자루|켤레|다발|줄기|토막|방울|모금|가지|군데|시간|달|해|살|척|채|벌|쌍|줄|칸|잔|병|컵|통|판|모|알|톨|끼|입|걸음|글자|문장|단어|낱말|쪽|면|편|차례|학기|학년|반|팀|나라|집|주일|평|순간|눈|손|발|귀|마디|부분|덩어리|뼘|뭉치|무리|무더기|단|층|변|점|각|종류)/
+const COUNT=/^(?:박스|바구니|트럭|팩|스푼|숟갈|숟가락|국자|포기|포대|세트|가마|캔|주먹|움큼|아름|자리|꾸러미|보따리|장|개|명|번|분|곳|대|권|마리|그루|조각|사람|봉지|묶음|상자|그릇|접시|바퀴|송이|자루|켤레|다발|줄기|토막|방울|모금|가지|군데|시간|달|해|살|척|채|벌|쌍|줄|칸|잔|병|컵|통|판|모|알|톨|끼|입|걸음|글자|문장|단어|낱말|쪽|면|편|차례|학기|학년|반|팀|나라|집|주일|평|순간|눈|손|발|귀|마디|부분|덩어리|뼘|뭉치|무리|무더기|단|층|변|점|각|종류)/
 const NUM='영일이삼사오육칠팔구십백천만억조'
 const BIG=/[십백천만억조]/
 const HANJA=/[\u3400-\u9fff\uf900-\ufaff]/
@@ -216,7 +216,7 @@ export function createReader(d,base){
     if(tail){
       const bit=FORMS.find(v=>v[1].test(tail))?.[0]
       // 유리한지역: 활용한 말 뒤에 다른 낱말이 붙어 있으면 둘레의 낱말을 믿기 어렵다
-      return bit?[bit,endsWell(tail)||ENDS.test(tail)?2.6:8]:[0,0]
+      return bit?[bit,endsWell(tail)||ENDS.test(tail)?5:8]:[0,0]
     }
     // 유리 한 지역(유리한 지역): '한' 뒤가 세는 말이 아니면 떨어져 읽힌 꼴이다
     const m=/^ 한 ([가-힣]+)/.exec(x.slice(b,b+16))
@@ -516,6 +516,8 @@ export function createReader(d,base){
     while((m=run.exec(x)))spans.push([m[0],m.index])
     /** 낱말 하나를 저울질한다. 못 쓰면 null, 순우리말이면 'native' */
     function judge(w,a,tail,old,near,mid){
+      // 유리 한 지역(유리한 지역): 띄어져 읽힌 '한'을 꼬리로 붙여 본다
+      if(!tail&&!mid&&own(SENSE,w)&&Array.isArray(SENSE[w][4])&&SENSE[w][4].some(c=>c&2)){const m=/^ 한 ([가-힣]+)/.exec(x.slice(a+w.length,a+w.length+16));if(m&&!COUNT.test(m[1]))tail='한'}
       V.features(x,T,a,a+w.length,tail,D,f)
       if(!mid&&!tail&&verbal(x,a,a+w.length,w))return null
       const pr=mid||joined(w,tail)?1:fits(w,tail,near.lesson)
