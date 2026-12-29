@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025]
-        way: [cancel, drain, gc]
+        way: [cancel, cancel2, drain, gc]
     defaults:
       run:
         working-directory: windows
@@ -32,7 +32,10 @@ jobs:
         env:
           BICHUM_WAY: ${{ matrix.way }}
           BICHUM_STALL: '25'
-          BICHUM_ONLY: '되풀이해 켜고 꺼도 화면을 계속 받음'
+          BICHUM_N: '8'
+          BICHUM_OFF: '25'
+          BICHUM_FUZZ: '20'
+          BICHUM_ONLY: '마우스 밑에 나타남,영상 옆에 나타남,여러 바탕에서 깜빡이지 않음,마구 섞기,끄면 하나도 남지 않음,마우스가 지나가도 깜빡이지 않음'
       - uses: actions/upload-artifact@v5
         if: always()
         with:
