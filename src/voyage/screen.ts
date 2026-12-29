@@ -1,0 +1,469 @@
+// 도트 우주를 그리는 붓. 낮은 해상도 화면에 그림 조각을 세우고, 하늘은 색 계단과 점묘로 칠한다.
+import type { Vec } from './steer';
+
+/** 그림 한 장: 위치, 크기, 조각 번호, 물들임, 투명도(점으로 흩어짐), 기울기. */
+export const FIELDS = 14;
+
+const HEAD = `#version 300 es
+precision highp float;
+`;
+// 4x4 점묘. 색 계단 사이와 옅어지는 그림을 반투명 대신 점으로 표현한다.
+const BAYER = `
+float bayer(vec2 p){
+  int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));
+  int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
+  return (float(m[y*4+x])+.5)/16.;
+}`;
+const NOISE = `
+float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*noise(p);p=p*2.03+vec3(3.1,1.7,5.3);a*=.5;}return s;}`;
+
+const BAKE_VS = `${HEAD}
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
+// 구름의 두께, 다른 빛깔 구름, 은하수, 밝은 가장자리를 여섯 면에 한 번만 굽는다.
+const BAKE_FS = `${HEAD}${NOISE}
+uniform vec3 uF,uR,uU;uniform float uSize;out vec4 o;
+void main(){
+  vec2 q=(gl_FragCoord.xy/uSize)*2.-1.;
+  vec3 d=normalize(uF+uR*q.x+uU*q.y);
+  vec3 w=vec3(fbm(d*1.7+4.),fbm(d*1.7+9.),fbm(d*1.7+15.))-.5;
+  float a=fbm(d*2.1+w*2.2+vec3(2.,0.,7.));
+  float b=fbm(d*1.6-w*2.4+vec3(11.,5.,1.));
+  float belt=exp(-pow(dot(d,normalize(vec3(.35,.86,-.36)))*2.6+(w.x+w.y)*1.1,2.));
+  float lump=fbm(d*6.5+w*3.);
+  float cloud=smoothstep(.47,.8,a+belt*.13+(lump-.5)*.26);
+  float mist=smoothstep(.5,.82,b+(lump-.5)*.22);
+  float edge=fbm(d*2.1+w*2.2+vec3(2.,0.,7.)+vec3(.05,.09,-.03));
+  o=vec4(cloud,mist,belt*(.35+.9*lump),clamp(.5+(a-edge)*7.,0.,1.));
+}`;
+const SKY_FS = `${HEAD}${BAYER}
+uniform samplerCube uSky;uniform mat3 uCam;uniform vec2 uHalf,uRes;uniform float uGlow,uTime;out vec4 o;
+vec3 ramp(float v,float k){
+  // 사람이 고른 색 계단. 어두운 남색에서 보라, 분홍, 살구빛 구름마루까지.
+  vec3 A[8]=vec3[8](vec3(5,7,25),vec3(12,14,48),vec3(26,23,78),vec3(56,34,112),vec3(104,48,146),vec3(172,74,168),vec3(236,122,170),vec3(255,198,178));
+  vec3 B[8]=vec3[8](vec3(5,7,25),vec3(8,17,50),vec3(11,32,78),vec3(16,58,110),vec3(24,96,142),vec3(46,146,170),vec3(112,204,196),vec3(206,246,214));
+  int i=int(clamp(v,0.,7.));
+  return mix(A[i],B[i],k)/255.;
+}
+void main(){
+  vec2 q=(gl_FragCoord.xy/uRes*2.-1.)*uHalf;
+  vec3 d=normalize(uCam*vec3(q,-1.));
+  vec4 s=texture(uSky,d);
+  float th=bayer(gl_FragCoord.xy);
+  float body=s.r,cool=s.g,lit=s.a;
+  // 넓은 밤하늘은 어둡고 고요하게, 구름 마루만 환하게 남긴다.
+  body*=body*(1.6-.6*body);cool*=cool;
+  float v=.35+body*(1.7+3.3*lit)+cool*(1.05+1.7*lit)+s.b*.7;
+  v*=mix(.6,1.,uGlow);
+  float k=step(th,clamp((cool*1.25-body*.9)*1.6+.12,0.,1.));
+  o=vec4(ramp(floor(v+th*.92),k),1.);
+}`;
+
+const SPRITE_VS = `${HEAD}
+layout(location=0) in vec4 aPos;   // xyz, 기울기
+layout(location=1) in vec4 aSize;  // 너비, 높이, 조각, 종류
+layout(location=2) in vec4 aTint;
+layout(location=3) in vec2 aMore;  // 섞을 정도, 늘임
+uniform mat4 uVP;uniform vec3 uRight,uUp,uEye;uniform vec2 uRes;uniform sampler2D uFrames;
+out vec2 vUv;out vec2 vIn;out vec4 vTint;flat out float vKind;flat out vec3 vBall;out float vMix;out float vFar;flat out vec4 vBox;
+void main(){
+  vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);
+  vec4 f=texelFetch(uFrames,ivec2(int(aSize.z),0),0);
+  vec2 p=(c-.5)*aSize.xy;
+  float kind=mod(aSize.w,10.);
+  float turn=kind>2.5?0.:aPos.w;
+  float s=sin(turn),k=cos(turn);p=mat2(k,s,-s,k)*p;
+  vec3 w=aPos.xyz+uRight*p.x+uUp*p.y;
+  gl_Position=uVP*vec4(w,1.);
+  float flip=aSize.w>=10.?1.:0.;
+  vIn=c*2.-1.;
+  vUv=vec2(mix(f.x,f.z,flip>.5?1.-c.x:c.x),mix(f.w,f.y,c.y));
+  vBox=f;vTint=aTint;vKind=kind;vBall=vec3(aPos.w,aMore);vMix=kind>2.5?0.:aMore.x;vFar=length(aPos.xyz-uEye);
+}`;
+// 종류 0 그림, 1 빛무리, 3 자전하는 별
+const SPRITE_FS = `${HEAD}${BAYER}
+in vec2 vUv;in vec2 vIn;in vec4 vTint;flat in float vKind;flat in vec3 vBall;in float vMix;in float vFar;flat in vec4 vBox;
+uniform sampler2D uAtlas,uMeanings;uniform vec3 uMist;out vec4 o;
+float fogged(){return clamp((vFar-70.)/250.,0.,.86);}
+// 뜻마다 한 구역씩 제 빛깔을 가진 별. 땅 그림을 공에 감아 돌린다.
+void ball(float th){
+  vec2 q=vIn*1.02;float r2=dot(q,q);
+  if(r2>1.||vTint.a<=th)discard;
+  vec3 n=vec3(q,sqrt(1.-r2));
+  float c=cos(.2),s=sin(.2);n=vec3(c*n.x-s*n.y,s*n.x+c*n.y,n.z);
+  float lon=atan(n.x,n.z)+vBall.x,lat=asin(clamp(n.y,-1.,1.));
+  float u=abs(fract(lon/6.2831853*1.5)*2.-1.),v=lat/3.1415927+.5;
+  float L=dot(textureLod(uAtlas,mix(vBox.xy,vBox.zw,vec2(clamp(u,.01,.99),clamp(1.-v,.02,.98))),0.).rgb,vec3(.3,.59,.11));
+  float sector=lon/6.2831853*vBall.y+(L-.5)*.34;
+  int i=int(mod(floor(sector+.5),max(1.,vBall.y)));
+  vec3 base=texelFetch(uMeanings,ivec2(i,int(vBall.z)),0).rgb;
+  float light=dot(n,normalize(vec3(-.45,.62,.64)));
+  float tone=clamp(.36+light*.5+(L-.5)*.95,0.,1.)*4.6;
+  int step=int(clamp(floor(tone+(th-.5)*.7),0.,4.));
+  vec3 night=mix(vec3(.09,.08,.3),base*.4,.35);
+  vec3 col=step==0?mix(night,base,.24):step==1?mix(night,base,.52):step==2?mix(night,base,.8):step==3?base:mix(base,vec3(1.,.98,.9),.45);
+  if(r2>.9)col=mix(base,vec3(.62,.94,1.),.55)*(light>-.2?1.:.62);
+  o=vec4(mix(col,uMist,fogged()),1.);
+}
+void main(){
+  float th=bayer(gl_FragCoord.xy);
+  if(vKind>2.5){ball(th);return;}
+  if(vKind>.5){
+    float d=max(0.,1.-length(vIn));
+    float v=floor(d*d*5.*vTint.a+th*.94)/5.;
+    if(v<=0.)discard;
+    o=vec4(vTint.rgb*v*.5,1.);return;
+  }
+  vec4 t=texture(uAtlas,vUv);
+  if(t.a<.5||vTint.a<=th)discard;
+  vec3 c=mix(t.rgb*vTint.rgb,vTint.rgb,vMix);
+  o=vec4(mix(c,uMist,fogged()),1.);
+}`;
+const STAR_VS = `${HEAD}
+layout(location=0) in vec4 aDir;   // 방향, 씨앗
+layout(location=1) in vec2 aLook;  // 크기, 색
+uniform mat4 uVP;uniform vec3 uEye;uniform float uTime;out float vC;flat out float vS;out float vB;
+void main(){
+  gl_Position=uVP*vec4(uEye+aDir.xyz*900.,1.);
+  gl_Position.z=gl_Position.w*.99999;
+  float tw=sin(uTime*(.6+fract(aDir.w*7.1)*1.6)+aDir.w*50.);
+  vS=aLook.x;vC=aLook.y;vB=.72+.28*tw;
+  if(vS>2.&&tw<-.2)vS=3.;
+  gl_PointSize=vS;
+}`;
+const STAR_FS = `${HEAD}${BAYER}
+in float vC;flat in float vS;in float vB;out vec4 o;
+void main(){
+  vec2 p=floor(gl_PointCoord*vS)-floor(vS*.5);
+  if(vS>2.&&abs(p.x)*abs(p.y)>0.)discard;
+  if(vB<bayer(gl_FragCoord.xy)*.9)discard;
+  vec3 c=vC<.3?vec3(.78,.88,1.):vC<.55?vec3(1.,.95,.78):vC<.8?vec3(.72,.76,1.):vec3(1.,.78,.9);
+  float edge=vS>2.&&(abs(p.x)+abs(p.y))>1.?.55:1.;
+  o=vec4(c*edge,1.);
+}`;
+// 가까이 스쳐 지나는 먼지. 빠를수록 길게 늘어난다.
+const DUST_VS = `${HEAD}
+layout(location=0) in vec4 aSeed;
+uniform mat4 uVP;uniform vec3 uEye,uFlow;uniform float uBox;out float vA;
+void main(){
+  vec3 p=mod(aSeed.xyz*uBox-uEye,uBox)-uBox*.5+uEye;
+  p-=uFlow*aSeed.w*float(gl_VertexID&1);
+  float d=length(p-uEye);
+  vA=smoothstep(uBox*.5,uBox*.2,d)*smoothstep(1.5,6.,d)*(gl_VertexID%2==0?1.:.25);
+  gl_Position=uVP*vec4(p,1.);
+}`;
+const DUST_FS = `${HEAD}${BAYER}
+in float vA;out vec4 o;void main(){if(vA<=bayer(gl_FragCoord.xy))discard;o=vec4(.72,.82,1.,1.);}`;
+
+function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
+  const p = gl.createProgram()!;
+  for (const [type, text] of [
+    [gl.VERTEX_SHADER, vs],
+    [gl.FRAGMENT_SHADER, fs],
+  ] as const) {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, text);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost())
+      throw Error(gl.getShaderInfoLog(s) ?? 'shader');
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+    throw Error(gl.getProgramInfoLog(p) ?? 'program');
+  const names = new Map<string, WebGLUniformLocation | null>();
+  return {
+    p,
+    u(name: string) {
+      if (!names.has(name)) names.set(name, gl.getUniformLocation(p, name));
+      return names.get(name)!;
+    },
+  };
+}
+type Program = ReturnType<typeof program>;
+
+export type Eye = { pos: Vec; right: Vec; up: Vec; forward: Vec; fov: number };
+export type Sheet = { image: TexImageSource; width: number; height: number; frames: number[][] };
+
+export class Batch {
+  data: Float32Array;
+  count = 0;
+  private cap: number;
+  constructor(cap: number) {
+    this.cap = cap;
+    this.data = new Float32Array(cap * FIELDS);
+  }
+  reset() {
+    this.count = 0;
+  }
+  // 위치, 기울기 / 너비, 높이, 조각, 종류(+10 좌우 뒤집기) / 물들임 rgba / 흰빛 섞기
+  // 자전하는 별은 기울기 자리에 돌린 각도, 마지막 둘에 뜻의 수와 빛깔 줄 번호를 쓴다.
+  add(
+    x: number, y: number, z: number, turn: number,
+    w: number, h: number, frame: number, kind: number,
+    r = 1, g = 1, b = 1, a = 1, mix = 0, more = 0,
+  ) {
+    if (this.count >= this.cap) return;
+    const d = this.data, i = this.count++ * FIELDS;
+    d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = turn;
+    d[i + 4] = w; d[i + 5] = h; d[i + 6] = frame; d[i + 7] = kind;
+    d[i + 8] = r; d[i + 9] = g; d[i + 10] = b; d[i + 11] = a;
+    d[i + 12] = mix; d[i + 13] = more;
+  }
+}
+
+export class Screen {
+  gl: WebGL2RenderingContext;
+  dots = [1, 1];
+  readonly solid = new Batch(4200);
+  readonly glow = new Batch(700);
+  private sky: Program;
+  private sprite: Program;
+  private star: Program;
+  private dust: Program;
+  private cube: WebGLTexture;
+  private atlas = null as WebGLTexture | null;
+  private frames = null as WebGLTexture | null;
+  private meanings = null as WebGLTexture | null;
+  private buffer: WebGLBuffer;
+  private spriteArray: WebGLVertexArrayObject;
+  private starArray: WebGLVertexArrayObject;
+  private dustArray: WebGLVertexArrayObject;
+  private starCount = 1500;
+  private dustCount = 240;
+
+  private canvas: HTMLCanvasElement;
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: true,
+      powerPreference: 'low-power',
+    });
+    if (!gl) throw Error('webgl2');
+    this.gl = gl;
+    this.sky = program(gl, BAKE_VS, SKY_FS);
+    this.sprite = program(gl, SPRITE_VS, SPRITE_FS);
+    this.star = program(gl, STAR_VS, STAR_FS);
+    this.dust = program(gl, DUST_VS, DUST_FS);
+    this.cube = this.bake();
+    this.buffer = gl.createBuffer()!;
+    this.spriteArray = gl.createVertexArray()!;
+    gl.bindVertexArray(this.spriteArray);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, this.solid.data.byteLength, gl.DYNAMIC_DRAW);
+    for (const [i, n, at] of [[0, 4, 0], [1, 4, 4], [2, 4, 8], [3, 2, 12]]) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, n, gl.FLOAT, false, FIELDS * 4, at * 4);
+      gl.vertexAttribDivisor(i, 1);
+    }
+    this.starArray = this.staticPoints(this.starCount, 6, (d, i, rnd) => {
+      const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z);
+      const big = rnd();
+      d.set([Math.cos(a) * r, z, Math.sin(a) * r, rnd(), big > 0.975 ? 5 : big > 0.9 ? 3 : big > 0.62 ? 2 : 1, rnd()], i * 6);
+    }, [[0, 4, 0], [1, 2, 4]]);
+    this.dustArray = this.staticPoints(this.dustCount * 2, 4, (d, i, rnd) => {
+      if (i % 2) d.copyWithin(i * 4, (i - 1) * 4, i * 4);
+      else d.set([rnd(), rnd(), rnd(), 0.5 + rnd()], i * 4);
+    }, [[0, 4, 0]]);
+    gl.bindVertexArray(null);
+  }
+  private staticPoints(
+    n: number, size: number,
+    fill: (d: Float32Array, i: number, rnd: () => number) => void,
+    parts: number[][],
+  ) {
+    const gl = this.gl;
+    let seed = 20261230;
+    const rnd = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const data = new Float32Array(n * size);
+    for (let i = 0; i < n; i++) fill(data, i, rnd);
+    const array = gl.createVertexArray()!;
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    for (const [i, c, at] of parts) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, c, gl.FLOAT, false, size * 4, at * 4);
+    }
+    return array;
+  }
+  private bake() {
+    const gl = this.gl, size = 384;
+    const cube = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
+    for (let i = 0; i < 6; i++)
+      gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ]) gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v);
+    const brush = program(gl, BAKE_VS, BAKE_FS);
+    const target = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.viewport(0, 0, size, size);
+    gl.useProgram(brush.p);
+    gl.uniform1f(brush.u('uSize'), size);
+    const empty = gl.createVertexArray();
+    gl.bindVertexArray(empty);
+    const faces = [
+      [[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 0, 1], [0, -1, 0]],
+      [[0, 1, 0], [1, 0, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, -1]],
+      [[0, 0, 1], [1, 0, 0], [0, -1, 0]], [[0, 0, -1], [-1, 0, 0], [0, -1, 0]],
+    ];
+    faces.forEach(([f, r, u], i) => {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, cube, 0);
+      gl.uniform3fv(brush.u('uF'), f);
+      gl.uniform3fv(brush.u('uR'), r);
+      gl.uniform3fv(brush.u('uU'), u);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(target);
+    gl.deleteProgram(brush.p);
+    return cube;
+  }
+  /** 모든 그림 조각이 담긴 한 장과 조각의 자리. */
+  sheet({ image, width, height, frames }: Sheet) {
+    const gl = this.gl;
+    this.atlas = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.atlas);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3);
+    this.frames = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.frames);
+    const data = new Float32Array(frames.length * 4);
+    frames.forEach(([x, y, w, h], i) =>
+      data.set([x / width, y / height, (x + w) / width, (y + h) / height], i * 4));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, frames.length, 1, 0, gl.RGBA, gl.FLOAT, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  }
+  /** 별마다 한 줄, 뜻마다 한 칸의 빛깔(0..1). */
+  colors(rows: number[][][]) {
+    const gl = this.gl, width = 8, data = new Uint8Array(Math.max(1, rows.length) * width * 4);
+    rows.forEach((row, y) => row.slice(0, width).forEach((c, x) =>
+      data.set([...c.map((v) => Math.round(v * 255)), 255], (y * width + x) * 4)));
+    this.meanings ??= gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.meanings);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, Math.max(1, rows.length), 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  }
+  resize(w: number, h: number) {
+    if (this.dots[0] === w && this.dots[1] === h) return;
+    this.dots = [w, h];
+    this.canvas.width = w;
+    this.canvas.height = h;
+  }
+  matrix = new Float32Array(16);
+  /** 화면 좌표(점 단위)와 거리. 뒤에 있으면 거리가 음수다. */
+  project(eye: Eye, p: Vec): Vec {
+    const dx = p[0] - eye.pos[0], dy = p[1] - eye.pos[1], dz = p[2] - eye.pos[2];
+    const x = dx * eye.right[0] + dy * eye.right[1] + dz * eye.right[2];
+    const y = dx * eye.up[0] + dy * eye.up[1] + dz * eye.up[2];
+    const z = dx * eye.forward[0] + dy * eye.forward[1] + dz * eye.forward[2];
+    const f = this.dots[1] / 2 / Math.tan(eye.fov / 2);
+    return [this.dots[0] / 2 + (x / z) * f, this.dots[1] / 2 - (y / z) * f, z];
+  }
+  render(eye: Eye, time: number, glow: number, flow: Vec) {
+    const gl = this.gl, [w, h] = this.dots;
+    const { right: r, up: u, forward: f, pos: e } = eye;
+    const top = Math.tan(eye.fov / 2), side = (top * w) / h;
+    const near = 0.4, far = 1200;
+    const a = 1 / side, b = 1 / top, c = -(far + near) / (far - near), d = (-2 * far * near) / (far - near);
+    const dot = (m: Vec) => -(m[0] * e[0] + m[1] * e[1] + m[2] * e[2]);
+    const tr = dot(r), tu = dot(u), tf = -dot(f);
+    const m = this.matrix;
+    for (let i = 0; i < 3; i++) {
+      m[i * 4] = r[i] * a;
+      m[i * 4 + 1] = u[i] * b;
+      m[i * 4 + 2] = -f[i] * c;
+      m[i * 4 + 3] = f[i];
+    }
+    m[12] = tr * a;
+    m[13] = tu * b;
+    m[14] = tf * c + d;
+    m[15] = -tf;
+    gl.viewport(0, 0, w, h);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+
+    gl.useProgram(this.sky.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.cube);
+    gl.uniform1i(this.sky.u('uSky'), 0);
+    gl.uniformMatrix3fv(this.sky.u('uCam'), false, [...r, ...u, -f[0], -f[1], -f[2]]);
+    gl.uniform2f(this.sky.u('uHalf'), side, top);
+    gl.uniform2f(this.sky.u('uRes'), w, h);
+    gl.uniform1f(this.sky.u('uGlow'), glow);
+    gl.bindVertexArray(this.starArray);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.useProgram(this.star.p);
+    gl.uniformMatrix4fv(this.star.u('uVP'), false, m);
+    gl.uniform3fv(this.star.u('uEye'), e);
+    gl.uniform1f(this.star.u('uTime'), time);
+    gl.drawArrays(gl.POINTS, 0, this.starCount);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(this.dust.p);
+    gl.uniformMatrix4fv(this.dust.u('uVP'), false, m);
+    gl.uniform3fv(this.dust.u('uEye'), e);
+    gl.uniform3fv(this.dust.u('uFlow'), flow);
+    gl.uniform1f(this.dust.u('uBox'), 90);
+    gl.bindVertexArray(this.dustArray);
+    gl.drawArrays(gl.LINES, 0, this.dustCount * 2);
+
+    const s = this.sprite;
+    gl.useProgram(s.p);
+    gl.uniformMatrix4fv(s.u('uVP'), false, m);
+    gl.uniform3fv(s.u('uRight'), r);
+    gl.uniform3fv(s.u('uUp'), u);
+    gl.uniform3fv(s.u('uEye'), e);
+    gl.uniform3f(s.u('uMist'), 0.075, 0.075, 0.22);
+    gl.uniform1i(s.u('uAtlas'), 1);
+    gl.uniform1i(s.u('uFrames'), 2);
+    gl.uniform1i(s.u('uMeanings'), 3);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.atlas);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.frames);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, this.meanings);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindVertexArray(this.spriteArray);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    this.flush(this.solid);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.depthMask(false);
+    this.flush(this.glow);
+    gl.depthMask(true);
+    gl.bindVertexArray(null);
+  }
+  private flush(batch: Batch) {
+    if (!batch.count) return;
+    const gl = this.gl;
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.data, 0, batch.count * FIELDS);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, batch.count);
+  }
+  dispose() {
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+}

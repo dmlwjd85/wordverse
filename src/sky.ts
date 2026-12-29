@@ -4,6 +4,7 @@ import { moving } from './motion';
 import type { Earned } from './expedition';
 import { dictionaryEntries } from './malbitFeed';
 import { byLetter, type Sense } from './lexicon';
+import { starMap } from './skyMap';
 import type { Word } from './words';
 import {
   branches,
@@ -98,13 +99,10 @@ export const art = Array.from(
   { length: 7 },
   (_, i) => import.meta.env.BASE_URL + 'space/p' + i + '.webp',
 );
-// Positions come from the same dictionary as the network, computed by Vite.
-declare const __SKY_LAYOUT__: {
-  letters: string[];
-  links: [number, number][];
-  cloud: [number, number, number][];
-};
-const { letters, links, cloud: positions } = __SKY_LAYOUT__;
+// Later dictionary sounds are appended to these copies, never to the shared map.
+const letters = starMap.letters.slice(),
+  positions = starMap.positions.slice(),
+  { links } = starMap;
 
 const brightness = letters.map((letter) =>
   Math.min(1, Math.sqrt(byLetter.get(letter)!.reduce((sum, s) => sum + s.links.length, 0) / 12)),

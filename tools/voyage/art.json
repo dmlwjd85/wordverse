@@ -1,0 +1,249 @@
+{
+"p_sea": [
+"p_sea_1",
+150,
+44,
+false
+],
+"p_forest": [
+"p_forest_1",
+150,
+44,
+false
+],
+"p_blossom": [
+"p_blossom_1",
+150,
+44,
+false
+],
+"p_snow": [
+"p_snow_1",
+150,
+44,
+false
+],
+"p_cake": [
+"p_cake_1",
+150,
+44,
+false
+],
+"p_wind": [
+"p_wind_1",
+150,
+44,
+false
+],
+"p_crystal": [
+"p_crystal_1",
+150,
+44,
+false
+],
+"p_book": [
+"p_book_1",
+150,
+44,
+false
+],
+"p_town": [
+"p_town_1",
+150,
+44,
+false
+],
+"p_spring": [
+"p_spring_1",
+150,
+44,
+false
+],
+"r_light": [
+"r_light_1",
+54,
+28,
+false
+],
+"r_cottage": [
+"r_cottage_1",
+54,
+28,
+false
+],
+"r_tree": [
+"r_tree_1",
+54,
+28,
+false
+],
+"r_cherry": [
+"r_cherry_1",
+54,
+28,
+false
+],
+"r_igloo": [
+"r_igloo_1",
+54,
+28,
+false
+],
+"r_mill": [
+"r_mill_1",
+54,
+28,
+false,
+34
+],
+"r_crystal": [
+"r_crystal_1",
+54,
+28,
+false
+],
+"r_books": [
+"r_books_1",
+54,
+28,
+false
+],
+"r_shroom": [
+"r_shroom_1",
+54,
+28,
+false
+],
+"r_palm": [
+"r_palm_1",
+54,
+28,
+false
+],
+"r_clock": [
+"r_clock_1",
+54,
+28,
+false
+],
+"r_cake": [
+"r_cake_1",
+54,
+28,
+false
+],
+"r_scope": [
+"r_scope_1",
+54,
+28,
+false
+],
+"r_tent": [
+"r_tent_1",
+54,
+28,
+false
+],
+"boat": [
+"bb_1",
+92,
+40,
+false
+],
+"boatL": [
+"bb_2",
+92,
+40,
+false
+],
+"boatF": [
+"boatF_1",
+92,
+40,
+false
+],
+"z_moon": [
+"z_moon_1",
+104,
+32,
+false
+],
+"z_star": [
+"z_star_1",
+104,
+32,
+false
+],
+"whale": [
+"whale_3",
+190,
+48,
+false
+],
+"jelly": [
+"jelly_1",
+84,
+36,
+false
+],
+"fox": [
+"fox_1",
+96,
+40,
+false
+],
+"rabbit": [
+"rabbit_1",
+104,
+40,
+false
+],
+"turtle": [
+"turtle_1",
+150,
+44,
+false
+],
+"penguin": [
+"penguin_1",
+92,
+40,
+false
+],
+"c_pink": [
+"c_pink_1",
+210,
+30,
+false
+],
+"c_teal": [
+"c_teal_1",
+210,
+30,
+false
+],
+"bottle": [
+"bottle_1",
+40,
+24,
+false
+],
+"gift": [
+"gift_1",
+40,
+24,
+false
+],
+"land": [
+"land_1",
+128,
+24,
+false
+],
+"sea": [
+"sea_1",
+128,
+24,
+false
+]
+}

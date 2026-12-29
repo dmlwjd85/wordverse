@@ -425,6 +425,33 @@ export function tone(rank = 0, win = false) {
   }
 }
 
+export type Note = { f: number; to?: number; at?: number; len: number; gain: number; wave: OscillatorType };
+/** 짧은 효과음 여럿을 한 번에 낸다. 소리를 껐거나 화면을 떠나 있으면 조용하다. */
+export function chirp(notes: Note[]) {
+  if (isInactive() || !ambience.sound || typeof window === 'undefined' || !window.AudioContext) return;
+  try {
+    bed.resume();
+    const context = bed.context();
+    if (!context || context.state === 'suspended') return;
+    for (const { f, to, at = 0, len, gain, wave } of notes) {
+      const osc = context.createOscillator(),
+        volume = context.createGain(),
+        t = context.currentTime + at;
+      osc.type = wave;
+      osc.frequency.setValueAtTime(f, t);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to, t + len);
+      volume.gain.setValueAtTime(0.0001, t);
+      volume.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.02, len / 4));
+      volume.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      osc.connect(volume).connect(context.destination);
+      osc.start(t);
+      osc.stop(t + len + 0.03);
+    }
+  } catch {
+    /* 효과음 하나가 빠져도 여행은 이어진다. */
+  }
+}
+
 export function setupSound(root: HTMLElement) {
   setupActivity(root, (paused) => {
     if (paused) bed.pause();
