@@ -2,6 +2,7 @@
 // 화면마다 글줄 목록을 들고 있다가 바뀐 곳만 갈아 끼운다. 아무것도 저장하지 않는다.
 import vm from 'node:vm';
 import {settle} from './wrap.js';
+import {stencil,colour,contrast,compose,rise,warm} from './ink.js';
 
 const HAN=/[가-힣]/;
 const middle=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
@@ -39,6 +40,10 @@ export function spaced(letters){
 }
 
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+const area=r=>Math.max(0,r[2]-r[0])*Math.max(0,r[3]-r[1]);
+const shared=(a,b)=>area([Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])]);
+/** 새 글줄이 옛 글줄의 자리를 대신하는지 */
+const replaces=(box,old)=>{const n=shared(box,old),h=(box[3]-box[1])/(old[3]-old[1]);return n>area(old)*.5||n>area(box)*.5&&h>.6&&h<1.65};
 
 /** 위아래로 이어지는 글줄을 한 문단으로, 가까운 문단을 한 묶음으로 */
 export function arrange(lines){
@@ -89,52 +94,79 @@ export function textOf(para,wrap){
   return {text,at};
 }
 
-/** 글자 하나의 모양(획)을 화면 그림에서 떠낸다. 색은 이 모양 그대로 입힌다. */
-export function stencil(line,g){
-  const {crop,box:[bx,by],bg}=line,{w,h,px}=crop;
-  const pad=Math.max(1,Math.round((g.r-g.l)*.05)),l=Math.max(0,Math.round(g.l-bx-pad)),r=Math.min(w,Math.round(g.r-bx+pad));
-  if(r-l<3)return;
-  const lum=(x,y)=>{const p=(y*w+x)*4;return (px[p]*3+px[p+1]*6+px[p+2])/10};
-  // 글자가 실제로 놓인 높이만
-  let t=h,b=0,far=0;
-  for(let y=0;y<h;y++)for(let x=l;x<r;x++){const d=Math.abs(lum(x,y)-bg);if(d>far)far=d}
-  if(far<34)return;
-  for(let y=0;y<h;y++)for(let x=l;x<r;x++)if(Math.abs(lum(x,y)-bg)>far*.3){if(y<t)t=y;if(y>b)b=y}
-  if(b<=t)return;
-  t=Math.max(0,t-1);b=Math.min(h,b+2);
-  const nx=r-l,ny=b-t,alpha=new Uint8Array(nx*ny),dark=bg<118,sign=dark?1:-1;
-  for(let y=0,k=0;y<ny;y++)for(let x=0;x<nx;x++)alpha[k++]=Math.max(0,Math.min(255,(((lum(l+x,t+y)-bg)*sign/far-.06)*300)|0));
-  return {x:bx+l,y:by+t,w:nx,h:ny,alpha,dark};
+/**
+ * 같은 줄을 다시 읽었을 때, 바뀌지 않은 글자와 마우스 화살표에 가린 글자는 예전에 읽은 것을 그대로 쓴다.
+ * 화살표가 작은 글자를 가리면 다른 글자로 읽혀, 가리키고 있던 낱말의 색과 뜻풀이가 사라지기 때문이다.
+ */
+export function recall(letters,old,box,dirty,arrow){
+  const h=box[3]-box[1];
+  if(Math.abs(old.box[1]-box[1])>h*.22||Math.abs(old.box[3]-box[3])>h*.22)return letters;
+  const at=g=>[g.l,box[1],g.r,box[3]],hid=g=>!!arrow&&overlap(at(g),arrow),solid=g=>g.c!==' ',was=old.letters.filter(solid),now=letters.filter(solid);
+  // 화살표 밖의 글자들이 대부분 그대로면 같은 글이다
+  const open=was.filter(g=>!hid(g)),twin=g=>now.some(v=>v.c===g.c&&Math.abs(v.l+v.r-g.l-g.r)<(g.r-g.l)*.8),like=open.length>1&&open.filter(twin).length>=open.length*.7;
+  const keep=[];for(const g of was)if(!dirty.some(r=>overlap(at(g),r)))keep.push({...g});else if(like&&hid(g))keep.push({c:g.c,sure:g.sure,l:g.l,r:g.r});
+  if(!keep.length)return letters;
+  const rest=letters.filter(g=>!solid(g)||!keep.some(k=>Math.min(k.r,g.r)-Math.max(k.l,g.l)>Math.min(k.r-k.l,g.r-g.l)*.35));
+  return [...rest,...keep].sort((a,b)=>a.l-b.l||a.r-b.r);
 }
 
 export function createBrain(B,wrap){
   const screens=new Map();let serial=0;
   const plain={levels:[],article:true,lesson:true,school:true};
-  const screen=id=>{let s=screens.get(id);if(!s)screens.set(id,s={lines:[],shown:new Map(),before:[]});return s};
-  /** 바뀐 자리의 글줄을 버린다. 버린 글줄의 번호를 돌려준다. */
-  function forget(id,rects){
-    const s=screen(id),gone=[];
-    s.lines=s.lines.filter(l=>{if(!rects.some(r=>overlap(l.box,r)))return true;gone.push(l.id);s.shown.delete(l.id);return false});
-    return gone;
+  const screen=id=>{let s=screens.get(id);if(!s)screens.set(id,s={lines:[],stale:[],shown:new Map(),before:[]});return s};
+  /**
+   * 바뀐 자리에 걸친 글줄을 덜어 낸다. 색은 새로 읽은 줄이 들어올 때 바꿔치기하고(깜빡이지 않게), 다 읽은 뒤에 finish로 마무리한다.
+   * drop: 화면에서 이미 가려 둔 글줄의 번호
+   */
+  function forget(id,rects,drop=[]){
+    const s=screen(id),off=new Set(drop);
+    s.lines=s.lines.filter(l=>{
+      if(!off.has(l.id)&&!rects.some(r=>overlap(l.box,r)))return true;
+      l.lost=!l.marks?.length||l.marks.some(b=>rects.some(r=>overlap(b,r)));s.stale.push(l);return false;
+    });
+    for(const l of s.stale)if(off.has(l.id))l.lost=true;
   }
-  /** 새로 읽은 글줄을 넣는다. px: 읽은 네모의 그림, [x,y]: 네모의 화면 자리 */
-  function add(id,found,px,w,h,[x,y]){
-    const s=screen(id);
-    for(const f of found){
-      const [l,t,r,b]=f.box,cw=r-l,ch=b-t;
-      const letters=spaced(f.letters);
-      if(!letters.some(g=>HAN.test(g.c)))continue;
-      const crop={w:cw,h:ch,px:new Uint8Array(cw*ch*4)};
-      for(let i=0;i<ch;i++)crop.px.set(px.subarray(((t+i)*w+l)*4,((t+i)*w+r)*4),i*cw*4);
-      for(const g of letters){g.l+=x;g.r+=x}
-      s.lines.push({id:++serial,box:[l+x,t+y,r+x,b+y],bg:f.bg,dark:f.dark,letters,crop});
+  /** 읽기가 끝났다. 대신할 줄이 나오지 않은 옛 글줄은 버리고, 색칠한 낱말이 그대로인 줄은 되살린다. 버린 번호를 돌려준다. */
+  function finish(id){
+    const s=screen(id),gone=[];
+    for(const l of s.stale)if(!l.lost)s.lines.push(l);else if(s.shown.delete(l.id))gone.push(l.id);
+    s.stale=[];return gone;
+  }
+  /**
+   * 우리 색이 화면 그림에 함께 잡히는 컴퓨터: 읽을 그림에서 색을 올려 둔 자리를, 떠 두었던 원래 화소로 되돌린다.
+   * worn: 지금 색이 보이는 글줄의 번호. 색이 놓인 자리는 바뀌면 곧바로 가리므로, 보이는 동안은 밑의 글이 그대로다.
+   */
+  function strip(id,worn,px,w,h,[x,y]){
+    const s=screen(id),on=new Set(worn);
+    for(const l of [...s.lines,...s.stale])if(on.has(l.id)&&l.cores)for(const [a,b,c,d] of l.cores){
+      const [bx,by]=l.box,{up,whole,w:cw,h:ch}=l.crop,x0=Math.max(a,bx,x),x1=Math.min(c,bx+cw,x+w),y0=Math.max(b,by-up,y),y1=Math.min(d,by+ch,y+h);
+      if(x1>x0)for(let Y=y0;Y<y1;Y++){const from=((Y-by+up)*cw+x0-bx)*4;px.set(whole.subarray(from,from+(x1-x0)*4),((Y-y)*w+x0-x)*4)}
     }
+  }
+  /** 새로 읽은 글줄을 넣는다. px: 읽은 네모의 그림, [x,y]: 네모의 화면 자리, job: 읽은 일(번호 id, 바뀐 자리 odd, 화살표 자리 arrow). 밀려난 옛 글줄의 번호를 돌려준다. */
+  function add(id,found,px,w,h,[x,y],{id:job,odd=[],arrow}={}){
+    const s=screen(id),gone=[];
+    for(const f of found){
+      const [l,t,r,b]=f.box,cw=r-l,ch=b-t,box=[l+x,t+y,r+x,b+y];
+      let letters=f.letters;for(const g of letters){g.l+=x;g.r+=x}
+      // 글자 사이에 놓인 마우스 화살표가 숫자나 기호로 흐릿하게 읽힌 것은 버린다 (지1역 → 지역)
+      if(arrow&&overlap(box,arrow))letters=letters.filter(g=>g.c===' '||HAN.test(g.c)||g.sure>.9||g.l+g.r<arrow[0]*2||g.l+g.r>arrow[2]*2);
+      const old=v=>{if(v.job===job||!replaces(box,v.box))return true;letters=recall(letters,v,box,odd,arrow);if(s.shown.delete(v.id))gone.push(v.id);return false};
+      s.lines=s.lines.filter(old);s.stale=s.stale.filter(old);
+      letters=spaced(letters);
+      if(!letters.some(g=>HAN.test(g.c)))continue;
+      // 글자 위에 놓일 별의 바탕까지 알 수 있게 줄 위쪽(up)도 조금 떠 둔다
+      const up=Math.min(t,Math.ceil(ch*.5)),whole=new Uint8Array(cw*(ch+up)*4),crop={w:cw,h:ch,px:whole.subarray(up*cw*4),up,whole};
+      for(let i=0;i<ch+up;i++)whole.set(px.subarray(((t-up+i)*w+l)*4,((t-up+i)*w+r)*4),i*cw*4);
+      s.lines.push({id:++serial,job,box,bg:f.bg,dark:f.dark,bars:f.bars,letters,crop,shaken:f.shaken});
+    }
+    return gone;
   }
   /**
    * 화면의 글 전체를 다시 읽어 색칠할 것을 만든다.
    * 되돌리는 값: 새로 그리거나 바뀐 글줄 [{id, box, marks}], 색이 없어진 글줄의 번호 gone
    */
-  function paint(id,{level=0}={}){
+  function paint(id,{sheer=false}={}){
     const s=screen(id),paras=arrange(s.lines),blocks=paras.map(p=>{const v=textOf(p,wrap);return {...v,group:p.group}});
     const all=blocks.map(b=>b.text).join('\n'),topic=B.profile(all.slice(0,3000));
     const hits=B.page(blocks.map(b=>({text:b.text,group:b.group,context:{...plain,levels:[B.profile(b.text),topic]}})),{lesson:true,around:s.before.map(t=>[t,.3])});
@@ -168,12 +200,17 @@ export function createBrain(B,wrap){
         for(const [k,,info] of glyphs){
           const g=line.letters[k],cell=g.cell??=stencil(line,g)||0;
           if(!cell)continue;
-          const star=B.star(info);
-          out.push({...cell,paint:B.finish.ink(info,cell.dark?'dark':'light'),tier:B.palette.indexOf(info.color),...(star?.stars?{star:star.symbol}:{})});
+          if(g.tone!==info.color){g.tone=info.color;g.pixels=colour(cell,B.finish.ink(info,'light'),B.finish.ink(info,'light','plain').c,sheer)}
+          const star=B.star(info),light=contrast(cell.paper,[255,255,255])>contrast(cell.paper,[0,0,0]);
+          out.push({x:cell.x,y:cell.y,w:cell.w,h:cell.h,pixels:g.pixels,paper:cell.paper,...(star?.stars?{star:{symbol:star.symbol,colour:info.color===B.palette[8]?(light?'#e1edff':'#525d70'):light?'#ffe076':'#895e00'}}:{})});
         }
-        if(out.length)marks.push({word,glyphs:out,box:[Math.min(...out.map(g=>g.x)),Math.min(...out.map(g=>g.y)),Math.max(...out.map(g=>g.x+g.w)),Math.max(...out.map(g=>g.y+g.h))]});
+        // box: 글자가 놓인 자리(마우스를 올리는 곳), core: 별까지 합쳐 색이 놓인 자리
+        if(out.length)marks.push({word,glyphs:out,box:[Math.min(...out.map(g=>g.x)),Math.min(...out.map(g=>g.y)),Math.max(...out.map(g=>g.x+g.w)),Math.max(...out.map(g=>g.y+g.h))],top:Math.min(...out.map(g=>g.y-rise(g)))});
       }
-      lines.push({id:line.id,box:line.box,marks});
+      line.marks=marks.map(m=>m.box);line.cores=marks.map(({box,top})=>[box[0],top,box[2],box[3]]);
+      const glyphs=marks.flatMap(m=>m.glyphs);
+      if(!glyphs.length){gone.push(line.id);continue}
+      lines.push({id:line.id,box:line.box,image:compose(glyphs,line.crop,line.box,sheer),marks:marks.map(({word,box},i)=>({word,box,core:line.cores[i]})),shaken:line.shaken});
     }
     return {lines,gone,text:all};
   }
@@ -183,5 +220,10 @@ export function createBrain(B,wrap){
     if(text&&text.length>12){s.before=[text.slice(0,1500),...s.before.filter(t=>t!==text)].slice(0,3)}
   }
   const clear=id=>{if(id===undefined)screens.clear();else screens.delete(id)};
-  return {add,paint,forget,turn,clear,screen};
+  /** 켤 때 미리 데워 둔다 */
+  function start(){
+    warm(B.palette.map(color=>[B.finish.ink({color},'light'),B.finish.ink({color},'light','plain').c]));
+    for(let k=0;k<3;k++)B.page([{text:'우리 지역의 문화유산을 조사하는 방법을 알아봅시다. 원의 지름과 원주를 구하고 알맞은 수를 써넣으세요. 식물이 자라는 과정을 관찰합니다.',group:0,context:{...plain,levels:[]}}],{lesson:true,around:[]});
+  }
+  return {start,add,paint,forget,finish,strip,turn,clear,screen};
 }

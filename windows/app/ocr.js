@@ -53,19 +53,71 @@ export function findRows(map,W,H,w,h,{ink=.2,sure=.4,grow=1.4}={}){
   return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
 }
 
+/**
+ * 한 줄인데 갈라져 나온 상자들을 잇는다. 모눈이나 줄 공책 위의 글은 선이 지나는 자리에서 낱말이 둘로 갈라진다.
+ * 상자는 글자보다 넉넉하게 넓혀 두었으므로, 같은 줄에서 서로 겹치거나 맞닿았으면 띄어쓰기 하나보다 가까운 것이다.
+ */
+export function join(boxes,tone){
+  const out=[];
+  for(const b of boxes.slice().sort((a,b)=>a[0]-b[0])){
+    const h=b[3]-b[1],a=out.findLast(a=>{
+      const k=a[3]-a[1],low=Math.min(h,k),gap=b[0]-a[2];
+      return gap<low*.06&&b[2]>a[2]&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>low*.62&&Math.max(h,k)<low*1.75&&Math.abs(tone(a)-tone(b))<22;
+    });
+    if(a){a[1]=Math.min(a[1],b[1]);a[2]=b[2];a[3]=Math.max(a[3],b[3])}else out.push(b.slice());
+  }
+  return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+
 const lum=(px,p)=>(px[p]*3+px[p+1]*6+px[p+2])/10;
 
+/**
+ * 바탕색의 밝기 = 네모 안에서 가장 흔한 밝기. 글자를 둘러싼 네모의 맨 위와 맨 아래는 바탕이므로 더 크게 친다.
+ * 굵은 글씨나 사진 위의 글에서는 글자의 색이 가장 흔하기 때문이다.
+ */
+export function ground(px,w,[l,t,r,b]){
+  l=Math.floor(l);t=Math.floor(t);r=Math.ceil(r);b=Math.ceil(b);
+  const hist=new Uint32Array(26),step=Math.max(1,(b-t)>>4),rim=Math.max(2,Math.round((b-t)/step*.35));
+  for(let y=t;y<b;y+=step)for(let x=l;x<r;x+=2)hist[(lum(px,(y*w+x)*4)/10)|0]++;
+  for(const y of [t,t+1,b-2,b-1])for(let x=l;x<r;x+=2)hist[(lum(px,(y*w+x)*4)/10)|0]+=rim;
+  let top=0;for(let i=1;i<26;i++)if(hist[i]>hist[top])top=i;
+  return top*10+5;
+}
 /** 글줄의 바탕색 밝기와 세로줄마다의 획의 양 */
 export function columns(px,w,[l,t,r,b]){
   l=Math.floor(l);t=Math.floor(t);r=Math.ceil(r);b=Math.ceil(b);
-  const n=r-l,hist=new Uint32Array(26);
-  for(let y=t;y<b;y+=Math.max(1,(b-t)>>4))for(let x=l;x<r;x+=2)hist[(lum(px,(y*w+x)*4)/10)|0]++;
-  let top=0;for(let i=1;i<26;i++)if(hist[i]>hist[top])top=i;
-  const bg=top*10+5;let far=0;
-  for(let y=t;y<b;y+=2)for(let x=l;x<r;x+=2)far=Math.max(far,Math.abs(lum(px,(y*w+x)*4)-bg));
-  const cut=Math.max(26,far*.3),ink=new Uint16Array(n);
-  for(let y=t;y<b;y++)for(let x=0,p=(y*w+l)*4;x<n;x++,p+=4)if(Math.abs(lum(px,p)-bg)>cut)ink[x]++;
-  return {l,t,r,b,bg,dark:bg<118,far,ink};
+  const n=r-l,bg=ground(px,w,[l,t,r,b]);let far=0,flat=0,all=0;
+  for(let y=t;y<b;y+=2)for(let x=l;x<r;x+=2){const d=Math.abs(lum(px,(y*w+x)*4)-bg);all++;if(d<=10)flat++;if(d>far)far=d}
+  const cut=Math.max(26,far*.3),ink=new Uint16Array(n),bars=[],long=Math.max(40,(b-t)*1.8);
+  for(let y=t;y<b;y++)for(let x=0,p=(y*w+l)*4,run=0;x<=n;x++,p+=4){
+    if(x<n&&Math.abs(lum(px,p)-bg)>cut){run++;continue}
+    // 글자 몇 개를 가로지르는 긴 줄은 밑줄이다. 획으로 세면 띄어 쓴 자리가 메워진다.
+    if(run>long)bars.push([y-t,x-run,x]);else for(let k=x-run;k<x;k++)ink[k]++;
+    run=0;
+  }
+  const line={l,t,r,b,bg,dark:bg<118,far,ink,bars};
+  return flat<all*.42&&n>b-t?uneven(px,w,line):line;       // 고른 바탕이면 글줄의 절반 넘게 바탕색이다
+}
+/**
+ * 사진 위의 글처럼 바탕이 고르지 않으면, 한 가지 밝기와 견주어서는 글자 사이의 빈자리가 보이지 않는다.
+ * 세로줄마다 둘레의 바탕 밝기를 어림해 획을 다시 센다. 어두운 글과 밝은 글로 각각 세어 보고 빈자리가 뚜렷한 쪽을 고른다.
+ */
+function uneven(px,w,line){
+  const {l,t,r,b}=line,n=r-l,h=b-t,reach=Math.round(h*.6),L=new Float32Array(n*h);let best=line,most=0;
+  for(let y=0;y<h;y++)for(let x=0,p=((t+y)*w+l)*4;x<n;x++,p+=4)L[y*n+x]=lum(px,p);
+  for(const way of [1,-1]){                      // 1: 어두운 글, -1: 밝은 글
+    const top=new Float32Array(n),one=new Float32Array(h),under=new Float32Array(n),ink=new Uint16Array(n);
+    for(let x=0;x<n;x++){for(let y=0;y<h;y++)one[y]=L[y*n+x]*way;top[x]=one.sort()[Math.floor(h*.8)]}
+    for(let x=0;x<n;x++){const v=top.slice(Math.max(0,x-reach),Math.min(n,x+reach+1)).sort();under[x]=v[v.length>>1]}
+    const deep=new Float32Array(Math.ceil(n/2)*Math.ceil(h/2));let k=0;for(let y=0;y<h;y+=2)for(let x=0;x<n;x+=2)deep[k++]=under[x]-L[y*n+x]*way;
+    const far=deep.sort()[Math.floor(k*.97)],cut=Math.max(24,far*.45);let open=0,edge=0;
+    for(let y=0;y<h;y++)for(let x=0;x<n;x++)if(under[x]-L[y*n+x]*way>cut){ink[x]++;if(y<2||y>=h-2)edge++}
+    for(const v of ink)open+=v<=h*.04;
+    // 글자를 둘러싼 네모의 맨 위와 맨 아래에는 획이 거의 없어야 한다. 거꾸로 세면 그 자리가 모두 획이 된다.
+    const score=Math.min(.3,open/n)*far*(1-Math.min(.98,edge/n/4*1.6))**2;
+    if(far>40&&score>most){most=score;const g=under.slice().sort()[n>>1]*way;best={...line,ink,bg:g,dark:way<0}}
+  }
+  return best;
 }
 
 /** 글줄에서 획이 있는 네모와 그 그림의 지문. 화면을 밀어 올려도 같은 글줄은 같은 지문이 나온다. */
@@ -99,6 +151,16 @@ export function pieces(col,most=17){
   }
   out.push([l+from,t,r,b]);
   return out;
+}
+
+/**
+ * 글줄 양옆의 빈자리를 조금 넣어 읽힌다. 첫 글자가 그림의 끝에 바짝 붙어 있으면 읽기 모델이 그 글자를 빠뜨리거나 잘못 읽는다 (근거 → 거, 통분 → 봉분).
+ * 옆에 다른 글이나 그림이 있으면 거기에서 멈춘다.
+ */
+export function room(px,w,{l,t,r,b,bg,far},most=.2){
+  const n=Math.round((b-t)*most),cut=Math.max(26,far*.3),clear=x=>{for(let y=t,p=(t*w+x)*4;y<b;y++,p+=w*4)if(Math.abs(lum(px,p)-bg)>cut)return false;return true};
+  let a=l,c=r;while(l-a<n&&a>0&&clear(a-1))a--;while(c-r<n&&c<w&&clear(c))c++;
+  return [a,c];
 }
 
 /** 글줄 하나를 높이 48의 띠로 (모델 입력은 -1~1) */
@@ -137,34 +199,47 @@ export function decode(scores,offset,steps,letters,used=1){
 
 const HAN=/[가-힣]/;
 /**
- * 글자마다 왼쪽·오른쪽 자리를 화소에 맞춘다. 모델이 알려 주는 가운데 자리는 조금씩 어긋나므로
- * 두 글자 사이에서 획이 가장 적은 세로줄을 경계로 삼는다.
+ * 글자마다 왼쪽·오른쪽 자리를 화소에 맞춘다. 모델이 알려 주는 가운데 자리는 글자마다 조금씩 흔들린다.
+ * 이어진 한글을 한 묶음으로 보고, (1) 경계에서 잘리는 획이 적고 (2) 글자마다의 폭이 고르고 (3) 모델이 알려 준 자리에서 멀지 않은 경계들을 한꺼번에 고른다.
+ * 한 글자씩 따로 고르면 '실', '해'처럼 안에 세로로 빈틈이 있는 글자가 그 틈에서 갈라진다.
  */
 export function place(found,box,col){
-  const long=box[2]-box[0],h=col.b-col.t,mid=found.map(g=>box[0]+g.at*long-col.l),ink=col.ink,n=ink.length;
-  const gaps=[];
-  for(let i=1;i<found.length;i++)if(HAN.test(found[i].c)&&HAN.test(found[i-1].c))gaps.push(mid[i]-mid[i-1]);
+  const long=box[2]-box[0],h=col.b-col.t,ink=col.ink,n=ink.length,han=found.map(g=>HAN.test(g.c)),mid=found.map(g=>box[0]+g.at*long-col.l+h/48*1.8);
+  const gaps=[];for(let i=1;i<found.length;i++)if(han[i]&&han[i-1])gaps.push(mid[i]-mid[i-1]);
   gaps.sort((a,b)=>a-b);
-  const pitch=gaps.length?gaps[gaps.length>>1]:h*.62;
-  const cut=(want,reach)=>{
+  let pitch=gaps.length?gaps[gaps.length>>1]:h*.62;const runs=[];
+  for(let i=0;i<found.length;i++)if(han[i]){const r=runs.at(-1);if(r&&r.at(-1)===i-1&&mid[i]-mid[i-1]<pitch*1.45)r.push(i);else runs.push([i])}
+  let up=0,down=0;
+  for(const r of runs){const c=(r.length-1)/2,m=r.reduce((s,i)=>s+mid[i],0)/r.length;r.forEach((i,k)=>{up+=(k-c)*(mid[i]-m);down+=(k-c)**2})}
+  if(down>=2)pitch=Math.max(pitch*.88,Math.min(pitch*1.12,up/down));
+  // 세로줄 x를 경계로 삼을 때 잘리는 획의 양 (글줄 높이에 견준 값)
+  const thin=x=>{const a=ink[x-1]||0,b=ink[x]||0;return (3*Math.min(a,b)+.4*(a+b))/h*6};
+  const cut=(want,give)=>{
     let best=Infinity,at=Math.round(want);
-    for(let x=Math.max(0,Math.ceil(want-reach));x<=Math.min(n,want+reach);x++){
-      const a=ink[x-1]||0,b=ink[x]||0,cost=3*Math.min(a,b)+.4*(a+b)+Math.abs(x-want)*.22;
-      if(cost<best){best=cost;at=x}
-    }
+    for(let x=Math.max(0,Math.ceil(want-give*3));x<=Math.min(n,want+give*3);x++){const cost=thin(x)+((x-want)/give)**2/2;if(cost<best){best=cost;at=x}}
     return at;
   };
-  // 한글은 글자마다 차지하는 폭이 같다. 이웃이 한글이면 두 글자의 한가운데, 숫자나 쉼표면 반 폭 떨어진 곳에서 경계를 찾는다.
-  const right=[],left=[],reach=pitch*.26,half=pitch*.5;
-  for(let i=0;i<found.length;i++){
-    const h=HAN.test(found[i].c),next=found[i+1],near=next&&HAN.test(next.c)&&h&&mid[i+1]-mid[i]<pitch*1.45;
-    if(near){const at=cut((mid[i]+mid[i+1])/2,Math.min(reach,(mid[i+1]-mid[i])*.36));right[i]=at;left[i+1]=at}
-    else{
-      right[i]=h?cut(mid[i]+half,reach*.8):next?cut(HAN.test(next.c)?mid[i+1]-half:(mid[i]+mid[i+1])/2,reach*.7):cut(mid[i]+pitch*.4,reach);
-      if(next)left[i+1]=HAN.test(next.c)?Math.max(right[i],cut(mid[i+1]-half,reach*.8)):right[i];
+  const right=[],left=[],near=pitch*.24,even=pitch*.2;               // 모델이 알려 준 자리와 고른 폭에서 벗어나도 되는 정도
+  for(const r of runs){
+    const step=Math.max(1,Math.round(pitch/28)),reach=Math.ceil(pitch*.36/step),want=k=>k<r.length?mid[r[k]]-pitch/2:mid[r[k-1]]+pitch/2;
+    const at=Array.from({length:r.length+1},(_,k)=>{const w=k&&k<r.length?(mid[r[k-1]]+mid[r[k]])/2:want(k),list=[];for(let j=-reach;j<=reach;j++)list.push(Math.round(w+j*step));return list});
+    let cost=at[0].map(thin);const from=[];
+    for(let k=1;k<=r.length;k++){
+      const m=mid[r[k-1]],back=[],next=at[k].map((x,j)=>{
+        let best=Infinity,who=0;at[k-1].forEach((y,i)=>{const w=x-y,c=cost[i]+((w-pitch)/even)**2/2+(((x+y)/2-m)/near)**2/2;if(c<best){best=c;who=i}});
+        back[j]=who;return best+thin(x);
+      });
+      cost=next;from.push(back);
     }
+    let j=cost.indexOf(Math.min(...cost));const edge=[];for(let k=r.length;k>=0;k--){edge[k]=at[k][j];if(k)j=from[k-1][j]}
+    r.forEach((i,k)=>{left[i]=edge[k];right[i]=edge[k+1]});
   }
-  left[0]=cut(mid[0]-(HAN.test(found[0].c)?half:pitch*.4),reach);
+  for(let i=0;i<found.length;i++){
+    if(!han[i]){
+      left[i]=i?right[i-1]:cut(mid[0]-pitch*.4,pitch*.1);
+      right[i]=i+1<found.length?han[i+1]?left[i+1]:cut((mid[i]+mid[i+1])/2,pitch*.08):cut(mid[i]+pitch*.4,pitch*.1);
+    }else if(i&&left[i]<right[i-1])left[i]=right[i-1];
+  }
   found.forEach((g,i)=>{
     let a=Math.max(0,left[i]),b=Math.min(n,right[i]);
     if(b<=a)b=Math.min(n,a+1);
@@ -190,12 +265,12 @@ export async function createReader({ort,find,read,letters,threads=2}){
     const W=Math.max(32,Math.ceil(w*scale/32)*32),H=Math.max(32,Math.ceil(h*scale/32)*32);
     const map=await run(finder,shrink(px,w,h,W,H),[1,3,H,W]);
     if(stop())return null;
-    const all=findRows(map.data,W,H,w,h).filter(b=>!skip(b)).map(box=>columns(px,w,box)).filter(c=>c.far>34),done=[],rows=[],again=[];
+    const all=join(findRows(map.data,W,H,w,h),b=>ground(px,w,b)).filter(b=>!skip(b)).map(box=>columns(px,w,box)).filter(c=>c.far>34),done=[],rows=[],again=[];
     for(const col of all){
       const id=print(px,w,col),old=id&&book.get(id.key);col.id=id;
       if(!old){rows.push(col);continue}
       book.delete(id.key);book.set(id.key,old);
-      again.push({box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,letters:old.map(g=>({...g,l:g.l+id.left,r:g.r+id.left}))});
+      again.push({box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,letters:old.map(g=>({...g,l:g.l+id.left,r:g.r+id.left}))});
     }
     const known=again.filter(v=>v.letters.length);
     done.push(...known);if(part&&known.length)await part(known);
@@ -203,7 +278,10 @@ export async function createReader({ort,find,read,letters,threads=2}){
     rows.sort((a,b)=>Math.round((b.b-b.t)/10)-Math.round((a.b-a.t)/10)||a.t-b.t);
     for(let from=0;from<rows.length;from+=chunk){
       const some=rows.slice(from,from+chunk),parts=some.map(()=>[]);
-      const jobs=some.flatMap((col,row)=>pieces(col).map(box=>({row,box,...strip(px,w,h,box)}))).sort((a,b)=>a.width-b.width);
+      const jobs=some.flatMap((col,row)=>{
+        const list=pieces(col),[a,c]=room(px,w,col);list[0][0]=a;list.at(-1)[2]=c;
+        return list.map(box=>({row,box,...strip(px,w,h,box)}));
+      }).sort((a,b)=>a.width-b.width);
       for(let i=0;i<jobs.length;){
         // 너비가 비슷한 것끼리 묶어 읽는다
         let j=i+1;while(j<jobs.length&&j-i<batch&&jobs[j].width<=Math.max(jobs[i].width*1.25,jobs[i].width+48))j++;
@@ -218,7 +296,7 @@ export async function createReader({ort,find,read,letters,threads=2}){
         const list=parts[i].sort((a,b)=>a.box[0]-b.box[0]).filter(p=>p.letters.length),row=[];
         list.forEach((p,k)=>{if(k)row.push({c:' ',sure:1,l:p.box[0],r:p.box[0]});row.push(...place(p.letters,p.box,col))});
         if(col.id){book.set(col.id.key,row.map(g=>({c:g.c,sure:g.sure,l:g.l-col.id.left,r:g.r-col.id.left})));if(book.size>900)book.delete(book.keys().next().value)}
-        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,letters:row};
+        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,letters:row};
       }).filter(v=>v.letters.length);
       done.push(...ready);
       if(part&&ready.length)await part(ready);

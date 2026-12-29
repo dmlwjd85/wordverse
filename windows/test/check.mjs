@@ -26,6 +26,7 @@ export default async t=>{
     result.display=t.screen.getPrimaryDisplay();
     const page=new BrowserWindow({fullscreen:true,frame:false,show:true,backgroundColor:'#fff',webPreferences:{sandbox:true}});
     await page.loadFile(here('pages/check.html'));page.moveTop();
+    await wait(700);const paper=colour(await shot('처음'));                        // 색을 올리기 전의 화면. 윈도우 글자는 가장자리에 옅은 색이 있어 0이 아니다
     const ready=await until(()=>t.state().ready||t.state().failed,60000);
     say('읽기 준비',!!ready&&!t.state().failed,{ms:Date.now()-t0,failed:t.state().failed});
     const read=()=>events.filter(e=>e.name==='eye-read');
@@ -49,7 +50,19 @@ export default async t=>{
     const [on,off2]=at.boxes.map(dyed);say('색이 글자 위에 놓임',on>.1&&off2<on/4,{원:on,의:off2,ratio:at.ratio,photo:size});
     await wait(1500);const m=read().length,f1=flicker();await wait(3500);
     say('공유할 때도 되풀이해 읽거나 깜빡이지 않음',read().length-m<=1&&flicker()-f1<=1,{again:read().length-m,flicker:flicker()-f1});
-    t.set('share',false);await wait(1800);
+    // 끄면 화면에서 색이 정말 사라지는지, 색칠한 글자가 원래보다 두껍지 않은지: 끈 뒤의 사진과 견준다
+    const sheets=await main().glass.webContents.executeJavaScript(`[...document.querySelectorAll('#ink canvas')].filter(c=>!c.hidden).map(c=>({x:parseInt(c.style.left),y:parseInt(c.style.top),url:c.toDataURL()}))`);
+    t.toggle(false,true);await wait(2400);const after=colour(await shot('끈뒤')),gone=!main().glass.isVisible();
+    say('끄면 화면에서 색이 사라짐',gone&&after<=paper+20,{사진의색:after,켰을때:shared,켜기전:paper,창감춤:gone});
+    const some=await page.webContents.executeJavaScript(`(()=>{const n=document.getElementById('t').firstChild,out=[];for(const w of ['수를','구하려고','주를']){const i=n.data.indexOf(w),r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect();out.push([b.left,b.top,b.right,b.bottom].map(v=>v*devicePixelRatio))}return out})()`);
+    const bare=nativeImage.createFromPath(path.join(out,'끈뒤.png')).toBitmap(),ink=(px,[l,t,r,b])=>{const at=(x,y)=>(y*size.width+x)*4,p=at(Math.round(l*k)-1,Math.round(t*k)+2);let n=0;for(let y=Math.round(t*k);y<b*k;y++)for(let x=Math.round(l*k)-2;x<r*k+2;x++){const o=at(x,y);if(Math.abs(px[o]-px[p])+Math.abs(px[o+1]-px[p+1])+Math.abs(px[o+2]-px[p+2])>70)n++}return n};
+    const thick=some.map(b=>+(ink(bits,b)/ink(bare,b)).toFixed(2));
+    say('원래 굵기 그대로',thick.every(v=>v>.75&&v<1.06),{원래의몇배:thick});
+    // 우리가 그린 그림을 끈 뒤의 사진에 겹쳐 셈한 것과 켰을 때의 사진이 화소마다 같은지: 배율이 달라도 반 점도 밀리면 안 된다
+    let all=0,off3=0;for(const s of sheets){const im=nativeImage.createFromDataURL(s.url),{width:w,height:h}=im.getSize(),d=im.toBitmap();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const o=(y*w+x)*4,q=((s.y+y)*size.width+s.x+x)*4;if(!d[o+3])continue;all++;for(let c=0;c<3;c++)if(Math.abs(bits[q+c]-d[o+c]-bare[q+c]*(1-d[o+3]/255))>14){off3++;break}}}
+    say('점이 꼭 맞음',all>3000&&off3/all<.02,{화소:all,어긋난비율:+(off3/all).toFixed(4),ratio:at.ratio});
+    t.set('share',false);t.toggle(true,true);await until(async()=>(await report())?.lines.length>=first.lines.length,12000);await wait(1500);
+    {const again=colour(await shot('다시켠뒤'));say('다시 켜도 화면 사진에 색이 잡히지 않음',!isWin||again<=plain+20,{다시켠뒤:again,평소:plain})}
     // 쪽 넘김
     const pages=[['문화유산:文化遺産','조사:調査','지역:地域'],['식물:植物','과정:過程','관찰:觀察'],['상대:相對','대화:對話','경험:經驗']],times=[];
     for(let i=0;i<pages.length;i++){
@@ -58,6 +71,10 @@ export default async t=>{
       times.push(ok?Date.now()-at:null);await wait(900);
     }
     say('쪽을 넘기면 따라옴',times.every(v=>v),{ms:times});
+    // 색 바탕 위의 흰 글자 (제목 띠, 단추)
+    await page.webContents.executeJavaScript(`document.body.style.background='#2f8f5b';document.getElementById('t').style.color='#fff'`);
+    {await wait(400);const r=await until(async()=>{const v=await report();return v?.lines.length>=3&&v},9000);say('색 바탕 위의 흰 글자',!!r&&r.lines.every(l=>l.fill>.05),{칠한양:r?.lines.map(l=>l.fill)})}
+    await page.webContents.executeJavaScript(`document.body.style.background='';document.getElementById('t').style.color=''`);await wait(2500);
     // 네모로 고른 곳만
     const id=main().id,{width}=t.screen.getPrimaryDisplay().bounds;
     t.setArea(id,[0,0,width,Math.round(t.screen.getPrimaryDisplay().bounds.height*.3)]);

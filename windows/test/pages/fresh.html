@@ -1,0 +1,30 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>비춤 새 글자 시험</title>
+<style>html,body{margin:0;height:100%;background:#fffdf6;color:#111;overflow:hidden;font-family:"Malgun Gothic","NanumBarunGothic","Noto Sans CJK KR",sans-serif}
+.w{position:absolute;white-space:pre;line-height:1.35}
+@keyframes fade{from{opacity:0}}@keyframes slide{from{opacity:0;transform:translateY(60px)}}@keyframes pop{from{opacity:0;transform:scale(.4)}60%{transform:scale(1.12)}}
+canvas{position:absolute}#blink{position:absolute;background:#ffd54a}</style>
+<script>
+// 시험이 불러 쓰는 손잡이들. 글자를 여러 모양으로 새로 나타나게 한다.
+const made=new Map();
+function put(id,text,{x,y,size=32,how='now',color='',weight=400,back=''}={}){
+  const n=document.createElement('div');n.className='w';n.style.cssText=`left:${x}px;top:${y}px;font-size:${size}px;color:${color};font-weight:${weight};background:${back}`;
+  made.set(id,n);document.body.append(n);
+  if(how==='type'){[...text].forEach((c,i)=>setTimeout(()=>{n.textContent=text.slice(0,i+1)},i*70))}
+  else{n.textContent=text;if(how!=='now')n.style.animation=how+' '+({fade:.7,slide:.45,pop:.35}[how])+'s ease-out'}
+  const r=document.createRange();if(how==='type')n.textContent=text;r.selectNodeContents(n);const b=[...r.getClientRects()];if(how==='type')n.textContent='';
+  return size?[x,y,x+Math.max(...b.map(v=>v.width),size),y+size*1.35]:null;
+}
+/** 지금 화면에 있는 글의 자리와 내용 */
+const spots=()=>[...made].map(([id,n])=>{const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();return {id,text:n.textContent,box:[b.left,b.top,b.right,b.bottom]}});
+const drop=id=>{made.get(id)?.remove();made.delete(id)};
+const wipeAll=()=>{for(const id of [...made.keys()])drop(id)};
+/** 글줄의 바탕을 잠깐 바꿨다가 되돌린다 (마우스를 올리면 밝아지는 목록처럼) */
+const flash=(id,ms)=>{const n=made.get(id);if(!n)return;const old=n.style.background;n.style.background='#dfeaff';setTimeout(()=>{n.style.background=old},ms)};
+let film;
+function play(box){
+  clearInterval(film);document.querySelector('canvas')?.remove();if(!box)return;
+  const [x,y,w,h]=box,c=document.createElement('canvas');c.width=w;c.height=h;c.style.cssText=`left:${x}px;top:${y}px`;document.body.append(c);
+  const g=c.getContext('2d');let k=0;
+  film=setInterval(()=>{k++;const v=g.createLinearGradient(0,0,w,h);v.addColorStop(0,`hsl(${k*5%360},60%,55%)`);v.addColorStop(1,`hsl(${k*5%360+90},60%,35%)`);g.fillStyle=v;g.fillRect(0,0,w,h);for(let i=0;i<12;i++){g.fillStyle=`hsla(${i*30},80%,70%,.7)`;g.beginPath();g.arc((i*137+k*9)%w,(i*89+k*(3+i%4))%h,40+i*5,0,7);g.fill()}},50);
+}
+</script></html>
