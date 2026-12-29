@@ -133,15 +133,16 @@ export default async t=>{
     await run('되풀이해 켜고 꺼도 화면을 계속 받음',async name=>{
       const blind=[],rounds=+(process.env.BICHUM_STALL||12);
       for(let i=0;i<rounds;i++){
-        for(let k=0;k<3;k++){t.toggle(false,true);await wait(between(60,900));t.toggle(true,true);await wait(between(100,1800))}
-        await wait(1500);
+        t.toggle(false,true);await wait(1100);await js(`put('p0',${JSON.stringify(WORDS[i%WORDS.length]+' '+i)},{x:60,y:40,size:34})`);for(let k=1;k<11;k++)await js(`put('p${k}',${JSON.stringify(Array.from({length:7},(_,j)=>WORDS[(k*7+j)%WORDS.length]).join(' '))},{x:60,y:${40+k*62},size:34})`);
+        const mark=events.length;t.toggle(true,true);const t1=Date.now();while(Date.now()-t1<3000&&!events.slice(mark).some(e=>e.name==='read'))await wait(4);
+        const late=Math.round(between(0,110));await wait(late);t.toggle(false,true);await wait(900);t.toggle(true,true);await wait(2500);console.log('끈 때 읽기 뒤 '+late);
         for(let k=0;k<4;k++){
-          const from=events.length;await js(k%2?`wipeAll()`:`put('a',${JSON.stringify(pickWord(i+k)+' '+pickWord(i+k+3))},{x:${Math.round(between(100,W-700))},y:${Math.round(between(80,H-200))},size:60})`);
+          const from=events.length;await js(!(k%2)?`wipeAll()`:`put('a',${JSON.stringify(pickWord(i+k)+' '+pickWord(i+k+3))},{x:${Math.round(between(100,W-700))},y:${Math.round(between(80,H-200))},size:60})`);
           const t0=Date.now();let seen=null;while(Date.now()-t0<3000){if(events.slice(from).some(e=>e.name==='why')){seen=Date.now()-t0;break}await wait(30)}
           if(seen==null){
             // 멈췄다. 화면과 마우스를 계속 바꾸며 언제 돌아오는지 본다
             let back=null;for(let q=0;q<60;q++){await js(`made.get('a')?0:put('a','다시',{x:300,y:300,size:80})`);await js(q%2?`document.body.style.background='#fff'`:`document.body.style.background='#eef'`);mouse((200+q*20)*ratio,300*ratio);await wait(500);if(events.slice(from).some(e=>e.name==='why')){back=Date.now()-t0;break}}
-            blind.push([i,k,back]);console.log('멈춤 '+JSON.stringify([i,k,back]));await js(`document.body.style.background=''`);await quietScreen();
+            blind.push([i,k,back,late]);console.log('멈춤 '+JSON.stringify([i,k,back]));await js(`document.body.style.background=''`);await quietScreen();
           }
           await wait(600);
         }
