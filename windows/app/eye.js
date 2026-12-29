@@ -26,6 +26,7 @@ async function start(soft=false){
   soft=soft&&!!prev&&!!stream;if(!soft)stop();
   const mine=++asked,live=alive,size={width:conf.width,height:conf.height},out=()=>mine!==asked||live!==alive;
   await closing;if(out())return;
+  sweep();
   let s;
   // 마우스 화살표는 빼고 받는다. 안 되는 컴퓨터에서는 넣은 채로 받고, 화살표 자리를 따로 봐준다.
   try{s=await navigator.mediaDevices.getDisplayMedia({audio:false,video:{cursor:'never',width:{ideal:size.width},height:{ideal:size.height},frameRate:{ideal:10,max:12}}})}
@@ -33,7 +34,7 @@ async function start(soft=false){
     s=await navigator.mediaDevices.getUserMedia({audio:false,video:{mandatory:{chromeMediaSource:'desktop',chromeMediaSourceId:conf.source,minWidth:size.width,maxWidth:size.width,minHeight:size.height,maxHeight:size.height,maxFrameRate:10}}});
   }
   if(out()){s.getTracks().forEach(t=>t.stop());return}
-  if(soft){sweep();halt()}
+  if(soft)halt();
   const turn=alive;stream=s;
   const track=s.getVideoTracks()[0],settings=track.getSettings();
   drawn=settings.cursor!=='never';
@@ -72,7 +73,7 @@ const sweep=()=>globalThis.gc?.();
  * 새로 열어 본 그림에서 화살표조차 그대로면 화살표가 찍히지 않는 컴퓨터(손가락으로 누르는 칠판 등)이니, 다음에는 더 오래 기다린다.
  * 화살표도 가만히 있으면 알 길이 없어, 그림이 PEEK만큼 오지 않을 때마다 새로 열어 본다.
  */
-const PEEK=15000;let opened=0,owed=0,steps=0,patience=1,peek='';
+const PEEK=30000;let opened=0,owed=0,steps=0,patience=1,peek='';
 function stale(t){
   if(!frame||job||t-opened<1500)return false;
   peek=steps>5&&t-owed>600*patience?'화살표':t-fresh>PEEK?'오래됨':'';

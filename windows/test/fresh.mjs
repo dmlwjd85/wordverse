@@ -147,7 +147,7 @@ export default async t=>{
         await quietScreen();const old=pickWord(i),word=pickWord(i+4),o=place(sizes[i%5]);const box=await put('a',old,o);await catchIt(old,box,3000);await wait(400);
         await cut();const from=events.length;await js(`wipeAll()`);const two=await put('b',word,{x:o.x,y:Math.max(60,(o.y+300)%(H-200)),size:40}),still=i===3;
         if(!still)for(let k=0;k<30;k++){mouse((300+k*9)*ratio,500*ratio);await wait(50)}
-        const ms=await catchIt(word,two,still?19000:4000);await wait(700);const {bad}=await look();
+        const ms=await catchIt(word,two,still?35000:4000);await wait(700);const {bad}=await look();
         list.push({word,note:(still?'가만히':'화살표')+(bad.length?' '+bad.join():''),ms:bad.length?null:ms});
       }
       tally(name,list);
