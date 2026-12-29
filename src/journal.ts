@@ -5,6 +5,7 @@ import { albumRecord, editionRecord, favoriteRecord, replyRecord } from './plane
 import { replyDays } from './replyStats';
 import { insights } from './insights';
 import { friendDays } from './friendVisits';
+import { mergeJourney, readJourney, writeJourney } from './journey';
 import { koreaDay } from './studyVisits';
 import { adultRecord, cultureRecord } from './adultProgress';
 import { generalRecord } from './generalTerms';
@@ -148,6 +149,8 @@ export function hasProgress(book: Journal) {
 export function mergeGuest(account: Journal, device: Journal) {
   const local = journal(device);
   delete local.week.replyDaysV1;
+  delete local.week.trailV1;
+  delete local.week.answerDaysV1;
   if (account.afterReset) local.afterReset = true;
   const merged = combine(account, local);
   const retry = new Set([...(account.week.retry ?? []), ...(device.week.retry ?? [])]);
@@ -220,7 +223,8 @@ export const validId = (id: string) => /^[a-f0-9]{32}$/.test(id);
 // Older tabs replace the entire lesson book. Keep decorations alongside it,
 // scoped to the same child and the same pre/post-reset generation.
 export function cloudJournal(book: Journal) {
-  const { planetV1, planetName, appDaysV1, studyStartV1, friendDaysV1, repliesV1, replyDaysV1, albumV1, editionV1, favoriteV1, ...week } = book.week;
+  const { trailV1, answerDaysV1, planetV1, planetName, appDaysV1, studyStartV1, friendDaysV1, repliesV1, replyDaysV1, albumV1, editionV1, favoriteV1, ...week } = book.week;
+  const journeyV1 = writeJourney({trailV1,answerDaysV1},book.afterReset?'bookV2':'book');
   const keepsakesV1 = albumV1 || editionV1 || favoriteV1 ? {
     source: book.afterReset ? 'bookV2' : 'book',
     ...(albumV1 ? {albumV1} : {}),
@@ -243,13 +247,16 @@ export function cloudJournal(book: Journal) {
     ...(planetV1 ? {planetV1} : {}),
     ...(planetName ? {planetName} : {}),
   } : undefined;
-  return { book: { ...book, week }, ...(keepsakesV1 ? {keepsakesV1} : {}), ...(worldV1 ? {worldV1} : {}), ...(returnsV1 ? {returnsV1} : {}), ...(mailV1 ? {mailV1} : {}) };
+  return { book: { ...book, week }, ...(journeyV1 ? {journeyV1} : {}), ...(keepsakesV1 ? {keepsakesV1} : {}), ...(worldV1 ? {worldV1} : {}), ...(returnsV1 ? {returnsV1} : {}), ...(mailV1 ? {mailV1} : {}) };
 }
 
 function readChild(child: Record<string, unknown>) {
   const source = Object.hasOwn(child,'bookV2') ? 'bookV2' : 'book';
   const result = journal(child[source]);
   if (source === 'bookV2') result.afterReset = true;
+  const journey = object(child.journeyV1);
+  if (journey.source === source)
+    Object.assign(result.week,mergeJourney(koreaDay(),result.week,readJourney(journey)));
   const mail = object(child.mailV1);
   const keepsakes = object(child.keepsakesV1);
   const archive = keepsakes.source === source ? keepsakes : {};

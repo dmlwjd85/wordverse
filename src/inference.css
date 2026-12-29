@@ -1,0 +1,7 @@
+#malbit-home .detective-next, #malbit-home .detective-link {
+  display:block; color:#a8f1df; text-align:center; font-weight:700; line-height:1.55;
+  font-size:clamp(14px,3.7vw,17px); word-break:keep-all; margin:4px auto;
+}
+#malbit-home .detective-next {max-width:36em;padding:8px 14px;border-left:3px solid #90e4ca}
+#malbit-home .detective:not(.found) .pair .rune {color:#fff}
+#malbit-home .detective .option {word-break:keep-all}

@@ -1,4 +1,7 @@
 import { wordKey } from './lexicon';
+import { bridges, infer } from './inference';
+import type { Action } from './journey';
+import './inference.css';
 import { deskButton } from './hunterDesk';
 import { measurementControl } from './guestStudy';
 import { inviteToContinue } from './guestInvite';
@@ -57,6 +60,7 @@ interface WeekActions {
   greet?: boolean;
   reply?: (sent: boolean) => void;
   guestAttempt?: (index: number) => void;
+  track?: (day:number,slot:number,action:Action) => boolean;
   trial?: { exit: () => void; next: () => void; carry?: () => boolean };
   save: () => void;
   allMeanings: (ch: string, root: string) => void;
@@ -584,6 +588,8 @@ export function mountWeek(
         }
       }
     }
+    if (next !== undefined && next===index+1 && bridges[next+1] && !complete(next))
+      make(area,'p','detective-next','다음 뜻 탐정 · '+bridges[next+1].teaser);
     const nav = make(area, 'div', 'planet-nav');
     btn(nav, 'chip', '오늘은 여기까지', actions.home, '오늘은 여기까지');
     if (next !== undefined && progress.canOpen(next))
@@ -733,12 +739,16 @@ export function mountWeek(
         finish(index, day);
         return;
       }
-      const mission = missions[n];
+      const originalMission = missions[n];
+      const detective = !actions.trial ? infer(index+1,originalMission) : undefined;
+      const mission = detective?.mission ?? originalMission;
       const area = scene('encounter', index);
       area.dataset.studyDay = String(index + 1);
       if (!actions.trial) inviteOnShortcut(area);
       const track = top(area, index, n);
-      const attempt = 'basic-' + index + '-' + day.missions.indexOf(mission);
+      const attempt = 'basic-' + index + '-' + day.missions.indexOf(originalMission);
+      area.dataset.studySlot=String(n+1);
+      area.dataset.journey=complete(index)?'review':!recalled && log.retry?.includes(attempt)?'retry':'open';
       const meaning = mission.sentence ? mission.clue : definitionFor(mission.target);
       if (!recalled && log.retry?.includes(attempt)) {
         area.classList.add('without-picture');
@@ -748,7 +758,7 @@ export function mountWeek(
       }
       prepareAnswer(mission);
       const original = mission.view ? places[mission.view] : undefined;
-      const art = illustrationFor?.(day.id, mission);
+      const art = illustrationFor?.(day.id, originalMission);
       const place = art
         ? {
             artwork: art[0],
@@ -757,14 +767,14 @@ export function mountWeek(
             habitat: art[2] ?? original?.habitat ?? 'lake',
           }
         : original;
-      const optional = art && !original;
+      const optional = !!place && (!!detective || (!!art && !original));
       const slot = place ? make(area, 'div', 'openview') : undefined;
       function showPicture(show: boolean) {
         area.classList.toggle('without-picture', !show);
         if (slot) slot.hidden = !show;
         landscape(host, show ? place : undefined, show ? slot : undefined);
       }
-      showPicture(!!original);
+      showPicture(!!original && !detective);
       const action = make(area, 'div', 'story');
       const question = make(action, 'div', 'question');
       if (welcome && index === dayIndex) {
@@ -776,7 +786,12 @@ export function mountWeek(
       const puzzle = make(action, 'div', 'puzzle');
       const vista = make(puzzle, 'div', 'orb-scene');
       const pair = make(vista, 'div', 'pair');
-      illuminate(pair, mission, mission.prompt);
+      if (detective) {
+        area.classList.add('detective');
+        lesson(make(question,'small','detective-link'),detective.link);
+        pair.setAttribute('aria-label',mission.word);
+        for (const ch of mission.word) make(pair,'span','rune',ch);
+      } else illuminate(pair, mission, mission.prompt);
       if (n === 0 && index >= 30)
         make(
           question,
@@ -812,10 +827,11 @@ export function mountWeek(
       const tracking = mission.sentence && !previewing && !actions.trial && log.steps[index] <= n;
       let used = false;
       function markHint() {
-        if (tracking && !used) {
+        if (!used) {
           used = true;
-          noteAttempt(log, index, hintUsed);
-          actions.save();
+          const traced = actions.track?.(index+1,n+1,complete(index)?'reviewHint':'hint');
+          if (tracking) noteAttempt(log, index, hintUsed);
+          if (traced || tracking) actions.save();
         }
       }
       if (optional && slot) {
@@ -829,7 +845,7 @@ export function mountWeek(
           caption.textContent = label;
           toggle.setAttribute('aria-label', label);
           toggle.setAttribute('aria-expanded', String(open));
-          feedback.textContent = open ? art[1] : '그림을 접었어.';
+          feedback.textContent = open ? place!.description : '그림을 접었어.';
           if (open) panel.scrollTop = 0;
         });
         toggle.setAttribute('aria-expanded', 'false');
@@ -846,6 +862,8 @@ export function mountWeek(
       for (const [j, option] of shuffled([...mission.choices.entries()])) {
         const pick = btn(choices, 'option', '', () => {
           if (!area.isConnected || !progress.canOpen(index)) return;
+          actions.track?.(index+1,n+1,complete(index)
+            ? (j===mission.answer?'reviewSolve':'reviewMiss') : (j===mission.answer?'solve':'miss'));
           if (tracking) {
             if (log.retry?.includes(attempt) || recalled) noteAttempt(log, index, missed);
             noteAttempt(log, index, j === mission.answer ? solved : missed);
@@ -900,9 +918,10 @@ export function mountWeek(
           const ribbon = make(action, 'div', 'trip-caption reading');
           icon(ribbon, 'sparkles');
           if (rare) make(ribbon, 'span', '', '나무 별 ·');
+          if (detective) lesson(make(action,'small','detective-link'),detective.solved);
           make(action, 'small', 'sky-invite', '궁금한 글자를 톡! 한자 별자리가 열려.');
           const example = title(action, mission.discovery);
-          invite(action, day, mission, log, previewing || actions.trial ? undefined : actions.save);
+          invite(action, day, originalMission, log, previewing || actions.trial ? undefined : actions.save);
           const countScene = (index === 0 && n < 3) || mission.view === 'count';
           const gained = gain.added.length > 0 && !previewing;
           if (gained || countScene) {
@@ -982,7 +1001,7 @@ export function mountWeek(
       }
       confirmAnswer(choices, action);
       if (!previewing && actions.guestAttempt) measurementControl(area);
-      if (optional || area.querySelector('.wish-reminder')) {
+      if (optional || detective || area.querySelector('.wish-reminder')) {
         // Keep the full-size reading prompt on small screens. Only scroll when
         // the guest reminder or extra clue has pushed confirmation out of view.
         choices.addEventListener('click', () => {

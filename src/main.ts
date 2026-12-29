@@ -3,6 +3,7 @@ import { reach } from './guestStudy';
 import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
 import { koreaDay, visitApp, visitLesson } from './studyVisits';
+import { mergeJourney, pauseMs, recordPoint, type Action } from './journey';
 import { recordFriendEvent } from './friendVisits';
 import { appOpen, exercise, markReplyDay, offered, sent } from './replyStats';
 import { sealBook } from './planetReply';
@@ -173,6 +174,7 @@ function receiveProgress() {
   const merged = combine(book, otherDevice);
   otherDevice = undefined;
   const week = merged.week;
+  Object.assign(book.week,mergeJourney(koreaDay(),week));
   const changed = week.steps.some((n,i) => n !== book.week.steps[i]);
   if (!changed && JSON.stringify(week.planetV1) === JSON.stringify(book.week.planetV1) &&
       JSON.stringify(week.repliesV1) === JSON.stringify(book.week.repliesV1) &&
@@ -1093,6 +1095,7 @@ function show(
           exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
           next: () => location.assign(school ? '/picbook/school/trial/' : '/picbook/trial/'),
         } : undefined,
+        track: trackJourney,
         guestAttempt: school || protectedGuest ? undefined : (index) => {
           if (root.classList.contains('signed-in')) return;
           const target = reach(book.week.steps, index + 1, trial);
@@ -1273,12 +1276,27 @@ q('[data-place="week"] span').textContent = days.length + '일 탐험';
 root.addEventListener('friend-tap', () => {
   if (!trial && progress.recordable && recordFriendEvent(book.week, 'tap')) persist?.(book);
 });
+function trackJourney(day:number,slot:number,action:Action) {
+  if (trial || !progress.recordable || document.hidden || !root.classList.contains('signed-in')) return false;
+  const recorded=recordPoint(book.week,day,slot,action);
+  const area=panel.querySelector<HTMLElement>('.encounter[data-study-slot]');
+  if (recorded && area) area.dataset.seenAt=String(Date.now());
+  return recorded;
+}
 root.addEventListener('lesson-visit', event => {
   if (trial || !progress.recordable) return;
+  const area=panel.querySelector<HTMLElement>('.encounter[data-study-slot]:not(.found)');
+  let traced=false;
+  if (area) {
+    const now=Date.now();
+    if (!area.dataset.seenAt || now-Number(area.dataset.seenAt)>=pauseMs) {
+      traced=trackJourney(Number(area.dataset.studyDay),Number(area.dataset.studySlot),area.dataset.journey as Action);
+    }
+  }
   const opened = event instanceof CustomEvent && event.detail === true && recordFriendEvent(book.week, 'lesson');
   const studied = markReplyDay(book.week,exercise);
   if (visitLesson(book.week)) save();
-  else if (opened || studied) persist?.(book);
+  else if (opened || studied || traced) persist?.(book);
 });
 root.addEventListener('app-visit', () => {
   if (trial || !progress.recordable) return;

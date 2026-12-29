@@ -5,6 +5,7 @@ import { solved, missed, hintUsed } from './insights';
 import { contextScene } from './context';
 import { colorWord, make, lesson } from './ui';
 import { wordRanks } from './lexicon';
+import { describe, localTime, sessions } from './journey';
 
 export function reportFor(log: Log) {
   const { learned } = earnedFrom(log);
@@ -39,6 +40,20 @@ export function reportFor(log: Log) {
 export function report(parent: HTMLElement, log: Log) {
   const data = reportFor(log);
   make(parent, 'p', 'family-foot', '기본편 탐험 ' + data.completed + ' / ' + days.length + '일');
+  const groups = sessions(log);
+  if (groups.length) {
+    const history=make(parent,'details','journey-history');
+    make(history,'summary','','최근 학습 흐름');
+    make(history,'p','family-foot','기본편 최근 5번 · 한국 시간 · 30분 이상 쉬면 새로 세요. 마지막 기록은 실제 종료 시각과 다를 수 있어요.');
+    for (const [i,s] of [...groups.entries()].slice(-5).reverse()) {
+      const row=make(history,'article');
+      make(row,'time','',localTime(s.start.at)+(i?' · 다시 시작':' · 첫 기록'));
+      make(row,'strong','',describe(s.start));
+      if (s.answer) make(row,'div','','첫 답 확인 '+localTime(s.answer.at)+' · '+describe(s.answer));
+      else make(row,'div','','답 확인 전');
+      make(row,'div','','마지막 '+localTime(s.last.at)+' · '+describe(s.last));
+    }
+  }
   const grid = make(parent, 'div', 'insight-cards');
   for (const [label, n] of [
     ['맞힌 낱말', data.learned],

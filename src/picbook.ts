@@ -140,7 +140,7 @@ export async function readRetention(uid: string, active: () => boolean) {
     for (const row of page.docs) {
       const profiles = row.get('wordverseV1');
       if (profiles) {
-        for (const child of parseFamily({ wordverseV1: profiles }).children) summary.add(child.book.week);
+        for (const child of parseFamily({ wordverseV1: profiles }).children) summary.add(child.book.week,row.id !== uid);
       }
       cursor = row.id;
     }
@@ -332,6 +332,7 @@ export function update(
     const stored = cloudJournal(book);
     const changes: unknown[] = [path('savedAt'), serverTimestamp()];
     if (stored.worldV1) changes.push(path('worldV1'), stored.worldV1);
+    if (stored.journeyV1) changes.push(path('journeyV1'), stored.journeyV1);
     if (stored.returnsV1) changes.push(path('returnsV1'), stored.returnsV1);
     if (stored.mailV1) changes.push(path('mailV1'), stored.mailV1);
     if (stored.keepsakesV1) changes.push(path('keepsakesV1'), stored.keepsakesV1);

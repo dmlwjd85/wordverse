@@ -2,8 +2,9 @@ import { malbitKey } from './malbitKeys';
 import { friendDays, type FriendVisits } from './friendVisits';
 import { replyDays, type ReplyStats } from './replyStats';
 
+import { mergeJourney, type Journey } from './journey';
 import { firstWindow, koreaDay, visitDays, type Visits } from './studyVisits';
-export type Insights = Visits & FriendVisits & ReplyStats & {
+export type Insights = Visits & FriendVisits & ReplyStats & Journey & {
   piecesV1?: Record<string, number>;
   echoV1?: Record<string, number>;
   openedV1?: string[];
@@ -25,6 +26,7 @@ export function insights(...logs: Insights[]): Insights {
   const app = firstWindow(today, ...logs.map(log => log.appDaysV1));
   const roots = new Set<string>();
   const merged: Insights = friendDays(today, ...logs.map(log => log.friendDaysV1));
+  Object.assign(merged,mergeJourney(today,...logs));
   Object.assign(merged, replyDays(today, ...logs.map(log => log.replyDaysV1)));
   for (const log of logs) {
     if (Array.isArray(log.openedV1))

@@ -14,7 +14,7 @@
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px;
 }
 #malbit-home .return-filters {font-size:14px; color:#dbe8ff}
-#malbit-home .return-filters select {
+#malbit-home .return-filters select, #malbit-home .flow-origin {
   color-scheme:dark; border-radius:10px; background:#152249; color:#eff7ff;
   border:1px solid #7798d599; padding:8px; font:inherit; min-height:40px;
 }
@@ -41,6 +41,16 @@
 #malbit-home .return-track div {background:var(--ink); height:100%; border-radius:inherit}
 #malbit-home .return-detail {font-size:14px; color:#d1ddfb}
 #malbit-home .return-foot strong {color:#f7fbff}
+#malbit-home .flow-line {border-top:1px solid #ffffff16;padding:7px 0}
+#malbit-home .flow-line strong {color:var(--ink)}
+#malbit-home .flow-origin {width:100%;max-width:100%;font-size:14px;margin-bottom:6px}
+#malbit-home .flow-bin {display:grid;grid-template-columns:1fr 1fr 1fr;padding:6px 0;font-size:14px;color:#dae4ff}
+#malbit-home .flow-bin :nth-child(n+2) {text-align:right}
+#malbit-home .flow-bin strong {color:var(--ink)}
+#malbit-home .return-row summary, #malbit-home .journey-history summary {cursor:pointer}
+#malbit-home .journey-history {margin:12px 0;color:#dcedff;font-size:15px}
+#malbit-home .journey-history article {margin:10px 0;border-left:2px solid #7bdccf;padding-left:10px;line-height:1.6}
+#malbit-home .journey-history time {display:block;color:#afdcff;font-size:13px}
 #malbit-home .return-foot p {margin:5px 0}
 #malbit-home .family .return-actions {display:flex; gap:10px}
 #malbit-home .return-actions button {flex:1}
