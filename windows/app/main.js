@@ -104,7 +104,7 @@ function wire(v){
 function watchConf(v){
   const {width,height}=pixels(v.display),r=v.display.scaleFactor,area=conf.areas[v.id];
   const hide=bubble&&!bubble.isDestroyed()&&bubble.isVisible()?[bubble.getBounds()].filter(b=>screen.getDisplayMatching(b).id===v.display.id).map(b=>[(b.x-v.display.bounds.x)*r-8,(b.y-v.display.bounds.y)*r-8,(b.x-v.display.bounds.x+b.width)*r+8,(b.y-v.display.bounds.y+b.height)*r+8]):[];
-  return {id:v.id,source:v.source?.id,width,height,ratio:r,debug:!!test,seen:seen(v),area:area?area.map(n=>Math.round(n*r)):null,hide,scale:Math.max(.3,Math.min(.75,.75/r))};
+  return {id:v.id,source:v.source?.id,width,height,ratio:r,debug:!!test,way:process.env.BICHUM_WAY,seen:seen(v),area:area?area.map(n=>Math.round(n*r)):null,hide,scale:Math.max(.3,Math.min(.75,.75/r))};
 }
 /** 켜짐·꺼짐을 화면마다 맞춘다 */
 async function sync(){

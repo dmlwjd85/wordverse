@@ -33,8 +33,9 @@ async function start(){
   track.addEventListener('ended',()=>{if(turn===alive)bichum.say('eye-lost',conf.id)});
   feed=new MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();
   timer=setInterval(tick,50);
+  const reader=feed;let got=0,late=0;const watchTimer=setInterval(()=>{if(turn!==alive){clearInterval(watchTimer);return}const st=track.stats;bichum.say('받음',{turn,got,late,state:track.readyState,muted:track.muted,stats:st?{d:st.deliveredFrames,x:st.discardedFrames,t:st.totalFrames}:null})},1000);
   (async()=>{for(;;){
-    const {done,value}=await feed.read();
+    const {done,value}=await reader.read();got++;
     if(done||turn!==alive){value?.close();return}
     try{const px=await shrink(value);if(turn!==alive){value.close();return}look(value,px)}catch(e){value.close();bichum.say('note','보기 오류 '+String(e?.stack??e).slice(0,300))}
   }})().catch(()=>{});
@@ -80,9 +81,10 @@ async function probe(later=false){
   if(later&&was!==seen)again();                 // 방식이 달라졌으니 처음부터 다시 읽는다
 }
 function stop(){
-  alive++;clearInterval(timer);timer=null;
-  feed?.cancel().catch(()=>{});feed=null;
-  stream?.getTracks().forEach(t=>t.stop());stream=null;
+  alive++;clearInterval(timer);timer=null;const way=conf?.way||'cancel';
+  if(way==='drain'){stream?.getTracks().forEach(t=>t.stop());stream=null;feed=null}
+  else{feed?.cancel().catch(()=>{});feed=null;stream?.getTracks().forEach(t=>t.stop());stream=null}
+  if(way==='gc'){setTimeout(()=>globalThis.gc?.(),60)}
   frame?.close();frame=null;W=H=0;job=null;waiting=null;bet=null;lines.clear();
 }
 function resize(w,h){

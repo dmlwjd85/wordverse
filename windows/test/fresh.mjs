@@ -130,6 +130,24 @@ export default async t=>{
         const r=await report(),bad=rows.filter(v=>!r.lines.some(l=>!l.hidden&&l.box[1]<(v[2].y+size)*ratio&&l.box[3]>v[2].y*ratio&&l.words.length>3));list.push({word:'p'+hit,note:bad.map(v=>v[0]).join(),ms:bad.length?null:1})}
       tally(name,list);
     });
+    await run('되풀이해 켜고 꺼도 화면을 계속 받음',async name=>{
+      const blind=[],rounds=+(process.env.BICHUM_STALL||12);
+      for(let i=0;i<rounds;i++){
+        for(let k=0;k<3;k++){t.toggle(false,true);await wait(between(60,900));t.toggle(true,true);await wait(between(100,1800))}
+        await wait(1500);
+        for(let k=0;k<4;k++){
+          const from=events.length;await js(k%2?`wipeAll()`:`put('a',${JSON.stringify(pickWord(i+k)+' '+pickWord(i+k+3))},{x:${Math.round(between(100,W-700))},y:${Math.round(between(80,H-200))},size:60})`);
+          const t0=Date.now();let seen=null;while(Date.now()-t0<3000){if(events.slice(from).some(e=>e.name==='why')){seen=Date.now()-t0;break}await wait(30)}
+          if(seen==null){
+            // 멈췄다. 화면과 마우스를 계속 바꾸며 언제 돌아오는지 본다
+            let back=null;for(let q=0;q<60;q++){await js(`made.get('a')?0:put('a','다시',{x:300,y:300,size:80})`);await js(q%2?`document.body.style.background='#fff'`:`document.body.style.background='#eef'`);mouse((200+q*20)*ratio,300*ratio);await wait(500);if(events.slice(from).some(e=>e.name==='why')){back=Date.now()-t0;break}}
+            blind.push([i,k,back]);console.log('멈춤 '+JSON.stringify([i,k,back]));await js(`document.body.style.background=''`);await quietScreen();
+          }
+          await wait(600);
+        }
+      }
+      say(name,!blind.length,{rounds,blind});
+    });
     await run('칠하자마자 사라짐',async name=>{
       // 막 걷은 색이 화면 그림에 남아 있을 때 읽으면, 우리 색을 글로 읽고 그 위에 다시 칠해 영영 남는다
       const left=[],rounds=N*3;
