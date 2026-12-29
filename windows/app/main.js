@@ -295,8 +295,8 @@ app.whenReady().then(()=>{
   let last='';
   setInterval(()=>{
     if(!conf.on)return;
-    const p=screen.getCursorScreenPoint(),d=screen.getDisplayNearestPoint(p),key=p.x+','+p.y;
-    if(key===last)return;last=key;
+    const p=screen.getCursorScreenPoint(),key=p.x+','+p.y;
+    if(key===last)return;last=key;const d=screen.getDisplayNearestPoint(p);
     for(const v of views.values()){
       const at=v.display.id===d.id?[p.x-d.bounds.x,p.y-d.bounds.y]:null;
       if(conf.card)send(v.glass,'point',at);

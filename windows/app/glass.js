@@ -42,8 +42,11 @@ addEventListener('message',e=>{
   };
   p.start?.();
 });
-/** 화면의 실제 화소에 맞춘다. 그림을 원래 크기로 받았으면(native) 이 창의 배율만 보면 된다. 그때는 점과 점이 꼭 맞으므로 이웃 점과 섞지 않는다(exact). */
-function fit([w,,native]){ratio=native?1/devicePixelRatio:innerWidth/w;ink.style.transform='scale('+ratio+')';ink.className=native?'exact':''}
+/**
+ * 화면의 실제 화소에 맞춘다. 그림을 원래 크기로 받았으면(native) 이 창의 배율만 보면 된다.
+ * 그때는 배율을 zoom으로 되돌려, 놓는 자리와 크기가 실제 화소와 꼭 같게 한다. transform으로 줄이면 자리가 먼저 반올림되어 반 점씩 밀린다.
+ */
+function fit([w,,native]){ratio=native?1/devicePixelRatio:innerWidth/w;ink.style.zoom=native?ratio:1;ink.style.transform=native?'none':'scale('+ratio+')'}
 
 const node=(parent,tag,cls,text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=text;parent.append(n);return n};
 /** 뜻 카드 */

@@ -2,7 +2,7 @@
 // 화면마다 글줄 목록을 들고 있다가 바뀐 곳만 갈아 끼운다. 아무것도 저장하지 않는다.
 import vm from 'node:vm';
 import {settle} from './wrap.js';
-import {stencil,colour,contrast,compose,rise} from './ink.js';
+import {stencil,colour,contrast,compose,rise,warm} from './ink.js';
 
 const HAN=/[가-힣]/;
 const middle=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
@@ -143,13 +143,13 @@ export function createBrain(B,wrap){
       if(x1>x0)for(let Y=y0;Y<y1;Y++){const from=((Y-by+up)*cw+x0-bx)*4;px.set(whole.subarray(from,from+(x1-x0)*4),((Y-y)*w+x0-x)*4)}
     }
   }
-  /** 새로 읽은 글줄을 넣는다. px: 읽은 네모의 그림, [x,y]: 네모의 화면 자리, job: 읽은 일(번호 id, 바뀐 자리 dirty, 화살표 자리 arrow). 밀려난 옛 글줄의 번호를 돌려준다. */
-  function add(id,found,px,w,h,[x,y],{id:job,dirty=[],arrow}={}){
+  /** 새로 읽은 글줄을 넣는다. px: 읽은 네모의 그림, [x,y]: 네모의 화면 자리, job: 읽은 일(번호 id, 바뀐 자리 odd, 화살표 자리 arrow). 밀려난 옛 글줄의 번호를 돌려준다. */
+  function add(id,found,px,w,h,[x,y],{id:job,odd=[],arrow}={}){
     const s=screen(id),gone=[];
     for(const f of found){
       const [l,t,r,b]=f.box,cw=r-l,ch=b-t,box=[l+x,t+y,r+x,b+y];
       let letters=f.letters;for(const g of letters){g.l+=x;g.r+=x}
-      const old=v=>{if(v.job===job||!replaces(box,v.box))return true;letters=recall(letters,v,box,dirty,arrow);if(s.shown.delete(v.id))gone.push(v.id);return false};
+      const old=v=>{if(v.job===job||!replaces(box,v.box))return true;letters=recall(letters,v,box,odd,arrow);if(s.shown.delete(v.id))gone.push(v.id);return false};
       s.lines=s.lines.filter(old);s.stale=s.stale.filter(old);
       letters=spaced(letters);
       if(!letters.some(g=>HAN.test(g.c)))continue;
@@ -218,5 +218,10 @@ export function createBrain(B,wrap){
     if(text&&text.length>12){s.before=[text.slice(0,1500),...s.before.filter(t=>t!==text)].slice(0,3)}
   }
   const clear=id=>{if(id===undefined)screens.clear();else screens.delete(id)};
-  return {add,paint,forget,finish,strip,turn,clear,screen};
+  /** 켤 때 미리 데워 둔다 */
+  function start(){
+    warm(B.palette.map(color=>[B.finish.ink({color},'light'),B.finish.ink({color},'light','plain').c]));
+    for(let k=0;k<3;k++)B.page([{text:'우리 지역의 문화유산을 조사하는 방법을 알아봅시다. 원의 지름과 원주를 구하고 알맞은 수를 써넣으세요. 식물이 자라는 과정을 관찰합니다.',group:0,context:{...plain,levels:[]}}],{lesson:true,around:[]});
+  }
+  return {start,add,paint,forget,finish,strip,turn,clear,screen};
 }

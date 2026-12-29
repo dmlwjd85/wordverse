@@ -39,6 +39,7 @@ async function open(){
   }
   if(!reader)throw last??Error('글자 인식을 시작하지 못했습니다.');
   brain=createBrain(openWords(f=>fs.readFileSync(here('engine/'+f),'utf8')),createWrap(new Int8Array(model('wrap.bin').buffer)));
+  try{brain.start()}catch(e){post({note:'데우기 오류: '+String(e?.stack??e).slice(0,200)})}
   post({ready:true,kind,threads});
 }
 

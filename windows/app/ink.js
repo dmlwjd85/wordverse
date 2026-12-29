@@ -89,30 +89,24 @@ const EDGE=[0,.31,.65,1],SHEER=225/255;
  * sheer: 우리 색이 화면 그림에 함께 잡히는 컴퓨터에서 쓴다. 보이는 색은 같지만 조금 비쳐서, 밑의 글이 바뀌면 화면 그림도 바뀐다.
  */
 export function colour(cell,paint,deep,sheer=false){
-  const {w,h,a,paper,ink,thick,at:[l,t],crop}=cell,out=new Uint8ClampedArray(w*h*4),face=hex(paint.c);
+  const {w,h,a,paper,ink,thick,at:[l,t],crop}=cell,{px,w:cw}=crop,out=new Uint8ClampedArray(w*h*4),face=hex(paint.c);
   const plain=readable(face,hex(deep),paper,ink),bold=shade(paper)>.42&&!lightly(paper,ink)?smooth(3,4.7,thick):0,shine=paint.shine&&thick>3?paint.shine.map(hex):null,stops=paint.stops.map(v=>v/100);
-  const rim=paint.edge?paint.edge.map(hex):[hex(paint.border)],reach=Math.min(2.4,Math.max(.8,Math.max(w,h)*.024),thick*.25),long=(.76*w)**2+h*h;
+  const edges=paint.edge?paint.edge.map(hex):null,edge=hex(paint.border),reach=Math.min(2.4,Math.max(.8,Math.max(w,h)*.024),thick*.25),long=(.76*w)**2+h*h;
   // 획 안쪽으로 reach만큼 들어온 자리: 그 거리의 둘레가 모두 획인 곳. 네 점을 섞어 매끈하게 잰다.
-  let inner=null;
-  if(bold){
-    const P=4,W=w+2*P,big=new Float32Array(W*(h+2*P)),ring=[];
-    for(let y=0;y<h;y++)big.set(a.subarray(y*w,y*w+w),(y+P)*W+P);
-    for(let i=0;i<12;i++){const X=Math.cos(i*Math.PI/6)*reach,Y=Math.sin(i*Math.PI/6)*reach,x=Math.floor(X),y=Math.floor(Y),fx=X-x,fy=Y-y;ring.push([y*W+x,(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy])}
-    inner=new Float32Array(w*h);
-    for(let y=0,i=0;y<h;y++)for(let x=0,o=(y+P)*W+P;x<w;x++,i++,o++){
-      if(!a[i])continue;
-      let v=1;for(const [d,p,q,r,s] of ring){const z=o+d,k=big[z]*p+big[z+1]*q+big[z+W]*r+big[z+W+1]*s;if(k<v){v=k;if(v<.004)break}}
-      inner[i]=v;
-    }
-  }
-  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+  const P=4,W=w+2*P,N=bold?12:0,big=bold?new Float32Array(W*(h+2*P)):null,at=new Int32Array(N),k0=new Float32Array(N),k1=new Float32Array(N),k2=new Float32Array(N),k3=new Float32Array(N);
+  if(bold)for(let y=0;y<h;y++)big.set(a.subarray(y*w,y*w+w),(y+P)*W+P);
+  for(let i=0;i<N;i++){const X=Math.cos(i*Math.PI/6)*reach,Y=Math.sin(i*Math.PI/6)*reach,x=Math.floor(X),y=Math.floor(Y),fx=X-x,fy=Y-y;at[i]=y*W+x;k0[i]=(1-fx)*(1-fy);k1[i]=fx*(1-fy);k2[i]=(1-fx)*fy;k3[i]=fx*fy}
+  const veil=sheer?SHEER:1,dark=1-veil,solid=veil*255;
+  for(let y=0,i=0;y<h;y++)for(let x=0,z=(y+P)*W+P;x<w;x++,i++,z++){
     const m=a[i];if(!m)continue;
-    const p=((t+y)*crop.w+l+x)*4,k=(x*.76*w+y*h)/long;
-    let c=shine&&!bold?mix(plain,blend(shine,stops,k),.5):plain;
-    if(bold)c=mix(c,mix(rim.length>1?blend(rim,EDGE,k):rim[0],shine?blend(shine,stops,k):face,inner[i]),bold);
-    const o=i*4;
-    for(let q=0;q<3;q++){const was=crop.px[p+q],v=was+m*(c[q]-ink[q]);out[o+q]=sheer?(v-was*(1-SHEER))/SHEER:v}
-    out[o+3]=sheer?SHEER*255:255;
+    let r=plain[0],g=plain[1],b=plain[2];
+    if(bold){
+      let v=1;for(let s=0;s<N;s++){const d=z+at[s],k=big[d]*k0[s]+big[d+1]*k1[s]+big[d+W]*k2[s]+big[d+W+1]*k3[s];if(k<v){v=k;if(v<.004)break}}
+      let E=edge,F=face;if(edges||shine){const k=(x*.76*w+y*h)/long;if(edges)E=blend(edges,EDGE,k);if(shine)F=blend(shine,stops,k)}
+      r+=(E[0]+(F[0]-E[0])*v-r)*bold;g+=(E[1]+(F[1]-E[1])*v-g)*bold;b+=(E[2]+(F[2]-E[2])*v-b)*bold;
+    }else if(shine){const F=blend(shine,stops,(x*.76*w+y*h)/long);r=(r+F[0])/2;g=(g+F[1])/2;b=(b+F[2])/2}
+    const p=((t+y)*cw+l+x)*4,o=i*4,R=px[p],G=px[p+1],B=px[p+2];
+    out[o]=(R+m*(r-ink[0])-R*dark)/veil;out[o+1]=(G+m*(g-ink[1])-G*dark)/veil;out[o+2]=(B+m*(b-ink[2])-B*dark)/veil;out[o+3]=solid;
   }
   return out;
 }
@@ -156,4 +150,16 @@ export function compose(glyphs,crop,[bx,by],sheer=false){
   }
   const shift=[];for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q+=3)if(sum[q]||sum[q+1]||sum[q+2])shift.push(cx+i,cy+j,sum[q]/CELL/CELL,sum[q+1]/CELL/CELL,sum[q+2]/CELL/CELL);
   return {x:l,y:t,w,h,data,shift:Float32Array.from(shift)};
+}
+
+/** 켤 때 미리 몇 번 돌려 둔다. 처음 한 번은 몇 배 느려서, 그대로 두면 첫 화면의 색이 늦게 오른다. */
+export function warm(paints){
+  const w=48,h=64,whole=new Uint8Array(w*(h+16)*4).fill(255);
+  for(let y=26;y<66;y++)for(let x=6;x<42;x++)if((x+y)%13<5)whole.fill(20,(y*w+x)*4,(y*w+x)*4+3);
+  const crop={w,h,px:whole.subarray(16*w*4),up:16,whole},line={crop,box:[0,16,w,16+h],bg:255};
+  for(let k=0;k<30;k++){
+    const cell=stencil(line,{l:4,r:44});if(!cell)return;
+    const [paint,deep]=paints[k%paints.length],sheer=k%2>0;
+    compose([{x:cell.x,y:cell.y,w:cell.w,h:cell.h,pixels:colour(cell,paint,deep,sheer),paper:cell.paper,star:{symbol:'★',colour:'#895e00'}}],crop,line.box,sheer);
+  }
 }

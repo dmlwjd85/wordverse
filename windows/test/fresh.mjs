@@ -155,9 +155,10 @@ export default async t=>{
       // 색을 올린 뒤에 스스로 놀라 색을 걷었다 다시 올리는 일이 없는지
       const styles=[{},{back:'#ff9632',color:'#fff'},{back:'#2c6fd1',color:'#fff'},{back:'#1f2b3a',color:'#fff'},{back:'#fff176'},{back:'#d32f2f',color:'#fff'},{back:'#2f8f5b',color:'#fff'},{color:'#c00000'},{color:'#888'},{back:'#e3f2fd',color:'#0d47a1'},{back:'#000',color:'#ffeb3b'},{back:'#7a5cc8',color:'#fff'}];
       await quietScreen();const from=events.length,words=['원주율','식물','조사','온도','실험','관찰','지역','문화유산','자석','전기','금속','세계'];
-      for(let k=0;k<36;k++)await put('s'+k,words[k%12],{x:70+(k%4)*450,y:40+Math.floor(k/4)*112,size:[22,30,40][Math.floor(k/12)],weight:k%2?700:400,...styles[(k+Math.floor(k/12)*5)%12]});
+      const across=Math.max(1,Math.floor((W-60)/450)),many=Math.min(36,across*Math.floor((H-60)/112));
+      for(let k=0;k<many;k++)await put('s'+k,words[k%12],{x:70+(k%across)*450,y:40+Math.floor(k/across)*112,size:[22,30,40][Math.floor(k/12)],weight:k%2?700:400,...styles[(k+Math.floor(k/12)*5)%12]});
       await wait(6000);const mine=events.slice(from),veils=mine.filter(e=>e.name==='why'&&e.value.off.length&&!e.value.job).length,odd=mine.filter(e=>e.name==='셈 어긋남'),r=await report();
-      say(name,veils<=1&&r.lines.length>=30,{lines:r.lines.length,veils,odd:odd.length,reads:mine.filter(e=>e.name==='eye-read').length,fill:Math.min(...r.lines.map(l=>l.fill??1))});
+      say(name,veils<=1&&r.lines.length>=many*.85,{many,lines:r.lines.length,veils,odd:odd.length,odds:odd.slice(0,4).map(e=>e.value.cell),reads:mine.filter(e=>e.name==='eye-read').length,fill:Math.min(...r.lines.map(l=>l.fill??1))});
     });
     await run('끄면 하나도 남지 않음',async name=>{
       await quietScreen();const rows=[];
