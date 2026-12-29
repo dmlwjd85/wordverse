@@ -1,0 +1,76 @@
+name: 멈춤 찾기 3
+
+# 윈도우 프로그램(windows/)을 진짜 윈도우에서 묶고, 설치부터 지우기까지 시험한다. 배포는 하지 않는다.
+on:
+  push:
+    branches: ['tmp/stall3']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v5
+        with:
+          name: installer
+          path: windows/dist/*-setup.exe
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  try:
+    needs: build
+    name: 시험 (${{ matrix.os }} ${{ matrix.way }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        # 2022는 윈도우 10과 11(23H2까지), 2025는 윈도우 11(24H2부터)과 같은 바탕이다
+        os: [windows-2022, windows-2025]
+        way: [raw, fix]
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v6
+        with:
+          name: installer
+          path: windows/dist
+      - run: node test/windows.mjs
+        env:
+          WAY: ${{ matrix.way }}
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: result-${{ matrix.os }}-${{ matrix.way }}
+          path: windows/test/run/windows
+          retention-days: 14

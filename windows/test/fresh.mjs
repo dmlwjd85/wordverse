@@ -142,6 +142,18 @@ export default async t=>{
       }
       tally(name,list);
     });
+    await run('짧게 켰다 끈 뒤에도 화면을 계속 받음',async name=>{
+      const blind=[],rounds=+(process.env.BICHUM_STALL||20),fill=async()=>{for(let k=0;k<14;k++)await put('p'+k,Array.from({length:7},(_,j)=>WORDS[(k*7+j)%WORDS.length]).join(' '),{x:60,y:40+k*70,size:34})};
+      await quietScreen();await fill();
+      for(let i=0;i<rounds;i++){
+        const short=[260,300,340,380,430,520][i%6];
+        t.toggle(false,true);await wait(1150);t.toggle(true,true);await wait(short);t.toggle(false,true);await wait(900);t.toggle(true,true);await wait(2500);
+        const from=events.length,t0=Date.now();await js('wipeAll()');let seen=null;while(Date.now()-t0<2500){if(events.slice(from).some(e=>e.name==='why')){seen=Date.now()-t0;break}await wait(25)}
+        if(seen==null){let back=null;await fill();for(let q=0;q<40;q++){mouse((200+q*20)*ratio,300*ratio);await wait(400);if(events.slice(from).some(e=>e.name==='why')){back=Date.now()-t0;break}}blind.push([i,short,back]);console.log('멈춤 '+JSON.stringify([i,short,back]))}
+        await quietScreen();await fill();await wait(300);
+      }
+      say(name,!blind.length,{rounds,blind});
+    });
     await run('칠하자마자 사라짐',async name=>{
       // 막 걷은 색이 화면 그림에 남아 있을 때 읽으면, 우리 색을 글로 읽고 그 위에 다시 칠해 영영 남는다
       const left=[],rounds=N*3;
