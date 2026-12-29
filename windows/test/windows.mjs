@@ -67,7 +67,7 @@ checks('기본',{},[]);
 checks('웹어셈블리',{BICHUM_WASM:'1'},[]);
 // 새로 나타난 글자, 끈 뒤에 남는 글자, 뜻풀이를 되풀이해 본다
 const again=(name,env={})=>{
-  const dir=path.join(out,name);fs.mkdirSync(dir,{recursive:true});const r=run('fresh.mjs',{BICHUM_OUT:dir,BICHUM_N:'8',BICHUM_OFF:'25',BICHUM_FUZZ:'20',...env},[],720000);
+  const dir=path.join(out,name);fs.mkdirSync(dir,{recursive:true});const r=run('fresh.mjs',{BICHUM_OUT:dir,BICHUM_N:'8',BICHUM_OFF:'25',BICHUM_FUZZ:'20',...env},[],1100000);
   let v;try{v=JSON.parse(fs.readFileSync(path.join(dir,'fresh.json'),'utf8'))}catch{}
   if(!v)return say(name,false,'끝까지 돌지 못함 '+(r.error??r.status)+' '+String(r.stderr).slice(-300));
   for(const s of v.steps){const {name:n,ok,...more}=s;say(name+' · '+n,ok,more)}

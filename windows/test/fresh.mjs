@@ -44,7 +44,19 @@ export default async t=>{
   const place=size=>({x:Math.round(between(80,W-420)),y:Math.round(between(60,H-160)),size});
   const sizes=[20,26,34,48,64];
   const tally=(name,list,more={})=>{const got=list.filter(v=>v.ms!=null),s=got.map(v=>v.ms).sort((a,b)=>a-b);say(name,got.length===list.length,{caught:got.length+'/'+list.length,ms:s.length?[s[0],s[s.length>>1],s.at(-1)]:[],missed:list.filter(v=>v.ms==null).map(v=>v.word+(v.note?'('+v.note+')':'')),...more})};
-  const run=async(name,f)=>{if(only.length&&!only.includes(name))return;try{await f(name)}catch(e){say(name,false,{error:String(e?.stack??e).slice(0,400)})}};
+  /** 화면에 있는 글과 올려 둔 색을 견주어 남은 색과 빠진 글을 찾는다 */
+  const look=async()=>{
+    const real=await js('spots()'),r=await report(),off=new Set(await hiddenOf()),lit=r.lines.filter(v=>!off.has(v.box[0]+'px,'+v.box[1]+'px')),bad=[];
+    for(const v of lit)v.words.forEach((w,j)=>{const b=(v.spots?.[j]||v.box).map(n=>n/ratio),mid=[(b[0]+b[2])/2,(b[1]+b[3])/2];if(!real.some(q=>q.text.includes(w.split(':')[0])&&mid[0]>q.box[0]-6&&mid[0]<q.box[2]+6&&mid[1]>q.box[1]-6&&mid[1]<q.box[3]+6))bad.push('남은 색 '+w)});
+    for(const q of real){const b=q.box.map(n=>n*ratio);if(!lit.some(v=>v.box[0]<b[2]&&v.box[2]>b[0]&&v.box[1]<b[3]&&v.box[3]>b[1]&&v.words.length))bad.push('빠진 글 '+q.text)}
+    return {bad,n:real.length};
+  };
+  const ghosts=[];let blanks=0;
+  const run=async(name,f)=>{
+    if(only.length&&!only.includes(name))return;try{await f(name)}catch(e){say(name,false,{error:String(e?.stack??e).slice(0,400)})}
+    // 시험이 끝날 때마다 화면을 비워, 글이 없는데도 자리를 지키는 색이 없는지 본다
+    try{await quietScreen();await wait(1800);blanks++;const {bad}=await look();if(bad.length)ghosts.push(name+': '+bad.join(', '))}catch(e){ghosts.push(name+': '+e)}
+  };
   const N=+process.env.BICHUM_N||15;
   let code=1;
   try{
@@ -61,8 +73,12 @@ export default async t=>{
     await run('마우스 밑에 나타남',async name=>{
       const list=[];for(let i=0;i<N;i++){await quietScreen();const word=pickWord(i),o=place(sizes[i%3]),mid=[o.x+o.size*word.length/2,o.y+o.size*.7];
         mouse(mid[0]*ratio-90,mid[1]*ratio+60);await wait(120);mouse(mid[0]*ratio,mid[1]*ratio);await wait([60,250,900][i%3]);
-        const box=await put('a',word,o);list.push({word,note:o.size,ms:await catchIt(word,box,4000)})}
-      tally(name,list);
+        // 화살표가 글자를 가려 못 읽는 수가 있다. 그래도 화살표가 비키면 곧바로 칠해야 한다
+        const box=await put('a',word,o),under=await catchIt(word,box,4000);let after=null;
+        if(under==null){mouse(mid[0]*ratio-120,mid[1]*ratio+90);after=await catchIt(word,box,1500)}
+        list.push({word,note:o.size,ms:under??after,after})}
+      const late=list.filter(v=>v.after!=null);tally(name,list,{'비킨 뒤에 칠한 것':late.map(v=>v.word+' '+v.after),'가린 채로도 칠한 것':list.length-late.length-list.filter(v=>v.ms==null).length});
+      if(late.length>list.length*.2)say(name+': 가린 채로도 대개 읽음',false,{late:late.length});
     });
     await run('읽는 사이 잠깐 바뀜',async name=>{
       const list=[];for(let i=0;i<N;i++){await quietScreen();const word=pickWord(i+3),o=place(sizes[i%5]),box=await put('a',word,o);
@@ -114,6 +130,33 @@ export default async t=>{
         const r=await report(),bad=rows.filter(v=>!r.lines.some(l=>!l.hidden&&l.box[1]<(v[2].y+size)*ratio&&l.box[3]>v[2].y*ratio&&l.words.length>3));list.push({word:'p'+hit,note:bad.map(v=>v[0]).join(),ms:bad.length?null:1})}
       tally(name,list);
     });
+    await run('칠하자마자 사라짐',async name=>{
+      // 막 걷은 색이 화면 그림에 남아 있을 때 읽으면, 우리 색을 글로 읽고 그 위에 다시 칠해 영영 남는다
+      const left=[],rounds=N*3;
+      for(let i=0;i<rounds;i++){
+        await quietScreen();const word=pickWord(i),o=place(sizes[i%5]),on=i%2;if(on)mouse((o.x+o.size*word.length/2)*ratio,(o.y+o.size*.7)*ratio);
+        const box=await put('a',word,o);await catchIt(word,box,2500);await wait(between(0,380));
+        if(i%3===2)await js(`made.get('a').textContent=${JSON.stringify(pickWord(i+5))}`);else await js(`drop('a')`);
+        await wait(between(0,250));if(on)mouse(W*ratio-6,H*ratio-6);await wait(1700);
+        const {bad}=await look();left.push(...bad.filter(v=>v.startsWith('남은')).map(v=>i+' '+v));
+      }
+      say(name,!left.length,{rounds,left});
+    });
+    await run('뜻풀이를 여닫는 사이에 둘레가 바뀜',async name=>{
+      // 색이 화면 그림에 잡히는 컴퓨터에서는 뜻풀이 카드의 글도 화면의 글로 보인다. 그 글에 색을 올리면 카드가 닫힌 뒤에도 남는다.
+      const left=[],miss=[];let opened=0;const rounds=Math.max(12,N);
+      for(let i=0;i<rounds;i++){
+        await quietScreen();const word=['문화유산','민주주의','실험','태양'][i%4],size=[24,34,44][i%3],x=Math.round(between(360,W-900)),y=Math.round(between(60,H*.45));
+        const box=await put('w',word,{x,y,size});await put('n',pickWord(i+2),{x:Math.max(40,x-300),y:Math.round(y+size*2.4),size:30});await put('u',pickWord(i+8),{x,y:Math.round(y+size*2+40),size:26});await put('d',pickWord(i+5),{x:x+430,y:Math.round(y+size*2.1),size:32});
+        await wait(1900);mouse((box[0]+box[2])/2*ratio,(box[1]+box[3])/2*ratio);await wait(1100);if((await report()).tip)opened++;
+        const change=[`made.get('n').textContent=${JSON.stringify(pickWord(i+11))}`,`drop('u')`,`put('v',${JSON.stringify(pickWord(i+3))},${JSON.stringify({x:x+430,y:Math.round(y+size*2.1+80),size:34})})`,`drop('w')`,`made.get('w').textContent=${JSON.stringify(pickWord(i+6))}`,`drop('d')`];
+        await js(change[i%6]);await wait(between(0,900));if(rnd()<.5){await js(change[(i+1+Math.floor(rnd()*4))%6]+';0').catch(()=>{});await wait(between(0,500))}
+        mouse(W*ratio-6,H*ratio-6);await wait(3000);let {bad}=await look();if(bad.length){await wait(1500);bad=(await look()).bad}
+        const lost=bad.filter(v=>v.startsWith('빠진'));left.push(...bad.filter(v=>v.startsWith('남은')).map(v=>i+' '+v));
+        if(lost.length){t.again();await wait(2600);const then=(await look()).bad;miss.push(...lost.filter(v=>!then.includes(v)).map(v=>i+' '+v))}
+      }
+      say(name,!left.length&&!miss.length&&opened>=rounds*.7,{rounds,opened,left,miss});
+    });
     await run('마구 섞기',async name=>{
       await quietScreen();const slots=[];for(let y=60;y+150<H;y+=160)for(let x=50;x+430<W;x+=455)slots.push({x,y});
       const have=new Map(),styles=[{},{},{},{back:'#ff9632',color:'#fff'},{back:'#2c6fd1',color:'#fff'},{back:'#1f2b3a',color:'#fff'},{back:'#fff176'}];let serialId=0,film=-1,wrong=0,missing=0,checked=0;const notes=[],limit=[];
@@ -134,12 +177,6 @@ export default async t=>{
         }
         mouse(W*ratio-6,H*ratio-6);await wait(3300);
         // 남은 색과 빠진 글을 찾는다. 처음부터 다시 읽혀도 그대로면 움직임 탓이 아니라 읽기의 한계다.
-        const look=async()=>{
-          const real=await js('spots()'),r=await report(),off=new Set(await hiddenOf()),lit=r.lines.filter(v=>!off.has(v.box[0]+'px,'+v.box[1]+'px')),bad=[];
-          for(const v of lit)v.words.forEach((w,j)=>{const b=(v.spots?.[j]||v.box).map(n=>n/ratio),mid=[(b[0]+b[2])/2,(b[1]+b[3])/2];if(!real.some(q=>q.text.includes(w.split(':')[0])&&mid[0]>q.box[0]-6&&mid[0]<q.box[2]+6&&mid[1]>q.box[1]-6&&mid[1]<q.box[3]+6))bad.push('남은 색 '+w)});
-          for(const q of real){const b=q.box.map(n=>n*ratio);if(!lit.some(v=>v.box[0]<b[2]&&v.box[2]>b[0]&&v.box[1]<b[3]&&v.box[3]>b[1]&&v.words.length))bad.push('빠진 글 '+q.text)}
-          return {bad,n:real.length};
-        };
         const first=await look();checked+=first.n;
         if(first.bad.length){await wait(1500);first.bad=(await look()).bad}
         if(first.bad.length){
@@ -210,6 +247,7 @@ export default async t=>{
         list.push({word,note:size+(spot?'':' 색 없음')+(tip?'':' 뜻풀이 없음'),ms:spot&&tip?tip:null})}
       tally(name,list);
     });
+    if(blanks)say('시험마다 비운 화면에 남은 색 없음',!ghosts.length,{blanks,ghosts});
     code=steps.every(s=>s.ok)?0:1;
   }catch(e){say('시험 중 오류',false,{error:String(e?.stack??e).slice(0,600)})}
   fs.writeFileSync(path.join(out,'fresh.json'),JSON.stringify({steps,notes:events.filter(e=>e.name==='note').map(e=>e.value).slice(0,20)},null,1));

@@ -98,7 +98,11 @@ bichum.hear((name,value)=>{
   if(name==='live'){live=!!value;if(!live)clear()}
   else if(name==='point')point(value);
   else if(name==='card'){card=value;if(!card)quiet()}
-  else if(name==='toast'){toast.textContent=value;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true},1500)}
+  else if(name==='toast'){
+    toast.textContent=value;toast.hidden=false;clearTimeout(toastTimer);
+    const b=toast.getBoundingClientRect(),box=[b.left-14,b.top-10,b.right+14,b.bottom+24].map(v=>v/ratio);ports.eye?.postMessage({card:box,open:true,name:'toast'});
+    toastTimer=setTimeout(()=>{toast.hidden=true;ports.eye?.postMessage({card:box,name:'toast'})},1500);
+  }
   else if(name==='report')bichum.say('report',{ratio,live,visible:document.visibilityState,lines:[...lines].map(([id,v])=>({id,box:v.box,hidden:v.canvas.hidden,words:v.marks.map(m=>m.word.word+':'+m.word.origin+(m.word.guess?'~':'')),spots:v.marks.map(m=>m.box),fill:filled(v.canvas)})),tip:tip.hidden?null:tip.textContent});
 });
 bichum.say('glass-ready');

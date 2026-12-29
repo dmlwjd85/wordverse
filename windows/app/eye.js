@@ -3,13 +3,16 @@
 const CELL=8,SETTLE=170,TINY=9;                 // 칸의 크기(화소), 멈춘 것으로 보는 시간, 무시할 만큼 작은 차이 (밝기 3에 해당)
 const ports={};let conf,stream,feed,frame=null,W=0,H=0,cw=0,ch=0,timer,alive=0;
 let prev,base,tint,past,swap,rough,moved,calm,caret,heat,heatAt=0,hot=0,clock=0;
-let stir,probing=false,checking=false,job=null,serial=0,margin=1,lastBig=0,arrow=[],drawn=true,waiting=null,era=0,losses=0,idle=false;
+let stir,probing=false,checking=false,job=null,serial=0,margin=1,lastBig=0,arrow=[],drawn=true,waiting=null,era=0,losses=0,idle=false,blind=[];
 const lines=new Map();                          // 색칠한 글줄 번호 → {box 글줄, cores 색이 놓인 자리들, veiled 가렸는지}
 // 색이 화면 그림에 함께 잡히는 컴퓨터(conf.seen)에서만 쓴다: 칸마다 base는 색이 없는 모습, tint는 지금 올린 색만큼 달라질 값,
 // past는 바로 앞의 tint, swap은 past도 맞는 것으로 볼 때까지의 시각이다. 그래서 색을 올리고 거두는 사이에 밑의 글이 바뀌어도 알아챈다.
 // rough는 아직 셈한 값뿐이라 넉넉히 견줄 칸이다. 화면 그림의 색은 두 점에 하나뿐이어서 진한 바탕에서는 셈이 조금 어긋난다. 나타난 뒤에 실제 값으로 바꿔 적는다(fit).
 let misfit=0;                                   // 셈한 값과 실제가 어긋난 줄의 수. 잦으면 셈하지 않고 나타난 모습을 배운다.
 let shot=null;                                  // 그림 한 장의 화소
+const ours=new Map();                           // 우리가 띄운 뜻풀이와 안내가 놓인 자리와, 화면 그림에서 사라질 시각. 색이 잡히는 컴퓨터에서는 이것도 글로 보인다.
+let checked=[];                                 // 셈이 어긋나 한 번 더 읽어 본 자리들
+let fading=[],fresh=0;                          // 막 걷은 색들의 자리와 시각, 마지막 그림이 온 시각. 걷은 색이 그림에 남아 있을 때 읽으면 우리 색을 글로 읽는다.
 const now=()=>performance.now();
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 const TILE=8,BUSY=4,FILM=9;                     // 움직임을 세는 큰 칸 = 작은 칸 8개. 열기가 BUSY를 넘으면 되풀이해 움직이는 자리, FILM을 넘으면 영상
@@ -90,7 +93,7 @@ function resize(w,h){
   wipe();ports.glass?.postMessage({size:[w,h,Math.abs(w-conf.width)<3]});
 }
 /** 칠한 것을 모두 지운다. 차례 번호(era)를 올려, 이미 읽고 있던 결과가 늦게 와도 그리지 않게 한다. */
-function wipe(){era++;idle=false;lines.clear();tint?.fill(0);past?.fill(0);swap?.fill(0);job=null;waiting=null;ports.glass?.postMessage({clear:true,era});ports.mind?.postMessage({clear:true})}
+function wipe(){era++;idle=false;lines.clear();tint?.fill(0);past?.fill(0);swap?.fill(0);job=null;waiting=null;blind=[];fading=[];ports.glass?.postMessage({clear:true,era});ports.mind?.postMessage({clear:true})}
 const differ=(a,p,b,q)=>3*Math.abs(a[p]-b[q])+1.4*(Math.abs(a[p+1]-b[q+1])+Math.abs(a[p+2]-b[q+2]))>TINY;
 const same=(px,p,b,q)=>b[q]>-500&&!differ(px,p,b,q);
 /**
@@ -144,7 +147,7 @@ function toned(shift){
 }
 /** 색이 화면 그림에 함께 잡히는 컴퓨터: 이 줄의 색이 올라온다(1) 또는 걷힌다(-1) */
 function dress(l,way){
-  if(!l.at)return;const t=now();if(way>0){l.worn=t;if(!l.exact)l.fit=t+280}
+  if(!l.at)return;const t=now();if(way>0){l.worn=t;if(!l.exact)l.fit=t+280}else fading.push({box:l.box,at:t});
   l.at.forEach((i,k)=>{
     if(i<0)return;const q=i*3;
     if(!(swap[i]>t))for(let c=0;c<3;c++)past[q+c]=tint[q+c];
@@ -182,7 +185,7 @@ function look(next,px){
   if(!frame){bichum.say('eye-see',conf.id);if(conf.debug)bichum.say('그림',{format:next.format,color:next.colorSpace?.toJSON?.(),size:[next.displayWidth,next.displayHeight]})}
   frame?.close();frame=next;idle=false;
   if(next.displayWidth!==W||next.displayHeight!==H)resize(next.displayWidth,next.displayHeight);
-  const t=clock=now(),before=prev;prev=px;
+  const t=clock=now(),before=prev;prev=px;fresh=t;
   if(!before)return;
   let cells=[];
   for(let i=0,p=0;i<cw*ch;i++,p+=4){
@@ -250,7 +253,9 @@ function tick(){
   for(const l of lines.values())if(l.learn&&t>l.learn)wear(l,t);else if(l.fit&&t>l.fit&&!l.learn)fit(l);
   // 가렸던 글줄이 그대로면 다시 보인다 (화살표가 지나갔거나 창이 잠깐 덮었던 자리)
   const on=[];
-  for(const [id,l] of lines)if(l.veiled&&l.cores.every(c=>settled(c,t))){
+  for(const [id,l] of lines)if(l.veiled&&!(l.doubt>t)&&l.cores.every(c=>settled(c,t))){
+    // 올리자마자 셈과 어긋난 색은 글이 아닌 것에 칠했을 수도 있다. 색을 걷은 채로 한 번 더 읽어 보고, 그래도 글이 있으면 믿는다.
+    if(l.clash&&!sure(l.box,t)){l.clash=false;unread(l.at.filter(i=>i>=0));continue}
     l.veiled=false;on.push(id);
     if(l.at){if(l.clash){l.clash=false;l.learn=t+320;for(const i of l.at)if(i>=0)calm[i]=t+400}dress(l,1)}
   }
@@ -259,6 +264,10 @@ function tick(){
     if(t-job.at<30000)return;
     unread(job.cells);job=null;                 // 답이 오지 않으면 기다리지 말고 다시 읽는다
   }
+  // 화살표나 뜻풀이에 가린 채로 읽은 자리는, 그것이 떠나면 차이가 거의 보이지 않아도 꼭 한 번 다시 읽는다
+  for(const [k,c] of ours)if(c.till<t)ours.delete(k);
+  const cards=conf.seen?[...ours.values()].map(c=>c.box):[],tip=shade(),shades=[tip,...cards].filter(Boolean);
+  blind=blind.filter(b=>{if(shades.some(s=>overlap(s,b)))return true;const [a,c,d,e]=span(b);for(let y=c;y<e;y++)for(let x=a;x<d;x++)base[(y*cw+x)*3]=-999;return false});
   const zone=conf.area||[0,0,W,H],[zx0,zy0,zx1,zy1]=span(zone),near=[];
   let busy=0,later=0,cells=[];
   for(let y=zy0;y<zy1;y++)for(let x=zx0;x<zx1;x++){
@@ -275,7 +284,7 @@ function tick(){
     waiting=null;
     // 더 볼 것이 없으면 새 그림이 오거나 마우스가 움직일 때까지 쉰다
     const a=arrow.at(-1),still=!a||t-a[2]>900,left=bet&&(!a||Math.hypot(a[0]-bet.at[0],a[1]-bet.at[1])>=120*(conf.ratio||1));
-    idle=!busy&&!later&&still&&!left&&![...lines.values()].some(l=>l.veiled||l.fit||l.learn||t-l.worn<800);
+    idle=!busy&&!later&&still&&!left&&![...ours.values()].some(c=>c.till<1/0)&&![...lines.values()].some(l=>l.veiled||l.fit||l.learn||t-l.worn<800);
     return;
   }
   waiting??=t;
@@ -303,7 +312,14 @@ function tick(){
     const i=y*cw+x;
     if(t-moved[i]<SETTLE&&!known(i)&&caret[i]<t&&heat[tile(i)]<=BUSY)return;
   }
+  // 막 걷은 색이 화면 그림에서 사라진 것이 확실할 때까지 그 둘레는 읽지 않는다
+  fading=fading.filter(f=>t-f.at<200||fresh<f.at+120&&t-f.at<700);
+  if(fading.some(f=>overlap(f.box,[x0,y0,x0+w,y0+h])))return;
   waiting=null;
+  // 색이 화면 그림에 잡히는 컴퓨터에서, 색이 놓인 자리 자체를 새로 읽어야 하면(화살표 밑이라 미뤄 두었던 변화) 그 줄의 색부터 걷는다
+  const hit=new Set(cells),old=[];
+  if(conf.seen)for(const [id,l] of lines)if(!l.veiled&&l.cores.some(c=>{const [a,b,e,f]=span(c);for(let y=b;y<f;y++)for(let x=a;x<e;x++)if(hit.has(y*cw+x))return true})){l.veiled=true;l.doubt=t+700;dress(l,-1);old.push(id)}
+  if(old.length){ports.glass?.postMessage({veil:old});return}       // 색이 화면 그림에서 사라진 다음에 읽는다
   // 가려 둔 줄은 이제 옛것이다. 색이 그대로인 줄은 새로 읽은 줄이 대신할 때까지 둔다.
   // 색이 있던 칸은, 우연히 앞 모습과 비슷해 보여도 새로 읽은 것으로 적는다.
   const drop=[],anew=new Set();for(const [id,l] of lines)if(l.veiled&&dirty.some(r=>overlap(r,l.box))){lines.delete(id);drop.push(id);for(const i of l.at||[])if(i>=0&&i>=Math.floor(y0/CELL)*cw&&i<Math.ceil((y0+h)/CELL)*cw)anew.add(i)}
@@ -317,10 +333,12 @@ function tick(){
     else if(!tint[q]&&!tint[q+1]&&!tint[q+2]&&close(p,q)&&!pointed(i)&&calm[i]<t)for(let k=0;k<3;k++)base[q+k]=prev[p+k];
   }
   cells=cells.concat([...anew]);
-  const now1=job={id:++serial,cells,at:t},a=drawn&&arrow.at(-1),r=conf.ratio||1,tip=a?[a[0]-foot[0]*r-2,a[1]-foot[1]*r-2,a[0]+foot[2]*r+2,a[1]+foot[3]*r+2]:null;
+  // 이번에 읽는 칸이 아니면서 아직 알 수 없는 칸(영상, 막 닫힌 뜻풀이): 여기 걸린 글은 멈춘 다음에 읽는다
+  const mine=new Set(cells),murky=group(doubt.filter(i=>!mine.has(i)),1);
+  const now1=job={id:++serial,cells,at:t};
   settle();const odd=group(doubt,1);
   if(conf.debug)bichum.say('read',{t:Math.round(t),y:[y0,y1],dirty:dirty.slice(0,8),n:cells.length});
-  crop(frame,x0,y0,w,h).then(pixels=>{if(job===now1)ports.mind.postMessage({region:{id:now1.id,era,rect:[x0,y0],w,h,H,dirty,odd,drop,worn,arrow:tip,hide:skip,sheer:!!conf.seen,force:losses>1,scale:conf.scale||1,pixels}})})
+  crop(frame,x0,y0,w,h).then(pixels=>{if(job===now1)ports.mind.postMessage({region:{id:now1.id,era,rect:[x0,y0],w,h,H,dirty,odd,murky,drop,worn,arrow:tip,shades,hide:skip.concat(cards),sheer:!!conf.seen,force:losses>1,scale:conf.scale||1,pixels}})})
     .catch(e=>{if(job===now1){unread(now1.cells);job=null}bichum.say('note','그림 꺼내기 오류 '+String(e?.stack??e).slice(0,300))});
 }
 /** 네모 안이 읽었을 때의 모습 그대로 멈춰 있는지 */
@@ -334,6 +352,8 @@ function settled(box,t){
  * 화살표가 멈춘 뒤에 바뀌었거나 화살표 그림(foot)보다 넓게 바뀌었으면 새 글이다. (정답 칸을 누르면 바로 그 자리에 답이 나타난다)
  */
 let foot=[7,11,26,33],bet=null;                 // 누르는 점에서 왼쪽·위·오른쪽·아래로 화살표 그림이 차지하는 길이
+/** 화살표가 가리고 있는 네모 */
+function shade(){const a=drawn&&arrow.at(-1),r=conf.ratio||1;return a?[a[0]-foot[0]*r-2,a[1]-foot[1]*r-2,a[0]+foot[2]*r+2,a[1]+foot[3]*r+2]:null}
 function beneath(near,t){
   const a=arrow.at(-1),r=conf.ratio||1;if(!a||t-a[2]<300)return false;
   const far=[0,0,0,0];let x0=cw,y0=ch,x1=0,y1=0,late=false;
@@ -365,12 +385,17 @@ function learn(t){
   }
   bet=null;
 }
+/** 이 자리를 조금 전에 다시 읽어 보았는지. 아니면 읽어 본 것으로 적어 두고 거짓을 돌려준다. */
+function sure(box,t){
+  checked=checked.filter(c=>t-c.at<8000);if(checked.some(c=>overlap(c.box,box)))return true;
+  checked.push({box,at:t});return false;
+}
 /** 이 칸들은 아직 읽지 않은 것으로 돌린다 */
 function unread(cells){for(const i of cells)base[i*3]=-999}
 /** 읽기가 끝났다 */
 function done(m){
   if(!job||m.done!==job.id)return;
-  const j=job;job=null;idle=false;if(m.count)bet=null;
+  const j=job;job=null;idle=false;if(m.count)bet=null;if(m.hid?.length)blind.push(...m.hid);
   // 읽는 사이에 바뀌었거나 큰 글자가 잘렸다: 그 자리를 다시 읽는다. 자꾸 바뀌는 자리는 세 번째에는 끝까지 읽는다.
   losses=m.lost?losses+1:0;
   if(m.lost&&losses<6||m.cut&&margin<8){if(m.cut)margin*=2.5;unread(j.cells)}else margin=1;
@@ -387,7 +412,7 @@ function painted(m){
     Object.assign(l,toned(shift));
     if(!veiled){dress(l,1);if(misfit>4){l.learn=now()+320;for(const i of l.at)if(i>=0)calm[i]=now()+400}}
   }
-  if(m.card&&conf?.seen)hush(m.card,m.open?1e9:500);
+  if(m.card){ours.set(m.name||'tip',{box:m.card,till:m.open?1/0:now()+600});if(conf?.seen)hush(m.card,m.open?1e9:500)}
 }
 addEventListener('message',e=>{
   const name=e.data?.port;if(!name)return;

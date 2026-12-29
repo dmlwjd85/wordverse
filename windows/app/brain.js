@@ -149,6 +149,8 @@ export function createBrain(B,wrap){
     for(const f of found){
       const [l,t,r,b]=f.box,cw=r-l,ch=b-t,box=[l+x,t+y,r+x,b+y];
       let letters=f.letters;for(const g of letters){g.l+=x;g.r+=x}
+      // 글자 사이에 놓인 마우스 화살표가 숫자나 기호로 흐릿하게 읽힌 것은 버린다 (지1역 → 지역)
+      if(arrow&&overlap(box,arrow))letters=letters.filter(g=>g.c===' '||HAN.test(g.c)||g.sure>.9||g.l+g.r<arrow[0]*2||g.l+g.r>arrow[2]*2);
       const old=v=>{if(v.job===job||!replaces(box,v.box))return true;letters=recall(letters,v,box,odd,arrow);if(s.shown.delete(v.id))gone.push(v.id);return false};
       s.lines=s.lines.filter(old);s.stale=s.stale.filter(old);
       letters=spaced(letters);

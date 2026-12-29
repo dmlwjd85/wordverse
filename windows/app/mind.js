@@ -63,7 +63,7 @@ async function work(){
   while(jobs.length){
     const job=current=jobs.shift(),{screen:id,rect:[x,y],w,h,dirty,port}=job,tell=m=>outs.get(id)?.postMessage({...m,era:job.era});
     const px=new Uint8Array(job.pixels.buffer??job.pixels,job.pixels.byteOffset??0,w*h*4),t0=performance.now();
-    let cut=false,count=0,lost=false,failed=false;
+    let cut=false,count=0,lost=false,failed=false,hid=[];
     if(!job.dead)try{
       brain.forget(id,dirty,job.drop);if(job.sheer)brain.strip(id,job.worn,px,w,h,[x,y]);
       const old=brain.screen(id).lines.filter(l=>overlap(l.box,[x,y,x+w,y+h])),seen=dirty.map(d=>[d[0]-x,d[1]-y,d[2]-x,d[3]-y]);
@@ -72,12 +72,15 @@ async function work(){
         // 이미 읽은 줄과 같은 자리이고 바뀌지 않았으면 다시 읽지 않는다
         skip:box=>{
           const b=[box[0]+x,box[1]+y,box[2]+x,box[3]+y];
-          if(job.hide?.some(r=>shared(r,b)>area(b)*.7))return true;      // 우리 단추에 적힌 글
+          if(job.hide?.some(r=>shared(r,b)>area(b)*.7))return true;      // 우리 단추와 뜻풀이에 적힌 글
           if(box[1]<=1&&y>0||box[3]>=h-1&&y+h<job.H){if(seen.some(d=>overlap(d,box)))cut=true;return true}
-          return !seen.some(d=>overlap(d,box))&&old.some(l=>shared(l.box,b)>area(l.box)*.6);
+          if(seen.some(d=>overlap(d,box)))return false;
+          return old.some(l=>shared(l.box,b)>area(l.box)*.6)||(job.murky||[]).reduce((n,r)=>n+shared(r,b),0)>area(b)*.2;
         },
         part:async rows=>{
           if(job.dead)return;
+          // 화살표나 뜻풀이에 가린 줄이 있었으면 알려 준다. 그것이 떠나면 다시 읽는다.
+          for(const s of job.shades||[])if(!hid.includes(s)&&rows.some(r=>overlap([r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y],s)))hid.push(s);
           // 읽는 사이에 바뀐 자리의 줄은 가린 채로 넘긴다. 화면이 제자리로 돌아오면(잠깐 바뀐 것) eye가 다시 보여 준다.
           const fresh=rows.filter(r=>{
             const b=[r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y];r.shaken=job.gone.some(g=>overlap(g,b));
@@ -91,7 +94,7 @@ async function work(){
       if(result===null)lost=true;
     }catch(e){failed=true;post({note:'읽기 오류: '+String(e?.stack??e).slice(0,400)})}
     if(!lost&&!failed&&!job.dead){const gone=brain.finish(id);tell({lines:[],gone,done:[x,y,x+w,y+h]})}
-    port.postMessage({done:job.id,ms:Math.round(performance.now()-t0),count,cut:cut&&!lost,lost:lost||failed});
+    port.postMessage({done:job.id,ms:Math.round(performance.now()-t0),count,hid,cut:cut&&!lost,lost:lost||failed});
   }
   current=null;busy=false;
 }
