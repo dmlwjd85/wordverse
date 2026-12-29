@@ -12,6 +12,8 @@ if(process.env.BICHUM_DATA)app.setPath('userData',process.env.BICHUM_DATA);
 // 화면은 DXGI로만 받는다. 윈도우 11 새 판에서 크로미움이 고르는 방식(WGC)은 화면 둘레에 노란 테두리를 그리거나 아예 막힌다.
 // 이 스위치는 크로미움 150(일렉트론 43)까지만 있다. 일렉트론을 올리려면 이것부터 다시 확인한다.
 app.commandLine.appendSwitch('disable-features','AllowWgcScreenCapturer,WebRtcWgcRequireBorder,CalculateNativeWinOcclusion');
+// 화면에서 떠 온 색을 그대로 다시 올리므로, 모니터의 색 설정에 맞춰 색을 바꾸지 않게 한다. 바꾸면 글자 가장자리가 원래와 달라진다.
+app.commandLine.appendSwitch('force-color-profile','srgb');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 

@@ -151,6 +151,14 @@ export default async t=>{
       }
       say(name,!wrong&&!missing,{rounds,checked,wrong,missing,notes:notes.slice(0,8),'읽기의 한계':[...new Set(limit)]});await js('play(null)');
     });
+    await run('여러 바탕에서 깜빡이지 않음',async name=>{
+      // 색을 올린 뒤에 스스로 놀라 색을 걷었다 다시 올리는 일이 없는지
+      const styles=[{},{back:'#ff9632',color:'#fff'},{back:'#2c6fd1',color:'#fff'},{back:'#1f2b3a',color:'#fff'},{back:'#fff176'},{back:'#d32f2f',color:'#fff'},{back:'#2f8f5b',color:'#fff'},{color:'#c00000'},{color:'#888'},{back:'#e3f2fd',color:'#0d47a1'},{back:'#000',color:'#ffeb3b'},{back:'#7a5cc8',color:'#fff'}];
+      await quietScreen();const from=events.length,words=['원주율','식물','조사','온도','실험','관찰','지역','문화유산','자석','전기','금속','세계'];
+      for(let k=0;k<36;k++)await put('s'+k,words[k%12],{x:70+(k%4)*450,y:40+Math.floor(k/4)*112,size:[22,30,40][Math.floor(k/12)],weight:k%2?700:400,...styles[(k+Math.floor(k/12)*5)%12]});
+      await wait(6000);const mine=events.slice(from),veils=mine.filter(e=>e.name==='why'&&e.value.off.length&&!e.value.job).length,odd=mine.filter(e=>e.name==='셈 어긋남'),r=await report();
+      say(name,veils<=1&&r.lines.length>=30,{lines:r.lines.length,veils,odd:odd.length,reads:mine.filter(e=>e.name==='eye-read').length,fill:Math.min(...r.lines.map(l=>l.fill??1))});
+    });
     await run('끄면 하나도 남지 않음',async name=>{
       await quietScreen();const rows=[];
       for(let k=0;k<14;k++)rows.push(await put('p'+k,Array.from({length:7},(_,j)=>WORDS[(k*7+j)%WORDS.length]).join(' '),{x:60,y:40+k*70,size:34}));
@@ -189,6 +197,17 @@ export default async t=>{
       say('옆에서 영상이 돌아도 뜻풀이 유지',on>0&&!offs,{on,offs});
       await wait(400);const again=await tip();await js('wipeAll()');await wait(2500);
       say('글이 사라지면 뜻풀이도 사라짐',!!again&&!await tip(),{again});
+    });
+    await run('작은 글자를 가리켜도 색과 뜻풀이가 남음',async name=>{
+      // 목록의 한 줄에 마우스를 올리면 그 줄의 바탕이 밝아지는 화면. 화살표가 글자를 가린 채로 다시 읽게 된다.
+      const list=[];for(let i=0;i<N;i++){await quietScreen();const size=[15,17,20][i%3],row=[pickWord(i),pickWord(i+4),pickWord(i+9),pickWord(i+13)].join(' ')+' 차례',y=Math.round(between(200,H-300));
+        const box=await put('a',row,{x:300,y,size});await wait(1500);
+        const k=1+i%3,head=row.split(' ').slice(0,k).join(' ').length+1,word=row.split(' ')[k],W1=(box[2]-box[0])/row.length,px=(300+(head+word.length*.55)*W1),py=y+size*.7;
+        mouse(px*ratio,py*ratio);await wait(180);await js(`made.get('a').style.background='#dfeaff'`);
+        let tip=0;const t0=Date.now();while(Date.now()-t0<2600){if((await report())?.tip)tip++;await wait(60)}
+        const r=await report(),l=r.lines.find(l=>l.box[1]<(y+size)*ratio&&l.box[3]>y*ratio),spot=l?.spots?.some(b=>b[0]-4<=px*ratio&&b[2]+4>=px*ratio);
+        list.push({word,note:size+(spot?'':' 색 없음')+(tip?'':' 뜻풀이 없음'),ms:spot&&tip?tip:null})}
+      tally(name,list);
     });
     code=steps.every(s=>s.ok)?0:1;
   }catch(e){say('시험 중 오류',false,{error:String(e?.stack??e).slice(0,600)})}

@@ -64,7 +64,7 @@ async function work(){
     const px=new Uint8Array(job.pixels.buffer??job.pixels,job.pixels.byteOffset??0,w*h*4),t0=performance.now();
     let cut=false,count=0,lost=false,failed=false;
     if(!job.dead)try{
-      brain.forget(id,dirty,job.drop);
+      brain.forget(id,dirty,job.drop);if(job.sheer)brain.strip(id,job.worn,px,w,h,[x,y]);
       const old=brain.screen(id).lines.filter(l=>overlap(l.box,[x,y,x+w,y+h])),seen=dirty.map(d=>[d[0]-x,d[1]-y,d[2]-x,d[3]-y]);
       const result=await reader.look(px,w,h,{
         scale:job.scale,stop:()=>lost=job.dead||!job.force&&job.gone.length>0&&covered(job.gone,dirty)>.5,
@@ -84,8 +84,8 @@ async function work(){
           });
           if(!fresh.length)return;
           count+=fresh.length;
-          const gone=brain.add(id,fresh,px,w,h,[x,y],job.id),r=brain.paint(id,{sheer:job.sheer});
-          tell({lines:r.lines,gone:[...gone,...r.gone],sheer:job.sheer});
+          const gone=brain.add(id,fresh,px,w,h,[x,y],job),r=brain.paint(id,{sheer:job.sheer});
+          tell({lines:r.lines,gone:[...gone,...r.gone]});
         }});
       if(result===null)lost=true;
     }catch(e){failed=true;post({note:'읽기 오류: '+String(e?.stack??e).slice(0,400)})}

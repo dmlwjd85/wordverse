@@ -7,29 +7,16 @@ let live=false,era=-1;
 const part=(s,h,o)=>Bichum.part(s,h,o);
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 
-/** 글줄 하나를 그린다. 화소는 읽는 쪽(ink.js)이 원래 굵기 그대로 물들여 보낸 것이다. */
-function draw(line,still){
+/** 글줄 하나를 그린다. 그림은 읽는 쪽(ink.js)이 원래 굵기 그대로 물들여 보낸 것이다. */
+function draw(line){
   // 같은 줄을 다시 그릴 때는 가려져 있던 것은 가린 채로 둔다
-  const hidden=lines.get(line.id)?.canvas.hidden??!!line.shaken;remove(line.id);
-  const glyphs=line.marks.flatMap(m=>m.glyphs);if(!glyphs.length)return;
-  const rise=g=>g.star?Math.max(6,Math.min(g.w*.34,g.h*.33))+2:0;
-  const l=Math.floor(Math.min(...glyphs.map(g=>g.x)))-1,t=Math.floor(Math.min(...glyphs.map(g=>g.y-rise(g))))-1,r=Math.ceil(Math.max(...glyphs.map(g=>g.x+g.w)))+1,b=Math.ceil(Math.max(...glyphs.map(g=>g.y+g.h)))+1;
-  const c=document.createElement('canvas');c.width=r-l;c.height=b-t;c.style.left=l+'px';c.style.top=t+'px';c.hidden=hidden;if(still)c.style.animation='none';
-  const g=c.getContext('2d'),all=g.createImageData(c.width,c.height),to=new Uint32Array(all.data.buffer);
-  for(const v of glyphs){
-    const from=new Uint32Array(v.pixels.buffer,v.pixels.byteOffset,v.w*v.h);
-    for(let y=0,i=0;y<v.h;y++)for(let x=0,o=(v.y-t+y)*c.width+v.x-l;x<v.w;x++,i++,o++)if(from[i])to[o]=from[i];
-  }
-  g.putImageData(all,0,0);
-  for(const v of glyphs)if(v.star){
-    const size=Math.max(5,Math.min(v.w*.34,v.h*.33));
-    g.font='bold '+size+'px "Segoe UI Symbol","Noto Sans Symbols2",sans-serif';g.textAlign='center';g.textBaseline='bottom';
-    g.fillStyle=v.starColour;g.fillText(v.star,v.x-l+v.w/2,Math.max(size,v.y-t-1),v.w);
-  }
+  const hidden=lines.get(line.id)?.canvas.hidden??!!line.shaken,{x,y,w,h,data,shift}=line.image;remove(line.id);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.style.left=x+'px';c.style.top=y+'px';c.hidden=hidden;
+  if(shift)c.style.animation='none';             // 색이 화면 그림에 함께 잡히는 컴퓨터에서는 서서히 나타나면 안 된다
+  c.getContext('2d').putImageData(new ImageData(data,w,h),0,0);
   ink.append(c);
-  // cores: 색이 실제로 놓인 자리. 여기가 바뀔 때만 색을 가린다.
-  const cores=line.marks.map(m=>[m.box[0],Math.min(...m.glyphs.map(g=>g.y-rise(g))),m.box[2],m.box[3]]);
-  lines.set(line.id,{canvas:c,marks:line.marks,box:[l,t,r,b],cores});
+  lines.set(line.id,{canvas:c,marks:line.marks,box:[x,y,x+w,y+h]});
+  return [line.id,[Math.min(x,line.box[0]),Math.min(y,line.box[1]),Math.max(x+w,line.box[2]),Math.max(y+h,line.box[3])],line.marks.map(m=>m.core),hidden,shift];
 }
 function remove(id){const v=lines.get(id);if(!v)return false;v.canvas.remove();lines.delete(id);return true}
 function clear(){for(const id of [...lines.keys()])remove(id);ink.replaceChildren();quiet()}
@@ -45,8 +32,7 @@ addEventListener('message',e=>{
     if(m.lines){
       if(!live||m.era<era)return;                     // 꺼졌거나 지난 차례의 글자
       if(m.era>era){clear();era=m.era}
-      const off=(m.gone||[]).filter(remove),on=[];
-      for(const line of m.lines){draw(line,m.sheer);const v=lines.get(line.id);if(v)on.push([line.id,[Math.min(v.box[0],line.box[0]),Math.min(v.box[1],line.box[1]),Math.max(v.box[2],line.box[2]),Math.max(v.box[3],line.box[3])],v.cores,v.canvas.hidden]);else off.push(line.id)}
+      const off=(m.gone||[]).filter(remove),on=m.lines.map(draw);
       if(on.length||off.length)ports.eye?.postMessage({on,off,era});
       bichum.say('ink',{lines:lines.size,words:[...lines.values()].reduce((n,v)=>n+v.marks.length,0)});
     }
@@ -56,8 +42,8 @@ addEventListener('message',e=>{
   };
   p.start?.();
 });
-/** 화면의 실제 화소에 맞춘다. 그림을 원래 크기로 받았으면(native) 이 창의 배율만 보면 된다. */
-function fit([w,,native]){ratio=native?1/devicePixelRatio:innerWidth/w;ink.style.transform='scale('+ratio+')'}
+/** 화면의 실제 화소에 맞춘다. 그림을 원래 크기로 받았으면(native) 이 창의 배율만 보면 된다. 그때는 점과 점이 꼭 맞으므로 이웃 점과 섞지 않는다(exact). */
+function fit([w,,native]){ratio=native?1/devicePixelRatio:innerWidth/w;ink.style.transform='scale('+ratio+')';ink.className=native?'exact':''}
 
 const node=(parent,tag,cls,text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=text;parent.append(n);return n};
 /** 뜻 카드 */

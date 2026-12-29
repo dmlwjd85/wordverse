@@ -26,6 +26,7 @@ export default async t=>{
     result.display=t.screen.getPrimaryDisplay();
     const page=new BrowserWindow({fullscreen:true,frame:false,show:true,backgroundColor:'#fff',webPreferences:{sandbox:true}});
     await page.loadFile(here('pages/check.html'));page.moveTop();
+    await wait(700);const paper=colour(await shot('처음'));                        // 색을 올리기 전의 화면. 윈도우 글자는 가장자리에 옅은 색이 있어 0이 아니다
     const ready=await until(()=>t.state().ready||t.state().failed,60000);
     say('읽기 준비',!!ready&&!t.state().failed,{ms:Date.now()-t0,failed:t.state().failed});
     const read=()=>events.filter(e=>e.name==='eye-read');
@@ -51,11 +52,11 @@ export default async t=>{
     say('공유할 때도 되풀이해 읽거나 깜빡이지 않음',read().length-m<=1&&flicker()-f1<=1,{again:read().length-m,flicker:flicker()-f1});
     // 끄면 화면에서 색이 정말 사라지는지, 색칠한 글자가 원래보다 두껍지 않은지: 끈 뒤의 사진과 견준다
     t.toggle(false,true);await wait(2400);const after=colour(await shot('끈뒤')),gone=!main().glass.isVisible();
-    say('끄면 화면에서 색이 사라짐',gone&&after<=(isWin?plain:0)+20,{사진의색:after,켰을때:shared,평소:plain,창감춤:gone});
+    say('끄면 화면에서 색이 사라짐',gone&&after<=paper+20,{사진의색:after,켰을때:shared,켜기전:paper,창감춤:gone});
     const some=await page.webContents.executeJavaScript(`(()=>{const n=document.getElementById('t').firstChild,out=[];for(const w of ['수를','구하려고','주를']){const i=n.data.indexOf(w),r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect();out.push([b.left,b.top,b.right,b.bottom].map(v=>v*devicePixelRatio))}return out})()`);
     const bare=nativeImage.createFromPath(path.join(out,'끈뒤.png')).toBitmap(),ink=(px,[l,t,r,b])=>{const at=(x,y)=>(y*size.width+x)*4,p=at(Math.round(l*k)-1,Math.round(t*k)+2);let n=0;for(let y=Math.round(t*k);y<b*k;y++)for(let x=Math.round(l*k)-2;x<r*k+2;x++){const o=at(x,y);if(Math.abs(px[o]-px[p])+Math.abs(px[o+1]-px[p+1])+Math.abs(px[o+2]-px[p+2])>70)n++}return n};
     const thick=some.map(b=>+(ink(bits,b)/ink(bare,b)).toFixed(2));
-    say('원래 굵기 그대로',thick.every(v=>v>.75&&v<1.1),{원래의몇배:thick});
+    say('원래 굵기 그대로',thick.every(v=>v>.75&&v<1.08),{원래의몇배:thick});
     t.set('share',false);t.toggle(true,true);await until(async()=>(await report())?.lines.length>=first.lines.length,12000);await wait(1500);
     {const again=colour(await shot('다시켠뒤'));say('다시 켜도 화면 사진에 색이 잡히지 않음',!isWin||again<=plain+20,{다시켠뒤:again,평소:plain})}
     // 쪽 넘김
