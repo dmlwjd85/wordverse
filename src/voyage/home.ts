@@ -126,6 +126,7 @@ export class VoyageHome {
   private welcomed = false;
 
   private deps: Deps;
+  private telling = false; // 말풍선이 지금 뜻의 낱말을 풀이하는 중
   private constructor(deps: Deps) {
     this.deps = deps;
     const { host, before } = deps;
@@ -385,6 +386,9 @@ export class VoyageHome {
     const spot = list?.[i];
     if (!list || !spot || (!fresh && this.sea.docked !== char)) return;
     window.clearTimeout(this.timer);
+    // 앞 뜻의 낱말 풀이가 새 뜻 옆에 남으면 헷갈리므로 말풍선을 먼저 거둔다.
+    if (this.telling) this.sea.hush();
+    this.telling = false;
     this.index = i;
     this.items = this.wordsFor(spot);
     this.told = 0;
@@ -451,7 +455,10 @@ export class VoyageHome {
       if (i === k && b.parentElement) reveal(b.parentElement, b as HTMLElement);
     });
     this.frame(item);
-    if (item.meaning) this.speak(tell(item.text, item.meaning), 2.6);
+    if (item.meaning) {
+      this.speak(tell(item.text, item.meaning), 2.6);
+      this.telling = true;
+    }
     playSound('coin');
   }
   /** 소개하는 낱말의 그림을 사진처럼 끼운다. 그림이 없는 낱말은 큰 글자로 보여 준다. */
@@ -471,6 +478,7 @@ export class VoyageHome {
     this.sea.hush();
   }
   private speak(text: string, seconds?: number) {
+    this.telling = false;
     this.sea.say(text, seconds);
   }
   private paint(el: HTMLElement, char: string, i: number) {
