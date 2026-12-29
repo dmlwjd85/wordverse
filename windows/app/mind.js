@@ -46,62 +46,66 @@ const outs=new Map();              // 화면마다 그리는 창으로 가는 �
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 const area=r=>Math.max(0,r[2]-r[0])*Math.max(0,r[3]-r[1]);
 const shared=(a,b)=>area([Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])]);
-/** 네모들이 덮는 넓이의 비율 (같은 자리가 여러 번 바뀌어도 한 번만 센다) */
-function covered(rects,[l,t,r,b]){
-  const nx=32,ny=Math.max(4,Math.round(32*(b-t)/(r-l))),on=new Uint8Array(nx*ny);let n=0;
-  for(const q of rects)for(let y=Math.max(0,Math.floor((q[1]-t)/(b-t)*ny));y<Math.min(ny,Math.ceil((q[3]-t)/(b-t)*ny));y++)for(let x=Math.max(0,Math.floor((q[0]-l)/(r-l)*nx));x<Math.min(nx,Math.ceil((q[2]-l)/(r-l)*nx));x++)if(!on[y*nx+x]){on[y*nx+x]=1;n++}
-  return n/on.length;
+/** 읽으려던 자리(targets) 가운데 그사이 바뀐 넓이의 비율. 옆에서 영상이 돌아도 읽으려던 글이 그대로면 0이다. */
+function covered(rects,targets){
+  let n=0,all=0;
+  for(const [l,t,r,b] of targets){
+    const near=rects.filter(q=>overlap(q,[l,t,r,b])),sx=Math.max(8,(r-l)/24),sy=Math.max(8,(b-t)/24);
+    for(let y=t+sy/2;y<b;y+=sy)for(let x=l+sx/2;x<r;x+=sx){all+=sx*sy;if(near.some(q=>x>=q[0]&&x<q[2]&&y>=q[1]&&y<q[3]))n+=sx*sy}
+  }
+  return all?n/all:0;
 }
-const jobs=[];let busy=false;
+const jobs=[];let busy=false,current=null;
 
-function show(id,extra={}){
-  const r=brain.paint(id);
-  if(r.lines.length||r.gone.length||extra.gone?.length)outs.get(id)?.postMessage({lines:r.lines,gone:[...r.gone,...(extra.gone||[])]});
-  return r;
-}
 async function work(){
   if(busy)return;busy=true;
   while(jobs.length){
-    const job=jobs.shift(),{screen:id,rect:[x,y],w,h,dirty,port}=job;
+    const job=current=jobs.shift(),{screen:id,rect:[x,y],w,h,dirty,port}=job,tell=m=>outs.get(id)?.postMessage({...m,era:job.era});
     const px=new Uint8Array(job.pixels.buffer??job.pixels,job.pixels.byteOffset??0,w*h*4),t0=performance.now();
-    let cut=false,count=0,lost=false;
-    try{
-      const stale=brain.forget(id,dirty);if(stale.length)outs.get(id)?.postMessage({lines:[],gone:stale});
-      const s=brain.screen(id),old=s.lines.filter(l=>overlap(l.box,[x,y,x+w,y+h]));
-      const seen=dirty.map(d=>[d[0]-x,d[1]-y,d[2]-x,d[3]-y]);
+    let cut=false,count=0,lost=false,failed=false;
+    if(!job.dead)try{
+      brain.forget(id,dirty,job.drop);
+      const old=brain.screen(id).lines.filter(l=>overlap(l.box,[x,y,x+w,y+h])),seen=dirty.map(d=>[d[0]-x,d[1]-y,d[2]-x,d[3]-y]);
       const result=await reader.look(px,w,h,{
-        scale:job.scale,stop:()=>lost=job.dead||job.gone.length>0&&covered(job.gone,[x,y,x+w,y+h])>.35,
+        scale:job.scale,stop:()=>lost=job.dead||!job.force&&job.gone.length>0&&covered(job.gone,dirty)>.5,
         // 이미 읽은 줄과 같은 자리이고 바뀌지 않았으면 다시 읽지 않는다
         skip:box=>{
           const b=[box[0]+x,box[1]+y,box[2]+x,box[3]+y];
+          if(job.hide?.some(r=>shared(r,b)>area(b)*.7))return true;      // 우리 단추에 적힌 글
           if(box[1]<=1&&y>0||box[3]>=h-1&&y+h<job.H){if(seen.some(d=>overlap(d,box)))cut=true;return true}
           return !seen.some(d=>overlap(d,box))&&old.some(l=>shared(l.box,b)>area(l.box)*.6);
         },
         part:async rows=>{
-          const fresh=rows.filter(r=>!job.gone.some(g=>overlap(g,[r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y])));
-          if(!fresh.length||job.dead)return;
+          if(job.dead)return;
+          // 읽는 사이에 바뀐 자리의 줄은 가린 채로 넘긴다. 화면이 제자리로 돌아오면(잠깐 바뀐 것) eye가 다시 보여 준다.
+          const fresh=rows.filter(r=>{
+            const b=[r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y];r.shaken=job.gone.some(g=>overlap(g,b));
+            return !r.shaken||seen.some(d=>overlap(d,r.box));
+          });
+          if(!fresh.length)return;
           count+=fresh.length;
-          brain.add(id,fresh,px,w,h,[x,y]);show(id);
+          const gone=brain.add(id,fresh,px,w,h,[x,y],job.id),r=brain.paint(id,{sheer:job.sheer});
+          tell({lines:r.lines,gone:[...gone,...r.gone],sheer:job.sheer});
         }});
       if(result===null)lost=true;
-    }catch(e){post({note:'읽기 오류: '+String(e?.stack??e).slice(0,400)})}
-    port.postMessage({done:job.id,ms:Math.round(performance.now()-t0),count,cut:cut&&!lost,lost});
+    }catch(e){failed=true;post({note:'읽기 오류: '+String(e?.stack??e).slice(0,400)})}
+    if(!lost&&!failed&&!job.dead){const gone=brain.finish(id);tell({lines:[],gone,done:[x,y,x+w,y+h]})}
+    port.postMessage({done:job.id,ms:Math.round(performance.now()-t0),count,cut:cut&&!lost,lost:lost||failed});
   }
-  busy=false;
+  current=null;busy=false;
 }
 function attach(id,port){
+  const mine=()=>[...jobs,...(current?[current]:[])].filter(j=>j.screen===id);
   port.on('message',({data:m})=>{
-    if(m.region){const job={...m.region,screen:id,port,gone:[]};jobs.push(job);ready.then(work)}
-    // 읽는 사이에 바뀐 자리: 그 자리의 결과는 버린다
-    else if(m.cancel){for(const j of [...jobs,...(current?[current]:[])])if(j.screen===id)j.gone.push(...m.cancel)}
+    if(m.region){jobs.push({...m.region,screen:id,port,gone:[]});ready.then(work)}
+    // 읽는 사이에 바뀐 자리
+    else if(m.cancel){for(const j of mine())for(const r of m.cancel)if(!j.gone.some(g=>g[0]<=r[0]&&g[1]<=r[1]&&g[2]>=r[2]&&g[3]>=r[3]))j.gone.push(r)}
     // 쪽이 넘어갔다: 앞쪽의 글을 옅은 문맥으로 남겨 둔다
     else if(m.turn&&brain){const s=brain.screen(id);brain.turn(id,s.lines.map(l=>l.letters.map(g=>g.c).join('')).join('\n'))}
-    else if(m.clear){for(const j of [...jobs,...(current?[current]:[])])if(j.screen===id)j.dead=true;brain?.clear(id)}
+    else if(m.clear){for(const j of mine())j.dead=true;brain?.clear(id)}
   });
   port.start();
 }
-let current=null;
-{const shift=jobs.shift.bind(jobs);jobs.shift=()=>current=shift()}
 
 process.parentPort.on('message',e=>{
   const m=e.data;

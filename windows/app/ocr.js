@@ -53,19 +53,45 @@ export function findRows(map,W,H,w,h,{ink=.2,sure=.4,grow=1.4}={}){
   return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
 }
 
+/**
+ * 한 줄인데 갈라져 나온 상자들을 잇는다. 모눈이나 줄 공책 위의 글은 선이 지나는 자리에서 낱말이 둘로 갈라진다.
+ * 상자는 글자보다 넉넉하게 넓혀 두었으므로, 같은 줄에서 서로 겹치거나 맞닿았으면 띄어쓰기 하나보다 가까운 것이다.
+ */
+export function join(boxes,tone){
+  const out=[];
+  for(const b of boxes.slice().sort((a,b)=>a[0]-b[0])){
+    const h=b[3]-b[1],a=out.findLast(a=>{
+      const k=a[3]-a[1],low=Math.min(h,k),gap=b[0]-a[2];
+      return gap<low*.06&&b[2]>a[2]&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>low*.62&&Math.max(h,k)<low*1.75&&Math.abs(tone(a)-tone(b))<22;
+    });
+    if(a){a[1]=Math.min(a[1],b[1]);a[2]=b[2];a[3]=Math.max(a[3],b[3])}else out.push(b.slice());
+  }
+  return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+
 const lum=(px,p)=>(px[p]*3+px[p+1]*6+px[p+2])/10;
 
+/** 네모 안에서 가장 흔한 밝기 = 바탕색의 밝기 */
+export function ground(px,w,[l,t,r,b]){
+  l=Math.floor(l);t=Math.floor(t);r=Math.ceil(r);b=Math.ceil(b);
+  const hist=new Uint32Array(26);
+  for(let y=t;y<b;y+=Math.max(1,(b-t)>>4))for(let x=l;x<r;x+=2)hist[(lum(px,(y*w+x)*4)/10)|0]++;
+  let top=0;for(let i=1;i<26;i++)if(hist[i]>hist[top])top=i;
+  return top*10+5;
+}
 /** 글줄의 바탕색 밝기와 세로줄마다의 획의 양 */
 export function columns(px,w,[l,t,r,b]){
   l=Math.floor(l);t=Math.floor(t);r=Math.ceil(r);b=Math.ceil(b);
-  const n=r-l,hist=new Uint32Array(26);
-  for(let y=t;y<b;y+=Math.max(1,(b-t)>>4))for(let x=l;x<r;x+=2)hist[(lum(px,(y*w+x)*4)/10)|0]++;
-  let top=0;for(let i=1;i<26;i++)if(hist[i]>hist[top])top=i;
-  const bg=top*10+5;let far=0;
+  const n=r-l,bg=ground(px,w,[l,t,r,b]);let far=0;
   for(let y=t;y<b;y+=2)for(let x=l;x<r;x+=2)far=Math.max(far,Math.abs(lum(px,(y*w+x)*4)-bg));
-  const cut=Math.max(26,far*.3),ink=new Uint16Array(n);
-  for(let y=t;y<b;y++)for(let x=0,p=(y*w+l)*4;x<n;x++,p+=4)if(Math.abs(lum(px,p)-bg)>cut)ink[x]++;
-  return {l,t,r,b,bg,dark:bg<118,far,ink};
+  const cut=Math.max(26,far*.3),ink=new Uint16Array(n),bars=[],long=Math.max(40,(b-t)*1.8);
+  for(let y=t;y<b;y++)for(let x=0,p=(y*w+l)*4,run=0;x<=n;x++,p+=4){
+    if(x<n&&Math.abs(lum(px,p)-bg)>cut){run++;continue}
+    // 글자 몇 개를 가로지르는 긴 줄은 밑줄이다. 획으로 세면 띄어 쓴 자리가 메워진다.
+    if(run>long)bars.push([y-t,x-run,x]);else for(let k=x-run;k<x;k++)ink[k]++;
+    run=0;
+  }
+  return {l,t,r,b,bg,dark:bg<118,far,ink,bars};
 }
 
 /** 글줄에서 획이 있는 네모와 그 그림의 지문. 화면을 밀어 올려도 같은 글줄은 같은 지문이 나온다. */
@@ -190,12 +216,12 @@ export async function createReader({ort,find,read,letters,threads=2}){
     const W=Math.max(32,Math.ceil(w*scale/32)*32),H=Math.max(32,Math.ceil(h*scale/32)*32);
     const map=await run(finder,shrink(px,w,h,W,H),[1,3,H,W]);
     if(stop())return null;
-    const all=findRows(map.data,W,H,w,h).filter(b=>!skip(b)).map(box=>columns(px,w,box)).filter(c=>c.far>34),done=[],rows=[],again=[];
+    const all=join(findRows(map.data,W,H,w,h),b=>ground(px,w,b)).filter(b=>!skip(b)).map(box=>columns(px,w,box)).filter(c=>c.far>34),done=[],rows=[],again=[];
     for(const col of all){
       const id=print(px,w,col),old=id&&book.get(id.key);col.id=id;
       if(!old){rows.push(col);continue}
       book.delete(id.key);book.set(id.key,old);
-      again.push({box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,letters:old.map(g=>({...g,l:g.l+id.left,r:g.r+id.left}))});
+      again.push({box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,letters:old.map(g=>({...g,l:g.l+id.left,r:g.r+id.left}))});
     }
     const known=again.filter(v=>v.letters.length);
     done.push(...known);if(part&&known.length)await part(known);
@@ -218,7 +244,7 @@ export async function createReader({ort,find,read,letters,threads=2}){
         const list=parts[i].sort((a,b)=>a.box[0]-b.box[0]).filter(p=>p.letters.length),row=[];
         list.forEach((p,k)=>{if(k)row.push({c:' ',sure:1,l:p.box[0],r:p.box[0]});row.push(...place(p.letters,p.box,col))});
         if(col.id){book.set(col.id.key,row.map(g=>({c:g.c,sure:g.sure,l:g.l-col.id.left,r:g.r-col.id.left})));if(book.size>900)book.delete(book.keys().next().value)}
-        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,letters:row};
+        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,letters:row};
       }).filter(v=>v.letters.length);
       done.push(...ready);
       if(part&&ready.length)await part(ready);

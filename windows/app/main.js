@@ -34,6 +34,17 @@ const active=()=>conf.on&&!paused&&mindReady;
 const web=extra=>({preload:here('link.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,spellcheck:false,devTools:!!test,backgroundThrottling:false,...extra});
 const send=(w,name,value)=>{if(w&&!w.isDestroyed())w.webContents.send('hear',name,value)};
 const both=(name,value)=>{for(const v of views.values())send(v.glass,name,value)};
+/** 색을 올려도 되는지를 유리창에 직접 알린다. 꺼짐을 들은 창은 모두 지우고, 늦게 온 글자도 그리지 않는다. */
+const light=(v,on)=>{if(v.live!==on){v.live=on;send(v.glass,'live',on)}};
+/** 꺼 둔 동안에는 유리창 자체를 감춘다. linger: 안내 글(비춤 끔)이 보이는 동안 기다릴 시간 */
+function curtain(v,linger=0){
+  clearTimeout(v.hiding);const g=v.glass;
+  if(!v.drawn||g.isDestroyed())return;
+  if(!conf.on){v.hiding=setTimeout(()=>{if(!conf.on&&!g.isDestroyed())g.hide()},linger+300);return}
+  if(g.isVisible())return;
+  g.setBounds(v.bounds);g.showInactive();
+  g.setAlwaysOnTop(true,'screen-saver');g.setIgnoreMouseEvents(true);if(hidable)g.setContentProtection(!conf.share);
+}
 
 function startMind(){
   mindReady=false;failed='';
@@ -47,12 +58,12 @@ function startMind(){
     log('일꾼 끝',code);mindReady=false;
     if(quitting)return;
     // 뜻밖에 멈추면 잠시 뒤 다시 시작한다. 되풀이되면 그만둔다.
-    crashes=[...crashes.filter(t=>Date.now()-t<60000),Date.now()];
-    if(crashes.length<4)setTimeout(()=>{startMind();for(const id of [...views.keys()])close(id);sync()},700);
+    if(!often())setTimeout(()=>{startMind();for(const id of [...views.keys()])close(id);sync()},700);
     else{failed='읽기 기능이 자꾸 멈춥니다. 프로그램을 다시 켜 주세요.';refresh()}
   });
 }
 let crashes=[];
+const often=()=>{crashes=[...crashes.filter(t=>Date.now()-t<60000),Date.now()];return crashes.length>3};
 async function sourceOf(display){
   const list=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:0,height:0}});
   const all=screen.getAllDisplays();
@@ -65,15 +76,17 @@ function open(display){
   glass.setAlwaysOnTop(true,'screen-saver');glass.setIgnoreMouseEvents(true);glass.setVisibleOnAllWorkspaces?.(true,{visibleOnFullScreen:true});
   if(hidable)glass.setContentProtection(!conf.share);
   const eye=new BrowserWindow({show:false,width:300,height:200,skipTaskbar:true,title:'비춤 보기',webPreferences:web()});
-  const v={id,display,glass,eye,on:false,got:{}};views.set(id,v);
+  const v={id,display,glass,eye,on:false,live:false,got:{},bounds:{x,y,width,height}};views.set(id,v);
+  // 창이 뜻밖에 멈추면 색이 그대로 굳어 남을 수 있다. 창을 새로 만든다.
+  for(const w of [glass,eye])w.webContents.on('render-process-gone',(_,why)=>{log('창 멈춤',id,why.reason);if(!quitting&&views.get(id)===v&&!often()){close(id);setTimeout(sync,400)}});
   if(test)for(const w of [glass,eye])w.webContents.on('console-message',e=>log('창 말',w.title,e.message,e.sourceId,e.lineNumber));
   glass.loadFile(here('glass.html'));eye.loadFile(here('eye.html'));
-  glass.once('ready-to-show',()=>{if(!glass.isDestroyed()){glass.setBounds({x,y,width,height});glass.showInactive()}});
+  glass.once('ready-to-show',()=>{v.drawn=true;curtain(v)});
   glass.on('close',e=>{if(!quitting&&views.get(id)===v)e.preventDefault()});
 }
 function close(id){
   const v=views.get(id);if(!v)return;
-  views.delete(id);mind?.postMessage({close:id});
+  clearTimeout(v.hiding);views.delete(id);mind?.postMessage({close:id});
   v.eye.destroy();v.glass.destroy();
 }
 /** 창과 일꾼 사이의 길을 놓는다 */
@@ -98,18 +111,18 @@ async function sync(){
     if(!v.wired){wire(v);continue}
     const want=active();
     if(want&&!v.on){
-      v.on=true;
+      v.on=true;light(v,true);
       v.source=await sourceOf(v.display);
       if(!v.on||v.eye.isDestroyed())continue;
       send(v.eye,'watch',watchConf(v));
       setTimeout(()=>{if(v.on&&!v.eye.isDestroyed())v.eye.webContents.executeJavaScript('globalThis.__start()',true).catch(e=>lost(v,String(e)))},30);
-    }else if(!want&&v.on){v.on=false;send(v.eye,'rest')}
+    }else if(!want){light(v,false);if(v.on){v.on=false;send(v.eye,'rest')}}
   }
 }
 /** 화면을 받지 못하면 조금씩 늦춰 가며 다시 해 본다. 되풀이되면 알려 준다. */
 function lost(v,why=''){
   if(!v.on)return;
-  log('화면 끊김',v.id,why);v.on=false;v.lost=(v.lost||0)+1;
+  log('화면 끊김',v.id,why);v.on=false;light(v,false);v.lost=(v.lost||0)+1;
   if(v.lost>2&&!blind){blind=true;refresh()}
   setTimeout(sync,Math.min(15000,500*2**v.lost));
 }
@@ -119,6 +132,7 @@ function screensChanged(){clearTimeout(rebuild);rebuild=setTimeout(()=>{for(cons
 /* ── 켜기·끄기 ── */
 function toggle(on=!conf.on,quiet=false){
   conf.on=on;save();refresh();
+  for(const v of views.values())curtain(v,quiet?0:1500);
   if(!quiet)both('toast',on?(mindReady?'비춤 켬':'비춤 준비 중…'):'비춤 끔');
 }
 function refresh(){sync();menu();tellBubble();tellPanel()}
@@ -284,8 +298,9 @@ app.whenReady().then(()=>{
     for(const v of views.values()){
       const at=v.display.id===d.id?[p.x-d.bounds.x,p.y-d.bounds.y]:null;
       if(conf.card)send(v.glass,'point',at);
-      if(at&&v.on)send(v.eye,'point',at);
+      if(v.on&&(at||v.pointed))send(v.eye,'point',at);
+      v.pointed=!!at;
     }
-  },70);
+  },40);
   if(test)import(process.env.BICHUM_TEST).then(m=>m.default({app,views,send,conf,set,toggle,setArea,again,state,ipcMain,screen,openPanel,pick})).catch(e=>console.log('시험 오류',e));
 });

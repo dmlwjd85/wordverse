@@ -1,0 +1,197 @@
+// 새로 나타난 글자를 놓치지 않는지, 끈 뒤에 글자가 남지 않는지, 뜻풀이가 그대로 있는지 되풀이해 본다.
+//   BICHUM_TEST=이 파일 BICHUM_OUT=결과 폴더 (BICHUM_ONLY=이름,이름 BICHUM_GHOST=1: 우리 색이 화면 그림에 잡히지 않는 윈도우처럼)
+import {BrowserWindow} from 'electron';
+import {spawn,execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const here=p=>fileURLToPath(new URL(p,import.meta.url)),out=process.env.BICHUM_OUT||here('run'),win=process.platform==='win32';
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),only=(process.env.BICHUM_ONLY||'').split(',').filter(Boolean);
+// 늘 한자어인 낱말들 (가만히 있는 화면에서 모두 칠해지는 것만)
+const WORDS=['문화유산','식물','조사','온도','실험','관찰','지역','원주율','자석','전기','민주주의','환경','우주','태양','역사','경제','도형','계산','사회','과학','미술','체육','음악','학교','세계','국가','정부','선거','시장','생산'];
+let seed=+process.env.BICHUM_SEED||7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff},between=(a,b)=>a+(b-a)*rnd();
+
+/** 마우스를 옮긴다 */
+let shell;
+function mouse(x,y){
+  if(!win){execFileSync('xdotool',['mousemove',String(Math.round(x)),String(Math.round(y))]);return}
+  if(!shell){shell=spawn('powershell',['-NoLogo','-NoProfile','-Command','-'],{stdio:['pipe','ignore','ignore']});shell.stdin.write('Add-Type -TypeDefinition \'using System.Runtime.InteropServices;public class M{[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();}\';[M]::SetProcessDPIAware()|Out-Null\n')}
+  shell.stdin.write(`[M]::SetCursorPos(${Math.round(x)},${Math.round(y)})|Out-Null\n`);
+}
+export default async t=>{
+  fs.mkdirSync(out,{recursive:true});
+  const steps=[],events=[];const say=(name,ok,more={})=>{steps.push({name,ok,...more});console.log((ok?'PASS ':'FAIL ')+name+' '+JSON.stringify(more))};
+  t.ipcMain.on('say',(e,name,value)=>events.push({name,value,at:Date.now()}));
+  const view=()=>[...t.views.values()].find(v=>v.display.id===t.screen.getPrimaryDisplay().id);
+  if(process.env.BICHUM_GHOST&&!win){                             // 우리 색을 화면에서 숨긴다
+    const hide=()=>{for(const v of t.views.values())if(!v.ghost){v.ghost=true;const id=v.glass.getNativeWindowHandle().readUInt32LE(0);const f=()=>{try{execFileSync('xprop',['-id',String(id),'-f','_NET_WM_WINDOW_OPACITY','32c','-set','_NET_WM_WINDOW_OPACITY','0'])}catch{}};f();v.glass.on('show',f);setTimeout(f,300)}};
+    hide();setInterval(hide,200);
+  }
+  const page=new BrowserWindow({fullscreen:true,frame:false,show:true,backgroundColor:'#fffdf6',webPreferences:{sandbox:true,backgroundThrottling:false}});
+  await page.loadFile(here('pages/fresh.html'));page.moveTop();
+  const js=code=>page.webContents.executeJavaScript(code),d=t.screen.getPrimaryDisplay(),ratio=d.scaleFactor,W=d.size.width,H=d.size.height;
+  const put=(id,text,o)=>js(`put(${JSON.stringify(id)},${JSON.stringify(text)},${JSON.stringify(o)})`);
+  const report=async()=>{const from=events.length;t.send(view().glass,'report');for(let i=0;i<80;i++){await wait(12);const e=events.slice(from).find(e=>e.name==='report');if(e)return e.value}return null};
+  const hiddenOf=()=>view().glass.webContents.executeJavaScript(`[...document.querySelectorAll('#ink canvas')].filter(c=>c.hidden).map(c=>c.style.left+','+c.style.top)`);
+  /** 그 자리에 그 낱말이 칠해져 있는지 (box: 화면 배율 전의 자리) */
+  const lit=async(word,box)=>{
+    const r=await report(),off=new Set(await hiddenOf());if(!r)return false;
+    const [l,t0,r0,b]=box.map(v=>v*ratio);
+    return r.lines.some(v=>!off.has(v.box[0]+'px,'+v.box[1]+'px')&&v.box[0]<r0&&v.box[2]>l&&v.box[1]<b&&v.box[3]>t0&&v.words.some(w=>w.split(':')[0]===word||w.split(':')[0].includes(word)||word.includes(w.split(':')[0])));
+  };
+  const catchIt=async(word,box,ms)=>{const t0=Date.now();while(Date.now()-t0<ms){if(await lit(word,box))return Date.now()-t0;await wait(40)}return null};
+  const quietScreen=async()=>{await js('wipeAll();play(null)');mouse(W*ratio-6,H*ratio-6);await wait(700)};
+  const place=size=>({x:Math.round(between(80,W-420)),y:Math.round(between(60,H-160)),size});
+  const sizes=[20,26,34,48,64];
+  const tally=(name,list,more={})=>{const got=list.filter(v=>v.ms!=null),s=got.map(v=>v.ms).sort((a,b)=>a-b);say(name,got.length===list.length,{caught:got.length+'/'+list.length,ms:s.length?[s[0],s[s.length>>1],s.at(-1)]:[],missed:list.filter(v=>v.ms==null).map(v=>v.word+(v.note?'('+v.note+')':'')),...more})};
+  const run=async(name,f)=>{if(only.length&&!only.includes(name))return;try{await f(name)}catch(e){say(name,false,{error:String(e?.stack??e).slice(0,400)})}};
+  const N=+process.env.BICHUM_N||15;
+  let code=1;
+  try{
+    const end=Date.now()+60000;while(Date.now()<end&&!t.state().ready)await wait(100);
+    say('읽기 준비',t.state().ready);
+    mouse(W*ratio-6,H*ratio-6);await wait(2500);
+    console.log('방식 '+JSON.stringify({ghost:!!process.env.BICHUM_GHOST,probe:events.filter(e=>e.name==='eye-probe').map(e=>e.value)}));
+    let good=WORDS;
+    await run('가만히 나타남',async name=>{
+      const list=[];for(let i=0;i<WORDS.length;i++){await quietScreen();const word=WORDS[i],o=place(sizes[i%5]),box=await put('a',word,o);list.push({word,note:o.size,ms:await catchIt(word,box,5000)})}
+      tally(name,list);good=list.filter(v=>v.ms!=null).map(v=>v.word);
+    });
+    const pickWord=i=>good[i%good.length];
+    await run('마우스 밑에 나타남',async name=>{
+      const list=[];for(let i=0;i<N;i++){await quietScreen();const word=pickWord(i),o=place(sizes[i%3]),mid=[o.x+o.size*word.length/2,o.y+o.size*.7];
+        mouse(mid[0]*ratio-90,mid[1]*ratio+60);await wait(120);mouse(mid[0]*ratio,mid[1]*ratio);await wait([60,250,900][i%3]);
+        const box=await put('a',word,o);list.push({word,note:o.size,ms:await catchIt(word,box,4000)})}
+      tally(name,list);
+    });
+    await run('읽는 사이 잠깐 바뀜',async name=>{
+      const list=[];for(let i=0;i<N;i++){await quietScreen();const word=pickWord(i+3),o=place(sizes[i%5]),box=await put('a',word,o);
+        const from=events.length;for(let k=0;k<200&&!events.slice(from).some(e=>e.name==='read');k++)await wait(5);
+        await js(`flash('a',${Math.round(between(60,130))})`);list.push({word,ms:await catchIt(word,box,4000)})}
+      tally(name,list);
+    });
+    await run('영상 옆에 나타남',async name=>{
+      const list=[];for(let i=0;i<N;i++){await quietScreen();await js(`play([20,60,${Math.round(W*.52)},${Math.round(H*.8)}])`);await wait(1500);
+        const word=pickWord(i+7),o={...place(sizes[i%5]),x:Math.round(between(W*.6,W-420))};o.y=Math.round(between(90,H*.7));
+        const box=await put('a',word,o);list.push({word,ms:await catchIt(word,box,5000)})}
+      tally(name,list);
+    });
+    await run('작은 영상 옆에 나타남',async name=>{
+      const list=[];for(let i=0;i<N;i++){await quietScreen();await js(`play([60,200,420,300])`);await wait(1500);
+        const word=pickWord(i+7),o={...place(sizes[i%5]),x:Math.round(between(560,W-420)),y:Math.round(between(200,440))};
+        const box=await put('a',word,o);list.push({word,ms:await catchIt(word,box,5000)})}
+      tally(name,list);
+    });
+    await run('움직이며 나타남',async name=>{
+      const list=[];for(let i=0;i<N;i++){await quietScreen();const word=pickWord(i+11),o=place(sizes[i%5]),how=['fade','slide','type','pop'][i%4],box=await put('a',word,{...o,how});
+        list.push({word,note:how,ms:await catchIt(word,box,5000)})}
+      tally(name,list);
+    });
+    await run('잇달아 나타남',async name=>{
+      const list=[];for(let i=0;i<N;i++){await quietScreen();const all=[];
+        for(let k=0;k<3;k++){const word=pickWord(i*3+k),o={size:sizes[(i+k)%5],x:Math.round(between(80,W-420)),y:Math.round(100+k*H*.28+between(0,60))};all.push([word,await put('a'+k,word,o)]);await wait(between(120,500))}
+        for(const [word,box] of all)list.push({word,ms:await catchIt(word,box,5000)})}
+      tally(name,list);
+    });
+    await run('빈칸에 나타남',async name=>{
+      const list=[];for(let i=0;i<N;i++){await quietScreen();const word=pickWord(i+5),size=[26,34,44][i%3],y=Math.round(between(80,H-160)),x=Math.round(between(60,400));
+        await put('l','알맞은 말은 (',{x,y,size});await put('r',') 입니다.',{x:x+size*11.5,y,size});await wait([400,900,2200][i%3]);
+        const box=await put('a',word,{x:Math.round(x+size*7.2),y,size});list.push({word,ms:await catchIt(word,box,5000)})}
+      tally(name,list);
+    });
+    await run('색칠한 줄 옆에 이어 나타남',async name=>{
+      const list=[];for(let i=0;i<N;i++){await quietScreen();const a=pickWord(i+2),b=pickWord(i+9),size=sizes[1+i%3],x=Math.round(between(60,300)),y=Math.round(between(80,H-300));
+        const one=await put('a',a,{x,y,size});await catchIt(a,one,4000);await wait([0,300,1200][i%3]);
+        const o=i%2?{x:Math.round(one[2]+size*.6),y,size}:{x,y:Math.round(y+size*1.6),size},two=await put('b',b,o);
+        list.push({word:b,note:i%2?'옆':'아래',ms:await catchIt(b,two,5000)});await wait(500);list.push({word:a,note:'먼저 있던 말',ms:await catchIt(a,one,1500)})}
+      tally(name,list);
+    });
+    await run('긴 글을 읽는 사이 한 줄이 잠깐 바뀜',async name=>{
+      const list=[];for(let i=0;i<Math.ceil(N/2);i++){await quietScreen();const size=[30,33,36][i%3],rows=[];
+        for(let k=0;k<13;k++)rows.push(['p'+k,Array.from({length:6},(_,j)=>WORDS[(i*5+k*7+j*(1+i%4))%WORDS.length]).join(' '),{x:60+i*9,y:36+k*78,size}]);
+        await js(rows.map(v=>`put(${JSON.stringify(v[0])},${JSON.stringify(v[1])},${JSON.stringify(v[2])})`).join(';'));
+        const hit=Math.floor(between(0,13));await wait(between(180,1000));await js(`flash('p${hit}',${Math.round(between(60,160))})`);await wait(4200);
+        const r=await report(),bad=rows.filter(v=>!r.lines.some(l=>!l.hidden&&l.box[1]<(v[2].y+size)*ratio&&l.box[3]>v[2].y*ratio&&l.words.length>3));list.push({word:'p'+hit,note:bad.map(v=>v[0]).join(),ms:bad.length?null:1})}
+      tally(name,list);
+    });
+    await run('마구 섞기',async name=>{
+      await quietScreen();const slots=[];for(let y=60;y+150<H;y+=160)for(let x=50;x+430<W;x+=455)slots.push({x,y});
+      const have=new Map(),styles=[{},{},{},{back:'#ff9632',color:'#fff'},{back:'#2c6fd1',color:'#fff'},{back:'#1f2b3a',color:'#fff'},{back:'#fff176'}];let serialId=0,film=-1,wrong=0,missing=0,checked=0;const notes=[],limit=[];
+      const spotOf=k=>slots[k],rounds=+process.env.BICHUM_FUZZ||40;
+      for(let i=0;i<rounds;i++){
+        const n=1+Math.floor(rnd()*6),done=[];
+        for(let q=0;q<n;q++){
+          const k=Math.floor(rnd()*slots.length),op=rnd();
+          if(k===film&&op<.85)continue;
+          if(op<.45){if(have.has(k)){await js(`drop('${have.get(k).id}')`);have.delete(k)}const id='f'+serialId++,word=pickWord(Math.floor(rnd()*99)),o={...spotOf(k),size:Math.round(between(20,48)),weight:rnd()<.5?700:400,how:rnd()<.7?'now':['fade','slide','pop'][q%3],...styles[Math.floor(rnd()*styles.length)]};o.x+=Math.round(between(0,120));o.y+=Math.round(between(10,50));await put(id,word,o);have.set(k,{id,word});done.push('새 글')}
+          else if(op<.6&&have.has(k)){await js(`drop('${have.get(k).id}')`);have.delete(k);done.push('지움')}
+          else if(op<.72&&have.has(k)){const v=have.get(k);v.word=pickWord(Math.floor(rnd()*99));await js(`made.get('${v.id}').textContent=${JSON.stringify(v.word)}`);done.push('바꿈')}
+          else if(op<.8&&have.has(k)){await js(`flash('${have.get(k).id}',${Math.round(between(60,300))})`);done.push('번쩍')}
+          else if(op<.88){const v=spotOf(k);mouse((v.x+between(0,200))*ratio,(v.y+between(0,80))*ratio);done.push('마우스')}
+          else if(op<.94){if(film>=0){await js('play(null)');film=-1}else if(!have.has(k)){film=k;const v=spotOf(k);await js(`play([${v.x},${v.y},400,140])`)}done.push('영상')}
+          else{t.toggle(false,true);await wait(between(30,500));t.toggle(true,true);done.push('껐다 켬')}
+          await wait(between(10,420));
+        }
+        mouse(W*ratio-6,H*ratio-6);await wait(3300);
+        // 남은 색과 빠진 글을 찾는다. 처음부터 다시 읽혀도 그대로면 움직임 탓이 아니라 읽기의 한계다.
+        const look=async()=>{
+          const real=await js('spots()'),r=await report(),off=new Set(await hiddenOf()),lit=r.lines.filter(v=>!off.has(v.box[0]+'px,'+v.box[1]+'px')),bad=[];
+          for(const v of lit)v.words.forEach((w,j)=>{const b=(v.spots?.[j]||v.box).map(n=>n/ratio),mid=[(b[0]+b[2])/2,(b[1]+b[3])/2];if(!real.some(q=>q.text.includes(w.split(':')[0])&&mid[0]>q.box[0]-6&&mid[0]<q.box[2]+6&&mid[1]>q.box[1]-6&&mid[1]<q.box[3]+6))bad.push('남은 색 '+w)});
+          for(const q of real){const b=q.box.map(n=>n*ratio);if(!lit.some(v=>v.box[0]<b[2]&&v.box[2]>b[0]&&v.box[1]<b[3]&&v.box[3]>b[1]&&v.words.length))bad.push('빠진 글 '+q.text)}
+          return {bad,n:real.length};
+        };
+        const first=await look();checked+=first.n;
+        if(first.bad.length){await wait(1500);first.bad=(await look()).bad}
+        if(first.bad.length){
+          const log=events.slice(-400).filter(e=>['why','read','eye-read','veiled'].includes(e.name)).map(e=>[e.at%1e6,e.name,e.value]);
+          t.again();await wait(2600);const then=(await look()).bad;
+          for(const v of first.bad)if(then.includes(v))limit.push(v);else{if(v.startsWith('남은'))wrong++;else missing++;notes.push(i+' '+v+' ('+done.join()+')')}
+          if(first.bad.some(v=>!then.includes(v)))fs.writeFileSync(path.join(out,'빠짐-'+i+'.json'),JSON.stringify({first,then,real:await js('spots()'),done,log}));
+        }
+      }
+      say(name,!wrong&&!missing,{rounds,checked,wrong,missing,notes:notes.slice(0,8),'읽기의 한계':[...new Set(limit)]});await js('play(null)');
+    });
+    await run('끄면 하나도 남지 않음',async name=>{
+      await quietScreen();const rows=[];
+      for(let k=0;k<14;k++)rows.push(await put('p'+k,Array.from({length:7},(_,j)=>WORDS[(k*7+j)%WORDS.length]).join(' '),{x:60,y:40+k*70,size:34}));
+      const left=[];
+      for(let i=0;i<+(process.env.BICHUM_OFF||40);i++){
+        t.toggle(false,true);await wait(250);await js(`made.get('p0').textContent=${JSON.stringify(WORDS[i%WORDS.length]+' '+i)}`);
+        t.toggle(true,true);await wait(i%4===3?between(1500,3500):between(300,1900));t.toggle(false,true);await wait(900);
+        const n=(await report())?.lines.length??-1;if(n)left.push(n);
+      }
+      say(name,!left.length,{again:+(process.env.BICHUM_OFF||40),left});t.toggle(true,true);await wait(2500);
+    });
+    await run('마우스가 지나가도 깜빡이지 않음',async name=>{
+      await quietScreen();for(let k=0;k<12;k++)await put('p'+k,Array.from({length:9},(_,j)=>WORDS[(k*7+j)%WORDS.length]).join(' '),{x:60,y:40+k*80,size:34});
+      await wait(3000);const before=(await report()).lines.length,from=events.length;let low=before,hid=0,n=0;
+      for(let i=0;i<140;i++){const a=i/9;mouse((W*.42+Math.cos(a)*W*.36)*ratio,(H*.45+Math.sin(a*1.37)*H*.38)*ratio);await wait(45);if(i%4===0){const r=await report(),h=(await hiddenOf()).length;n++;hid+=h?1:0;low=Math.min(low,r.lines.length-h)}}
+      const veils=events.slice(from).filter(e=>e.name==='why'&&e.value.off.length).length,reads=events.slice(from).filter(e=>e.name==='eye-read').length;
+      mouse(W*ratio-6,H*ratio-6);await wait(2500);const after=(await report()).lines.length;
+      say(name,after===before&&hid/n<.1,{lines:before,after,lowest:low,'가려진 때':hid+'/'+n,veils,reads});
+    });
+    await run('올려 둔 동안 뜻풀이 유지',async name=>{
+      await quietScreen();const a=await put('a','우리 지역의 문화유산을 조사합니다.',{x:200,y:300,size:44}),b=await put('b','식물의 한살이를 관찰합니다.',{x:200,y:520,size:44});
+      await wait(2500);const at=[(a[0]+44*8.6)*ratio,(a[1]+30)*ratio];mouse(at[0]-60,at[1]+100);await wait(200);mouse(...at);
+      const tip=async()=>(await report())?.tip||null,first=await (async()=>{for(let i=0;i<60;i++){const v=await tip();if(v)return v;await wait(50)}return null})();
+      let seen=0,gone=0,other=0;const t0=Date.now();let k=0;
+      while(Date.now()-t0<14000){
+        const s=Date.now()-t0;
+        if(k===0&&s>2000){k=1;await js(`flash('a',250)`)}                                   // 그 줄의 바탕이 잠깐 바뀜
+        if(k===1&&s>4500){k=2;await js(`put('c','새 글자가 나타남',{x:1100,y:300,size:44})`)}  // 같은 높이에 새 글
+        if(k===2&&s>7000){k=3;await js(`put('e','자석과 전기',{x:200,y:760,size:44})`)}         // 다른 곳에 새 글
+        const v=await tip();if(!v)gone++;else if(v===first)seen++;else other++;await wait(60);
+      }
+      say(name,!!first&&!gone&&!other,{first,seen,gone,other});
+      mouse(at[0],at[1]+400);await wait(700);const after=await tip();
+      say('마우스를 떼면 뜻풀이가 사라짐',!!first&&!after,{after});
+      await js(`play([${Math.round(W*.62)},200,${Math.round(W*.3)},500])`);mouse(...at);await wait(1600);let on=0,offs=0;for(let i=0;i<60;i++){(await tip())?on++:offs++;await wait(70)}await js('play(null)');
+      say('옆에서 영상이 돌아도 뜻풀이 유지',on>0&&!offs,{on,offs});
+      await wait(400);const again=await tip();await js('wipeAll()');await wait(2500);
+      say('글이 사라지면 뜻풀이도 사라짐',!!again&&!await tip(),{again});
+    });
+    code=steps.every(s=>s.ok)?0:1;
+  }catch(e){say('시험 중 오류',false,{error:String(e?.stack??e).slice(0,600)})}
+  fs.writeFileSync(path.join(out,'fresh.json'),JSON.stringify({steps,notes:events.filter(e=>e.name==='note').map(e=>e.value).slice(0,20)},null,1));
+  shell?.kill();t.app.exit(code);
+};

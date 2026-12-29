@@ -2,6 +2,7 @@
 // 화면마다 글줄 목록을 들고 있다가 바뀐 곳만 갈아 끼운다. 아무것도 저장하지 않는다.
 import vm from 'node:vm';
 import {settle} from './wrap.js';
+import {stencil,colour,contrast} from './ink.js';
 
 const HAN=/[가-힣]/;
 const middle=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
@@ -39,6 +40,10 @@ export function spaced(letters){
 }
 
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+const area=r=>Math.max(0,r[2]-r[0])*Math.max(0,r[3]-r[1]);
+const shared=(a,b)=>area([Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])]);
+/** 새 글줄이 옛 글줄의 자리를 대신하는지 */
+const replaces=(box,old)=>{const n=shared(box,old),h=(box[3]-box[1])/(old[3]-old[1]);return n>area(old)*.5||n>area(box)*.5&&h>.6&&h<1.65};
 
 /** 위아래로 이어지는 글줄을 한 문단으로, 가까운 문단을 한 묶음으로 */
 export function arrange(lines){
@@ -89,52 +94,49 @@ export function textOf(para,wrap){
   return {text,at};
 }
 
-/** 글자 하나의 모양(획)을 화면 그림에서 떠낸다. 색은 이 모양 그대로 입힌다. */
-export function stencil(line,g){
-  const {crop,box:[bx,by],bg}=line,{w,h,px}=crop;
-  const pad=Math.max(1,Math.round((g.r-g.l)*.05)),l=Math.max(0,Math.round(g.l-bx-pad)),r=Math.min(w,Math.round(g.r-bx+pad));
-  if(r-l<3)return;
-  const lum=(x,y)=>{const p=(y*w+x)*4;return (px[p]*3+px[p+1]*6+px[p+2])/10};
-  // 글자가 실제로 놓인 높이만
-  let t=h,b=0,far=0;
-  for(let y=0;y<h;y++)for(let x=l;x<r;x++){const d=Math.abs(lum(x,y)-bg);if(d>far)far=d}
-  if(far<34)return;
-  for(let y=0;y<h;y++)for(let x=l;x<r;x++)if(Math.abs(lum(x,y)-bg)>far*.3){if(y<t)t=y;if(y>b)b=y}
-  if(b<=t)return;
-  t=Math.max(0,t-1);b=Math.min(h,b+2);
-  const nx=r-l,ny=b-t,alpha=new Uint8Array(nx*ny),dark=bg<118,sign=dark?1:-1;
-  for(let y=0,k=0;y<ny;y++)for(let x=0;x<nx;x++)alpha[k++]=Math.max(0,Math.min(255,(((lum(l+x,t+y)-bg)*sign/far-.06)*300)|0));
-  return {x:bx+l,y:by+t,w:nx,h:ny,alpha,dark};
-}
-
 export function createBrain(B,wrap){
   const screens=new Map();let serial=0;
   const plain={levels:[],article:true,lesson:true,school:true};
-  const screen=id=>{let s=screens.get(id);if(!s)screens.set(id,s={lines:[],shown:new Map(),before:[]});return s};
-  /** 바뀐 자리의 글줄을 버린다. 버린 글줄의 번호를 돌려준다. */
-  function forget(id,rects){
-    const s=screen(id),gone=[];
-    s.lines=s.lines.filter(l=>{if(!rects.some(r=>overlap(l.box,r)))return true;gone.push(l.id);s.shown.delete(l.id);return false});
-    return gone;
+  const screen=id=>{let s=screens.get(id);if(!s)screens.set(id,s={lines:[],stale:[],shown:new Map(),before:[]});return s};
+  /**
+   * 바뀐 자리에 걸친 글줄을 덜어 낸다. 색은 새로 읽은 줄이 들어올 때 바꿔치기하고(깜빡이지 않게), 다 읽은 뒤에 finish로 마무리한다.
+   * drop: 화면에서 이미 가려 둔 글줄의 번호
+   */
+  function forget(id,rects,drop=[]){
+    const s=screen(id),off=new Set(drop);
+    s.lines=s.lines.filter(l=>{
+      if(!off.has(l.id)&&!rects.some(r=>overlap(l.box,r)))return true;
+      l.lost=!l.marks?.length||l.marks.some(b=>rects.some(r=>overlap(b,r)));s.stale.push(l);return false;
+    });
+    for(const l of s.stale)if(off.has(l.id))l.lost=true;
   }
-  /** 새로 읽은 글줄을 넣는다. px: 읽은 네모의 그림, [x,y]: 네모의 화면 자리 */
-  function add(id,found,px,w,h,[x,y]){
-    const s=screen(id);
+  /** 읽기가 끝났다. 대신할 줄이 나오지 않은 옛 글줄은 버리고, 색칠한 낱말이 그대로인 줄은 되살린다. 버린 번호를 돌려준다. */
+  function finish(id){
+    const s=screen(id),gone=[];
+    for(const l of s.stale)if(!l.lost)s.lines.push(l);else if(s.shown.delete(l.id))gone.push(l.id);
+    s.stale=[];return gone;
+  }
+  /** 새로 읽은 글줄을 넣는다. px: 읽은 네모의 그림, [x,y]: 네모의 화면 자리, job: 한 번에 읽은 것끼리 같은 번호. 밀려난 옛 글줄의 번호를 돌려준다. */
+  function add(id,found,px,w,h,[x,y],job){
+    const s=screen(id),gone=[];
     for(const f of found){
-      const [l,t,r,b]=f.box,cw=r-l,ch=b-t;
+      const [l,t,r,b]=f.box,cw=r-l,ch=b-t,box=[l+x,t+y,r+x,b+y];
+      const old=v=>{if(v.job===job||!replaces(box,v.box))return true;if(s.shown.delete(v.id))gone.push(v.id);return false};
+      s.lines=s.lines.filter(old);s.stale=s.stale.filter(old);
       const letters=spaced(f.letters);
       if(!letters.some(g=>HAN.test(g.c)))continue;
       const crop={w:cw,h:ch,px:new Uint8Array(cw*ch*4)};
       for(let i=0;i<ch;i++)crop.px.set(px.subarray(((t+i)*w+l)*4,((t+i)*w+r)*4),i*cw*4);
       for(const g of letters){g.l+=x;g.r+=x}
-      s.lines.push({id:++serial,box:[l+x,t+y,r+x,b+y],bg:f.bg,dark:f.dark,letters,crop});
+      s.lines.push({id:++serial,job,box,bg:f.bg,dark:f.dark,bars:f.bars,letters,crop,shaken:f.shaken});
     }
+    return gone;
   }
   /**
    * 화면의 글 전체를 다시 읽어 색칠할 것을 만든다.
    * 되돌리는 값: 새로 그리거나 바뀐 글줄 [{id, box, marks}], 색이 없어진 글줄의 번호 gone
    */
-  function paint(id,{level=0}={}){
+  function paint(id,{sheer=false}={}){
     const s=screen(id),paras=arrange(s.lines),blocks=paras.map(p=>{const v=textOf(p,wrap);return {...v,group:p.group}});
     const all=blocks.map(b=>b.text).join('\n'),topic=B.profile(all.slice(0,3000));
     const hits=B.page(blocks.map(b=>({text:b.text,group:b.group,context:{...plain,levels:[B.profile(b.text),topic]}})),{lesson:true,around:s.before.map(t=>[t,.3])});
@@ -168,12 +170,14 @@ export function createBrain(B,wrap){
         for(const [k,,info] of glyphs){
           const g=line.letters[k],cell=g.cell??=stencil(line,g)||0;
           if(!cell)continue;
-          const star=B.star(info);
-          out.push({...cell,paint:B.finish.ink(info,cell.dark?'dark':'light'),tier:B.palette.indexOf(info.color),...(star?.stars?{star:star.symbol}:{})});
+          if(g.tone!==info.color){g.tone=info.color;g.pixels=colour(cell,line.crop,B.finish.ink(info,'light'),B.finish.ink(info,'light','plain').c,sheer)}
+          const star=B.star(info),light=contrast(cell.paper,[255,255,255])>contrast(cell.paper,[0,0,0]);
+          out.push({x:cell.x,y:cell.y,w:cell.w,h:cell.h,pixels:g.pixels,...(star?.stars?{star:star.symbol,starColour:info.color===B.palette[8]?(light?'#e1edff':'#525d70'):light?'#ffe076':'#895e00'}:{})});
         }
         if(out.length)marks.push({word,glyphs:out,box:[Math.min(...out.map(g=>g.x)),Math.min(...out.map(g=>g.y)),Math.max(...out.map(g=>g.x+g.w)),Math.max(...out.map(g=>g.y+g.h))]});
       }
-      lines.push({id:line.id,box:line.box,marks});
+      line.marks=marks.map(m=>m.box);
+      lines.push({id:line.id,box:line.box,marks,shaken:line.shaken});
     }
     return {lines,gone,text:all};
   }
@@ -183,5 +187,5 @@ export function createBrain(B,wrap){
     if(text&&text.length>12){s.before=[text.slice(0,1500),...s.before.filter(t=>t!==text)].slice(0,3)}
   }
   const clear=id=>{if(id===undefined)screens.clear();else screens.delete(id)};
-  return {add,paint,forget,turn,clear,screen};
+  return {add,paint,forget,finish,turn,clear,screen};
 }
