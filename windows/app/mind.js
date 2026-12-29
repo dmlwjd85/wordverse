@@ -73,9 +73,10 @@ async function work(){
         skip:box=>{
           const b=[box[0]+x,box[1]+y,box[2]+x,box[3]+y];
           if(job.hide?.some(r=>shared(r,b)>area(b)*.7))return true;      // 우리 단추와 뜻풀이에 적힌 글
-          if(box[1]<=1&&y>0||box[3]>=h-1&&y+h<job.H){if(seen.some(d=>overlap(d,box)))cut=true;return true}
+          if(box[1]<=3&&y>0||box[3]>=h-3&&y+h<job.H){if(seen.some(d=>overlap(d,box)))cut=true;return true}     // 읽는 자리의 끝에 걸려 잘린 줄
           if(seen.some(d=>overlap(d,box)))return false;
-          return old.some(l=>shared(l.box,b)>area(l.box)*.6)||(job.murky||[]).reduce((n,r)=>n+shared(r,b),0)>area(b)*.2;
+          // 바뀌지 않은 줄이거나 그 줄의 한 조각이다
+          return old.some(l=>shared(l.box,b)>Math.min(area(l.box),area(b))*.6)||(job.murky||[]).reduce((n,r)=>n+shared(r,b),0)>area(b)*.2;
         },
         part:async rows=>{
           if(job.dead)return;
