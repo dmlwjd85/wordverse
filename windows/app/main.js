@@ -14,6 +14,7 @@ if(process.env.BICHUM_DATA)app.setPath('userData',process.env.BICHUM_DATA);
 app.commandLine.appendSwitch('disable-features','AllowWgcScreenCapturer,WebRtcWgcRequireBorder,CalculateNativeWinOcclusion');
 // 화면에서 떠 온 색을 그대로 다시 올리므로, 모니터의 색 설정에 맞춰 색을 바꾸지 않게 한다. 바꾸면 글자 가장자리가 원래와 달라진다.
 app.commandLine.appendSwitch('force-color-profile','srgb');
+app.commandLine.appendSwitch('js-flags','--expose-gc');          // 화면을 보는 창이 다 쓴 그림을 바로 치우게 한다 (eye.js의 sweep)
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 

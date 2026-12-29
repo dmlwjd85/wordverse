@@ -33,43 +33,50 @@ async function start(soft=false){
     s=await navigator.mediaDevices.getUserMedia({audio:false,video:{mandatory:{chromeMediaSource:'desktop',chromeMediaSourceId:conf.source,minWidth:size.width,maxWidth:size.width,minHeight:size.height,maxHeight:size.height,maxFrameRate:10}}});
   }
   if(out()){s.getTracks().forEach(t=>t.stop());return}
-  if(soft)halt();
+  if(soft){sweep();halt()}
   const turn=alive;stream=s;
   const track=s.getVideoTracks()[0],settings=track.getSettings();
   drawn=settings.cursor!=='never';
   track.addEventListener('ended',()=>{if(turn===alive)bichum.say('eye-lost',conf.id)});
   const reader=feed=new MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();
-  opened=fresh=now();owed=0;timer=setInterval(tick,50);
+  opened=fresh=now();steps=0;timer=setInterval(tick,50);
+  // 화면 받기를 끝낸 뒤에도 남은 그림이 있으면 끝까지 받아서 닫는다(halt)
   (async()=>{for(;;){
     const {done,value}=await reader.read();
-    if(done||turn!==alive){value?.close();return}
-    if(turn===dead){value.close();continue}
-    try{const px=await hold(shrink(value));if(turn!==alive){value.close();return}look(value,px)}catch(e){value.close();bichum.say('note','보기 오류 '+String(e?.stack??e).slice(0,300))}
+    if(done)return;
+    if(turn!==alive||turn===dead){value.close();continue}
+    try{const px=await hold(shrink(value));if(turn===alive)look(value,px);else value.close()}catch(e){value.close();bichum.say('note','보기 오류 '+String(e?.stack??e).slice(0,300))}
   }})().catch(()=>{});
   // 화면을 받기로 했는데 그림이 오지 않으면 처음부터 다시 한다
   setTimeout(()=>{if(turn===alive&&!frame)bichum.say('eye-lost',conf.id)},6000);
   if(conf.debug)bichum.say('eye-on',{id:conf.id,settings,soft});
 }
-/** 화면 받기만 끝낸다. 화소를 꺼내는 도중에 끝내면 그 그림이 닫히지 않은 채 남으므로, 꺼내던 것을 마친 다음에 닫는다. */
+/**
+ * 화면 받기만 끝낸다. 닫지 않은 그림이 쌓이면 크롬 엔진이 새 그림을 주지 않는다(다음에 켰을 때 화면이 바뀌어도 모르게 된다).
+ * 그래서 화소를 꺼내던 것을 마치고, 오던 그림은 끝까지 받아 닫는다(start의 고리). 그래도 엔진 안에서 흘린 그림은 쓰레기 치우기를 시켜 없앤다.
+ */
 const taking=new Set(),hold=p=>{taking.add(p);const off=()=>taking.delete(p);p.then(off,off);return p};
 let closing=Promise.resolve();
 function halt(){
   alive++;clearInterval(timer);timer=null;
   const old={feed,stream,frame};feed=stream=frame=null;if(!old.stream)return;
   closing=Promise.race([Promise.allSettled([...taking]),new Promise(r=>setTimeout(r,300))]).then(()=>{
-    old.frame?.close();old.stream.getTracks().forEach(t=>t.stop());old.feed?.cancel().catch(()=>{});
+    old.frame?.close();old.stream.getTracks().forEach(t=>t.stop());
+    setTimeout(sweep,150);setTimeout(()=>old.feed?.cancel().catch(()=>{}),1000);
   });
 }
+const sweep=()=>globalThis.gc?.();
 /**
- * 화면은 바뀌었는데 새 그림이 오지 않는 일이 드물게 있다(윈도우 11에서 켜고 끄기를 되풀이한 뒤). 두 가지로 알아챈다.
- * 화살표는 그림에 함께 찍히므로, 화살표가 움직였는데 그림이 오지 않으면 끊긴 것이다. 헛걸음이었으면 다음에는 더 오래 기다린다.
+ * 화면은 바뀌었는데 새 그림이 오지 않는 일이 드물게 있다(윈도우에서 켜고 끄기를 되풀이한 뒤). 두 가지로 알아챈다.
+ * 화살표는 그림에 함께 찍히므로, 화살표가 0.6초 넘게 움직이는 동안 그림이 한 장도 오지 않으면 끊긴 것이다.
+ * 새로 열어 본 그림에서 화살표조차 그대로면 화살표가 찍히지 않는 컴퓨터(손가락으로 누르는 칠판 등)이니, 다음에는 더 오래 기다린다.
  * 화살표도 가만히 있으면 알 길이 없어, 그림이 PEEK만큼 오지 않을 때마다 새로 열어 본다.
  */
-const PEEK=15000;let opened=0,owed=0,patience=1,peek='';
+const PEEK=15000;let opened=0,owed=0,steps=0,patience=1,peek='';
 function stale(t){
   if(!frame||job||t-opened<1500)return false;
-  peek=owed&&t-owed>1200*patience?'화살표':t-fresh>PEEK?'오래됨':'';
-  if(peek){owed=0;opened=t}
+  peek=steps>5&&t-owed>600*patience?'화살표':t-fresh>PEEK?'오래됨':'';
+  if(peek){steps=0;opened=t}
   return !!peek;
 }
 /** 화면의 한 부분을 원래 크기 그대로 */
@@ -207,22 +214,19 @@ function under(i){
 const tile=i=>Math.floor((i-i%cw)/cw/TILE)*hot+Math.floor(i%cw/TILE);
 /** 새 그림 한 장: 앞 그림과 견주어 움직인 칸을 찾는다 */
 function look(next,px){
-  owed=0;
+  steps=0;
   if(!frame){bichum.say('eye-see',conf.id);if(conf.debug)bichum.say('그림',{format:next.format,color:next.colorSpace?.toJSON?.(),size:[next.displayWidth,next.displayHeight]})}
   frame?.close();frame=next;idle=false;
   if(next.displayWidth!==W||next.displayHeight!==H)resize(next.displayWidth,next.displayHeight);
   const t=clock=now(),before=prev;prev=px;fresh=t;
   if(!before)return;
-  let cells=[];
+  let cells=[],stirred=0;
   for(let i=0,p=0;i<cw*ch;i++,p+=4){
-    const still=!differ(px,p,before,p);
+    const still=!differ(px,p,before,p);if(!still)stirred++;
     if(!still&&calm[i]<t){stir[i]=t;if(!pointed(i,true))cells.push(i)}
   }
-  // 새로 연 첫 그림: 그사이 바뀐 것이 있었으면 정말 끊겼던 것이고, 없으면 헛걸음이다
-  if(peek){
-    const real=cells.some(i=>!known(i)&&!pointed(i));if(peek==='화살표')patience=real?1:Math.min(32,patience*2);
-    if(conf.debug)bichum.say('다시 열어 봄',{peek,real,cells:cells.length});peek='';
-  }
+  // 새로 연 첫 그림: 화살표라도 달라졌으면 정말 끊겼던 것이고, 앞 그림과 똑같으면 헛걸음이다
+  if(peek){if(peek==='화살표')patience=stirred?1:Math.min(32,patience*2);if(conf.debug)bichum.say('다시 열어 봄',{peek,stirred,cells:cells.length});peek=''}
   if(!cells.length)return;
   // 글 입력 자리의 깜빡이는 막대: 가늘고 외따로 떨어진 움직임
   const bars=group(cells,2).filter(r=>r[2]-r[0]<=CELL*2&&r[3]-r[1]<=CELL*14);
@@ -370,13 +374,15 @@ function tick(){
   const now1=job={id:++serial,cells,at:t};
   settle();const odd=group(doubt,1);
   if(conf.debug)bichum.say('read',{t:Math.round(t),y:[y0,y1],dirty:dirty.slice(0,8),n:cells.length});
-  crop(frame,x0,y0,w,h).then(pixels=>{if(job===now1)ports.mind.postMessage({region:{id:now1.id,era,rect:[x0,y0],w,h,H,dirty,odd,murky,drop,worn,arrow:tip,shades,hide:skip.concat(cards),sheer:!!conf.seen,force:losses>1,scale:conf.scale||1,pixels}})})
+  crop(frame,x0,y0,w,h).then(pixels=>{if(job===now1)ports.mind.postMessage({region:{id:now1.id,era,rect:[x0,y0],w,h,H,dirty,odd,murky,drop,worn,debug:conf.debug,arrow:tip,shades,hide:skip.concat(cards),sheer:!!conf.seen,force:losses>1,scale:conf.scale||1,pixels}})})
     .catch(e=>{if(job===now1){unread(now1.cells);job=null}bichum.say('note','그림 꺼내기 오류 '+String(e?.stack??e).slice(0,300))});
 }
+/** 화살표가 멈춘 뒤에 바뀐 칸인지. 화살표가 와서 생긴 차이가 아니라 그 밑의 글이 바뀐 것이다. */
+const since=i=>{const a=arrow.at(-1);return !!a&&stir[i]>a[2]+250};
 /** 네모 안이 읽었을 때의 모습 그대로 멈춰 있는지 */
 function settled(box,t){
   const [x0,y0,x1,y1]=span(box);
-  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*cw+x;if(t-moved[i]<120||!known(i)&&!pointed(i)&&caret[i]<t&&calm[i]<t)return false}
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*cw+x;if(t-moved[i]<120||!known(i)&&(!pointed(i)||since(i))&&caret[i]<t&&calm[i]<t)return false}
   return true;
 }
 /**
@@ -390,7 +396,7 @@ function beneath(near,t){
   const a=arrow.at(-1),r=conf.ratio||1;if(!a||t-a[2]<300)return false;
   const far=[0,0,0,0];let x0=cw,y0=ch,x1=0,y1=0,late=false;
   for(const i of near){
-    const x=i%cw,y=(i-x)/cw;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(stir[i]>a[2]+250)late=true;
+    const x=i%cw,y=(i-x)/cw;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(since(i))late=true;
     [a[0]-(x+1)*CELL,a[1]-(y+1)*CELL,x*CELL-a[0],y*CELL-a[1]].forEach((v,k)=>{if(v/r>far[k])far[k]=v/r});
   }
   if(far.some((v,k)=>v>foot[k])){
@@ -398,9 +404,9 @@ function beneath(near,t){
     if(near.every(i=>base[i*3]>-500))bet={far,at:a,cells:near.slice(),was:near.map(i=>[...base.subarray(i*3,i*3+3)])};
     return true;
   }
-  // 좁은 자리면 화살표 모양이 바뀐 것일 수도 있다. 이미 칠해 둔 글줄 위라면 건드리지 않는다.
+  // 좁은 자리면 화살표 모양이 바뀐 것일 수도 있다. 칠해 둔 색이 그대로 있는 글줄 위라면 건드리지 않는다.
   const box=[x0*CELL,y0*CELL,(x1+1)*CELL,(y1+1)*CELL];
-  return late&&![...lines.values()].some(l=>overlap(l.box,box));
+  return late&&![...lines.values()].some(l=>!l.veiled&&overlap(l.box,box));
 }
 /**
  * 화살표가 멀리 떠나면, 아까 새 글로 본 것이 큰 화살표였는지 따져 본다.
@@ -458,7 +464,10 @@ bichum.hear((name,value)=>{
   else if(name==='zone'){Object.assign(conf,value);again()}
   else if(name==='hide'){if(conf)conf.hide=value}
   else if(name==='again')again();
-  else if(name==='point'&&conf){idle=false;const r=conf.ratio||1;if(!value){arrow.length=0;return}const a=arrow.at(-1),t=now();if(drawn&&frame&&a&&Math.hypot(value[0]*r-a[0],value[1]*r-a[1])>6)owed||=t;arrow.push([value[0]*r,value[1]*r,t]);if(arrow.length>12)arrow.shift()}
+  else if(name==='point'&&conf){idle=false;const r=conf.ratio||1;if(!value){arrow.length=0;return}const a=arrow.at(-1),t=now();
+    // 그림이 온 뒤 0.1초 안의 움직임은 그 그림에 이미 찍혔을 수 있다
+    if(drawn&&a&&t-fresh>100&&Math.hypot(value[0]*r-a[0],value[1]*r-a[1])>3){if(!steps)owed=t;steps++}
+    arrow.push([value[0]*r,value[1]*r,t]);if(arrow.length>12)arrow.shift()}
 });
 /** 화면 전체를 처음부터 다시 읽는다 */
 function again(){

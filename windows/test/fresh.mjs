@@ -103,6 +103,16 @@ export default async t=>{
         list.push({word,note:how,ms:await catchIt(word,box,5000)})}
       tally(name,list);
     });
+    await run('서서히 나타남',async name=>{
+      // 덜 나타난 때 읽고 끝나면 안 된다. 여러 바탕에서 서서히 나타나는 글
+      const list=[],styles=[{},{back:'#ff9632',color:'#fff'},{back:'#2c6fd1',color:'#fff'},{color:'#888'},{back:'#1f2b3a',color:'#fff'},{back:'#fff176'}];
+      for(let i=0;i<N*4;i++){
+        if(i%6===0)await quietScreen();const word=pickWord(i*5+3),k=i%6,o={x:90+(k%3)*((W-160)/3|0),y:120+(k>2?1:0)*(H*.45|0),size:sizes[(i+(i/6|0))%5],weight:i%2?700:400,how:['fade','fade','slide','pop'][i%4],...styles[(i+(i/6|0))%6]};
+        const box=await put('a'+k,word,o);await wait(between(0,260));list.push({word,box,note:o.how+' '+o.size,ms:null});
+        if(k===5||i===N*4-1){await wait(3200);for(const v of list.slice(-(k+1)))v.ms=await catchIt(v.word,v.box,300)}
+      }
+      tally(name,list);
+    });
     await run('잇달아 나타남',async name=>{
       const list=[];for(let i=0;i<N;i++){await quietScreen();const all=[];
         for(let k=0;k<3;k++){const word=pickWord(i*3+k),o={size:sizes[(i+k)%5],x:Math.round(between(80,W-420)),y:Math.round(100+k*H*.28+between(0,60))};all.push([word,await put('a'+k,word,o)]);await wait(between(120,500))}
@@ -141,6 +151,18 @@ export default async t=>{
         list.push({word,note:(still?'가만히':'화살표')+(bad.length?' '+bad.join():''),ms:bad.length?null:ms});
       }
       tally(name,list);
+    });
+    await run('짧게 켰다 꺼도 다음에 화면을 계속 받음',async name=>{
+      // 켠 직후에 끄면 그 순간 오가던 그림이 닫히지 않은 채 쌓여, 다음에 켰을 때 새 그림이 오지 않던 일이 있었다. 켠 뒤 화면을 바꾸어 곧 알아채는지 본다.
+      const late=[],rounds=win?30:8,fill=async()=>{for(let k=0;k<14;k++)await put('p'+k,Array.from({length:7},(_,j)=>WORDS[(k*7+j)%WORDS.length]).join(' '),{x:60,y:40+k*70,size:34})};
+      await quietScreen();await fill();
+      for(let i=0;i<rounds;i++){
+        t.toggle(false,true);await wait(700);t.toggle(true,true);await wait([260,300,340,380,430,520][i%6]);t.toggle(false,true);await wait(700);t.toggle(true,true);await wait(2000);
+        const from=events.length,t0=Date.now();await js('wipeAll()');let seen=null;while(Date.now()-t0<1200){if(events.slice(from).some(e=>e.name==='why')){seen=Date.now()-t0;break}await wait(25)}
+        if(seen==null){late.push(i);t.toggle(false,true);await wait(1500);t.toggle(true,true)}
+        await quietScreen();await fill();await wait(300);
+      }
+      say(name,!late.length,{rounds,late});
     });
     await run('칠하자마자 사라짐',async name=>{
       // 막 걷은 색이 화면 그림에 남아 있을 때 읽으면, 우리 색을 글로 읽고 그 위에 다시 칠해 영영 남는다
