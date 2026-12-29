@@ -49,8 +49,13 @@ jobs:
       fail-fast: false
       matrix:
         # 2022는 윈도우 10과 11(23H2까지), 2025는 윈도우 11(24H2부터)과 같은 바탕이다
-        os: [windows-2022, windows-2025]
-        way: [raw, fix]
+        include:
+          - {os: windows-2025, way: now}
+          - {os: windows-2025, way: drain}
+          - {os: windows-2025, way: gc}
+          - {os: windows-2025, way: both}
+          - {os: windows-2022, way: drain}
+          - {os: windows-2022, way: gc}
     defaults:
       run:
         working-directory: windows

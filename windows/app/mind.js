@@ -88,6 +88,7 @@ async function work(){
           });
           if(!fresh.length)return;
           count+=fresh.length;
+          if(job.debug)post({note:'읽은글 '+JSON.stringify(fresh.map(f=>[f.letters.map(g=>g.c).join(''),+(f.letters.reduce((n,g)=>n+g.sure,0)/f.letters.length).toFixed(2),f.box.map((v,i)=>v+(i%2?y:x))]))});     // 시험할 때만
           const gone=brain.add(id,fresh,px,w,h,[x,y],job),r=brain.paint(id,{sheer:job.sheer});
           tell({lines:r.lines,gone:[...gone,...r.gone]});
         }});

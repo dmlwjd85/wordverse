@@ -47,7 +47,7 @@ const checks=(name,env,args)=>{
   for(const s of v.steps){const {name:n,ok,...more}=s;say(name+' · '+n,ok,more)}
 };
 
-for(const [name,env,args] of [['백오십',{BICHUM_WAY:process.env.WAY},['--force-device-scale-factor=1.5']],['백',{BICHUM_WAY:process.env.WAY},[]]]){
-  const dir=path.join(out,name);fs.mkdirSync(dir,{recursive:true});const r=run('fresh.mjs',{BICHUM_OUT:dir,BICHUM_STALL:'24',BICHUM_ONLY:'짧게 켰다 끈 뒤에도 화면을 계속 받음',...env},args,600000);
+for(const [name,env,args] of [['백',{BICHUM_WAY:process.env.WAY},[]]]){
+  const dir=path.join(out,name);fs.mkdirSync(dir,{recursive:true});const r=run('fresh.mjs',{BICHUM_OUT:dir,BICHUM_STALL:'42',BICHUM_ONLY:'짧게 켰다 끈 뒤에도 화면을 계속 받음',...env},args,600000);
   console.log('== '+name);for(const l of (r.stdout+'\n'+r.stderr).split('\n'))if(/^PASS|^FAIL|^멈춤|garbage/.test(l)||/garbage/.test(l))console.log(l.slice(0,300));
 }
