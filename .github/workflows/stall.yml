@@ -1,0 +1,44 @@
+name: 멈춤 찾기
+on:
+  push:
+    branches: ['tmp/**']
+permissions:
+  contents: read
+jobs:
+  stall:
+    name: ${{ matrix.os }} ${{ matrix.way }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025]
+        way: [new1, new2, new3]
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm ci
+      - run: node prepare.mjs
+      - run: node test/stallrun.mjs
+        env:
+          BICHUM_WAY: ${{ matrix.way }}
+          BICHUM_STALL: '25'
+          BICHUM_N: '8'
+          BICHUM_OFF: '25'
+          BICHUM_FUZZ: '20'
+          BICHUM_ONLY: '마우스 밑에 나타남,영상 옆에 나타남,여러 바탕에서 깜빡이지 않음,마구 섞기,끄면 하나도 남지 않음,마우스가 지나가도 깜빡이지 않음'
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: stall-${{ matrix.os }}-${{ matrix.way }}
+          path: windows/out
+          retention-days: 3

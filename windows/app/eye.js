@@ -17,36 +17,66 @@ const now=()=>performance.now();
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 const TILE=8,BUSY=4,FILM=9;                     // 움직임을 세는 큰 칸 = 작은 칸 8개. 열기가 BUSY를 넘으면 되풀이해 움직이는 자리, FILM을 넘으면 영상
 
-async function start(){
-  stop();
-  const turn=++alive,size={width:conf.width,height:conf.height};
+/**
+ * 화면 받기를 연다. soft: 그림이 끊긴 것 같을 때, 색과 읽은 것은 그대로 두고 받기만 새로 연다.
+ * 새것이 열린 다음에 옛것을 닫고, 새로 온 첫 그림을 앞 그림과 견준다. 그래서 그사이 바뀐 곳만 다시 읽고 나머지 색은 깜빡이지 않는다.
+ */
+let asked=0,dead=0;                             // dead: 시험할 때 그림이 끊긴 것을 흉내 내는 데만 쓴다
+async function start(soft=false){
+  soft=soft&&!!prev&&!!stream;if(!soft)stop();
+  const mine=++asked,live=alive,size={width:conf.width,height:conf.height},out=()=>mine!==asked||live!==alive;
+  await closing;if(out())return;
   let s;
   // 마우스 화살표는 빼고 받는다. 안 되는 컴퓨터에서는 넣은 채로 받고, 화살표 자리를 따로 봐준다.
   try{s=await navigator.mediaDevices.getDisplayMedia({audio:false,video:{cursor:'never',width:{ideal:size.width},height:{ideal:size.height},frameRate:{ideal:10,max:12}}})}
   catch{
     s=await navigator.mediaDevices.getUserMedia({audio:false,video:{mandatory:{chromeMediaSource:'desktop',chromeMediaSourceId:conf.source,minWidth:size.width,maxWidth:size.width,minHeight:size.height,maxHeight:size.height,maxFrameRate:10}}});
   }
-  if(turn!==alive){s.getTracks().forEach(t=>t.stop());return}
-  stream=s;
+  if(out()){s.getTracks().forEach(t=>t.stop());return}
+  if(soft)halt();
+  const turn=alive;stream=s;
   const track=s.getVideoTracks()[0],settings=track.getSettings();
   drawn=settings.cursor!=='never';
   track.addEventListener('ended',()=>{if(turn===alive)bichum.say('eye-lost',conf.id)});
-  feed=new MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();
-  timer=setInterval(tick,50);
+  const reader=feed=new MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();
+  opened=fresh=now();owed=0;timer=setInterval(tick,50);
   (async()=>{for(;;){
-    const {done,value}=await feed.read();
+    const {done,value}=await reader.read();
     if(done||turn!==alive){value?.close();return}
-    try{const px=await shrink(value);if(turn!==alive){value.close();return}look(value,px)}catch(e){value.close();bichum.say('note','보기 오류 '+String(e?.stack??e).slice(0,300))}
+    if(turn===dead){value.close();continue}
+    try{const px=await hold(shrink(value));if(turn!==alive){value.close();return}look(value,px)}catch(e){value.close();bichum.say('note','보기 오류 '+String(e?.stack??e).slice(0,300))}
   }})().catch(()=>{});
   // 화면을 받기로 했는데 그림이 오지 않으면 처음부터 다시 한다
   setTimeout(()=>{if(turn===alive&&!frame)bichum.say('eye-lost',conf.id)},6000);
-  if(conf.debug)bichum.say('eye-on',{id:conf.id,settings});
+  if(conf.debug)bichum.say('eye-on',{id:conf.id,settings,soft});
+}
+/** 화면 받기만 끝낸다. 화소를 꺼내는 도중에 끝내면 그 그림이 닫히지 않은 채 남으므로, 꺼내던 것을 마친 다음에 닫는다. */
+const taking=new Set(),hold=p=>{taking.add(p);const off=()=>taking.delete(p);p.then(off,off);return p};
+let closing=Promise.resolve();
+function halt(){
+  alive++;clearInterval(timer);timer=null;
+  const old={feed,stream,frame};feed=stream=frame=null;if(!old.stream)return;
+  closing=Promise.race([Promise.allSettled([...taking]),new Promise(r=>setTimeout(r,300))]).then(()=>{
+    old.frame?.close();old.stream.getTracks().forEach(t=>t.stop());old.feed?.cancel().catch(()=>{});
+  });
+}
+/**
+ * 화면은 바뀌었는데 새 그림이 오지 않는 일이 드물게 있다(윈도우 11에서 켜고 끄기를 되풀이한 뒤). 두 가지로 알아챈다.
+ * 화살표는 그림에 함께 찍히므로, 화살표가 움직였는데 그림이 오지 않으면 끊긴 것이다. 헛걸음이었으면 다음에는 더 오래 기다린다.
+ * 화살표도 가만히 있으면 알 길이 없어, 그림이 PEEK만큼 오지 않을 때마다 새로 열어 본다.
+ */
+const PEEK=15000;let opened=0,owed=0,patience=1,peek='';
+function stale(t){
+  if(!frame||job||t-opened<1500)return false;
+  peek=owed&&t-owed>1200*patience?'화살표':t-fresh>PEEK?'오래됨':'';
+  if(peek){owed=0;opened=t}
+  return !!peek;
 }
 /** 화면의 한 부분을 원래 크기 그대로 */
 let cut=null;
 async function crop(f,x,y,width,height){
   const own=f.clone(),n=width*height*4;
-  try{if(cut?.length!==n)cut=new Uint8ClampedArray(n);await own.copyTo(cut,{rect:{x,y,width,height},format:'RGBA'});return cut}
+  try{if(cut?.length!==n)cut=new Uint8ClampedArray(n);await hold(own.copyTo(cut,{rect:{x,y,width,height},format:'RGBA'}));return cut}
   catch{const g=new OffscreenCanvas(width,height).getContext('2d',{alpha:false,willReadFrequently:true});g.drawImage(own,x,y,width,height,0,0,width,height);return g.getImageData(0,0,width,height).data}
   finally{own.close()}
 }
@@ -79,12 +109,7 @@ async function probe(later=false){
   bichum.say('eye-probe',{id:conf.id,seen,later});
   if(later&&was!==seen)again();                 // 방식이 달라졌으니 처음부터 다시 읽는다
 }
-function stop(){
-  alive++;clearInterval(timer);timer=null;
-  feed?.cancel().catch(()=>{});feed=null;
-  stream?.getTracks().forEach(t=>t.stop());stream=null;
-  frame?.close();frame=null;W=H=0;job=null;waiting=null;bet=null;lines.clear();
-}
+function stop(){halt();W=H=0;prev=null;job=null;waiting=null;bet=null;lines.clear()}
 function resize(w,h){
   W=w;H=h;cw=Math.ceil(w/CELL);ch=Math.ceil(h/CELL);const n=cw*ch;
   prev=null;base=new Float32Array(n*3).fill(-999);tint=new Float32Array(n*3);past=new Float32Array(n*3);swap=new Float64Array(n);rough=new Uint8Array(n);
@@ -182,6 +207,7 @@ function under(i){
 const tile=i=>Math.floor((i-i%cw)/cw/TILE)*hot+Math.floor(i%cw/TILE);
 /** 새 그림 한 장: 앞 그림과 견주어 움직인 칸을 찾는다 */
 function look(next,px){
+  owed=0;
   if(!frame){bichum.say('eye-see',conf.id);if(conf.debug)bichum.say('그림',{format:next.format,color:next.colorSpace?.toJSON?.(),size:[next.displayWidth,next.displayHeight]})}
   frame?.close();frame=next;idle=false;
   if(next.displayWidth!==W||next.displayHeight!==H)resize(next.displayWidth,next.displayHeight);
@@ -191,6 +217,11 @@ function look(next,px){
   for(let i=0,p=0;i<cw*ch;i++,p+=4){
     const still=!differ(px,p,before,p);
     if(!still&&calm[i]<t){stir[i]=t;if(!pointed(i,true))cells.push(i)}
+  }
+  // 새로 연 첫 그림: 그사이 바뀐 것이 있었으면 정말 끊겼던 것이고, 없으면 헛걸음이다
+  if(peek){
+    const real=cells.some(i=>!known(i)&&!pointed(i));if(peek==='화살표')patience=real?1:Math.min(32,patience*2);
+    if(conf.debug)bichum.say('다시 열어 봄',{peek,real,cells:cells.length});peek='';
   }
   if(!cells.length)return;
   // 글 입력 자리의 깜빡이는 막대: 가늘고 외따로 떨어진 움직임
@@ -245,6 +276,7 @@ function hush(box,ms){const t=now()+ms,[x0,y0,x1,y1]=span([box[0]-CELL*2,box[1]-
 /** 멈춘 자리를 골라 읽게 한다 */
 function tick(){
   if(!frame||!ports.mind||!prev)return;
+  if(stale(now())){bichum.say('eye-stale',conf.id);return}
   if(conf.seen===null){probe();return}
   if(probing)return;
   const t=clock=now();
@@ -421,12 +453,12 @@ addEventListener('message',e=>{
   p.start?.();
 });
 bichum.hear((name,value)=>{
-  if(name==='watch'){conf=value;globalThis.__start=start}
+  if(name==='watch'){conf=value;globalThis.__start=start;if(conf.debug)globalThis.__cut=()=>{dead=alive}}
   else if(name==='rest'){stop();wipe()}
   else if(name==='zone'){Object.assign(conf,value);again()}
   else if(name==='hide'){if(conf)conf.hide=value}
   else if(name==='again')again();
-  else if(name==='point'&&conf){idle=false;const r=conf.ratio||1;if(!value){arrow.length=0;return}arrow.push([value[0]*r,value[1]*r,now()]);if(arrow.length>12)arrow.shift()}
+  else if(name==='point'&&conf){idle=false;const r=conf.ratio||1;if(!value){arrow.length=0;return}const a=arrow.at(-1),t=now();if(drawn&&frame&&a&&Math.hypot(value[0]*r-a[0],value[1]*r-a[1])>6)owed||=t;arrow.push([value[0]*r,value[1]*r,t]);if(arrow.length>12)arrow.shift()}
 });
 /** 화면 전체를 처음부터 다시 읽는다 */
 function again(){

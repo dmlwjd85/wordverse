@@ -130,6 +130,18 @@ export default async t=>{
         const r=await report(),bad=rows.filter(v=>!r.lines.some(l=>!l.hidden&&l.box[1]<(v[2].y+size)*ratio&&l.box[3]>v[2].y*ratio&&l.words.length>3));list.push({word:'p'+hit,note:bad.map(v=>v[0]).join(),ms:bad.length?null:1})}
       tally(name,list);
     });
+    await run('그림이 끊겨도 스스로 돌아옴',async name=>{
+      // 윈도우가 새 그림을 주지 않는 것을 흉내 낸다: 지금 받는 그림을 모두 버린다
+      const eye=view().eye.webContents,cut=()=>eye.executeJavaScript(`__cut()`),list=[];
+      for(let i=0;i<4;i++){
+        await quietScreen();const old=pickWord(i),word=pickWord(i+4),o=place(sizes[i%5]);const box=await put('a',old,o);await catchIt(old,box,3000);await wait(400);
+        await cut();const from=events.length;await js(`wipeAll()`);const two=await put('b',word,{x:o.x,y:Math.max(60,(o.y+300)%(H-200)),size:40}),still=i===3;
+        if(!still)for(let k=0;k<30;k++){mouse((300+k*9)*ratio,500*ratio);await wait(50)}
+        const ms=await catchIt(word,two,still?19000:4000);await wait(700);const {bad}=await look();
+        list.push({word,note:(still?'가만히':'화살표')+(bad.length?' '+bad.join():''),ms:bad.length?null:ms});
+      }
+      tally(name,list);
+    });
     await run('칠하자마자 사라짐',async name=>{
       // 막 걷은 색이 화면 그림에 남아 있을 때 읽으면, 우리 색을 글로 읽고 그 위에 다시 칠해 영영 남는다
       const left=[],rounds=N*3;
