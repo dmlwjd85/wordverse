@@ -28,13 +28,11 @@ jobs:
           cache-dependency-path: windows/package-lock.json
       - run: npm ci
       - run: node prepare.mjs
-      - shell: bash
-        run: |
-          mkdir -p out data && echo '{"met":true,"boot":false}' > data/settings.json
-          export BICHUM_DATA="$PWD/data" BICHUM_OUT="$PWD/out" BICHUM_WAY=${{ matrix.way }} BICHUM_STALL=25 BICHUM_ONLY='되풀이해 켜고 꺼도 화면을 계속 받음'
-          export BICHUM_TEST="file:///$(cygpath -m "$PWD")/test/fresh.mjs"
-          timeout 900 ./node_modules/electron/dist/electron.exe --js-flags=--expose-gc . > out/log.txt 2>&1 || true
-          grep -a "PASS\|FAIL\|멈춤\|garbage" out/log.txt | cut -c1-300
+      - run: node test/stallrun.mjs
+        env:
+          BICHUM_WAY: ${{ matrix.way }}
+          BICHUM_STALL: '25'
+          BICHUM_ONLY: '되풀이해 켜고 꺼도 화면을 계속 받음'
       - uses: actions/upload-artifact@v5
         if: always()
         with:
