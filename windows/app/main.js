@@ -245,6 +245,7 @@ ipcMain.on('say',(e,name,value)=>{
   // 나중에 뜬 창(슬라이드 쇼 따위)이 맨 위를 차지했을 수 있으니, 새로 읽을 때 우리 창을 다시 올린다
   else if(name==='eye-read'&&v&&win&&Date.now()-(v.raised||0)>700){v.raised=Date.now();v.glass.moveTop();if(bubble&&!bubble.isDestroyed()&&bubble.isVisible())bubble.moveTop()}
   else if(name==='eye-lost'&&v)lost(v);
+  else if(name==='eye-stale'&&v){if(v.on)w.webContents.executeJavaScript('globalThis.__start(true)',true).catch(e=>lost(v,String(e)))}
   else if(name==='eye-probe'&&v){v.seen=value.seen;tellPanel()}
   else if(name==='eye-see'&&v){v.lost=0;if(blind){blind=false;refresh()}}
   else if(w===bubble){
