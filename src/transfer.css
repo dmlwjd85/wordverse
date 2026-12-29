@@ -1,0 +1,33 @@
+#malbit-home .week-mystery {
+  width:min(100%,520px);background:linear-gradient(150deg,#203a68,#0f1d40 70%);
+  border:1px solid #7292cc99;border-radius:26px;padding:clamp(15px,4vw,28px);
+  box-shadow:0 12px 40px #01061f60;text-align:center;color:#f4f8ff;word-break:keep-all;
+}
+#malbit-home .week-mystery [hidden]{display:none}
+#malbit-home .transfer-top,#malbit-home .transfer-actions,#malbit-home .transfer-extra {
+  display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;
+}
+#malbit-home .transfer-top {font-size:15px;color:#9af1dc}
+#malbit-home .transfer-top span {font-size:13px;color:#c7d8ff}
+#malbit-home .week-mystery h1 {font-size:clamp(30px,8vw,44px);letter-spacing:.09em;margin:14px auto 8px;color:#fff2c9}
+#malbit-home .week-mystery h1:focus {outline:none}
+#malbit-home .transfer-clue, #malbit-home .transfer-answer p {white-space:pre-line}
+#malbit-home .transfer-scene {font-size:clamp(17px,4.6vw,21px);line-height:1.6}
+#malbit-home .transfer-ask {font-size:16px;color:#cce1ff;padding:10px 0 14px}
+#malbit-home .transfer-options {display:grid;gap:9px}
+#malbit-home .week-mystery button {font-size:16px;line-height:1.45;min-height:44px;padding:10px 12px;font-weight:700;white-space:normal;word-break:keep-all;border-radius:15px}
+#malbit-home .week-mystery .transfer-pick {min-height:51px;border:1px solid #8caaf5aa;background:#263e71;color:#fff}
+#malbit-home .week-mystery [aria-pressed=true] {border-color:#94f9e5;box-shadow:inset 0 0 0 2px #94f9e5;color:#9af1dc;background:#163e52}
+#malbit-home .week-mystery button:focus-visible {outline:3px solid #ffd977;outline-offset:2px}
+#malbit-home .transfer-actions {margin-top:15px}
+#malbit-home .transfer-clue:not(:empty),#malbit-home .transfer-answer {background:#0a1532;border-radius:15px;margin-top:14px;padding:14px;font-size:16px;color:#ffdda0}
+#malbit-home .transfer-answer {color:#eff6ff;margin-bottom:12px}
+#malbit-home .transfer-answer strong {color:#92f2db}
+#malbit-home .transfer-pair {font-size:26px;font-weight:800;margin:10px 0}
+#malbit-home .transfer-answer p {margin-top:10px;color:#d7e6ff}
+#malbit-home .transfer-actions button {flex:1}
+#malbit-home .week-mystery .transfer-hint {color:#ffe3a7;border:1px solid #ffe3a766}
+#malbit-home .week-mystery .transfer-check {background:#9ef0db;color:#0a283a;width:100%}
+#malbit-home .transfer-check:disabled {opacity:.42}
+#malbit-home .transfer-extra {margin:8px 0 -6px;justify-content:space-evenly}
+#malbit-home .transfer-extra button {font-size:14px;padding:5px 0;color:#c5d6ff;text-decoration:underline;text-underline-offset:4px}

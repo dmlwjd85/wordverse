@@ -7,6 +7,12 @@
   border-radius:12px; white-space:nowrap;
 }
 #malbit-home .return-tabs [aria-pressed=true] {background:#cfecff; color:#112951}
+#malbit-home .return-tabs .transfer-tab {grid-column:1 / -1}
+#malbit-home .return-filters[hidden] {display:none}
+#malbit-home .transfer-report {display:grid;gap:10px;line-height:1.55;font-variant-numeric:tabular-nums}
+#malbit-home .transfer-report .return-title {gap:6px}
+#malbit-home .transfer-report p.return-detail {margin:6px 0 9px}
+#malbit-home .transfer-report .return-row {min-width:0}
 #malbit-home .return-copy, #malbit-home .return-foot {
   color:#c6d4ef; font-size:14px; line-height:1.55; margin:12px 0;
 }

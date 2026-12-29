@@ -6,6 +6,8 @@ import { contextScene } from './context';
 import { colorWord, make, lesson } from './ui';
 import { wordRanks } from './lexicon';
 import { describe, localTime, sessions } from './journey';
+import { transferStats } from './transfer';
+import { transferReport } from './transferReport';
 
 export function reportFor(log: Log) {
   const { learned } = earnedFrom(log);
@@ -40,6 +42,13 @@ export function reportFor(log: Log) {
 export function report(parent: HTMLElement, log: Log) {
   const data = reportFor(log);
   make(parent, 'p', 'family-foot', '기본편 탐험 ' + data.completed + ' / ' + days.length + '일');
+  if (log.probesV1?.length) {
+    const box=make(parent,'details','journey-history');
+    make(box,'summary','','일주일 뒤 추리');
+    const stats=transferStats();
+    stats.add(log);
+    transferReport(box,stats,true);
+  }
   const groups = sessions(log);
   if (groups.length) {
     const history=make(parent,'details','journey-history');

@@ -4,6 +4,7 @@ import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
 import { koreaDay, visitApp, visitLesson } from './studyVisits';
 import { mergeJourney, pauseMs, recordPoint, type Action } from './journey';
+import { transferHistory } from './transfer';
 import { recordFriendEvent } from './friendVisits';
 import { appOpen, exercise, markReplyDay, offered, sent } from './replyStats';
 import { sealBook } from './planetReply';
@@ -156,6 +157,7 @@ let otherDevice: Journal | undefined;
 function syncPlanet(remote: Journal) {
   if (trial || !progress.recordable || !!book.afterReset !== !!remote.afterReset) return;
   otherDevice = remote;
+  Object.assign(book.week,transferHistory(koreaDay(),book.week,remote.week));
   // Don't replace a question, an open letter or a celebration mid-interaction.
   if (page === 'arrival' || panel.querySelector('.chart, .planet-studio, .dawn')) {
     if (panel.querySelector('.birthday')) return;
@@ -1096,6 +1098,7 @@ function show(
           next: () => location.assign(school ? '/picbook/school/trial/' : '/picbook/trial/'),
         } : undefined,
         track: trackJourney,
+        storeTransfer: () => persist?.(book),
         guestAttempt: school || protectedGuest ? undefined : (index) => {
           if (root.classList.contains('signed-in')) return;
           const target = reach(book.week.steps, index + 1, trial);

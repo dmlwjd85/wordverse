@@ -2,6 +2,7 @@ import { btn, make } from './ui';
 import { cohort, dateLabel, percent, type Retention } from './retention';
 import { replyGroups } from './replyStats';
 import './retention.css';
+import { transferReport } from './transferReport';
 
 export function showRetention(parent: HTMLElement, stats: Retention) {
   parent.replaceChildren();
@@ -17,15 +18,18 @@ export function showRetention(parent: HTMLElement, stats: Retention) {
   const range = make(foot, 'strong');
   const detail = make(foot, 'p');
   make(foot, 'p', '', '로그인한 아이 프로필 기준이에요. 체험과 미리보기는 제외해요.');
-  let mode: 'app' | 'study' | 'friends' | 'replies' | 'flow' | 'answers' = 'study';
+  let mode: 'app' | 'study' | 'friends' | 'replies' | 'flow' | 'answers' | 'transfer' = 'study';
   const flow = btn(tabs, '', '중단·복귀', () => choose('flow'), '중단·복귀');
   const answers = btn(tabs, '', '답 확인 재방문', () => choose('answers'), '답 확인 재방문');
   const study = btn(tabs, '', '학습 재방문', () => choose('study'), '학습 재방문');
   const app = btn(tabs, '', '앱 재방문', () => choose('app'), '앱 재방문');
   const friends = btn(tabs, '', '친구 인사 후 학습', () => choose('friends'), '인사 → 학습');
   const replies = btn(tabs, '', '답장 여부별 다음 날 재방문 비교', () => choose('replies'), '답장 비교');
+  const transfer = btn(tabs,'transfer-tab','일주일 뒤 추리',()=>choose('transfer'),'일주일 뒤 추리');
   function choose(kind: typeof mode) {
     mode = kind;
+    transfer.setAttribute('aria-pressed',String(kind==='transfer'));
+    filters.hidden=kind==='transfer';
     flow.setAttribute('aria-pressed', String(mode === 'flow'));
     answers.setAttribute('aria-pressed', String(mode === 'answers'));
     study.setAttribute('aria-pressed', String(mode === 'study'));
@@ -33,6 +37,13 @@ export function showRetention(parent: HTMLElement, stats: Retention) {
     const taps = mode === 'friends';
     friends.setAttribute('aria-pressed', String(taps));
     replies.setAttribute('aria-pressed', String(mode === 'replies'));
+    if (mode==='transfer') {
+      range.textContent=dateLabel(stats.today)+' 기준 · 한국 시간';
+      copy.textContent='7일 전 배운 뜻으로 새 낱말을 추리해요. 첫 답을 확인한 모든 문제 중, 단서를 열지 않고 맞힌 비율이에요.';
+      detail.textContent='하루 한 문제만 세요. 단서를 열고 푼 문제도 분모에 들어가요. 이미 아는 말, 건너뜀, 미응답, 관리자 본인 계정은 제외해요.';
+      draw();
+      return;
+    }
     if (mode === 'flow') {
       range.textContent='조회 시점 · 기기 시각 기준 · 한국 시간';
       copy.textContent='기본편에서 마지막으로 한 행동을 모았어요. 30분간 기록이 없으면 잠시 멈춘 것으로 봐요. 실제 종료 시각이나 그 이유는 알 수 없어요.';
@@ -82,6 +93,11 @@ export function showRetention(parent: HTMLElement, stats: Retention) {
       : '아직 인사를 누른 기록이 없어요.');
   }
   function draw() {
+    if(mode==='transfer'){
+      result.replaceChildren();
+      transferReport(result,stats.transfer);
+      return;
+    }
     if (mode === 'flow') {
       result.replaceChildren();
       const f=stats.flow, i=Number(filter.value);

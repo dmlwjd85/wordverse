@@ -1,5 +1,6 @@
 import { wordKey } from './lexicon';
 import { bridges, infer } from './inference';
+import { weeklyQuestion, presentTransfer } from './transferView';
 import type { Action } from './journey';
 import './inference.css';
 import { deskButton } from './hunterDesk';
@@ -61,6 +62,7 @@ interface WeekActions {
   reply?: (sent: boolean) => void;
   guestAttempt?: (index: number) => void;
   track?: (day:number,slot:number,action:Action) => boolean;
+  storeTransfer?: () => void;
   trial?: { exit: () => void; next: () => void; carry?: () => boolean };
   save: () => void;
   allMeanings: (ch: string, root: string) => void;
@@ -1013,8 +1015,24 @@ export function mountWeek(
       }
       refresh();
     }
-    play(step);
-    if(index>=100 && !previewing && !actions.trial) deliverFromHome(log,index);
+    const begin=()=>{
+      if(!progress.canOpen(index)) return chart();
+      play(step);
+      if(index>=100 && !previewing && !actions.trial) deliverFromHome(log,index);
+    };
+    // The bonus has its own events. Do not mark a regular question opened, pay
+    // rewards or change the six original steps until the child enters the lesson.
+    if(!previewing && !actions.trial && actions.storeTransfer && host.closest('.signed-in')
+      && !document.hidden && !complete(index)) {
+      const question=await weeklyQuestion(log).catch(()=>undefined);
+      if(!waiting.isConnected) return;
+      if(question&&!document.hidden&&!host.querySelector('dialog.family[open]')) {
+        presentTransfer(scene('week-bonus',index),log,question,actions.storeTransfer,begin);
+        refresh();
+        return;
+      }
+    }
+    begin();
   }
   if (openGeneral === 'teen') teen();
   else if (openGeneral) general(openGeneral === 'culture');

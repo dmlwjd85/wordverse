@@ -62,6 +62,10 @@ export function recordPoint(log:Journey,lesson:number,slot:number,action:Action,
 }
 
 export type Session={start:Point;last:Point;answer?:Point};
+// Only a confirmed solution in the regular course establishes a learning date.
+export function solvedOn(log:Journey,day:number) {
+  return (log.trailV1??[]).map(decode).filter(p=>p.action==='solve' && koreaDay(p.at)===day);
+}
 export function sessions(log:Journey,now=Date.now()){
   const groups:Session[]=[];
   for(const code of log.trailV1??[]) {
