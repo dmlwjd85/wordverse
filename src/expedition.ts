@@ -89,6 +89,12 @@ export const contextTarget = (day: number) => course[day][day < 30 ? 3 : 2];
 const targetMap = new Map(
   [...new Set(course.flat())].map((target) => [target, targetStars(target)]),
 );
+/** 글자마다 처음 배우는 날(1일부터). 아직 잠든 별이 언제 깨어나는지 알려 준다. */
+export const wakingDay = new Map<string, number>();
+course.forEach((targets, day) => {
+  for (const target of targets)
+    for (const { char } of targetMap.get(target)!) if (!wakingDay.has(char)) wakingDay.set(char, day + 1);
+});
 export const totalStars = new Set([...targetMap.values()].flat().map((s) => s.id)).size;
 export function earnedFrom(log: Log) {
   const stars = new Set<Sense>();

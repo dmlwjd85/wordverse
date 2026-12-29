@@ -23,6 +23,7 @@ export function setupMotion(root: HTMLElement) {
     icon(toggle, on ? 'pause' : 'play');
     make(toggle, 'span', '', on ? '움직임 끄기' : '움직임 켜기');
     refresh();
+    root.dispatchEvent(new Event('motion-change'));
   }
   toggle.onclick = () => {
     preference = !moving();

@@ -29,7 +29,7 @@ import { combine, guestBook, journal, type Journal } from './journal';
 import { landscape } from './landscape';
 import { places, placeFor, viewFor, typedScene, type Place } from './places';
 import { setupFullscreen } from './fullscreen';
-import { setupMotion } from './motion';
+import { moving, setupMotion } from './motion';
 import { setupSound, tone } from './ambience';
 import './arrival.css';
 import { stopWish } from './wish';
@@ -55,6 +55,7 @@ import {
   type Sense,
 } from './lexicon';
 import { art, Sky } from './sky';
+import type { VoyageHome } from './voyage/home';
 import science from './reader.json';
 import { words, type Word } from './words';
 
@@ -519,6 +520,7 @@ function visit(s: Sense, w?: Word, text?: string, push = true) {
   save();
   tone(s.rank, circle);
   setLine(text ?? w?.[3] ?? exampleFor(s));
+  voyage?.call();
   show('home');
   if (circle) note('[수상/물] · [상공] · [공중] · [수중], 별자리가 완성됐어!', 'sparkles');
   refresh();
@@ -549,6 +551,69 @@ function cycle(step: number) {
   const next = list[(list.indexOf(focus) + step + list.length) % list.length];
   visit(next);
 }
+// 움직임을 켠 기기에서는 "나의 우주"를 직접 날아다닌다. 준비되기 전이나 WebGL이 없는 기기,
+// 움직임을 끈 아이에게는 지금까지의 우주를 그대로 보여 준다.
+let voyage: VoyageHome | undefined;
+let voyageState: 'ready' | 'loading' | 'failed' | undefined;
+const world = q('.wvworld');
+function closeVoyage() {
+  voyage?.hide();
+  world.classList.remove('sailing');
+}
+function loadVoyage() {
+  if (voyageState) return;
+  voyageState = 'loading';
+  void import('./voyage/home')
+    .then(({ VoyageHome }) =>
+      VoyageHome.open({
+        host: world,
+        before: layer,
+        visit: (star, word) => visit(star, word),
+        open: openStar,
+        all: allMeanings,
+        explore: () => show('week'),
+        available,
+        usable,
+        seen: (star) => discovered.has(star.id),
+        adult: () => progress.adult,
+        note,
+        failed() {
+          voyageState = 'failed';
+          voyage = undefined;
+          world.classList.remove('sailing');
+          draw();
+        },
+      }),
+    )
+    .then((ready) => {
+      voyage = ready;
+      voyageState = 'ready';
+      if (page === 'home') show('home', sky.overview);
+      else ready.hide();
+    })
+    .catch(() => {
+      voyageState = 'failed';
+    });
+}
+function openStar(star: Sense) {
+  const published = progress.general ? entriesFor(star.char) : [];
+  if (available(star.char).length > 1 || published.length || !star.links.some(usable)) meanings(star);
+  else choices(star.links.filter(usable), star.displayGloss + ' ' + senseRef(star), star);
+}
+function sail() {
+  if (!voyage || sky.overview || !moving()) {
+    closeVoyage();
+    return false;
+  }
+  landscape(world, undefined);
+  sky.backdrop = true;
+  world.classList.add('sailing');
+  voyage.update({ focus, word: lastWord, learned: progress.general ? undefined : earned });
+  return true;
+}
+root.addEventListener('motion-change', () => {
+  if (page === 'home') show('home', sky.overview);
+});
 function draw() {
   if (page !== 'home' || !sky.w) return;
   layer.replaceChildren();
@@ -559,6 +624,7 @@ function draw() {
   q('footer').hidden = empty;
   q('.overview').hidden = empty;
   if (empty) {
+    closeVoyage();
     q('.crumbs').hidden = true;
     sky.paint();
     const invitation = make(layer, 'div', 'new-sky');
@@ -586,6 +652,8 @@ function draw() {
     const t = make(trailEl, 'span', '', entry.char);
     tint(t, entry.rank, entry.char + entry.root);
   }
+  if (sail()) return refresh();
+  if (moving() && !sky.overview) loadVoyage();
   sky.select =
     focus.id === '수나무'
       ? 6
@@ -607,10 +675,7 @@ function draw() {
       focus.rank,
       focus.char + focus.root,
       focus.displayGloss + ' ' + focus.char + ' · 뜻과 낱말',
-      () =>
-        possible.length > 1 || published.length || !focus.links.some(usable)
-          ? meanings(focus)
-          : choices(focus.links.filter(usable), focus.displayGloss + ' ' + senseRef(focus), focus),
+      () => openStar(focus),
       true,
     );
     make(main, 'span', 'mainmeaning', focus.displayGloss);
@@ -705,6 +770,7 @@ function draw() {
   refresh();
 }
 function updateNote() {
+  if (world.classList.contains('sailing')) return note('꾹 누르면 날아가고, 별을 톡 누르면 데려다줘', 'move-3d');
   if (sky.overview) note('밀어서 돌리고, 가고 싶은 별을 골라 봐', 'move-3d');
   else if (!trail.length && focus === first)
     note('밀어서 우주를 돌려 봐. 먼 별도 누르면 가까이 와!', 'move-3d');
@@ -1025,6 +1091,7 @@ function show(
   updateReader = undefined;
   refreshDictionary = undefined;
   page = next;
+  if (next !== 'home') closeVoyage();
   if (next === 'arrival' || next === 'week') receiveProgress();
   sky.overview = wide;
   const opening = page === 'arrival';
