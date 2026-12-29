@@ -1,7 +1,7 @@
 name: 멈춤 찾기
 on:
   push:
-    branches: ['tmp/stall']
+    branches: ['tmp/**']
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025]
-        way: [cancel, cancel2, drain, gc]
+        way: [cancel, cancel2, cancel3, drain]
     defaults:
       run:
         working-directory: windows
