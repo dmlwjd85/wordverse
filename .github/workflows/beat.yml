@@ -1,0 +1,22 @@
+name: 새 그림 받기 시험
+on: { push: { branches: ['tmp/beat'] } }
+permissions: { contents: read }
+jobs:
+  beat:
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm i --no-save electron@43.10.1
+        working-directory: beat
+      - run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+          $env:ELECTRON_ENABLE_LOGGING=''
+          $p=Start-Process -FilePath .\node_modules\electron\dist\electron.exe -ArgumentList '.' -RedirectStandardOutput out.txt -RedirectStandardError err.txt -PassThru -Wait -NoNewWindow
+          Get-Content out.txt -Encoding utf8
+          Get-Content err.txt -Encoding utf8 | Select-Object -First 20
+        working-directory: beat
