@@ -19,6 +19,7 @@ import { rideArts, rideOr } from './attractions';
 import { begin, games, type GameId, type Playing, type Quiz, type Result, type Table } from './games';
 import { engine, lamps, newYard, paints, readYard, type Yard } from './fleet';
 import { artOf, Garage } from './garage';
+import { keep } from './keep';
 import { sights } from './zones';
 import { askStar, Lights, lightsPer, remember, sip } from './quiz';
 import { askBoard, type Board } from './quizCard';
@@ -52,40 +53,13 @@ type Spot = Meaning & { rank: number; root: string; sense?: Sense; spoken: strin
 type Item = { text: string; ranks: number[]; meaning: string; photo?: number; go?: { to: Sense; row: Word } };
 
 const scale = 235;
-const candyKey = 'malbit:space-candy:1';
-const yardKey = 'malbit:space-garage:1';
-const storage = {
-  get(key: string) {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key: string, value: string) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* 이번 여행에서만 기억한다. */
-    }
-  },
-};
 const saved = () => {
-  try {
-    const n = Number(localStorage.getItem(candyKey));
-    return Number.isSafeInteger(n) && n > 0 ? n : 0;
-  } catch {
-    return 0;
-  }
+  const n = Number(keep.get('candies'));
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
 };
-const tailKey = 'malbit:space-tail:1';
 const savedTail = () => {
-  try {
-    const n = Number(localStorage.getItem(tailKey));
-    return tails[n] && tails[n].need <= saved() ? n : 0;
-  } catch {
-    return 0;
-  }
+  const n = Number(keep.get('tail'));
+  return tails[n] && tails[n].need <= saved() ? n : 0;
 };
 /** 기존 낱말 그림을 성긴 격자와 적은 색으로 다시 찍어 도트 사진으로 만든다. */
 function photo(parent: HTMLElement, frame: number) {
@@ -202,7 +176,7 @@ export class VoyageHome {
     make(this.arcade, 'span', '', '미니게임');
     btn(root, 'voy-lost', '가까운 글자별로 돌아가기', () => this.nearestAny(), '글자별로 돌아가기');
     this.sea.candies = saved();
-    this.yard = readYard(storage.get(yardKey));
+    this.yard = readYard(keep.get('yard'));
     this.garage = new Garage({
       root, yard: this.yard, stars: deps.stars, rank: deps.rank, sound: deps.sound,
       candies: () => this.wallet, save: () => this.outfit(), leave: () => this.leaveDock(), explore: () => { this.leaveDock(); deps.explore(); },
@@ -218,7 +192,7 @@ export class VoyageHome {
     this.outfit();
     root.addEventListener('voyage-fuel', () => {
       this.yard.fuel = this.sea.tank;
-      storage.set(yardKey, JSON.stringify(this.yard));
+      keep.set('yard', JSON.stringify(this.yard));
       this.gauge();
     });
     void this.garage.checkRank().then(() => this.gauge());
@@ -239,7 +213,8 @@ export class VoyageHome {
   static async open(deps: Deps) {
     const home = new VoyageHome(deps);
     await home.sea.load();
-    if (import.meta.env.DEV) Object.assign(globalThis, { voyHome: home });
+    if (import.meta.env.DEV) Object.assign(globalThis, { voyHome: home, voyKeep: keep });
+    keep.open(() => home.adopt());
     return home;
   }
 
@@ -592,7 +567,7 @@ export class VoyageHome {
         dots.children[left - 1]?.classList.remove('on');
         if (this.sea.tank >= 0.995) {
           this.sea.sweeten(right ? 3 : 1);
-          storage.set(yardKey, JSON.stringify(this.yard));
+          keep.set('yard', JSON.stringify(this.yard));
           return `별사탕 +${right ? 3 : 1}`;
         }
         this.sea.sip(sip(right));
@@ -718,11 +693,7 @@ export class VoyageHome {
     this.go(pick);
   }
   private count() {
-    try {
-      localStorage.setItem(candyKey, String(this.sea.candies));
-    } catch {
-      /* 이번 여행에서만 센다. */
-    }
+    keep.set('candies', String(this.sea.candies));
     this.purse.replaceChildren();
     make(this.purse, 'i', 'voy-candy');
     make(this.purse, 'span', '', String(this.wallet));
@@ -764,9 +735,20 @@ export class VoyageHome {
     this.sea.engine = engine(ship, this.yard.tune[ship.id], this.yard.gear[ship.id]);
     this.sea.ship = { ...artOf(ship), hue: paints[look?.paint ?? 0].hue, lamp: [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), mascot: look?.mascot };
     this.sea.tank = this.yard.fuel;
-    storage.set(yardKey, JSON.stringify(this.yard));
+    keep.set('yard', JSON.stringify(this.yard), true);
     this.gauge();
     this.count();
+  }
+  /** 다른 기기에서 논 것이 오거나 아이가 바뀌면 그 기록으로 갈아입는다. */
+  private adopt() {
+    this.sea.candies = saved();
+    Object.assign(this.yard, newYard(), readYard(keep.get('yard')));
+    this.sea.garden.recall();
+    this.sea.friends.recall();
+    this.sea.tail = savedTail();
+    this.outfit();
+    this.garage.refresh();
+    void this.garage.checkRank().then(() => this.gauge());
   }
   private fuelMark = '';
   private gauge() {
@@ -889,11 +871,7 @@ export class VoyageHome {
     const record = old === undefined || (g.less ? r.score < old : r.score > old);
     if (record) {
       best[r.id] = r.score;
-      try {
-        localStorage.setItem(playKey, JSON.stringify(best));
-      } catch {
-        /* 이번 여행에서만 기억한다. */
-      }
+      keep.set('best', JSON.stringify(best));
     }
     const card = this.card;
     card.className = 'voy-card finale';
@@ -970,6 +948,7 @@ export class VoyageHome {
     }
     const next = nextFriend(awake);
     if (next && this.tab === 'friends') make(card, 'p', 'voy-quiet', `별을 ${next - awake}개 더 깨우면 새 친구가 놀러 와.`);
+    make(card, 'p', 'voy-quiet', keep.linked ? '별사탕, 도감, 비행선은 이 아이의 계정에 저장돼. 다른 기기에서도 이어서 놀 수 있어.' : '지금은 이 기기에만 저장돼. 로그인하면 다른 기기에서도 이어서 놀 수 있어.');
     const actions = make(card, 'div', 'voy-actions');
     btn(actions, 'voy-button', '수첩 닫기', () => this.notebook(), '닫기');
     card.hidden = false;
@@ -982,11 +961,7 @@ export class VoyageHome {
       const b = btn(row, 'voy-dot', open ? tail.name + ' 꼬리' : tail.name + ' 꼬리, 별사탕 ' + tail.need + '개 필요', () => {
         if (!open) return this.speak(`별사탕을 ${tail.need - this.sea.candies}개 더 모으면 ${tail.name} 꼬리를 달 수 있어!`, 2.4);
         this.sea.tail = i;
-        try {
-          localStorage.setItem(tailKey, String(i));
-        } catch {
-          /* 이번 여행에서만 쓴다. */
-        }
+        keep.set('tail', String(i), true);
         playSound('catch');
         if (this.garage.open) this.garage.show('look');
         else {
@@ -1026,14 +1001,9 @@ export class VoyageHome {
   }
 }
 const lastStop = 8;
-const playKey = 'malbit:space-play:1';
 const records = (): Partial<Record<GameId, number>> => {
-  try {
-    const o = JSON.parse(localStorage.getItem(playKey) ?? '{}');
-    return o && typeof o === 'object' ? o : {};
-  } catch {
-    return {};
-  }
+  const o = keep.json('best');
+  return o && typeof o === 'object' ? o : {};
 };
 /** 도감에서 놀이기구 이름으로 쓸, 내가 배운 뜻. */
 const rideNames = (spots: Map<string, Spot[]>) => {

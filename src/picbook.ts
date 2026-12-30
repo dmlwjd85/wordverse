@@ -432,6 +432,22 @@ export function studyPulse(uid: string, reader: string) {
   };
 }
 
+// 나의 우주의 놀이 기록. 학습 기록과 다른 칸에 두고, 저장된 것을 다시 읽어 합친 뒤에만 쓴다.
+export function spaceBook(uid: string, id: string, merge: (stored: unknown) => string | undefined) {
+  const ref = owner(uid);
+  if (!validId(id)) throw Error('missing');
+  return runTransaction(db, async tx => {
+    const snapshot = await tx.get(ref);
+    owner(uid);
+    const profile = snapshot.get(new FieldPath('wordverseV1', id));
+    if (!profile || typeof profile !== 'object') throw Error('missing');
+    const text = merge(profile.spaceV1);
+    if (text === undefined) return;
+    if (text.length > 60000) throw Error('too-large');
+    tx.update(ref, new FieldPath('wordverseV1', id, 'spaceV1'), text);
+  });
+}
+
 // Both games read the same child. A sibling switch, reset, or a second device
 // winning the same exam cannot overwrite a newer certificate or a study book.
 export async function hunter(uid:string, id:string, attempt?:import('./hunter').Attempt) {

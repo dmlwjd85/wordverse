@@ -1,17 +1,14 @@
 // 글자별 동네. 깨운 별의 둘레에만 뜻 놀이기구와 볼거리가 자란다. 별이 없는 곳에는 아무것도 없다.
+import { keep } from './keep';
 import { known, draw, pick, play, ahead, type Prop } from './props';
 import type { Batch } from './screen';
 import { clamp, damp, minus, plus, size, smooth, type Vec } from './steer';
 import type { Star, Voyage } from './voyage';
 import { zoneAt } from './zones';
 
-export const foundKey = 'malbit:space-finds:1';
 const store = () => {
-  try {
-    return new Set<string>(JSON.parse(localStorage.getItem(foundKey) ?? '[]'));
-  } catch {
-    return new Set<string>();
-  }
+  const list = keep.json('finds');
+  return new Set<string>(Array.isArray(list) ? list : []);
 };
 type Ride = Prop & { meaning: number; base: Vec; near: number };
 type Town = { star: Star; rides: Ride[]; sights: (Prop & { base: Vec })[]; grow: number };
@@ -39,7 +36,7 @@ export class Garden {
   private sea: Voyage;
   private towns = new Map<string, Town>();
   private drawn: Prop[] = [];
-  readonly found = store();
+  found = store();
   constructor(sea: Voyage) {
     this.sea = sea;
   }
@@ -109,14 +106,14 @@ export class Garden {
     for (const name of names) if (this.found.has(name)) n++;
     return n;
   }
+  /** 다른 기기에서 모은 도감이 오면 바꾼다. */
+  recall() {
+    this.found = store();
+  }
   collect(o: Prop) {
     if (this.found.has(o.art) || o.big || o.dream) return false;
     this.found.add(o.art);
-    try {
-      localStorage.setItem(foundKey, JSON.stringify([...this.found]));
-    } catch {
-      /* 이번 여행에서만 기억한다. */
-    }
+    keep.set('finds', JSON.stringify([...this.found].sort()));
     this.sea.sweeten(2);
     this.sea.sounds.sound('found');
     this.sea.root.dispatchEvent(new CustomEvent('voyage-found', { detail: o.name }));

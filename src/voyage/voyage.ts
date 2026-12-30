@@ -108,7 +108,7 @@ export class Voyage {
   private lanes: { from: Star; to: Star; known: boolean; sweet: boolean; eaten: Float64Array }[] = [];
   private bits: Bit[] = [];
   private clouds: { base: Vec; w: number; frame: number; hit: number }[] = [];
-  private friends: Friends;
+  friends: Friends;
   readonly garden: Garden;
   readonly library: Library;
   /** 달리는 열차길. */

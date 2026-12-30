@@ -127,5 +127,8 @@ export function readYard(text: string | null): Yard {
   if (raw.miss && typeof raw.miss === 'object') for (const [k, v] of Object.entries(raw.miss).slice(0, 200)) if (typeof v === 'number' && v >= 1) y.miss[k] = Math.min(9, Math.floor(v));
   return y;
 }
+/** 부품에 쓴 별사탕. */
+export const spentOn = (tune: Record<string, Tune>) =>
+  Object.values(tune).reduce((sum, t) => sum + stats.reduce((n, { id }) => n + tuneCost.slice(0, t[id]).reduce((a, b) => a + b, 0), 0), 0);
 /** 다음 단계 부품 값. 다 달았으면 없다. */
 export const nextCost = (level: number): number | undefined => tuneCost[level];

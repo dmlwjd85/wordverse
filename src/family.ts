@@ -1,4 +1,5 @@
 import { setHunterReader } from './hunterDesk';
+import { setSpaceCloud } from './spaceCloud';
 import { parentPost, setParentPost, type ParentPost } from './parentLetter';
 import { clearSample, linkedStudy, pendingStudy, sameStudy, type PendingStudy } from './guestLink';
 import { report } from './report';
@@ -193,6 +194,13 @@ export function setupFamily(
         await queue?.flush();
         if (uid!==parent || current?.id!==child.id || previewing) throw Error('session');
         return svc.hunter(parent,child.id,attempt);
+      },
+    } : undefined);
+    setSpaceCloud(parent && child && !previewing ? {
+      id: parent + ':' + child.id,
+      sync: async (merge) => {
+        if (uid!==parent || current?.id!==child.id || previewing) throw Error('session');
+        await svc.spaceBook(parent, child.id, merge);
       },
     } : undefined);
   }

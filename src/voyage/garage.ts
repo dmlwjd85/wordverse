@@ -137,6 +137,12 @@ export class Garage {
     this.draw();
     void this.checkRank();
   }
+  /** 다른 기기의 기록이 왔을 때 다시 그린다. 풀던 문제는 건드리지 않는다. */
+  refresh() {
+    if (!this.open) return;
+    if (this.tab === 'fuel') this.drawStage();
+    else this.draw();
+  }
   hide() {
     this.board?.stop();
     this.el.hidden = true;

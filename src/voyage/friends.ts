@@ -1,5 +1,6 @@
 // 우주에 사는 친구들, 유리병 편지, 별똥별. 만나고 건드리면 저마다 다르게 논다.
 import { frame, frames } from './atlas';
+import { keep } from './keep';
 import type { Batch } from './screen';
 import { clamp, damp, dot, minus, plus, size, unit, type Vec } from './steer';
 import type { Port, Voyage } from './voyage';
@@ -75,13 +76,9 @@ const chats: Record<string, string[]> = {
   ride: ['꺄아아! 내려간다아!', '두 손 번쩍! 만세!', '우와아! 배가 간질간질해!', '바람이 볼을 쭈욱!', '한 번 더! 한 번 더!'],
   meteor: ['별똥별 잡았다! 소원 하나 빌어 봐.', '앗 뜨거… 아니네, 따뜻해!', '슝 날아가던 별이 손에 쏙!'],
 };
-export const friendsKey = 'malbit:space-friends:1';
 const store = () => {
-  try {
-    return new Set<string>(JSON.parse(localStorage.getItem(friendsKey) ?? '[]'));
-  } catch {
-    return new Set<string>();
-  }
+  const list = keep.json('friends');
+  return new Set<string>(Array.isArray(list) ? list : []);
 };
 const chance = (s: string) => {
   let h = 2166136261;
@@ -106,7 +103,11 @@ export class Friends {
   private stars: Port[] = [];
   private lastLine: Record<string, number> = {};
   private quiet = 0;
-  readonly met = store();
+  met = store();
+  /** 다른 기기에서 만난 친구가 오면 바꾼다. */
+  recall() {
+    this.met = store();
+  }
   private sea: Voyage;
   constructor(sea: Voyage) {
     this.sea = sea;
@@ -188,11 +189,7 @@ export class Friends {
       if (t - f.near > 40 && t > this.quiet) this.sea.sounds.say(friendInfo[f.kind].hello, 2.6);
     } else {
       this.met.add(f.kind);
-      try {
-        localStorage.setItem(friendsKey, JSON.stringify([...this.met]));
-      } catch {
-        /* 이번 여행에서만 기억한다. */
-      }
+      keep.set('friends', JSON.stringify([...this.met].sort()));
       this.sea.sounds.sound('friend');
       this.sea.sounds.say(friendInfo[f.kind].hello, 3.4);
       this.sea.burst(f.pos, 'star', 24, 8);
