@@ -255,7 +255,8 @@ export function createBrain(B,wrap){
       const cores=marks.map(({box,top})=>[box[0],top,box[2],box[3]]);line.cores=[...cores,...notes.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h])];d.push(notes,cores);
     }
     if(pen)await pen.write(draft.flatMap(d=>d[3]));
-    for(const [line,marks,glyphs,notes,cores] of draft)lines.push({id:line.id,box:line.box,image:compose(glyphs,line.crop,line.box,sheer,notes,pen?.faces),shaken:line.shaken,film:line.film,pins:pins(glyphs,sheer),
+    for(const [line,marks,glyphs,notes,cores] of draft)lines.push({id:line.id,box:line.box,image:compose(glyphs,line.crop,line.box,sheer,notes,pen?.faces),shaken:!!line.shaken?.some(r=>cores.some(c=>overlap(r,[c[0]-6,c[1]-6,c[2]+6,c[3]+6]))),film:line.film,      // 읽는 사이에 바뀐 곳이 색칠할 낱말에 닿았을 때만 가린 채로 올린다
+     pins:pins(glyphs,sheer),
       marks:marks.map(({word,box},i)=>({word,box,core:cores[i]})),notes:notes.map(n=>({text:n.text,box:[n.x,n.y,n.x+n.w,n.y+n.h],under:n.plate?null:n.under}))});
     return {lines,gone,text:all};
   }

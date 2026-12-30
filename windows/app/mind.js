@@ -98,7 +98,7 @@ async function work(){
           for(const s of job.shades||[])if(!hid.includes(s)&&rows.some(r=>overlap([r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y],s)))hid.push(s);
           // 읽는 사이에 바뀐 자리의 줄은 가린 채로 넘긴다. 화면이 제자리로 돌아오면(잠깐 바뀐 것) eye가 다시 보여 준다.
           const fresh=rows.filter(r=>{
-            const b=[r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y];r.shaken=!job.film&&job.gone.some(g=>overlap(g,b));
+            const b=[r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y];const hit=job.film?[]:job.gone.filter(g=>overlap(g,b));r.shaken=hit.length?hit:null;
             return !r.shaken||seen.some(d=>overlap(d,r.box));
           });
           if(!fresh.length)return;

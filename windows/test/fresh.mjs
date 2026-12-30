@@ -109,7 +109,7 @@ export default async t=>{
       tally(name,list,{깜빡임:stay});if(stay.some(v=>v>3))say(name+': 그대로 있는 자막은 깜빡이지 않음',false,{stay});
     });
     await run('화면을 밀어 올리다 멈춤',async name=>{
-      const list=[];for(let i=0;i<Math.ceil(N/2);i++){await quietScreen();const words=[];for(let k=0;k<9;k++){const v=pickWord(i*3+k*2);words.push(v);await put('p'+k,v+' 이야기',{x:120+(k%3)*560,y:H+60+k*90,size:[28,36,44][k%3]})}
+      const list=[];for(let i=0;i<Math.ceil(N/2);i++){await quietScreen();const words=[];for(let k=0;k<9;k++){const v=pickWord(i*3+k*2);words.push(v);await put('p'+k,v+' 이야기',{x:120+(k%3)*Math.min(560,Math.round(W*.29)),y:H+60+k*90,size:[28,36,44][k%3]})}
         await js(`(()=>{const all=[...made.values()],top=all.map(n=>parseFloat(n.style.top)),t0=performance.now();const f=()=>{const d=Math.min(1,(performance.now()-t0)/2200)*${H-60};all.forEach((n,i)=>n.style.top=top[i]-d+'px');if(d<${H-60})requestAnimationFrame(f)};f()})()`);await wait(2300);
         const real=await js('spots()');for(let k=0;k<9;k++){const q=real.find(q=>q.id==='p'+k);if(q.box[1]>4&&q.box[3]<H-4)list.push({word:words[k],ms:await catchIt(words[k],q.box,1500)})}}
       tally(name,list);
@@ -170,9 +170,9 @@ export default async t=>{
     });
     await run('긴 글을 읽는 사이 한 줄이 잠깐 바뀜',async name=>{
       const list=[];for(let i=0;i<Math.ceil(N/2);i++){await quietScreen();const size=[30,33,36][i%3],rows=[];
-        for(let k=0;k<13;k++)rows.push(['p'+k,Array.from({length:6},(_,j)=>WORDS[(i*5+k*7+j*(1+i%4))%WORDS.length]).join(' '),{x:60+i*9,y:36+k*78,size}]);
+        const most=Math.min(13,Math.floor((H-60)/78));for(let k=0;k<most;k++)rows.push(['p'+k,Array.from({length:6},(_,j)=>WORDS[(i*5+k*7+j*(1+i%4))%WORDS.length]).join(' '),{x:60+i*9,y:36+k*78,size}]);
         await js(rows.map(v=>`put(${JSON.stringify(v[0])},${JSON.stringify(v[1])},${JSON.stringify(v[2])})`).join(';'));
-        const hit=Math.floor(between(0,13));await wait(between(180,1000));await js(`flash('p${hit}',${Math.round(between(60,160))})`);await wait(4200);
+        const hit=Math.floor(between(0,most));await wait(between(180,1000));await js(`flash('p${hit}',${Math.round(between(60,160))})`);await wait(4200);
         const r=await report(),bad=rows.filter(v=>!r.lines.some(l=>!l.hidden&&l.box[1]<(v[2].y+size)*ratio&&l.box[3]>v[2].y*ratio&&l.words.length>3));list.push({word:'p'+hit,note:bad.map(v=>v[0]).join(),ms:bad.length?null:1})}
       tally(name,list);
     });
