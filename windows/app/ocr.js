@@ -129,6 +129,8 @@ function comb(px,w,h,list,half){
     const hits=bands.map((q,i)=>[over(b,q),i]).filter(v=>v[0]>.3).sort((a,b)=>b[0]-a[0]);
     if(hits.length===1&&hits[0][0]>.7)mine[hits[0][1]].push(b);else if(hits.length<2)keep.push(b);else torn.push(b);
   }
+  // 상자가 옆줄의 획까지 물고 있으면 두 띠의 한가운데에서 자른다
+  mine.forEach((list,i)=>{for(const g of list){const a=bands[i-1],z=bands[i+1];if(a&&g[1]<a[1])g[1]=(a[1]+bands[i][0])/2;if(z&&g[3]>z[0])g[3]=(z[0]+bands[i][1])/2}});
   bands.forEach((q,i)=>{
     // 이 띠에서 획이 있는 가로 구간들. 한 글자 반보다 넓게 비면 나눈다.
     const col=new Uint16Array(n);for(let y=q[0];y<q[1];y++)for(let x=0,o=(y-y0)*n;x<n;x++)col[x]+=on[o+x];

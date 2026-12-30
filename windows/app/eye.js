@@ -490,14 +490,16 @@ function hand(mine,x,y,w,h,more){
 function roll(films,t,tip,shades){
   const zone=conf.area||[0,0,W,H],skip=conf.hide||[],box=[1/0,1/0,0,0];
   // 이미 색칠했고 글자가 그대로인 줄의 자리는 새로 읽을 까닭이 없다. (멈춘 자리의 보통 글줄도 마찬가지다)
-  const kept=[...lines].filter(([,l])=>!l.veiled),rects=group(films,3).filter(r=>r[2]-r[0]>=32&&r[3]-r[1]>=14&&!skip.some(s=>overlap(r,s)));
+  // 가려 둔 보통 글줄은 거의 다 움직이는 자리에 들어 있을 때만 버린다. 한쪽만 걸친 줄은 보통 읽기가 맡는다. 여기서 버리면 나머지 반쪽을 다시 읽을 까닭이 사라진다.
+  const now0=new Set(films),within=l=>{const [a,b,e,f]=span(l.box);let n=0,all=0;for(let y=b;y<f;y++)for(let x=a;x<e;x++){all++;if(now0.has(y*cw+x))n++}return n>all*.5},gone=l=>l.veiled&&(l.film||within(l));
+  const kept=[...lines].filter(([,l])=>!gone(l)),rects=group(films,3).filter(r=>r[2]-r[0]>=32&&r[3]-r[1]>=14&&!skip.some(s=>overlap(r,s)));
   if(!rects.length){filmed=t;return false}
   for(const r of rects){box[0]=Math.min(box[0],r[0]);box[1]=Math.min(box[1],r[1]);box[2]=Math.max(box[2],r[2]);box[3]=Math.max(box[3],r[3])}
   const pad=12*(conf.ratio||1),x0=Math.max(0,Math.floor(Math.max(zone[0],box[0]-pad)))&~1,y0=Math.max(0,Math.floor(Math.max(zone[1],box[1]-pad)))&~1,w=Math.min(W,Math.ceil(Math.min(zone[2],box[2]+pad)))-x0&~1,h=Math.min(H,Math.ceil(Math.min(zone[3],box[3]+pad)))-y0&~1;
   if(w<40||h<16){filmed=t;return false}
   fading=fading.filter(f=>t-f.at<200||fresh<f.at+120&&t-f.at<700);if(fading.some(f=>overlap(f.box,[x0,y0,x0+w,y0+h])))return false;
   // 글자가 바뀐 줄은 이제 옛것이다
-  const drop=[];for(const [id,l] of lines)if(l.film&&l.veiled&&overlap(l.box,[x0,y0,x0+w,y0+h])){lines.delete(id);drop.push(id)}
+  const drop=[];for(const [id,l] of lines)if(gone(l)&&overlap(l.box,[x0,y0,x0+w,y0+h])){lines.delete(id);drop.push(id)}
   const mine=job={id:++serial,cells:[],at:t,film:true};waiting=null;
   const worn=conf.seen?[...lines].filter(([,l])=>!l.veiled&&overlap(l.box,[x0,y0,x0+w,y0+h])).map(([id])=>id):[];
   if(conf.debug)bichum.say('read',{t:Math.round(t),film:true,box:[x0,y0,w,h],held:kept.filter(([,l])=>l.film).map(([id,l])=>[id,holds(l),l.same,...(l.tones||[]).slice(0,4).map(([x,y,a,b])=>[a|0,b|0,grey(x,y)|0].join('/'))])});
