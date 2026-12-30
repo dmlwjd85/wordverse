@@ -23,7 +23,7 @@ let filmed=0,rest=BEAT,later=[],changed=0;      // 움직이는 자리를 마지
  * 화면 받기를 연다. soft: 그림이 끊긴 것 같을 때, 색과 읽은 것은 그대로 두고 받기만 새로 연다.
  * 새것이 열린 다음에 옛것을 닫고, 새로 온 첫 그림을 앞 그림과 견준다. 그래서 그사이 바뀐 곳만 다시 읽고 나머지 색은 깜빡이지 않는다.
  */
-let asked=0,dead=0;                             // dead: 시험할 때 그림이 끊긴 것을 흉내 내는 데만 쓴다
+let asked=0,dead=0,empty=0;                             // dead: 시험할 때 그림이 끊긴 것을 흉내 내는 데만 쓴다
 async function start(soft=false){
   soft=soft&&!!prev&&!!stream;if(!soft)stop();
   const mine=++asked,live=alive,size={width:conf.width,height:conf.height},out=()=>mine!==asked||live!==alive;
@@ -51,7 +51,8 @@ async function start(soft=false){
     try{const px=await hold(shrink(value));if(turn===alive)look(value,px);else value.close()}catch(e){value.close();bichum.say('note','보기 오류 '+String(e?.stack??e).slice(0,300))}
   }})().catch(()=>{});
   // 화면을 받기로 했는데 그림이 오지 않으면 처음부터 다시 한다
-  setTimeout(()=>{if(turn===alive&&!frame)bichum.say('eye-lost',conf.id)},6000);
+  // 끊긴 것 같아 새로 연 것이면 색은 그대로 두고 두 번까지 조용히 다시 열어 본다
+  if(!soft)empty=0;setTimeout(()=>{if(turn===alive&&!frame)bichum.say(soft&&++empty<3?'eye-stale':'eye-lost',conf.id)},soft?1500:6000);
   if(conf.debug)bichum.say('eye-on',{id:conf.id,settings,soft});
 }
 /**
@@ -76,10 +77,11 @@ const sweep=()=>globalThis.gc?.();
  * 화살표도 가만히 있으면 알 길이 없어, 그림이 PEEK만큼 오지 않을 때마다 새로 열어 본다.
  * 본체가 0.5초마다 화면을 따로 찍어 보는 동안에는(beat) 그쪽을 따른다.
  */
-let beats=0,late=0,doubtful=false,wants=0;
+let beats=0,late=0,doubtful=false,wants=0,twice=0,apart=800;   // apart: 다시 열기까지 두는 틈. 헛걸음이면 늘린다
 /**
  * 본체가 보기에 화면이 바뀌었으면, 조금 기다렸다가 조용해진 때에 실제 크기로 한 번 더 찍어 달라고 한다.
- * 그것이 우리가 받아 둔 마지막 그림과 다르면, 화면은 바뀌었는데 그림이 오지 않은 것이다. 화면 받기를 새로 연다.
+ * 그것이 우리가 받아 둔 마지막 그림과 거듭 다르면, 화면은 바뀌었는데 그림이 오지 않은 것이다. 화면 받기를 새로 연다.
+ * 한 번만 다른 것은 방금 올린 우리 색이나 막 바뀐 화면의 그림이 아직 오는 중인 것일 수 있다.
  */
 function beat(changed){
   beats=now();if(changed)doubtful=true;if(!doubtful||late||!frame)return;
@@ -93,7 +95,7 @@ function proof({w,h,step,data}){
   for(let y=0,k=0;y<h;y+=step)for(let x=0;x<w;x+=step,k++){
     const v=data[k];if(Math.abs(grey(x,y)-greyOf(v,v,v))<30)continue;
     const i=Math.floor(y/CELL)*cw+Math.floor(x/CELL);if(caret[i]>t||calm[i]>t||pointed(i))continue;
-    if(++odd>5){if(now()-opened<800){doubtful=true;return}peek='따로 찍은 것';steps=0;opened=now();bichum.say('eye-stale',conf.id);return}
+    if(++odd>5){if(now()-opened<apart){doubtful=true;return}if(twice!==wants){twice=wants;setTimeout(()=>{if(frame&&fresh===twice){wants=fresh;bichum.say('eye-proof',conf.id)}else doubtful=true},130);return}peek='따로 찍은 것';steps=0;opened=now();bichum.say('eye-stale',conf.id);return}
   }
 }
 const PEEK=30000;let opened=0,owed=0,steps=0,patience=1,peek='';
@@ -250,7 +252,7 @@ function look(next,px){
     if(!still&&calm[i]<t){stir[i]=t;if(!pointed(i,true))cells.push(i)}
   }
   // 새로 연 첫 그림: 화살표라도 달라졌으면 정말 끊겼던 것이고, 앞 그림과 똑같으면 헛걸음이다
-  if(peek){if(peek==='화살표')patience=stirred?1:Math.min(32,patience*2);if(conf.debug)bichum.say('다시 열어 봄',{peek,stirred,cells:cells.length});peek=''}
+  if(peek){if(peek==='따로 찍은 것')apart=stirred>3?800:Math.min(20000,apart*3);if(peek==='화살표')patience=stirred?1:Math.min(32,patience*2);if(conf.debug)bichum.say('다시 열어 봄',{peek,stirred,cells:cells.length});peek=''}
   // 움직이는 자리에서 읽은 글은 칸의 기준이 없으므로, 그림이 올 때마다 획으로 확인한다. 사라졌으면 바로 걷고, 잠깐 가려졌던 것이면 도로 보인다.
   for(const [id,l] of lines)if(l.film&&l.veiled===holds(l)){
     // 자꾸 엇갈리면 읽은 뒤에 글의 색이 달라진 것이다. (서서히 나타나던 글) 붙들지 말고 새로 읽는다.

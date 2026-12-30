@@ -101,6 +101,7 @@ if(edge){
   if(fs.existsSync(pdf)){const v=spawn(edge,[...me,'--start-maximized',pathToFileURL(pdf).href],{stdio:'ignore'});await wait(9000);look('엣지 PDF',words);v.kill();spawnSync('taskkill',['/IM','msedge.exe','/F','/T'],{stdio:'ignore'});await wait(1000)}
 }
 
+run('idle.mjs');{let v;try{v=JSON.parse(fs.readFileSync(path.join(out,'쉬는 동안.json'),'utf8'))}catch{}say('쉬는 동안 헛일을 하지 않음',!!v&&v.reads<4&&v.stale<2&&!v.lost,v??{})}
 // 처음 켰을 때처럼: 설정 창, 단축키, 함께 시작
 spawn(exe,[],{detached:true,stdio:'ignore'}).unref();await wait(12000);photo('처음 실행');
 say('처음 실행',running()>3&&conf().met===true,conf());

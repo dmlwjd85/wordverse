@@ -225,7 +225,8 @@ export function createBrain(B,wrap){
     const lines=[],gone=[],draft=[];
     for(const line of s.lines){
       const list=per.get(line)||[],key=list.map(m=>m.word.word+m.word.origin+m.word.guess+m.glyphs.map(g=>g[0]).join()).join('|');
-      if(s.shown.get(line.id)===key)continue;
+      // 아래에 새 글줄이 나타나 뜻이 그 줄의 높이에 걸치게 되었으면 뜻을 다시 놓는다
+      if(s.shown.get(line.id)===key&&!(line.low>top(s,line)))continue;
       if(!key){if(s.shown.has(line.id)){gone.push(line.id);s.shown.delete(line.id)}continue}
       s.shown.set(line.id,key);
       const marks=[];
@@ -247,7 +248,7 @@ export function createBrain(B,wrap){
     }
     const stars=s.lines.flatMap(l=>l.stars||[]);
     for(const d of draft){
-      const [line,marks,glyphs]=d,notes=pen?plan(line,glyphs,pen.faces,ratio,below(s,line),stars,next(s,line)):[];
+      const [line,marks,glyphs]=d,notes=pen?plan(line,glyphs,pen.faces,ratio,Math.min(below(s,line),top(s,line)),stars,next(s,line)):[];line.low=notes.length?Math.max(...notes.map(n=>n.y+n.h)):0;
       for(const n of notes)n.ink=readable(...n.glyph.tone.map(c=>[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))),n.under,lightly(n.under,n.glyph.own),4.6);
       const cores=marks.map(({box,top})=>[box[0],top,box[2],box[3]]);line.cores=[...cores,...notes.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h])];d.push(notes,cores);
     }
@@ -266,8 +267,12 @@ export function createBrain(B,wrap){
     // 나타나는 중이라 흐릿한 글은 빈 바탕과 가려낼 수 없다. 영상 위의 글로 붙들지 않고, 또렷해진 다음에 읽는다.
     return Float32Array.from(faint*12>out.length*.4?[]:out);
   }
-  /** 바로 아래에 놓인 글줄들의 글자가 차지하는 가로 자리 */
-  const next=(s,{box:[l,t,r,b]})=>s.lines.filter(({box:q})=>(q[1]+q[3])/2>(t+b)/2+(b-t)*.3&&q[1]<b+(b-t)*.7&&q[0]<r&&q[2]>l).flatMap(q=>q.letters.filter(g=>g.c!==' ').map(g=>[g.l,g.r]));
+  /** 바로 아래에 놓인 글줄들 */
+  const under=(s,{box:[l,t,r,b]})=>s.lines.filter(({box:q})=>(q[1]+q[3])/2>(t+b)/2+(b-t)*.3&&q[1]<b+(b-t)*.7&&q[0]<r&&q[2]>l);
+  /** 그 글줄들의 글자가 시작하는 높이. 글줄의 네모는 넉넉해서, 한글의 너비와 높이가 비슷한 것으로 어림한다. */
+  const top=(s,line)=>Math.min(1/0,...under(s,line).map(q=>{const w=q.letters.filter(g=>HAN.test(g.c)).map(g=>g.r-g.l).sort((a,b)=>a-b);return Math.ceil((q.box[1]+q.box[3])/2-w[w.length>>1]*.5)+1}));
+  /** 그 글줄들의 글자가 차지하는 가로 자리 */
+  const next=(s,line)=>under(s,line).flatMap(q=>q.letters.filter(g=>g.c!==' ').map(g=>[g.l,g.r]));
   /** 사진 위의 글은 빈 바탕을 화소로 알 수 없어, 바로 아래 글줄의 위 끝까지만 뜻을 놓는다 */
   const below=(s,{box:[l,,r,b],rough})=>rough?Math.floor(Math.min(...s.lines.filter(({box:q})=>(q[1]+q[3])/2>b&&q[0]<r&&q[2]>l).map(({box:q})=>q[1]+(q[3]-q[1])*.1))):1/0;
   /** 화면이 통째로 바뀔 때 앞 화면의 글을 옅은 문맥으로 남긴다 */

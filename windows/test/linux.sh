@@ -2,6 +2,7 @@
 # 리눅스에서 가짜 화면을 세우고 시험한다. Xvfb, openbox, picom, xdotool, imagemagick, 한글 글꼴이 필요하다.
 #   test/linux.sh check [배율]   → 색이 올라오는지, 쪽을 넘기면 따라오는지 (check.mjs)
 #   test/linux.sh fresh          → 새로 나타난 글자, 끈 뒤에 남는 글자, 뜻풀이 (fresh.mjs). BICHUM_GHOST=1이면 우리 색이 화면 그림에 안 잡히는 윈도우처럼
+#   test/linux.sh idle           → 가만히 있을 때 쓰는 힘
 #   test/linux.sh hands          → 단축키, 동그란 단추, 설정 창, 네모로 고르기를 마우스와 글쇠로 눌러 본다
 here=$(cd "$(dirname "$0")" && pwd); app=${APP:-$here/..}; run=$here/run; mkdir -p $run
 electron="$here/../node_modules/electron/dist/electron --no-sandbox"
@@ -22,6 +23,9 @@ if [ "$1" = fresh ]; then
   [ -n "$BICHUM_GHOST" ] && export BICHUM_PROBE=1
   BICHUM_DATA=$data BICHUM_OUT=${OUT:-$run} BICHUM_TEST=$here/fresh.mjs timeout ${LIMIT:-900} $electron ${2:+--force-device-scale-factor=$2} $app > ${OUT:-$run}/fresh.log 2>&1
   code=$?; grep "^PASS\|^FAIL\|^방식\|시험 오류\| note " ${OUT:-$run}/fresh.log | cut -c1-600; exit $code
+fi
+if [ "$1" = idle ]; then
+  BICHUM_DATA=$data BICHUM_OUT=$run BICHUM_TEST=$here/idle.mjs timeout 90 $electron $app > $run/idle.log 2>&1; grep '^쉬는\|시험 오류' $run/idle.log; exit
 fi
 BICHUM_DATA=$data BICHUM_OUT=$run BICHUM_TEST=$here/hands.mjs $electron $app > $run/hands.log 2>&1 & E=$!
 sleep 7
