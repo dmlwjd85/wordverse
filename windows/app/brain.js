@@ -247,7 +247,7 @@ export function createBrain(B,wrap){
     }
     const stars=s.lines.flatMap(l=>l.stars||[]);
     for(const d of draft){
-      const [line,marks,glyphs]=d,notes=pen?plan(line,glyphs,pen.faces,ratio,below(s,line),stars):[];
+      const [line,marks,glyphs]=d,notes=pen?plan(line,glyphs,pen.faces,ratio,below(s,line),stars,next(s,line)):[];
       for(const n of notes)n.ink=readable(...n.glyph.tone.map(c=>[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))),n.under,lightly(n.under,n.glyph.own),4.6);
       const cores=marks.map(({box,top})=>[box[0],top,box[2],box[3]]);line.cores=[...cores,...notes.map(n=>[n.x,n.y,n.x+n.w,n.y+n.h])];d.push(notes,cores);
     }
@@ -266,6 +266,8 @@ export function createBrain(B,wrap){
     // 나타나는 중이라 흐릿한 글은 빈 바탕과 가려낼 수 없다. 영상 위의 글로 붙들지 않고, 또렷해진 다음에 읽는다.
     return Float32Array.from(faint*12>out.length*.4?[]:out);
   }
+  /** 바로 아래에 놓인 글줄들의 글자가 차지하는 가로 자리 */
+  const next=(s,{box:[l,t,r,b]})=>s.lines.filter(({box:q})=>(q[1]+q[3])/2>(t+b)/2+(b-t)*.3&&q[1]<b+(b-t)*.7&&q[0]<r&&q[2]>l).flatMap(q=>q.letters.filter(g=>g.c!==' ').map(g=>[g.l,g.r]));
   /** 사진 위의 글은 빈 바탕을 화소로 알 수 없어, 바로 아래 글줄의 위 끝까지만 뜻을 놓는다 */
   const below=(s,{box:[l,,r,b],rough})=>rough?Math.floor(Math.min(...s.lines.filter(({box:q})=>(q[1]+q[3])/2>b&&q[0]<r&&q[2]>l).map(({box:q})=>q[1]+(q[3]-q[1])*.1))):1/0;
   /** 화면이 통째로 바뀔 때 앞 화면의 글을 옅은 문맥으로 남긴다 */

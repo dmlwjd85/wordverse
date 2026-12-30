@@ -16,10 +16,10 @@ export function spread(list,left,right){
 /**
  * line: {box, crop:{w,h,up,down,whole}, rough 사진 위의 글인지}, glyphs: 색칠한 글자들 [{x,y,w,h,word,say 뜻}]
  * faces: 글씨 크기 → {step 한 글자의 너비, tall 높이}, ratio: 화면 배율, floor: 바로 아래 글줄의 위 끝
- * stars: 다른 글줄의 별이 놓인 네모들
+ * stars: 다른 글줄의 별이 놓인 네모들, next: 바로 아래 글줄에 있는 글자들의 가로 자리 [왼쪽, 오른쪽]
  * 되돌리는 값: [{x,y,w,h,size,text,glyph,plate 받침이 필요한지,under 그 자리의 바탕색}]
  */
-export function plan(line,glyphs,faces,ratio,floor=1/0,stars=[]){
+export function plan(line,glyphs,faces,ratio,floor=1/0,stars=[],next=[]){
   const {crop:{w:cw,h:ch,up,down,whole},box:[bx,by]}=line,all=glyphs.filter(g=>g.say).sort((a,b)=>a.x-b.x);if(!all.length)return [];
   const tall=all.map(g=>g.h).sort((a,b)=>a-b)[all.length>>1],foot=Math.max(...all.map(g=>g.y+g.h)),end=Math.min(by+ch+down,floor);
   const least=Math.max(8,Math.round((tall<18*ratio?8.5:9.5)*ratio)),most=Math.min(Math.max(least,Math.round(tall*.46)),Math.round(34*ratio));
@@ -29,6 +29,9 @@ export function plan(line,glyphs,faces,ratio,floor=1/0,stars=[]){
     x0=Math.max(bx,x0-side);x1=Math.min(bx+cw,x1+side);
     let lo=999,hi=-1;const sum=[0,0,0];
     for(let y=y0-by+up;y<y1-by+up;y++)for(let x=x0-bx,p=(y*cw+x)*4;x<x1-bx;x++,p+=4){const v=lum(whole,p);if(v<lo)lo=v;if(v>hi)hi=v;if(hi-lo>EVEN&&!line.rough)return null;sum[0]+=whole[p];sum[1]+=whole[p+1];sum[2]+=whole[p+2]}
+    // 아래 글줄의 글자 높이로는 내려가지 않는다. ㅅ이나 ㅗ의 옆 빈틈에 끼워 넣으면 아래 글의 한 획처럼 보인다.
+    const reach=tall*1.2;
+    for(const [a,b] of next)if(a<x1+reach&&b>x0-reach)for(let y=y0-by+up;y<y1-by+up;y++)for(let x=Math.max(0,Math.ceil(a)-bx);x<Math.min(cw,Math.floor(b)-bx);x++){const v=lum(whole,(y*cw+x)*4);if(v<lo-EVEN||v>hi+EVEN)return null}
     const n=(x1-x0)*(y1-y0);return {under:sum.map(v=>v/n),plate:hi-lo>EVEN};
   };
   const fit=(list,size,loose)=>{

@@ -1,6 +1,6 @@
 // 새로 나타난 글자를 놓치지 않는지, 끈 뒤에 글자가 남지 않는지, 뜻풀이가 그대로 있는지 되풀이해 본다.
 //   BICHUM_TEST=이 파일 BICHUM_OUT=결과 폴더 (BICHUM_ONLY=이름,이름 BICHUM_GHOST=1: 우리 색이 화면 그림에 잡히지 않는 윈도우처럼)
-import {BrowserWindow} from 'electron';
+import {BrowserWindow,desktopCapturer} from 'electron';
 import {spawn,execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +31,8 @@ export default async t=>{
   await page.loadFile(here('pages/fresh.html'));page.moveTop();
   const js=code=>page.webContents.executeJavaScript(code),d=t.screen.getPrimaryDisplay(),ratio=d.scaleFactor,W=d.size.width,H=d.size.height;
   const put=(id,text,o)=>js(`put(${JSON.stringify(id)},${JSON.stringify(text)},${JSON.stringify(o)})`);
+  /** 놓친 순간의 화면을 남긴다 */
+  const shoot=async name=>{const [s]=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.round(W*ratio),height:Math.round(H*ratio)}});if(s)fs.writeFileSync(path.join(out,name+'.png'),s.thumbnail.toPNG())};
   const report=async()=>{const from=events.length;t.send(view().glass,'report');for(let i=0;i<80;i++){await wait(12);const e=events.slice(from).find(e=>e.name==='report');if(e)return e.value}return null};
   const hiddenOf=()=>view().glass.webContents.executeJavaScript(`[...document.querySelectorAll('#ink canvas')].filter(c=>c.hidden).map(c=>c.style.left+','+c.style.top)`);
   /** 그 자리에 그 낱말이 칠해져 있는지 (box: 화면 배율 전의 자리) */
@@ -101,6 +103,7 @@ export default async t=>{
         // 그대로 있는 동안 색이 깜빡이지 않는지
         let on=0,off=0;for(let k=0;k<20;k++){(await lit(a,one))?on++:off++;await wait(60)}stay.push(off);
         await js(`made.get('a').textContent=${JSON.stringify(b)}`);const t0=Date.now();let gone=null;while(Date.now()-t0<2500){if(!await lit(a,one)){gone=Date.now()-t0;break}await wait(20)}
+        if(gone==null||gone>400){console.log('놓친 순간',b,gone,JSON.stringify(await js('spots()')));await shoot('자막-'+i)}
         list.push({word:b,note:'바뀜',ms:gone==null||gone>400?null:await catchIt(b,one,3500)});
         await js(`drop('a')`);await wait(900);if(await lit(b,one))list.push({word:b,note:'사라진 뒤에 남음',ms:null})}
       tally(name,list,{깜빡임:stay});if(stay.some(v=>v>3))say(name+': 그대로 있는 자막은 깜빡이지 않음',false,{stay});

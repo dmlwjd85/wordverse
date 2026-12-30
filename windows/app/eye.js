@@ -305,10 +305,11 @@ function greyOf(R,G,B){
  * 색이 화면 그림에 잡히는 컴퓨터에서는 우리 글씨도 보이므로, 그 바로 밑의 두 줄이 빈 바탕인지만 본다. 새 글은 그보다 키가 크다.
  */
 function clean(l){
-  if(!frame||!shot)return true;
+  if(!frame||!shot)return true;const t=now();
   for(const {box:[x0,y0,x1,y1],under} of l.notes||[]){
     if(!under)continue;const want=greyOf(...under),from=conf.seen?y1:y0,to=Math.min(H,conf.seen?y1+2:y1);let off=0;
-    for(let y=from;y<to;y++)for(let x=x0;x<x1&&x<W;x++)if(Math.abs(grey(x,y)-want)>34&&++off>2)return false;
+    // 우리 뜻풀이 카드나 화살표가 놓인 칸은 셈에서 뺀다
+    for(let y=from;y<to;y++)for(let x=x0;x<x1&&x<W;x++)if(Math.abs(grey(x,y)-want)>34){const i=Math.floor(y/CELL)*cw+Math.floor(x/CELL);if(calm[i]<=t&&!pointed(i)&&++off>2)return false}
   }
   return true;
 }
@@ -320,7 +321,7 @@ function holds(l){
   const p=l.pins;if(!p?.length||!frame||!shot)return false;
   l.tones??=Array.from({length:p.length/12},(_,k)=>{
     const o=k*12,a=p[o+8],at=i=>[p[o+i],p[o+i+1],p[o+i+2]],mix=c=>greyOf(...at(5).map((v,i)=>v*a+c[i]*(1-a))),was=greyOf(...at(2)),paper=greyOf(...at(9)),on=mix(at(2)),bare=mix(at(9));
-    const loose=Math.min(20,Math.abs(paper-was)*.45),tight=Math.max(2.5,Math.min(9,Math.abs(on-bare)*.5));
+    const loose=Math.min(20,Math.abs(paper-was)*.45),tight=Math.max(2.5,Math.min(4.5,Math.abs(on-bare)*.4));
     return [p[o],p[o+1],was,on,loose,tight,was<on?bare>was-loose&&bare<on+tight:bare<was+loose&&bare>on-tight];
   });
   let same=0;const settled=now()-(l.turned||0)>400;
@@ -487,7 +488,7 @@ function roll(films,t,tip,shades){
   const drop=[];for(const [id,l] of lines)if(l.film&&l.veiled&&overlap(l.box,[x0,y0,x0+w,y0+h])){lines.delete(id);drop.push(id)}
   const mine=job={id:++serial,cells:[],at:t,film:true};waiting=null;
   const worn=conf.seen?[...lines].filter(([,l])=>!l.veiled&&overlap(l.box,[x0,y0,x0+w,y0+h])).map(([id])=>id):[];
-  if(conf.debug)bichum.say('read',{t:Math.round(t),film:true,box:[x0,y0,w,h]});
+  if(conf.debug)bichum.say('read',{t:Math.round(t),film:true,box:[x0,y0,w,h],held:kept.filter(([,l])=>l.film).map(([id,l])=>[id,holds(l),l.same,...(l.tones||[]).slice(0,4).map(([x,y,a,b])=>[a|0,b|0,grey(x,y)|0].join('/'))])});
   hand(mine,x0,y0,w,h,{film:true,dirty:rects,drop,worn,held:kept.map(([id])=>id),arrow:tip,shades,hide:skip,scale:Math.min(conf.scale||1,Math.max(.4,900/w))});
   return true;
 }
