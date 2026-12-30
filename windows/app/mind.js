@@ -44,6 +44,19 @@ async function open(){
 }
 
 const outs=new Map();              // 화면마다 그리는 창으로 가는 길
+/** 글자 아래에 적을 작은 글씨. 이 일꾼은 글꼴을 다룰 수 없어, 그리는 창에 부탁해 받은 글자를 모아 두고 쓴다. */
+const pen={faces:new Map(),calls:new Map(),serial:0,async write(notes){
+  const want=new Map();for(const n of notes)for(const c of n.text)if(!this.faces.get(n.size).cells.has(c)){if(!want.has(n.size))want.set(n.size,new Set());want.get(n.size).add(c)}
+  const port=outs.values().next().value;if(!port)return;
+  await Promise.all([...want].map(([size,set])=>new Promise(ok=>{
+    const text=[...set].join(''),call=++this.serial;this.calls.set(call,data=>{const {step,tall,cells}=this.faces.get(size),n=Math.ceil(step)*tall;if(data)[...text].forEach((c,i)=>cells.set(c,data.subarray(i*n,i*n+n)));ok()});
+    port.postMessage({write:{size,text,call}});setTimeout(()=>{if(this.calls.delete(call))ok()},500);      // 답이 없으면 색만 올린다
+  })));
+}};
+function hearGlass({data:m}){
+  if(m.faces)for(const [size,step,tall] of m.faces)if(!pen.faces.has(size))pen.faces.set(size,{step,tall,cells:new Map()});
+  if(m.written){const f=pen.calls.get(m.written);pen.calls.delete(m.written);f?.(m.data)}
+}
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 const area=r=>Math.max(0,r[2]-r[0])*Math.max(0,r[3]-r[1]);
 const shared=(a,b)=>area([Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])]);
@@ -65,18 +78,19 @@ async function work(){
     const px=new Uint8Array(job.pixels.buffer??job.pixels,job.pixels.byteOffset??0,w*h*4),t0=performance.now();
     let cut=false,count=0,lost=false,failed=false,hid=[];
     if(!job.dead)try{
-      brain.forget(id,dirty,job.drop);if(job.sheer)brain.strip(id,job.worn,px,w,h,[x,y]);
-      const old=brain.screen(id).lines.filter(l=>overlap(l.box,[x,y,x+w,y+h])),seen=dirty.map(d=>[d[0]-x,d[1]-y,d[2]-x,d[3]-y]);
+      brain.forget(id,dirty,job.drop,job.held);if(job.sheer)brain.strip(id,job.worn,px,w,h,[x,y]);
+      const old=brain.screen(id).lines.filter(l=>overlap(l.box,[x,y,x+w,y+h])),kept=old.filter(l=>job.held?.includes(l.id)),seen=dirty.map(d=>[d[0]-x,d[1]-y,d[2]-x,d[3]-y]);
       const result=await reader.look(px,w,h,{
-        scale:job.scale,stop:()=>lost=job.dead||!job.force&&job.gone.length>0&&covered(job.gone,dirty)>.5,
+        scale:job.scale,stop:()=>lost=job.dead||(job.careful?job.gone.length>0:!job.film&&!job.force&&job.gone.length>0&&covered(job.gone,dirty)>.5),
         // 이미 읽은 줄과 같은 자리이고 바뀌지 않았으면 다시 읽지 않는다
         skip:box=>{
           const b=[box[0]+x,box[1]+y,box[2]+x,box[3]+y];
           if(job.hide?.some(r=>shared(r,b)>area(b)*.7))return true;      // 우리 단추와 뜻풀이에 적힌 글
+          if(kept.some(l=>shared(l.box,b)>Math.min(area(l.box),area(b))*.5))return true;      // 바탕만 움직이고 글자는 그대로인 줄
           if(box[1]<=3&&y>0||box[3]>=h-3&&y+h<job.H){if(seen.some(d=>overlap(d,box)))cut=true;return true}     // 읽는 자리의 끝에 걸려 잘린 줄
           if(seen.some(d=>overlap(d,box)))return false;
           // 바뀌지 않은 줄이거나 그 줄의 한 조각이다
-          return old.some(l=>shared(l.box,b)>Math.min(area(l.box),area(b))*.6)||(job.murky||[]).reduce((n,r)=>n+shared(r,b),0)>area(b)*.2;
+          return old.some(l=>shared(l.box,b)>Math.min(area(l.box),area(b))*.6&&!(job.careful&&brain.faint(l)))||(job.murky||[]).reduce((n,r)=>n+shared(r,b),0)>area(b)*.2;
         },
         part:async rows=>{
           if(job.dead)return;
@@ -84,13 +98,14 @@ async function work(){
           for(const s of job.shades||[])if(!hid.includes(s)&&rows.some(r=>overlap([r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y],s)))hid.push(s);
           // 읽는 사이에 바뀐 자리의 줄은 가린 채로 넘긴다. 화면이 제자리로 돌아오면(잠깐 바뀐 것) eye가 다시 보여 준다.
           const fresh=rows.filter(r=>{
-            const b=[r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y];r.shaken=job.gone.some(g=>overlap(g,b));
+            const b=[r.box[0]+x,r.box[1]+y,r.box[2]+x,r.box[3]+y];r.shaken=!job.film&&job.gone.some(g=>overlap(g,b));
             return !r.shaken||seen.some(d=>overlap(d,r.box));
           });
           if(!fresh.length)return;
           count+=fresh.length;
           if(job.debug)post({note:'읽은글 '+JSON.stringify(fresh.map(f=>[f.letters.map(g=>g.c).join(''),+(f.letters.reduce((n,g)=>n+g.sure,0)/f.letters.length).toFixed(2),f.box.map((v,i)=>v+(i%2?y:x))]))});     // 시험할 때만
-          const gone=brain.add(id,fresh,px,w,h,[x,y],job),r=brain.paint(id,{sheer:job.sheer});
+          const gone=brain.add(id,fresh,px,w,h,[x,y],job),r=await brain.paint(id,{sheer:job.sheer,pen:job.notes&&pen.faces.size?pen:null,ratio:job.ratio});
+          if(job.dead)return;
           tell({lines:r.lines,gone:[...gone,...r.gone]});
         }});
       if(result===null)lost=true;
@@ -116,7 +131,7 @@ function attach(id,port){
 process.parentPort.on('message',e=>{
   const m=e.data;
   if(m.eye!==undefined)attach(m.eye,e.ports[0]);
-  else if(m.glass!==undefined){outs.set(m.glass,e.ports[0]);e.ports[0].start()}
+  else if(m.glass!==undefined){outs.set(m.glass,e.ports[0]);e.ports[0].on('message',hearGlass);e.ports[0].start()}
   else if(m.close!==undefined){outs.delete(m.close);brain?.clear(m.close)}
 });
 ready=open().catch(e=>{post({failed:String(e?.stack??e).slice(0,600)});throw e});

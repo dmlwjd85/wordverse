@@ -16,12 +16,12 @@ fi
 data=$(mktemp -d); echo '{"met":true}' > $data/settings.json
 if [ "$1" = check ]; then
   BICHUM_DATA=$data BICHUM_OUT=${OUT:-$run} BICHUM_TEST=$here/check.mjs timeout 110 $electron ${2:+--force-device-scale-factor=$2} $app > $run/check.log 2>&1
-  code=$?; grep "PASS\|FAIL\|시험 오류\|note" $run/check.log | cut -c1-420; exit $code
+  code=$?; grep "PASS\|FAIL\|시험 오류\| note " $run/check.log | cut -c1-420; exit $code
 fi
 if [ "$1" = fresh ]; then
   [ -n "$BICHUM_GHOST" ] && export BICHUM_PROBE=1
   BICHUM_DATA=$data BICHUM_OUT=${OUT:-$run} BICHUM_TEST=$here/fresh.mjs timeout ${LIMIT:-900} $electron ${2:+--force-device-scale-factor=$2} $app > ${OUT:-$run}/fresh.log 2>&1
-  code=$?; grep "^PASS\|^FAIL\|^방식\|시험 오류\|note" ${OUT:-$run}/fresh.log | cut -c1-600; exit $code
+  code=$?; grep "^PASS\|^FAIL\|^방식\|시험 오류\| note " ${OUT:-$run}/fresh.log | cut -c1-600; exit $code
 fi
 BICHUM_DATA=$data BICHUM_OUT=$run BICHUM_TEST=$here/hands.mjs $electron $app > $run/hands.log 2>&1 & E=$!
 sleep 7

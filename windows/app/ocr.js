@@ -69,7 +69,7 @@ export function join(boxes,tone){
   return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
 }
 
-const lum=(px,p)=>(px[p]*3+px[p+1]*6+px[p+2])/10;
+const HAN=/[가-힣]/,lum=(px,p)=>(px[p]*3+px[p+1]*6+px[p+2])/10;
 
 /**
  * 바탕색의 밝기 = 네모 안에서 가장 흔한 밝기. 글자를 둘러싼 네모의 맨 위와 맨 아래는 바탕이므로 더 크게 친다.
@@ -115,7 +115,7 @@ function uneven(px,w,line){
     for(const v of ink)open+=v<=h*.04;
     // 글자를 둘러싼 네모의 맨 위와 맨 아래에는 획이 거의 없어야 한다. 거꾸로 세면 그 자리가 모두 획이 된다.
     const score=Math.min(.3,open/n)*far*(1-Math.min(.98,edge/n/4*1.6))**2;
-    if(far>40&&score>most){most=score;const g=under.slice().sort()[n>>1]*way;best={...line,ink,bg:g,dark:way<0}}
+    if(far>40&&score>most){most=score;const g=under.slice().sort()[n>>1]*way;best={...line,ink,bg:g,dark:way<0,rough:true}}
   }
   return best;
 }
@@ -184,20 +184,28 @@ export function strip(px,w,h,[l,t,r,b],height=48,most=960){
 
 /** 읽기 모델의 답 → 글자와 가운데 자리(0~1) */
 export function decode(scores,offset,steps,letters,used=1){
-  const size=letters.length,out=[];let last=0,run=0;
+  const size=letters.length,blank=letters.indexOf(' '),out=[];let last=0,run=0,air=0;      // air: 앞 글자와 이 글자 사이에 빈칸이 있을 확률. 빈칸으로 읽지는 않았어도 띄어쓰기를 정할 때 쓴다.
   for(let t=0;t<steps;t++){
     let best=0,top=-1;const o=offset+t*size;
     for(let i=0;i<size;i++)if(scores[o+i]>top){top=scores[o+i];best=i}
-    if(best&&best===last){const c=out.at(-1);run++;c.at+=((t+.5)/steps/used-c.at)/run;if(top>c.sure)c.sure=top}
-    else if(best){run=1;out.push({c:letters[best],at:(t+.5)/steps/used,sure:top})}
+    if(scores[o+blank]>air)air=scores[o+blank];
+    if(best&&best===last){const c=out.at(-1);run++;c.at+=((t+.5)/steps/used-c.at)/run;if(top>c.sure){c.sure=top;c.t=t}}
+    else if(best){run=1;out.push({c:letters[best],at:(t+.5)/steps/used,sure:top,air,t});if(best!==blank)air=0}
     last=best;
+  }
+  // 두 글자 사이에서 망설인 자리에는 둘째 글자도 적어 둔다 (놓사 → 농사: brain.js의 mend)
+  for(const g of out){
+    if(g.sure<.97&&HAN.test(g.c)){
+      let who=0,p=0;const o=offset+g.t*size;for(let i=1;i<size;i++){const v=scores[o+i];if(v>p&&letters[i]!==g.c){p=v;who=i}}
+      if(p>=g.sure*.1&&HAN.test(letters[who]))g.or=[letters[who],p];
+    }
+    delete g.t;
   }
   while(out.length&&out[0].c===' ')out.shift();
   while(out.length&&out.at(-1).c===' ')out.pop();
   return out;
 }
 
-const HAN=/[가-힣]/;
 /**
  * 글자마다 왼쪽·오른쪽 자리를 화소에 맞춘다. 모델이 알려 주는 가운데 자리는 글자마다 조금씩 흔들린다.
  * 이어진 한글을 한 묶음으로 보고, (1) 경계에서 잘리는 획이 적고 (2) 글자마다의 폭이 고르고 (3) 모델이 알려 준 자리에서 멀지 않은 경계들을 한꺼번에 고른다.
@@ -247,6 +255,9 @@ export function place(found,box,col){
     while(a<b&&!ink[a])a++;
     while(b>a&&!ink[b-1])b--;
     g.l=col.l+a;g.r=col.l+b;
+    // 말마디의 끝 글자는 고른 폭 밖으로 획이 나가기도 한다 (변화의 'ㅏ'). 띄어쓰기를 재는 폭(r)은 두고, 색칠할 때 더 담을 너비만 적어 둔다.
+    const next=found[i+1]&&found[i+1].c!==' '?mid[i+1]-mid[i]:1/0;
+    if(han[i]&&next>pitch*1.45){const far=Math.min(n,Math.round(b+pitch*.36),next<1/0?Math.round(mid[i+1]-pitch*.6):n);let last=b;for(let x=b;x<far;x++)if(ink[x])last=x+1;g.tail=last-b}
   });
   return found;
 }
@@ -270,7 +281,7 @@ export async function createReader({ort,find,read,letters,threads=2}){
       const id=print(px,w,col),old=id&&book.get(id.key);col.id=id;
       if(!old){rows.push(col);continue}
       book.delete(id.key);book.set(id.key,old);
-      again.push({box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,letters:old.map(g=>({...g,l:g.l+id.left,r:g.r+id.left}))});
+      again.push({box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,rough:col.rough,letters:old.map(g=>({...g,l:g.l+id.left,r:g.r+id.left}))});
     }
     const known=again.filter(v=>v.letters.length);
     done.push(...known);if(part&&known.length)await part(known);
@@ -295,8 +306,8 @@ export async function createReader({ort,find,read,letters,threads=2}){
       const ready=some.map((col,i)=>{
         const list=parts[i].sort((a,b)=>a.box[0]-b.box[0]).filter(p=>p.letters.length),row=[];
         list.forEach((p,k)=>{if(k)row.push({c:' ',sure:1,l:p.box[0],r:p.box[0]});row.push(...place(p.letters,p.box,col))});
-        if(col.id){book.set(col.id.key,row.map(g=>({c:g.c,sure:g.sure,l:g.l-col.id.left,r:g.r-col.id.left})));if(book.size>900)book.delete(book.keys().next().value)}
-        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,letters:row};
+        if(col.id){book.set(col.id.key,row.map(g=>({...g,l:g.l-col.id.left,r:g.r-col.id.left})));if(book.size>900)book.delete(book.keys().next().value)}
+        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,rough:col.rough,letters:row};
       }).filter(v=>v.letters.length);
       done.push(...ready);
       if(part&&ready.length)await part(ready);

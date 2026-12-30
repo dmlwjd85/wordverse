@@ -92,6 +92,36 @@ export default async t=>{
         const box=await put('a',word,o);list.push({word,ms:await catchIt(word,box,5000)})}
       tally(name,list);
     });
+    await run('영상 위의 자막',async name=>{
+      // 바탕이 계속 움직이는 자리의 글. 새 자막을 잡고, 바뀌면 옛 색을 바로 걷고, 사라지면 남기지 않는다.
+      const list=[],stay=[],looks=['color:#fff;text-shadow:0 0 5px #000,0 0 3px #000,0 0 2px #000','color:#fff;background:#000c;padding:2px 14px','color:#ffeb3b;-webkit-text-stroke:3px #000;paint-order:stroke fill'];
+      for(let i=0;i<N;i++){await quietScreen();const w=Math.round(W*.6),h=Math.round(H*.74);await js(`play([40,60,${w},${h}])`);await wait(1500);
+        const size=[40,48,56][i%3],o={x:Math.round(60+w*.2+between(0,120)),y:Math.round(60+h-size*2.4),size,weight:700,css:looks[i%3]},a=pickWord(i*2),b=pickWord(i*2+9);
+        const one=await put('a',a,o);list.push({word:a,note:'처음 '+size,ms:await catchIt(a,one,3500)});await wait(1500);
+        // 그대로 있는 동안 색이 깜빡이지 않는지
+        let on=0,off=0;for(let k=0;k<20;k++){(await lit(a,one))?on++:off++;await wait(60)}stay.push(off);
+        await js(`made.get('a').textContent=${JSON.stringify(b)}`);const t0=Date.now();let gone=null;while(Date.now()-t0<2500){if(!await lit(a,one)){gone=Date.now()-t0;break}await wait(20)}
+        list.push({word:b,note:'바뀜',ms:gone==null||gone>400?null:await catchIt(b,one,3500)});
+        await js(`drop('a')`);await wait(900);if(await lit(b,one))list.push({word:b,note:'사라진 뒤에 남음',ms:null})}
+      tally(name,list,{깜빡임:stay});if(stay.some(v=>v>3))say(name+': 그대로 있는 자막은 깜빡이지 않음',false,{stay});
+    });
+    await run('화면을 밀어 올리다 멈춤',async name=>{
+      const list=[];for(let i=0;i<Math.ceil(N/2);i++){await quietScreen();const words=[];for(let k=0;k<9;k++){const v=pickWord(i*3+k*2);words.push(v);await put('p'+k,v+' 이야기',{x:120+(k%3)*560,y:H+60+k*90,size:[28,36,44][k%3]})}
+        await js(`(()=>{const all=[...made.values()],top=all.map(n=>parseFloat(n.style.top)),t0=performance.now();const f=()=>{const d=Math.min(1,(performance.now()-t0)/2200)*${H-60};all.forEach((n,i)=>n.style.top=top[i]-d+'px');if(d<${H-60})requestAnimationFrame(f)};f()})()`);await wait(2300);
+        const real=await js('spots()');for(let k=0;k<9;k++){const q=real.find(q=>q.id==='p'+k);if(q.box[1]>4&&q.box[3]<H-4)list.push({word:words[k],ms:await catchIt(words[k],q.box,1500)})}}
+      tally(name,list);
+    });
+    await run('뜻이 다른 글을 덮지 않음',async name=>{
+      // 줄 사이가 넉넉하면 뜻이 붙고, 좁으면 아래 글을 덮느니 비워 둔다
+      const over=[],few=[];let notes=0,cells=0;
+      for(const [size,line,want] of [[18,1.9,.9],[22,1.75,.9],[28,1.7,.95],[36,1.6,.95],[48,1.5,.9],[20,1.25,0],[30,1.15,0]]){
+        await quietScreen();for(let k=0;k<6;k++)await put('p'+k,Array.from({length:5},(_,j)=>WORDS[(k*5+j*3+size)%WORDS.length]).join('  '),{x:80,y:60+Math.round(k*size*line),size});
+        await wait(2600);const r=await report(),real=await js('spots()');r.lines=r.lines.filter(l=>!l.hidden);const n=r.lines.flatMap(l=>l.notes),c=r.lines.flatMap(l=>l.words).join('').replace(/[가-힣:~]/g,'').length;notes+=n.length;cells+=c;
+        for(const v of n)for(const q of real){const mid=(q.box[1]+q.box[3])/2*ratio,half=size*.3*ratio;if(v.box[0]<q.box[2]*ratio&&v.box[2]>q.box[0]*ratio&&v.box[3]>mid-half+1&&v.box[1]<mid+half-1)over.push(size+' '+v.text)}
+        if(n.length<c*want)few.push(size+'/'+line+' '+n.length+'/'+c);
+      }
+      say(name,!over.length&&!few.length&&notes>60,{notes,cells,over:over.slice(0,6),few});
+    });
     await run('작은 영상 옆에 나타남',async name=>{
       const list=[];for(let i=0;i<N;i++){await quietScreen();await js(`play([60,200,420,300])`);await wait(1500);
         const word=pickWord(i+7),o={...place(sizes[i%5]),x:Math.round(between(560,W-420)),y:Math.round(between(200,440))};
@@ -109,7 +139,7 @@ export default async t=>{
       for(let i=0;i<N*4;i++){
         if(i%6===0)await quietScreen();const word=pickWord(i*5+3),k=i%6,o={x:90+(k%3)*((W-160)/3|0),y:120+(k>2?1:0)*(H*.45|0),size:sizes[(i+(i/6|0))%5],weight:i%2?700:400,how:['fade','fade','slide','pop'][i%4],...styles[(i+(i/6|0))%6]};
         const box=await put('a'+k,word,o);await wait(between(0,260));list.push({word,box,note:o.how+' '+o.size,ms:null});
-        if(k===5||i===N*4-1){await wait(3200);for(const v of list.slice(-(k+1)))v.ms=await catchIt(v.word,v.box,300)}
+        if(k===5||i===N*4-1){await wait(3200);for(const v of list.slice(-(k+1))){v.ms=await catchIt(v.word,v.box,300);if(v.ms===null)console.log('놓친 순간',v.word,v.note,v.box.map(Math.round).join())}}
       }
       tally(name,list);
     });

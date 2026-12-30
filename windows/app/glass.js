@@ -1,4 +1,5 @@
 // 화면 맨 위에 놓인 투명한 유리. 글자 모양 그대로 색만 올린다. 누르고 쓰는 일은 아래 프로그램이 그대로 받는다.
+import {hun} from './hun.js';
 const ink=document.getElementById('ink'),tip=document.getElementById('tip'),toast=document.getElementById('toast'),probe=document.getElementById('probe');
 const ports={},lines=new Map();let ratio=1,card=true;
 // live: 본체가 켜 둔 동안만 참. 꺼진 뒤에 늦게 온 글자는 그리지 않는다.
@@ -12,11 +13,12 @@ function draw(line){
   // 같은 줄을 다시 그릴 때는 가려져 있던 것은 가린 채로 둔다
   const hidden=lines.get(line.id)?.canvas.hidden??!!line.shaken,{x,y,w,h,data,shift}=line.image;remove(line.id);
   const c=document.createElement('canvas');c.width=w;c.height=h;c.style.left=x+'px';c.style.top=y+'px';c.hidden=hidden;
-  if(shift)c.style.animation='none';             // 색이 화면 그림에 함께 잡히는 컴퓨터에서는 서서히 나타나면 안 된다
+  if(shift||line.film)c.style.animation='none';  // 색이 화면 그림에 함께 잡히는 컴퓨터에서는 서서히 나타나면 안 된다
   c.getContext('2d').putImageData(new ImageData(data,w,h),0,0);
   ink.append(c);
-  lines.set(line.id,{canvas:c,marks:line.marks,box:[x,y,x+w,y+h]});
-  return [line.id,[Math.min(x,line.box[0]),Math.min(y,line.box[1]),Math.max(x+w,line.box[2]),Math.max(y+h,line.box[3])],line.marks.map(m=>m.core),hidden,shift];
+  lines.set(line.id,{canvas:c,marks:line.marks,notes:line.notes||[],box:[x,y,x+w,y+h]});
+  const cores=line.marks.map(m=>m.core);
+  return [line.id,[Math.min(x,line.box[0]),Math.min(y,line.box[1]),Math.max(x+w,line.box[2]),Math.max(y+h,line.box[3])],cores,hidden,shift,line.pins,!!line.film,line.notes];
 }
 function remove(id){const v=lines.get(id);if(!v)return false;v.canvas.remove();lines.delete(id);return true}
 function clear(){for(const id of [...lines.keys()])remove(id);ink.replaceChildren();quiet()}
@@ -25,6 +27,7 @@ addEventListener('message',e=>{
   const p=ports[name]=e.ports[0];
   p.onmessage=({data:m})=>{
     if(m.size)fit(m.size);
+    if(m.write){const data=write(m.write);p.postMessage({written:m.write.call,data});return}
     if(m.probe!==undefined){probe.hidden=!m.probe;if(m.probe){const [x,y,side]=m.probe.map(v=>v*ratio);Object.assign(probe.style,{left:x+'px',top:y+'px',width:side+'px',height:side+'px'})}return}
     if(m.clear){era=Math.max(era,m.era??era);clear();return}
     for(const id of m.veil||[]){const v=lines.get(id);if(v){v.canvas.hidden=true;v.canvas.style.animation='none';if(m.turn&&hover&&v.marks.some(k=>overlap(k.box,hover.box)))quiet()}}
@@ -41,6 +44,7 @@ addEventListener('message',e=>{
     if(m.done&&held&&overlap(m.done,hover.box))quiet();
   };
   p.start?.();
+  if(name==='mind')document.fonts.ready.then(()=>p.postMessage({faces:faces()}));
 });
 /**
  * 화면의 실제 화소에 맞춘다. 그림을 원래 크기로 받았으면(native) 이 창의 배율만 보면 된다.
@@ -48,6 +52,18 @@ addEventListener('message',e=>{
  */
 function fit([w,,native]){ratio=native?1/devicePixelRatio:innerWidth/w;ink.style.zoom=native?ratio:1;ink.style.transform=native?'none':'scale('+ratio+')'}
 
+/** 글자 아래에 적을 작은 글씨를 그려 읽는 쪽에 건넨다. 작은 글씨는 가늘어야 뭉개지지 않는다. */
+const FONT=s=>`${s>=13?700:400} ${s}px "Malgun Gothic","NanumBarunGothic","Noto Sans CJK KR",sans-serif`,MOST=72;
+const sheet=new OffscreenCanvas(MOST*2,MOST*2).getContext('2d',{willReadFrequently:true}),rises=[];
+function faces(){
+  const out=[];for(let s=8;s<=MOST;s++){sheet.font=FONT(s);const m=sheet.measureText('뷁훌를괜쬐'),up=Math.ceil(m.actualBoundingBoxAscent);rises[s]=up;out.push([s,sheet.measureText('가나다라마바사아').width/8,up+Math.ceil(m.actualBoundingBoxDescent)])}
+  return out;
+}
+function write({size,text}){
+  sheet.font=FONT(size);const m=sheet.measureText('뷁훌를괜쬐'),up=rises[size]??Math.ceil(m.actualBoundingBoxAscent),h=up+Math.ceil(m.actualBoundingBoxDescent),w=Math.ceil(sheet.measureText('가나다라마바사아').width/8),out=new Uint8Array(w*h*[...text].length);
+  sheet.fillStyle='#fff';[...text].forEach((c,i)=>{sheet.clearRect(0,0,w+2,h+2);sheet.fillText(c,0,up);const d=sheet.getImageData(0,0,w,h).data;for(let k=0;k<w*h;k++)out[i*w*h+k]=d[k*4+3]});
+  return out;
+}
 const node=(parent,tag,cls,text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=text;parent.append(n);return n};
 /** 뜻 카드 */
 function explain(mark){
@@ -61,7 +77,7 @@ function explain(mark){
     const glyph=node(label,'b','',c),info=origin[i]&&origin[i]!=='·'?part(c,origin[i],origin):null;
     if(!info)return;
     Bichum.sense(glyph,info);
-    const pair=node(row,'span','',info.meaning+' ');pair.append(glyph.cloneNode(true));
+    const pair=node(row,'span','',hun(c,origin[i],info.meaning)+' ');pair.append(glyph.cloneNode(true));
   });
   tip.hidden=false;
   const [l,t,r,b]=mark.box.map(v=>v*ratio),x=(l+r-tip.offsetWidth)/2,below=b+12;
@@ -103,6 +119,6 @@ bichum.hear((name,value)=>{
     const b=toast.getBoundingClientRect(),box=[b.left-14,b.top-10,b.right+14,b.bottom+24].map(v=>v/ratio);ports.eye?.postMessage({card:box,open:true,name:'toast'});
     toastTimer=setTimeout(()=>{toast.hidden=true;ports.eye?.postMessage({card:box,name:'toast'})},1500);
   }
-  else if(name==='report')bichum.say('report',{ratio,live,visible:document.visibilityState,lines:[...lines].map(([id,v])=>({id,box:v.box,hidden:v.canvas.hidden,words:v.marks.map(m=>m.word.word+':'+m.word.origin+(m.word.guess?'~':'')),spots:v.marks.map(m=>m.box),fill:filled(v.canvas)})),tip:tip.hidden?null:tip.textContent});
+  else if(name==='report')bichum.say('report',{ratio,live,visible:document.visibilityState,lines:[...lines].map(([id,v])=>({id,box:v.box,hidden:v.canvas.hidden,words:v.marks.map(m=>m.word.word+':'+m.word.origin+(m.word.guess?'~':'')),spots:v.marks.map(m=>m.box),notes:v.notes,fill:filled(v.canvas)})),tip:tip.hidden?null:tip.textContent});
 });
 bichum.say('glass-ready');

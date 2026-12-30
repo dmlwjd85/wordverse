@@ -19,7 +19,7 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
 /* ── 설정 ── */
-const DEFAULT={on:true,boot:true,bubble:true,card:true,key:'Control+Alt+B',share:false,areas:{},spot:null,met:false};
+const DEFAULT={on:true,boot:true,bubble:true,card:true,note:true,key:'Control+Alt+B',share:false,areas:{},spot:null,met:false};
 let conf={...DEFAULT};const file=()=>path.join(app.getPath('userData'),'settings.json');
 function load(){try{conf={...DEFAULT,...JSON.parse(fs.readFileSync(file(),'utf8'))}}catch{}}
 function save(){try{fs.mkdirSync(path.dirname(file()),{recursive:true});fs.writeFileSync(file(),JSON.stringify(conf,null,1))}catch{}}
@@ -105,7 +105,7 @@ function wire(v){
 function watchConf(v){
   const {width,height}=pixels(v.display),r=v.display.scaleFactor,area=conf.areas[v.id];
   const hide=bubble&&!bubble.isDestroyed()&&bubble.isVisible()?[bubble.getBounds()].filter(b=>screen.getDisplayMatching(b).id===v.display.id).map(b=>[(b.x-v.display.bounds.x)*r-8,(b.y-v.display.bounds.y)*r-8,(b.x-v.display.bounds.x+b.width)*r+8,(b.y-v.display.bounds.y+b.height)*r+8]):[];
-  return {id:v.id,source:v.source?.id,width,height,ratio:r,debug:!!test,seen:seen(v),area:area?area.map(n=>Math.round(n*r)):null,hide,scale:Math.max(.3,Math.min(.75,.75/r))};
+  return {id:v.id,source:v.source?.id,width,height,ratio:r,debug:!!test,seen:seen(v),area:area?area.map(n=>Math.round(n*r)):null,hide,notes:conf.note,scale:Math.max(.3,Math.min(.75,.75/r))};
 }
 /** 켜짐·꺼짐을 화면마다 맞춘다 */
 async function sync(){
@@ -131,6 +131,33 @@ function lost(v,why=''){
 }
 let rebuild;
 function screensChanged(){clearTimeout(rebuild);rebuild=setTimeout(()=>{for(const id of [...views.keys()])close(id);sync();placeBubble()},600)}
+
+/**
+ * 0.5초마다 화면을 따로 작게 찍어 앞의 것과 견준다. 윈도우는 화면이 바뀔 때만 그림을 보내 주는데, 드물게 바뀌고도 보내지 않는다.
+ * 바뀌었다고 알리면 보는 창이 제 그림과 맞는지 확인하고(proof), 다르면 스스로 새로 연다. 찍은 것은 견주고 곧바로 버린다.
+ */
+const BEAT=500,shoot=async size=>(await desktopCapturer.getSources({types:['screen'],thumbnailSize:size}));let beating=false;
+async function beat(){
+  if(beating||!conf.on||paused||![...views.values()].some(v=>v.on))return;
+  beating=true;
+  try{
+    const list=await shoot({width:480,height:270});
+    for(const v of views.values()){
+      const s=v.on&&list.find(s=>s.id===v.source?.id);if(!s||s.thumbnail.isEmpty()){v.seenAs=null;continue}
+      const now=s.thumbnail.toBitmap();send(v.eye,'beat',!!v.seenAs&&!now.equals(v.seenAs));v.seenAs=now;
+    }
+  }catch(e){log('따로 찍기 오류',String(e).slice(0,200))}
+  beating=false;
+}
+/** 화면을 실제 크기로 한 번 찍어, STEP칸마다의 밝기만 보는 창에 건넨다 */
+const STEP=4;
+async function proof(v){
+  const size=pixels(v.display),s=(await shoot(size)).find(s=>s.id===v.source?.id),{width:w,height:h}=s?.thumbnail.getSize()??{};
+  if(!w||w!==size.width||h!==size.height||!v.on)return;
+  const px=s.thumbnail.toBitmap(),data=new Uint8Array(Math.ceil(w/STEP)*Math.ceil(h/STEP));
+  for(let y=0,k=0;y<h;y+=STEP)for(let x=0;x<w;x+=STEP,k++){const p=(y*w+x)*4;data[k]=px[p]*.114+px[p+1]*.587+px[p+2]*.299+.5}
+  send(v.eye,'proof',{w,h,step:STEP,data});
+}
 
 /* ── 켜기·끄기 ── */
 function toggle(on=!conf.on,quiet=false){
@@ -159,6 +186,7 @@ function template(){
     {label:'화면 전체 칠하기',type:'radio',checked:!area,visible:area,click:()=>setArea(null)},
     {label:'지금 화면 다시 읽기',enabled:active(),click:again},
     {type:'separator'},
+    {label:'글자 아래에 뜻 작게 적기',type:'checkbox',checked:conf.note,click:()=>set('note',!conf.note)},
     {label:'낱말에 마우스를 올리면 뜻 보기',type:'checkbox',checked:conf.card,click:()=>set('card',!conf.card)},
     {label:'화면에 동그란 단추 띄우기',type:'checkbox',checked:conf.bubble,click:()=>set('bubble',!conf.bubble)},
     {label:'윈도우를 켤 때 함께 시작',type:'checkbox',checked:conf.boot,click:()=>set('boot',!conf.boot)},
@@ -184,6 +212,7 @@ function set(name,value){
   if(!(name in DEFAULT))return;
   conf[name]=value;save();
   if(name==='card')both('card',value);
+  else if(name==='note')for(const v of views.values()){if(v.on)send(v.eye,'zone',watchConf(v))}
   else if(name==='bubble')showBubble();
   else if(name==='boot')boot();
   else if(name==='key')hotkey();
@@ -247,6 +276,7 @@ ipcMain.on('say',(e,name,value)=>{
   else if(name==='eye-read'&&v&&win&&Date.now()-(v.raised||0)>700){v.raised=Date.now();v.glass.moveTop();if(bubble&&!bubble.isDestroyed()&&bubble.isVisible())bubble.moveTop()}
   else if(name==='eye-lost'&&v)lost(v);
   else if(name==='eye-stale'&&v){if(v.on)w.webContents.executeJavaScript('globalThis.__start(true)',true).catch(e=>lost(v,String(e)))}
+  else if(name==='eye-proof'&&v)proof(v).catch(e=>log('따로 찍기 오류',String(e).slice(0,200)));
   else if(name==='eye-probe'&&v){v.seen=value.seen;tellPanel()}
   else if(name==='eye-see'&&v){v.lost=0;if(blind){blind=false;refresh()}}
   else if(w===bubble){
@@ -293,6 +323,7 @@ app.whenReady().then(()=>{
   powerMonitor.on('lock-screen',()=>{paused=true;sync()});powerMonitor.on('unlock-screen',()=>{paused=false;sync()});
   powerMonitor.on('suspend',()=>{paused=true;sync()});powerMonitor.on('resume',()=>{paused=false;setTimeout(sync,1500)});
   if(!conf.met||!process.argv.includes('--hidden')&&!test)openPanel();
+  setInterval(beat,BEAT);
   // 마우스 자리는 뜻 카드를 띄울 때만 쓴다. 누른 글쇠나 누름은 보지 않는다.
   let last='';
   setInterval(()=>{

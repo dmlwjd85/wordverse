@@ -2,7 +2,7 @@
  "name": "bichum-filter-windows",
  "productName": "비춤 필터",
  "description": "화면 어디서나 한자어를 뜻에 따라 색으로 구분해 보여 주는 윈도우 프로그램",
- "version": "1.1.1",
+ "version": "1.2.0",
  "private": true,
  "type": "module",
  "main": "app/main.js",
