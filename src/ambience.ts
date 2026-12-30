@@ -397,6 +397,7 @@ export function prepareReadings(urls: string[]) {
 }
 
 export const beginReading = () => ambience.reading();
+export const soundOn = () => ambience.sound;
 
 export function tone(rank = 0, win = false) {
   if (isInactive() || !ambience.sound || typeof window === 'undefined' || !window.AudioContext)

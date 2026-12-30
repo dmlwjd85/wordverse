@@ -1,0 +1,161 @@
+/* 콩별이의 차고. 우주 화면과 같은 도트 틀을 쓴다. */
+#malbit-home .voy-garage {
+  --line: #97a2ff;
+  --shade: #4a51b8;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(300px, 40%) 1fr;
+  gap: 22px;
+  padding: 104px 34px 30px;
+  background: #0b0e33 url(/voyage/garage.webp) center/cover no-repeat;
+  image-rendering: pixelated;
+  color: #f4f5ff;
+  cursor: default;
+  touch-action: pan-y;
+  animation: voy-open 0.3s steps(5);
+}
+#malbit-home .voy-garage[hidden] { display: none; }
+#malbit-home .vg-stage,
+#malbit-home .vg-side { min-height: 0; min-width: 0; }
+#malbit-home .vg-stage { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; text-align: center; }
+#malbit-home .vg-head { position: static; display: flex; width: 100%; height: auto; padding: 0; margin: 0 0 auto; justify-content: space-between; align-items: center; background: none; border: 0; }
+#malbit-home .vg-head strong { font-size: 24px; text-shadow: 3px 3px #0b0e33; }
+#malbit-home .vg-wallet { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 16px; background: #0f1240e6; box-shadow: 2px 0 #4a51b8, -2px 0 #4a51b8, 0 2px #4a51b8, 0 -2px #4a51b8; }
+#malbit-home .vg-wallet:before,
+#malbit-home .voy-button.candy:before { content: ''; width: 20px; height: 20px; background: url(/voyage/candy.png) center/contain no-repeat; image-rendering: pixelated; }
+#malbit-home .vg-ship { position: relative; width: min(100%, 420px); display: grid; place-items: center; animation: vg-float 2.4s steps(6) infinite alternate; }
+#malbit-home .vg-ship:before { content: ''; position: absolute; width: 60%; aspect-ratio: 1; background: radial-gradient(circle, var(--lamp), transparent 66%); opacity: 0.38; }
+#malbit-home .vg-ship canvas { position: relative; width: 100%; height: auto; max-height: 38cqh; object-fit: contain; image-rendering: pixelated; }
+@keyframes vg-float { to { transform: translateY(-12px); } }
+#malbit-home .vg-name { font-size: 24px; text-shadow: 3px 3px #0b0e33; }
+#malbit-home .vg-tale { margin: 0; font-size: 14px; line-height: 1.5; max-width: 340px; word-break: keep-all; color: #e3e7ff; text-shadow: 2px 2px #0b0e33; }
+#malbit-home .vg-fuel { position: relative; width: min(100%, 340px); height: 34px; background: #0d1038; box-shadow: 3px 0 #97a2ff, -3px 0 #97a2ff, 0 3px #97a2ff, 0 -3px #97a2ff; }
+#malbit-home .vg-fuel i { position: absolute; inset: 0 auto 0 0; width: var(--fuel); background: linear-gradient(#b7f5a0 0 8px, #5fce7a 8px 24px, #2f9a6a 24px); transition: width 0.5s steps(10); }
+#malbit-home .vg-fuel span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; text-shadow: 2px 2px #0b0e33; }
+#malbit-home .vg-go { display: flex; gap: 10px; }
+#malbit-home .voy .vg-start { min-width: 150px; min-height: 54px; font-size: 18px; justify-content: center; }
+
+#malbit-home .vg-side { display: flex; flex-direction: column; background: #151848f5; box-shadow: 4px 0 var(--shade), -4px 0 var(--line), 0 4px var(--shade), 0 -4px var(--line); }
+#malbit-home .vg-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 12px; border-bottom: 2px solid #30367f; }
+#malbit-home .voy .vg-tabs .voy-dot { min-height: 44px; padding: 0 14px; font-size: 14px; }
+#malbit-home .voy .vg-tabs .voy-dot:before { display: none; }
+#malbit-home .vg-panel { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 16px 18px; scrollbar-width: thin; }
+#malbit-home .vg-note { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: #c9cffb; word-break: keep-all; }
+#malbit-home .vg-title { margin: 18px 0 0; font-size: 14px; }
+#malbit-home .vg-title:first-child { margin-top: 0; }
+
+#malbit-home .vg-shelf { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 12px; margin: 4px 0 10px; }
+#malbit-home .vg-shelf b { font-size: 18px; }
+#malbit-home .vg-shelf small { grid-column: 1; font-size: 12px; color: #ffcf5c; }
+#malbit-home .voy .vg-shelf .voy-button { grid-area: 1/2/3/3; min-height: 40px; font-size: 12px; }
+#malbit-home .vg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-bottom: 20px; }
+#malbit-home .voy .vg-card { display: grid; justify-items: center; align-content: end; gap: 6px; min-height: 126px; padding: 8px 4px 10px; white-space: normal; text-align: center; background: #0d1038; box-shadow: inset 0 0 0 2px #30367f; }
+#malbit-home .vg-card canvas { width: 86px; height: 72px; image-rendering: pixelated; }
+#malbit-home .vg-card b { font-size: 12px; line-height: 1.3; word-break: keep-all; }
+#malbit-home .vg-card small { font-size: 12px; color: #aab2ef; }
+#malbit-home .voy .vg-card.mine { box-shadow: inset 0 0 0 3px #ffcf5c; }
+#malbit-home .voy .vg-card.fresh { box-shadow: inset 0 0 0 3px #7ff0b0; }
+#malbit-home .vg-card.fresh small { color: #7ff0b0; animation: voy-say 0.4s steps(3) infinite alternate; }
+
+#malbit-home .vg-stat { display: grid; grid-template-columns: 74px 1fr 92px; align-items: center; gap: 4px 12px; padding: 8px 0; }
+#malbit-home .vg-stat b { font-size: 14px; }
+#malbit-home .vg-stat small { grid-area: 2/2; font-size: 12px; color: #aab2ef; }
+#malbit-home .vg-bar { display: flex; height: 16px; background: #0d1038; box-shadow: 0 0 0 2px #30367f; }
+#malbit-home .vg-bar i { height: 100%; background: repeating-linear-gradient(90deg, #7f8aff 0 8px, #6d78f0 8px 16px); transition: width 0.3s steps(6); }
+#malbit-home .vg-bar i.more { background: repeating-linear-gradient(90deg, #ffcf5c 0 8px, #ffb14a 8px 16px); }
+#malbit-home .voy .vg-stat .voy-button { grid-area: 1/3/3/4; padding: 0 10px; justify-content: center; gap: 6px; }
+#malbit-home .voy .vg-stat .voy-button:disabled { opacity: 0.6; }
+#malbit-home .vg-gear { display: grid; gap: 8px; margin: 16px 0 10px; }
+#malbit-home .vg-gear b { font-size: 14px; }
+#malbit-home .vg-gear span { display: flex; justify-content: space-between; }
+#malbit-home .vg-gear small { font-size: 12px; color: #aab2ef; }
+#malbit-home .vg-gear input { width: 100%; height: 32px; accent-color: #ffcf5c; }
+
+#malbit-home .vg-mascots { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; margin-top: 10px; }
+#malbit-home .voy .vg-pet { display: grid; place-items: center; min-height: 60px; padding: 4px; font-size: 12px; background: #0d1038; box-shadow: inset 0 0 0 2px #30367f; }
+#malbit-home .voy .vg-pet[aria-pressed='true'] { box-shadow: inset 0 0 0 3px #ffcf5c; }
+#malbit-home .vg-pet canvas { width: 50px; height: 50px; image-rendering: pixelated; }
+
+#malbit-home .vg-ask { display: block; margin: 4px 0 16px; font-size: 20px; line-height: 1.55; word-break: keep-all; }
+#malbit-home .vg-ask em { display: block; font-style: normal; font-size: 48px; line-height: 1.2; margin-bottom: 6px; }
+#malbit-home .vg-ask em span { padding: 0 3px; color: #8d95d8; }
+#malbit-home .vg-ask em span.on { color: #fff; box-shadow: 0 5px #ffcf5c; }
+#malbit-home .vg-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#malbit-home .voy .vg-choice { min-height: 66px; padding: 8px; justify-content: center; font-size: 20px; white-space: normal; word-break: keep-all; background: #2a3190; box-shadow: inset 2px 2px #6d78f0, inset -2px -2px #171b5c; }
+#malbit-home .voy .vg-choice:disabled { opacity: 0.5; }
+#malbit-home .voy .vg-choice.right { opacity: 1; background: #3fae74; box-shadow: inset 2px 2px #a5f5c0, inset -2px -2px #1d6b4c; }
+#malbit-home .voy .vg-choice.wrong { opacity: 1; background: #6b3a6e; box-shadow: inset 2px 2px #c08ad0, inset -2px -2px #3c1c44; }
+#malbit-home .vg-after { margin-top: 16px; padding: 12px 14px; background: #0d1038; box-shadow: inset 0 0 0 2px #6d78f0; }
+#malbit-home .vg-after.ok { box-shadow: inset 0 0 0 2px #5fce7a; }
+#malbit-home .vg-after b { font-size: 16px; }
+#malbit-home .vg-after p { margin: 8px 0; font-size: 15px; line-height: 1.55; word-break: keep-all; }
+#malbit-home .vg-after em { font-style: normal; font-size: 20px; }
+#malbit-home .vg-next { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 22px; padding: 12px 14px; background: #0d1038; box-shadow: inset 0 0 0 2px #30367f; }
+#malbit-home .vg-next canvas { width: 86px; height: 72px; image-rendering: pixelated; }
+#malbit-home .vg-next b { display: block; font-size: 16px; line-height: 1.4; word-break: keep-all; }
+#malbit-home .vg-next small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; color: #c9cffb; word-break: keep-all; }
+#malbit-home .voy.tall .vg-next { grid-template-columns: auto 1fr; }
+#malbit-home .voy.tall .vg-next .voy-button { grid-column: 1/3; justify-content: center; }
+#malbit-home .vg-pop { position: absolute; inset: auto 0 44%; z-index: 2; display: grid; justify-items: center; gap: 10px; padding: 20px; background: #ffcf5c; color: #2b2354; pointer-events: none; animation: voy-beat 0.6s steps(8); box-shadow: 0 6px #d98f3a, 0 -6px #fff1b8; }
+#malbit-home .vg-pop strong { font-size: 32px; }
+
+/* 차고에 들어가면 우주의 단추와 글자를 치운다. */
+#malbit-home .voy.parked > :is(.voy-hud, .voy-pad, .voy-stick, .voy-labels, .voy-say, .voy-card, .voy-lost, .voy-caption) { visibility: hidden; }
+#malbit-home .wvworld:has(.voy.parked) :is(footer, .crumbs, .sky-count) { visibility: hidden; }
+#malbit-home .voy.parked .voy-toast { z-index: 7; }
+
+/* 연료 바늘이 달린 차고 단추 */
+#malbit-home .voy-tank { width: 52px; height: 14px; background: linear-gradient(90deg, #5fce7a var(--fuel), #20255f var(--fuel)); box-shadow: 0 0 0 2px #97a2ff; }
+#malbit-home .voy-dock.low .voy-tank { background: linear-gradient(90deg, #ff7b8f var(--fuel), #20255f var(--fuel)); animation: voy-say 0.5s steps(3) infinite alternate; }
+#malbit-home .voy .voy-hud .voy-dock.new { box-shadow: 2px 0 #7ff0b0, -2px 0 #7ff0b0, 0 2px #7ff0b0, 0 -2px #7ff0b0, 0 0 18px #7ff0b088; }
+#malbit-home .voy.tall .voy-hud .voy-dock { padding: 0 8px; }
+#malbit-home .voy.tall .voy-hud .voy-dock span { display: none; }
+#malbit-home .voy.tall .voy-tank { width: 30px; }
+
+#malbit-home .voy.tall .voy-garage { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 14px; padding: 124px 12px 14px; }
+#malbit-home .voy.tall .vg-stage { display: grid; grid-template-columns: 132px 1fr; gap: 6px 12px; text-align: left; justify-items: start; align-items: center; }
+#malbit-home .voy.tall .vg-head { grid-column: 1/3; }
+#malbit-home .voy.tall .vg-head strong { font-size: 18px; }
+#malbit-home .voy.tall .vg-ship { grid-area: 2/1/5/2; }
+#malbit-home .voy.tall .vg-name { font-size: 18px; }
+#malbit-home .voy.tall .vg-tale { display: none; }
+#malbit-home .voy.tall .vg-fuel { height: 28px; }
+#malbit-home .voy.tall .vg-start { min-width: 100px; min-height: 44px; font-size: 16px; }
+#malbit-home .voy.tall .vg-go .voy-button { padding: 0 12px; }
+#malbit-home .voy.tall .vg-tabs { padding: 10px; flex-wrap: nowrap; overflow-x: auto; }
+#malbit-home .voy.tall .vg-tabs .voy-dot { flex: none; padding: 0 11px; }
+#malbit-home .voy.tall .vg-panel { padding: 12px; }
+#malbit-home .voy.tall .vg-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#malbit-home .voy.tall .vg-ask { font-size: 17px; }
+#malbit-home .voy.tall .vg-ask em { font-size: 36px; }
+#malbit-home .voy.tall .vg-stat { grid-template-columns: 62px 1fr 78px; gap: 4px 8px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  #malbit-home .voy-garage { padding: 74px 16px 10px; }
+  #malbit-home .vg-tale { display: none; }
+  #malbit-home .vg-ship canvas { max-height: 26cqh; }
+}
+
+/* 별빛 퀴즈: 글자별에 머물며 연료를 조금씩 채운다. */
+#malbit-home .vg-lead { margin: 0 0 6px; font-size: 13px; color: #c9cffb; }
+#malbit-home .voy .voy-spark { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; margin-top: 14px; }
+#malbit-home .voy.tall .voy-actions .voy-button { padding: 0 12px; }
+#malbit-home .voy.tall .voy-actions .voy-spark { width: auto; margin: 0; gap: 8px; }
+#malbit-home .voy .voy-spark:not(.main) { opacity: 0.72; }
+#malbit-home .voy-lights { display: inline-flex; gap: 4px; }
+#malbit-home .voy-lights i { width: 8px; height: 8px; background: #0b0e3355; box-shadow: 0 0 0 1px #2b235466; }
+#malbit-home .voy-lights i.on { background: #fff; box-shadow: 0 0 0 1px #2b2354, 0 0 8px #fff; }
+#malbit-home .voy-quiz-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 13px; color: #ffcf5c; }
+#malbit-home .voy-quiz-head span { flex: 1; }
+#malbit-home .voy .voy-quiz-head .voy-button { min-height: 40px; padding: 0 12px; }
+#malbit-home .voy-card.quiz .vg-ask { font-size: 17px; margin-bottom: 12px; }
+#malbit-home .voy-card.quiz .vg-ask em { font-size: 40px; }
+#malbit-home .voy-card.quiz .vg-choices { gap: 10px; }
+#malbit-home .voy .voy-card.quiz .vg-choice { min-height: 56px; font-size: 17px; }
+#malbit-home .voy-card.quiz .vg-after { margin-top: 12px; }
+#malbit-home .voy.tall .voy-card.quiz { max-height: 62%; }
+#malbit-home .voy .voy-hud .voy-dock.sip { animation: voy-sip 0.9s steps(6); }
+@keyframes voy-sip { 30% { background: #3fae74; transform: scale(1.12); } }
+#malbit-home .voy.tall .voy-spark:not(.main) .voy-lights { display: none; }
+#malbit-home .voy.tall .voy-toast { width: max-content; max-width: calc(100% - 32px); white-space: normal; text-align: center; line-height: 1.5; word-break: keep-all; }

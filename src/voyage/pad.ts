@@ -5,9 +5,7 @@ type Axis = 'ahead' | 'rise' | 'side';
 type Move = { axis: Axis; value: number };
 const buttons: [string, string, string, Move, string][] = [
   ['voy-up', '위로 날기', '위', { axis: 'rise', value: 1 }, 'M3 8h2V6h2V4h2v2h2v2h2v2H3z'],
-  ['voy-go', '앞으로 날기', '앞', { axis: 'ahead', value: 1 }, 'M7 1h2v2h2v2h2v2h-3v2H6V7H3V5h2V3h2zM6 11h4v2H6z'],
   ['voy-down', '아래로 날기', '아래', { axis: 'rise', value: -1 }, 'M3 5h10v2h-2v2H9v2H7V9H5V7H3z'],
-  ['voy-back', '뒤로 날기', '뒤', { axis: 'ahead', value: -1 }, 'M6 2h4v2H6zM6 6h4v2h3v2h-2v2H9v2H7v-2H5v-2H3V8h3z'],
 ];
 const keys: Record<string, Move> = {
   ArrowUp: { axis: 'ahead', value: 1 }, KeyW: { axis: 'ahead', value: 1 },
@@ -20,18 +18,41 @@ const keys: Record<string, Move> = {
 export class Pad {
   private pressed = new Map<string, Move>();
   private group: HTMLElement;
+  private stick: HTMLElement;
+  private rocket: HTMLButtonElement;
   private host: HTMLElement;
   private input: Input;
   private wake: () => void;
-  constructor(host: HTMLElement, input: Input, wake: () => void) {
+  private lean = { x: 0, y: 0 };
+  constructor(host: HTMLElement, input: Input, wake: () => void, blast: () => void) {
     this.host = host;
     this.input = input;
     this.wake = wake;
+    this.stick = this.makeStick();
     const group = document.createElement('div');
     group.className = 'voy-pad';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', '우주 날기 단추');
     this.group = group;
+    // 누르는 순간 바로 쌩 달리도록 손을 떼기 전에 켠다.
+    const rocket = (this.rocket = document.createElement('button'));
+    rocket.type = 'button';
+    rocket.className = 'voy-rocket cursor-interaction';
+    rocket.setAttribute('aria-label', '부스터');
+    rocket.innerHTML = '<i></i><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 1h2v1h1v2h1v5h1v1h1v3h-2v-1H5v1H3v-3h1V9h1V4h1V2h1zM7 5v2h2V5zM6 13h4v1H9v2H7v-2H6z"/></svg><span>부스터</span>';
+    rocket.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      e.preventDefault();
+      blast();
+    });
+    rocket.addEventListener('keydown', (e) => {
+      if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat) return;
+      e.preventDefault();
+      e.stopPropagation();
+      blast();
+    });
+    rocket.addEventListener('contextmenu', (e) => e.preventDefault());
+    group.append(rocket);
     for (const [cls, label, text, move, art] of buttons) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -63,9 +84,14 @@ export class Pad {
       b.addEventListener('keyup', off);
       group.append(b);
     }
-    host.append(group);
+    host.append(this.stick, group);
     window.addEventListener('keydown', (e) => {
       const move = keys[e.code];
+      if (e.code === 'Space' && this.listening(e) && !(e.target instanceof Element && e.target.closest('button, a'))) {
+        e.preventDefault();
+        if (!e.repeat) blast();
+        return;
+      }
       if (!move || !this.listening(e)) return;
       e.preventDefault();
       if (!e.repeat) this.press(e.code, move);
@@ -73,6 +99,65 @@ export class Pad {
     window.addEventListener('keyup', (e) => this.release(e.code));
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('visibilitychange', () => document.hidden && this.clear());
+  }
+  /** 엄지로 미는 조종 막대. 위로 밀면 앞으로, 옆으로 밀면 그쪽으로 돈다. */
+  private makeStick() {
+    const stick = document.createElement('div');
+    stick.className = 'voy-stick cursor-interaction';
+    stick.setAttribute('aria-hidden', 'true');
+    stick.innerHTML = '<i class="voy-knob"></i>';
+    const knob = stick.firstElementChild as HTMLElement;
+    let id = -1;
+    const move = (e: PointerEvent) => {
+      const b = stick.getBoundingClientRect(), r = b.width / 2;
+      let x = (e.clientX - b.left - r) / (r * 0.72), y = (b.top + r - e.clientY) / (r * 0.72);
+      const far = Math.hypot(x, y);
+      if (far > 1) {
+        x /= far;
+        y /= far;
+      }
+      // 가운데 조금은 쉬는 자리다. 손이 떨려도 배가 흔들리지 않는다.
+      const soft = (v: number) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
+      this.lean = { x: soft(x), y: soft(y) };
+      knob.style.transform = `translate(${Math.round((x * r * 0.5) / 4) * 4}px,${Math.round((-y * r * 0.5) / 4) * 4}px)`;
+      if (this.lean.x || this.lean.y) this.wake();
+      this.sum();
+    };
+    const off = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      this.center();
+      id = -1;
+    };
+    stick.addEventListener('pointerdown', (e) => {
+      if (e.button || id >= 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      id = e.pointerId;
+      stick.setPointerCapture(id);
+      stick.classList.add('on');
+      move(e);
+    });
+    stick.addEventListener('pointermove', (e) => {
+      if (e.pointerId === id) move(e);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) stick.addEventListener(type, off);
+    stick.addEventListener('contextmenu', (e) => e.preventDefault());
+    return stick;
+  }
+  private center() {
+    this.lean = { x: 0, y: 0 };
+    this.stick.classList.remove('on');
+    (this.stick.firstElementChild as HTMLElement).style.transform = '';
+    this.sum();
+  }
+  /** 부스터에 남은 별빛. */
+  gauge(fuel: number, on: boolean) {
+    const full = Math.floor(fuel / 0.34 + 0.001), mark = full + (on ? '!' : '') + Math.round(fuel * 24);
+    if (this.rocket.dataset.mark === mark) return;
+    this.rocket.dataset.mark = mark;
+    this.rocket.style.setProperty('--fuel', `${Math.round(fuel * 24) / 0.24}%`);
+    this.rocket.classList.toggle('on', on);
+    this.rocket.classList.toggle('empty', full < 1);
   }
   /** 글을 쓰거나 창이 떠 있을 때는 글쇠를 가로채지 않는다. */
   private listening(e: KeyboardEvent) {
@@ -90,13 +175,13 @@ export class Pad {
     if (this.pressed.delete(id)) this.sum();
   }
   private sum() {
-    const total = { ahead: 0, rise: 0, side: 0 };
+    const total = { ahead: this.lean.y, rise: 0, side: this.lean.x };
     for (const { axis, value } of this.pressed.values()) total[axis] += value;
     for (const axis of ['ahead', 'rise', 'side'] as const) this.input[axis] = Math.max(-1, Math.min(1, total[axis]));
   }
   clear() {
     this.pressed.clear();
-    this.sum();
+    this.center();
     this.input.hold = false;
     this.group.querySelectorAll('.on').forEach((b) => b.classList.remove('on'));
   }

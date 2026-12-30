@@ -1,18 +1,30 @@
 // "나의 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
 import './voyage.css';
-import { btn, colorWord, icon, make, tint } from '../ui';
+import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
 import { entriesFor } from '../allMeanings';
 import { connectionsFor } from '../dictionary';
 import { dictionaryEntries } from '../malbitFeed';
-import { colors, meaningsFor, neighbors, rowRanks, wordRanks, type Sense } from '../lexicon';
+import { colors, meaningsFor, neighbors, parts, rowRanks, wordRanks, type Sense } from '../lexicon';
 import { constellationWords, skyWord } from '../constellation';
 import { wakingDay, type Earned } from '../expedition';
 import { starMap } from '../skyMap';
 import { placeFor } from '../places';
 import { sceneFile } from '../picture';
 import type { Word } from '../words';
-import data from './atlas.json';
+import { words as lessonWords } from '../words';
+import { spokenGloss } from '../lesson';
+import { cutout, frames } from './atlas';
+import { rideArts, rideOr } from './attractions';
+import { begin, games, type GameId, type Playing, type Quiz, type Result, type Table } from './games';
+import { engine, lamps, newYard, paints, readYard, type Yard } from './fleet';
+import { artOf, Garage } from './garage';
+import { keep } from './keep';
+import { sights } from './zones';
+import { askStar, Lights, lightsPer, remember, sip } from './quiz';
+import { askBoard, type Board } from './quizCard';
+import { hush, prepare, read } from './voice';
+import { nextScene, zoneOf, zones, type ZoneName } from './zones';
 import { Voyage, tails, type Lane, type Meaning, type Port } from './voyage';
 import { friendInfo, nextFriend } from './friends';
 import { themeFor } from './theme';
@@ -30,31 +42,24 @@ export type Deps = {
   usable(row: Word): boolean;
   seen(sense: Sense): boolean;
   adult(): boolean;
+  stars(): number;
+  rank(): Promise<number>;
+  sound(): boolean;
   note(text: string, symbol: string): void;
   failed(): void;
 };
 export type Now = { focus: Sense; word?: Word; learned?: Earned };
-type Spot = Meaning & { rank: number; root: string; sense?: Sense };
+type Spot = Meaning & { rank: number; root: string; sense?: Sense; spoken: string };
 type Item = { text: string; ranks: number[]; meaning: string; photo?: number; go?: { to: Sense; row: Word } };
 
 const scale = 235;
-const candyKey = 'malbit:space-candy:1';
 const saved = () => {
-  try {
-    const n = Number(localStorage.getItem(candyKey));
-    return Number.isSafeInteger(n) && n > 0 ? n : 0;
-  } catch {
-    return 0;
-  }
+  const n = Number(keep.get('candies'));
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
 };
-const tailKey = 'malbit:space-tail:1';
 const savedTail = () => {
-  try {
-    const n = Number(localStorage.getItem(tailKey));
-    return tails[n] && tails[n].need <= saved() ? n : 0;
-  } catch {
-    return 0;
-  }
+  const n = Number(keep.get('tail'));
+  return tails[n] && tails[n].need <= saved() ? n : 0;
 };
 /** 기존 낱말 그림을 성긴 격자와 적은 색으로 다시 찍어 도트 사진으로 만든다. */
 function photo(parent: HTMLElement, frame: number) {
@@ -80,9 +85,8 @@ function photo(parent: HTMLElement, frame: number) {
 }
 /** 큰 그림판에서 한 조각만 잘라 보여 준다. */
 function portrait(parent: HTMLElement, name: string, width: number) {
-  const [x, y, w, h] = (data.frames as Record<string, number[]>)[name];
-  const el = make(parent, 'i', 'voy-portrait'), k = width / Math.max(w, h);
-  el.style.cssText = `width:${w * k}px;height:${h * k}px;background:url(${import.meta.env.BASE_URL}voyage/atlas.webp?v=${data.version}) ${-x * k}px ${-y * k}px/${data.width * k}px ${data.height * k}px`;
+  const el = make(parent, 'i', 'voy-portrait');
+  el.style.cssText = cutout(frames[name] ? name : 'r_shroom', width);
   return el;
 }
 const hasFinal = (word: string) => {
@@ -115,9 +119,16 @@ export class VoyageHome {
   private purse: HTMLButtonElement;
   private fresh: HTMLButtonElement;
   private drift: HTMLButtonElement;
+  private arcade: HTMLButtonElement;
+  private game?: Playing;
+  private stops: { char: string; spot: Spot }[] = [];
+  private views: ZoneName[] = [];
+  private yard: Yard = newYard();
+  private garage!: Garage;
+  private dock!: HTMLButtonElement;
+  private shownWord = '';
   private focus?: string;
   private local?: string;
-  private slow = false;
   private items: Item[] = [];
   private index = 0;
   private told = 0;
@@ -139,12 +150,14 @@ export class VoyageHome {
         if (this.card.classList.contains('notebook') && !this.card.hidden) return;
         playSound('turn');
         this.showMeaning(i);
+        this.readOut(i);
       },
       leave: () => this.close(),
       paint: (el, char, i) => this.paint(el, char, i),
       say: (text, seconds) => this.speak(text, seconds),
       sound: playSound,
       edge: () => this.speak('별바람이 배를 돌려줬어! 잠든 별을 깨우면 더 멀리까지 갈 수 있대.', 4),
+      dry: () => this.dry(),
     });
     const root = this.sea.root;
     this.caption = make(root, 'div', 'voy-caption');
@@ -155,12 +168,38 @@ export class VoyageHome {
     for (const type of ['pointerdown', 'focusin', 'wheel']) this.card.addEventListener(type, () => this.sea.read(), { passive: true });
     const hud = make(root, 'div', 'voy-hud');
     this.purse = btn(hud, 'voy-purse', '우주 수첩 열기', () => this.notebook());
+    this.dock = btn(hud, 'voy-dock', '차고 열기', () => this.park('fleet'));
     this.fresh = btn(hud, 'voy-fresh', '아직 가 보지 않은 별로 가기', () => this.nearestFresh());
-    this.drift = btn(root, 'voy-drift', '흘러가기', () => this.setAuto(!this.sea.auto));
+    this.drift = btn(hud, 'voy-drift', '별자리 열차 타기', () => this.setAuto(!this.sea.auto));
+    this.arcade = btn(hud, 'voy-arcade', '미니게임 고르기', () => this.playground());
+    portrait(this.arcade, 'a_podium', 24);
+    make(this.arcade, 'span', '', '미니게임');
+    btn(root, 'voy-lost', '가까운 글자별로 돌아가기', () => this.nearestAny(), '글자별로 돌아가기');
     this.sea.candies = saved();
+    this.yard = readYard(keep.get('yard'));
+    this.garage = new Garage({
+      root, yard: this.yard, stars: deps.stars, rank: deps.rank, sound: deps.sound,
+      candies: () => this.wallet, save: () => this.outfit(), leave: () => this.leaveDock(), explore: () => { this.leaveDock(); deps.explore(); },
+      visit: (char, gloss) => {
+        this.leaveDock();
+        const sense = this.spots.get(char)?.find((m) => m.gloss === gloss)?.sense;
+        if (sense) deps.visit(sense);
+        else this.go(char);
+      },
+      say: (text, seconds) => this.toast(text, seconds), tails: (parent) => this.tailRow(parent), quiz: () => this.quizTable(),
+      mascots: () => [...sights.values()].filter((s) => this.sea.garden.found.has(s.art)).concat(rideArts.filter((art) => this.sea.garden.found.has(art)).map((art) => ({ art, name: rideNames(this.spots).get(art) ?? '놀이기구', act: 'hop', sound: '', line: '', zone: 'star' }))),
+    });
+    this.outfit();
+    root.addEventListener('voyage-fuel', () => {
+      this.yard.fuel = this.sea.tank;
+      keep.set('yard', JSON.stringify(this.yard));
+      this.gauge();
+    });
+    void this.garage.checkRank().then(() => this.gauge());
     this.sea.tail = savedTail();
     root.addEventListener('voyage-candy', () => this.count());
     root.addEventListener('voyage-friend', () => this.count());
+    root.addEventListener('voyage-found', (e) => this.toast(`도감에 담았어! ${(e as CustomEvent).detail}`));
     root.addEventListener('voyage-next', () => this.next());
     root.addEventListener('voyage-steer', () => this.setAuto(false));
     root.addEventListener('voyage-lost', () => deps.failed());
@@ -174,6 +213,8 @@ export class VoyageHome {
   static async open(deps: Deps) {
     const home = new VoyageHome(deps);
     await home.sea.load();
+    if (import.meta.env.DEV) Object.assign(globalThis, { voyHome: home, voyKeep: keep });
+    keep.open(() => home.adopt());
     return home;
   }
 
@@ -185,11 +226,12 @@ export class VoyageHome {
       if (list.length)
         return list.slice(0, 8).map((e) => {
           const sense = meaningsFor(char).find((s) => s.root === e.root) ?? meaningsFor(char).find((s) => s.rank === e.grade - 1);
-          return { id: char + e.root, gloss: e.hun, color: colors[e.grade - 1], theme: themeFor(e.hun), rank: e.grade - 1, root: e.root, sense };
+          return { id: char + e.root, gloss: e.hun, color: colors[e.grade - 1], theme: themeFor(e.hun), rank: e.grade - 1, root: e.root, sense, ride: rideOr(e.hun, char), spoken: (sense ? spokenGloss(sense) : e.hun) + ' ' + char };
         });
     }
     return senses.map((s) => ({
       id: s.id, gloss: s.displayGloss, color: colors[s.rank], theme: themeFor(s.displayGloss), rank: s.rank, root: s.root, sense: s,
+      ride: rideOr(s.displayGloss, char), spoken: spokenGloss(s) + ' ' + char,
     }));
   }
   private build({ learned }: Now) {
@@ -198,7 +240,7 @@ export class VoyageHome {
     const add = (char: string, pos: Vec) => {
       const meanings = learned && !learned.letters.has(char) ? [] : this.meanings(char, learned);
       this.spots.set(char, meanings);
-      ports.push({ char, pos, meanings, day: wakingDay.get(char), seen: !learned || meanings.some((m) => m.sense && this.deps.seen(m.sense)) });
+      ports.push({ char, pos, meanings, dreams: meanings.length ? [] : meaningsFor(char).slice(0, 3).map((s) => rideOr(s.displayGloss, char)), day: wakingDay.get(char), seen: !learned || meanings.some((m) => m.sense && this.deps.seen(m.sense)) });
     };
     starMap.letters.forEach((char, i) => {
       const [x, y, z] = starMap.positions[i];
@@ -237,6 +279,7 @@ export class VoyageHome {
     }
     this.sea.show();
     this.sea.refit();
+    this.gauge();
     const { char } = now.focus;
     if (this.local && this.focus === this.local && this.lastSense === now.focus) return;
     this.local = undefined;
@@ -245,6 +288,7 @@ export class VoyageHome {
       if (this.lastSense !== now.focus && i >= 0) {
         this.sea.turnTo(i);
         this.showMeaning(i);
+        this.readOut(i);
       }
       this.lastSense = now.focus;
       // 머무는 별의 낱말을 직접 쓰면 그 낱말부터 소개한다.
@@ -273,14 +317,15 @@ export class VoyageHome {
     this.focus = char;
     this.index = index;
     const spot = this.spots.get(char)![index];
-    const slow = this.slow;
-    this.slow = false;
     if (word) {
       this.caption.replaceChildren();
       colorWord(make(this.caption, 'b'), word[0], rowRanks(word));
       const meaning = skyWord(word[0] + '/' + word[1])?.meaning;
       if (meaning) make(this.caption, 'span', '', meaning);
       this.caption.hidden = false;
+      // 열차에서는 풍경이 잘 보이게 낱말을 잠깐만 띄운다.
+      const mark = (this.shownWord = word[0] + this.sea.now);
+      if (this.sea.auto) window.setTimeout(() => this.shownWord === mark && this.sea.traveling && (this.caption.hidden = true), 5200);
     } else if (!this.welcomed) {
       const awake = this.sea.ports().filter((p) => p.meanings.length).length;
       this.caption.replaceChildren();
@@ -288,11 +333,24 @@ export class VoyageHome {
       make(this.caption, 'span', '', `내가 깨운 별 ${awake}개가 반짝이고 있어`);
       this.caption.hidden = false;
     }
-    this.sea.go(char, { word: word?.[0], theme: spot?.theme ?? 'star', slow }, index);
+    let scene;
+    if (this.sea.auto) {
+      const awake = this.sea.ports().filter((p) => p.meanings.length).length;
+      const name = (import.meta.env.DEV && (globalThis as { voyScene?: ZoneName }).voyScene) || nextScene(spot?.gloss ?? '', awake, this.views);
+      this.views = [...this.views.slice(-6), name];
+      scene = zoneOf(name);
+    }
+    if (spot) prepare([spot.spoken]);
+    this.sea.go(char, { word: word?.[0], theme: spot?.theme ?? 'star', scene }, index);
     if (this.sea.docked === char) this.arrived(char, false);
   }
   hide() {
+    this.game?.stop();
+    this.game = undefined;
+    this.garage.hide();
+    this.sea.parked = false;
     this.setAuto(false);
+    hush();
     this.sea.hide();
     window.clearTimeout(this.timer);
   }
@@ -300,7 +358,7 @@ export class VoyageHome {
   // ───────── 별 고르기 ─────────
   private land(char: string) {
     const list = this.spots.get(char);
-    if (!list?.length) return;
+    if (!list?.length || this.sea.play) return;
     const sense = list.find((m) => m.sense)?.sense;
     if (!sense) {
       this.local = char;
@@ -354,7 +412,11 @@ export class VoyageHome {
     this.focus = char;
     const list = this.spots.get(char);
     if (!list?.length) return;
-    this.showMeaning(Math.min(this.index, list.length - 1), true);
+    this.lights.visit(char);
+    this.index = Math.min(this.index, list.length - 1);
+    this.showMeaning(this.index, true);
+    this.readOut(this.index, 350);
+    if (this.sea.auto && this.stops.at(-1)?.char !== char) this.stops.push({ char, spot: list[this.index] });
     if (!this.welcomed) {
       this.welcomed = true;
       this.speak('안녕, 나는 콩별이! 꾹 누르면 그쪽으로 날아가고, 별을 톡 누르면 데려다줄게!', 5.5);
@@ -363,7 +425,22 @@ export class VoyageHome {
     } else if (first) {
       this.speak('와, 처음 온 별이다! 별사탕 선물도 있어!', 2.4);
       this.introduce(3200);
+    } else if (this.sea.tank < 0.25 && this.lights.left(char)) {
+      this.speak('연료가 얼마 안 남았네. 별빛 퀴즈로 조금 채워 볼까?', 2.6);
+      this.introduce(3400);
     } else this.introduce(900);
+  }
+  /** 지금 보이는 뜻과 음을 소리 내어 읽는다. */
+  private voiceAt = 0;
+  private readOut(i: number, wait = 120) {
+    const spot = this.spots.get(this.focus ?? '')?.[i];
+    window.clearTimeout(this.voiceAt);
+    if (!spot) return;
+    this.voiceAt = window.setTimeout(() => {
+      if (this.sea.docked !== this.focus || this.index !== i || document.querySelector('dialog[open], .floater:not([hidden])')) return;
+      const big = this.card.querySelector('.voy-head');
+      if (read(spot.spoken, () => big?.classList.remove('reading'))) big?.classList.add('reading');
+    }, wait);
   }
   private wordsFor(spot: Spot): Item[] {
     const learned = this.now?.learned;
@@ -386,6 +463,7 @@ export class VoyageHome {
     const spot = list?.[i];
     if (!list || !spot || (!fresh && this.sea.docked !== char)) return;
     window.clearTimeout(this.timer);
+    this.endQuiz();
     // 앞 뜻의 낱말 풀이가 새 뜻 옆에 남으면 헷갈리므로 말풍선을 먼저 거둔다.
     if (this.telling) this.sea.hush();
     this.telling = false;
@@ -399,6 +477,7 @@ export class VoyageHome {
     const head = make(card, 'header', 'voy-head');
     const big = make(head, 'strong', 'voy-big', char);
     tint(big, spot.rank, char + spot.root);
+    big.onclick = () => this.readOut(this.index, 0);
     const side = make(head, 'div', 'voy-meaning');
     make(side, 'b', '', spot.gloss);
     if (list.length > 1) {
@@ -410,12 +489,16 @@ export class VoyageHome {
           else {
             this.sea.turnTo(k);
             this.showMeaning(k);
+            this.readOut(k);
           }
         }, m.gloss);
         b.setAttribute('aria-pressed', String(k === i));
         b.style.setProperty('--spot', m.color);
       });
     } else make(side, 'small', '', '이 별의 뜻');
+    // 세로 화면은 소개판이 낮아서 아래 단추 줄에 함께 놓는다.
+    const tall = this.sea.root.classList.contains('tall');
+    if (!tall) this.quizButton(card);
     make(card, 'div', 'voy-album').hidden = !this.items.length;
     if (this.items.length) {
       const box = make(card, 'div', 'voy-words');
@@ -430,12 +513,82 @@ export class VoyageHome {
       });
     } else make(card, 'p', 'voy-quiet', '이 뜻의 낱말은 아직 준비하고 있어.');
     const row = make(card, 'div', 'voy-actions');
+    if (tall) this.quizButton(row);
     btn(row, 'voy-button', spot.gloss + ' ' + char + ' 자세히 보기', () => (spot.sense ? this.deps.open(spot.sense) : this.deps.all(char)), '뜻과 낱말');
-    btn(row, 'voy-button voy-flow', '별 사이를 천천히 흘러가기', () => this.setAuto(true), '흘러가기');
+    btn(row, 'voy-button voy-flow', '별자리 열차 타기', () => this.setAuto(!this.sea.auto), this.sea.auto ? '내리기' : '열차 타기');
     card.hidden = false;
     this.frame(this.items[0]);
     refresh();
     if (!fresh) this.introduce(700);
+  }
+  // ───────── 별빛 퀴즈 ─────────
+  private lights = new Lights();
+  private quizAsked: string[] = [];
+  private board?: Board;
+  private quizButton(card: HTMLElement) {
+    const char = this.focus!, left = this.lights.left(char);
+    const b = btn(card, 'voy-button voy-spark' + (left ? ' main' : ''), left ? `별빛 퀴즈 풀기, ${left}문제 남음` : '별빛이 쉬는 중', () => {
+      if (this.lights.left(char)) return this.starQuiz();
+      playSound('empty');
+      this.toast(`이 별은 쉬는 중이야. 다른 별 ${this.lights.rest(char)}곳을 들렀다 오면 다시 빛나!`, 2.8);
+    }, left ? '별빛 퀴즈' : '별빛 쉬는 중');
+    const dots = make(b, 'i', 'voy-lights');
+    for (let i = 0; i < lightsPer; i++) make(dots, 'i', i < left ? 'on' : '');
+  }
+  /** 이 별의 글자로 한 문제. 맞히면 연료가 조금, 이미 가득하면 별사탕이 생긴다. */
+  private starQuiz() {
+    const char = this.focus!, spot = this.spots.get(char)?.[this.index];
+    if (!spot || this.sea.docked !== char) return;
+    const { terms, letters } = this.quizTable();
+    const q = askStar(char, spot.gloss, terms, letters, this.yard.miss, this.quizAsked.slice(-20), this.deps.sound());
+    if (!q) {
+      this.endQuiz();
+      return this.toast('이 별은 낱말을 조금 더 배우면 퀴즈를 내 줄 거야!');
+    }
+    if (import.meta.env.DEV) Object.assign(globalThis, { voyQuiz: q });
+    window.clearTimeout(this.timer);
+    window.clearTimeout(this.voiceAt);
+    this.board?.stop();
+    hush();
+    this.sea.hush();
+    this.sea.study(true);
+    const card = this.card;
+    card.className = 'voy-card quiz';
+    card.replaceChildren();
+    const head = make(card, 'div', 'voy-quiz-head'), dots = make(head, 'i', 'voy-lights'), left = this.lights.left(char);
+    for (let i = 0; i < lightsPer; i++) make(dots, 'i', i < left ? 'on' : '');
+    make(head, 'span', '', `별빛 퀴즈 · ${lightsPer - left + 1}/${lightsPer}`);
+    btn(head, 'voy-button', '퀴즈 그만 풀고 별 보기', () => this.showMeaning(this.index, true), '그만');
+    this.board = askBoard(card, q, terms, {
+      answered: (right) => {
+        this.quizAsked.push(q.key);
+        this.lights.use(char);
+        remember(this.yard.miss, q.key, right);
+        dots.children[left - 1]?.classList.remove('on');
+        if (this.sea.tank >= 0.995) {
+          this.sea.sweeten(right ? 3 : 1);
+          keep.set('yard', JSON.stringify(this.yard));
+          return `별사탕 +${right ? 3 : 1}`;
+        }
+        this.sea.sip(sip(right));
+        this.dock.classList.remove('sip');
+        void this.dock.offsetWidth;
+        this.dock.classList.add('sip');
+        return `연료 +${Math.round(sip(right) * 100)}%`;
+      },
+      next: () => {
+        if (this.lights.left(char)) return this.starQuiz();
+        this.showMeaning(this.index, true);
+        this.speak('별빛을 다 받았어! 다른 별도 반짝이고 있어.', 2.6);
+      },
+    }, this.lights.left(char) > 1 ? '다음 문제' : '별로 돌아가기');
+    card.hidden = false;
+    card.scrollTop = 0;
+  }
+  private endQuiz() {
+    this.board?.stop();
+    this.board = undefined;
+    this.sea.study(false);
   }
   /** 콩별이가 이 별의 낱말을 하나씩 들려준다. */
   private introduce(wait: number) {
@@ -473,6 +626,9 @@ export class VoyageHome {
   }
   private close() {
     window.clearTimeout(this.timer);
+    this.endQuiz();
+    window.clearTimeout(this.voiceAt);
+    hush();
     this.card.hidden = true;
     this.caption.hidden = true;
     this.sea.hush();
@@ -491,16 +647,22 @@ export class VoyageHome {
     el.setAttribute('aria-label', spot.gloss + ' ' + char + ' 별로 가기');
   }
 
-  // ───────── 흘러가기와 주머니 ─────────
+  // ───────── 별자리 열차 ─────────
   private setAuto(on: boolean) {
+    if (on && this.sea.play) return;
+    if (!on && this.sea.auto) this.sea.getOff();
+    if (on && !this.sea.auto) this.stops = [];
     this.sea.auto = on;
+    this.sea.root.classList.toggle('auto', on);
     this.drift.replaceChildren();
-    icon(this.drift, on ? 'pause' : 'wind');
-    make(this.drift, 'span', '', on ? '멈추기' : '흘러가기');
-    this.drift.setAttribute('aria-label', on ? '흘러가기 멈추기' : '별 사이를 천천히 흘러가기');
+    portrait(this.drift, 'a_train', 24);
+    make(this.drift, 'span', '', on ? '내리기' : '열차 타기');
+    this.drift.setAttribute('aria-label', on ? '열차에서 내리기' : '별자리 열차 타기');
     this.drift.setAttribute('aria-pressed', String(on));
-    refresh();
+    const flow = this.card.querySelector('.voy-flow');
+    if (flow) flow.textContent = on ? '내리기' : '열차 타기';
     if (on) {
+      this.speak('별자리 열차 출발! 꽉 잡아! 부스터를 누르면 더 빨라져!', 2.6);
       if (this.sea.docked) this.next();
       else this.nearestAny();
     }
@@ -509,7 +671,6 @@ export class VoyageHome {
     const from = this.sea.view.pos;
     const near = this.sea.ports().filter((p) => p.meanings.length)
       .sort((a, b) => Math.hypot(...a.pos.map((v, i) => v - from[i])) - Math.hypot(...b.pos.map((v, i) => v - from[i])))[0];
-    this.slow = true;
     if (near) this.go(near.char);
   }
   private go(char: string) {
@@ -519,6 +680,7 @@ export class VoyageHome {
   }
   private past: string[] = [];
   private next() {
+    if (this.sea.auto && this.stops.length >= lastStop) return this.terminal();
     const here = this.spots.get(this.focus ?? '')?.[this.index]?.sense;
     const learned = this.now?.learned?.rows;
     const all = this.sea.ports().filter((p) => p.meanings.length && p.char !== this.focus);
@@ -528,21 +690,217 @@ export class VoyageHome {
     const pick = pool[Math.floor(Math.random() * pool.length)] ?? all.filter((p) => !this.past.includes(p.char))
       .sort((a, b) => a.far - b.far)[0]?.char ?? all[0].char;
     this.past = [...this.past.slice(-7), pick];
-    this.slow = true;
     this.go(pick);
   }
   private count() {
-    try {
-      localStorage.setItem(candyKey, String(this.sea.candies));
-    } catch {
-      /* 이번 여행에서만 센다. */
-    }
+    keep.set('candies', String(this.sea.candies));
     this.purse.replaceChildren();
     make(this.purse, 'i', 'voy-candy');
-    make(this.purse, 'span', '', String(this.sea.candies));
+    make(this.purse, 'span', '', String(this.wallet));
     this.purse.classList.remove('bounce');
     void this.purse.offsetWidth;
     this.purse.classList.add('bounce');
+  }
+  /** 여덟 역을 지나면 종착역. 만난 글자를 돌아보고 쉬어 간다. */
+  private terminal() {
+    const list = this.stops;
+    this.setAuto(false);
+    this.close();
+    playSound('win');
+    const card = this.card;
+    card.className = 'voy-card finale';
+    card.replaceChildren();
+    make(card, 'strong', '', '종착역에 도착!');
+    make(card, 'p', '', `이번 열차에서 글자별 ${list.length}개를 만났어.`);
+    const row = make(card, 'div', 'voy-dots');
+    for (const { char, spot } of list) {
+      const b = btn(row, 'voy-dot', spot.spoken + ' 듣기', () => read(spot.spoken), spot.gloss + ' ' + char);
+      b.style.setProperty('--spot', spot.color);
+    }
+    make(card, 'p', 'voy-quiet', '눈을 깜박깜박, 어깨를 으쓱으쓱! 잠깐 쉬었다가 또 타도 돼.');
+    const actions = make(card, 'div', 'voy-actions');
+    btn(actions, 'voy-button main', '열차 한 번 더 타기', () => this.setAuto(true), '한 바퀴 더');
+    btn(actions, 'voy-button', '내려서 둘러보기', () => this.showMeaning(this.index, true), '내려서 둘러보기');
+    card.hidden = false;
+    this.speak('종착역이야! 어떤 별이 제일 기억에 남아?', 3.4);
+  }
+
+  // ───────── 차고와 연료 ─────────
+  private get wallet() {
+    return Math.max(0, this.sea.candies - this.yard.spent);
+  }
+  /** 고른 배와 부품, 꾸밈을 우주의 배에 입히고 저장한다. */
+  private outfit() {
+    const ship = this.garage.ship, look = this.yard.look[ship.id], hex = lamps[look?.lamp ?? 0].color;
+    this.sea.engine = engine(ship, this.yard.tune[ship.id], this.yard.gear[ship.id]);
+    this.sea.ship = { ...artOf(ship), hue: paints[look?.paint ?? 0].hue, lamp: [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), mascot: look?.mascot };
+    this.sea.tank = this.yard.fuel;
+    keep.set('yard', JSON.stringify(this.yard), true);
+    this.gauge();
+    this.count();
+  }
+  /** 다른 기기에서 논 것이 오거나 아이가 바뀌면 그 기록으로 갈아입는다. */
+  private adopt() {
+    this.sea.candies = saved();
+    Object.assign(this.yard, newYard(), readYard(keep.get('yard')));
+    this.sea.garden.recall();
+    this.sea.friends.recall();
+    this.sea.tail = savedTail();
+    this.outfit();
+    this.garage.refresh();
+    void this.garage.checkRank().then(() => this.gauge());
+  }
+  private fuelMark = '';
+  private gauge() {
+    const n = Math.round(this.yard.fuel * 20), fresh = this.garage.fresh.length, mark = n + '/' + fresh + this.yard.ship;
+    if (mark === this.fuelMark) return;
+    const more = fresh > Number(this.fuelMark.split('/')[1]?.match(/^\d+/)?.[0] ?? 0);
+    this.fuelMark = mark;
+    this.dock.replaceChildren();
+    portrait(this.dock, artOf(this.garage.ship).front, 26);
+    const bar = make(this.dock, 'i', 'voy-tank');
+    bar.style.setProperty('--fuel', n * 5 + '%');
+    make(this.dock, 'span', '', '차고');
+    this.dock.classList.toggle('low', n <= 4);
+    this.dock.classList.toggle('new', fresh > 0);
+    this.dock.setAttribute('aria-label', `차고 열기, 연료 ${n * 5}%` + (fresh ? `, 새 비행선 ${fresh}대` : ''));
+    if (more && !this.sea.root.hidden) this.toast('새 비행선이 열렸어! 차고로 가 보자!');
+  }
+  private park(tab: 'fleet' | 'fuel') {
+    if (this.sea.play) return;
+    this.setAuto(false);
+    this.close();
+    this.sea.parked = true;
+    void this.sea.library.group('fleet').catch(() => {});
+    playSound('open');
+    this.garage.show(tab);
+  }
+  private leaveDock() {
+    this.garage.hide();
+    this.sea.parked = false;
+    this.outfit();
+    if (this.sea.docked && this.sea.docked === this.focus) this.showMeaning(this.index, true);
+  }
+  private towing = 0;
+  private dry() {
+    if (this.towing || this.garage.open) return;
+    this.setAuto(false);
+    playSound('empty');
+    this.speak('연료가 다 떨어졌어! 차고로 돌아가서 채우자!', 2);
+    this.towing = window.setTimeout(() => {
+      this.towing = 0;
+      if (!this.sea.root.hidden) this.park('fuel');
+    }, 1900);
+  }
+  private quizTable() {
+    const learned = this.now?.learned, seen = new Set<string>();
+    const terms = [...(learned ? learned.rows : lessonWords)].flatMap((w) => {
+      const meaning = skyWord(w[0] + '/' + w[1])?.meaning, senses = parts(w);
+      if (!meaning || seen.has(w[0]) || meaning.includes(w[0]) || senses.some((s, i) => s.char !== w[0][i]) || w[0].length !== senses.length) return [];
+      seen.add(w[0]);
+      return [{ word: w[0], meaning: meaning.replace(/[.]\s*$/, ''), ranks: rowRanks(w), roots: senses.map((s) => ({ char: s.char, gloss: s.displayGloss })) }];
+    });
+    const letters = [...this.spots].flatMap(([char, list]) => list.map((m) => ({ char, gloss: m.gloss, spoken: m.spoken, rank: m.rank })));
+    return { terms, letters };
+  }
+
+  // ───────── 미니게임 ─────────
+  private table(): Table {
+    const learned = this.now?.learned, seen = new Set<string>(), words: Quiz[] = [];
+    const add = (word: string, meaning: string | undefined, ranks: number[]) => {
+      if (!meaning || seen.has(word) || word.length < 2 || meaning.includes(word)) return;
+      seen.add(word);
+      words.push({ word, meaning: meaning.replace(/[.]\s*$/, ''), ranks });
+    };
+    for (const w of learned ? learned.rows : lessonWords)
+      if (parts(w).every((s) => this.sea.has(s.char))) add(w[0], skyWord(w[0] + '/' + w[1])?.meaning, rowRanks(w));
+    const letters: Table['letters'] = [];
+    for (const [char, spots] of this.spots) for (const m of spots) letters.push({ char, meaning: m, spoken: m.spoken });
+    return {
+      sea: this.sea, words, letters,
+      paint: (el, char, m) => {
+        el.replaceChildren();
+        el.style.setProperty('--spot', m.color);
+        make(el, 'b', '', m.gloss);
+        make(el, 'i', '', char);
+      },
+      say: (text, seconds) => this.speak(text, seconds),
+      done: (r) => this.scored(r),
+    };
+  }
+  private playground() {
+    if (this.game && this.sea.play) {
+      this.game.stop();
+      this.game = undefined;
+    }
+    if (!this.card.hidden && this.card.classList.contains('arcade')) return this.close();
+    this.setAuto(false);
+    this.close();
+    this.sea.read();
+    const card = this.card, t = this.table(), best = records();
+    const chars = new Set(t.letters.map((l) => l.char)).size;
+    card.className = 'voy-card arcade';
+    card.replaceChildren();
+    make(card, 'strong', '', '글자별 놀이동산');
+    for (const g of games) {
+      const open = chars >= g.letters && t.words.length >= g.words;
+      const b = btn(card, 'voy-game-pick' + (open ? '' : ' locked'), g.name, () => {
+        if (!open) return this.speak('별을 조금만 더 깨우면 할 수 있어!', 2.2);
+        this.start(g.id);
+      });
+      portrait(b, g.art, 56);
+      const side = make(b, 'span', 'voy-game-text');
+      make(side, 'b', '', g.name);
+      make(side, 'span', '', open ? g.about : `글자별 ${g.letters}개와 낱말 ${Math.max(g.words, 1)}개를 배우면 열려.`);
+      if (best[g.id] !== undefined) make(side, 'small', '', `최고 기록 ${best[g.id]}${g.unit}`);
+    }
+    const actions = make(card, 'div', 'voy-actions');
+    btn(actions, 'voy-button', '닫기', () => this.close(), '닫기');
+    card.hidden = false;
+  }
+  private start(id: GameId) {
+    this.close();
+    hush();
+    this.lastGame = id;
+    this.game = begin[id](this.table());
+  }
+  private lastGame: GameId = 'race';
+  private scored(r: Result) {
+    this.game = undefined;
+    const g = games.find((x) => x.id === r.id)!, best = records(), old = best[r.id];
+    const record = old === undefined || (g.less ? r.score < old : r.score > old);
+    if (record) {
+      best[r.id] = r.score;
+      keep.set('best', JSON.stringify(best));
+    }
+    const card = this.card;
+    card.className = 'voy-card finale';
+    card.replaceChildren();
+    make(card, 'strong', '', g.name);
+    make(card, 'div', 'voy-stars', '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars)).setAttribute('aria-label', `별 ${r.stars}개`);
+    make(card, 'p', '', r.text);
+    if (record && old !== undefined) make(card, 'p', 'voy-record', '새 기록이야!');
+    make(card, 'p', 'voy-quiet', `별사탕 ${r.candies}개를 받았어.`);
+    if (r.learned.length) {
+      const row = make(card, 'div', 'voy-dots');
+      for (const text of r.learned.slice(0, 10)) make(row, 'span', 'voy-dot', text);
+    }
+    const actions = make(card, 'div', 'voy-actions');
+    btn(actions, 'voy-button main', '한 판 더', () => this.start(this.lastGame), '한 판 더');
+    btn(actions, 'voy-button', '다른 놀이 고르기', () => this.playground(), '다른 놀이');
+    btn(actions, 'voy-button', '둘러보기', () => this.close(), '둘러보기');
+    card.hidden = false;
+  }
+  private toastAt = 0;
+  private toast(text: string, seconds = 2.6) {
+    let el = this.sea.root.querySelector<HTMLElement>('.voy-toast');
+    el ??= make(this.sea.root, 'div', 'voy-toast');
+    el.textContent = text;
+    el.classList.remove('on');
+    void el.offsetWidth;
+    el.classList.add('on');
+    window.clearTimeout(this.toastAt);
+    this.toastAt = window.setTimeout(() => el!.classList.remove('on'), seconds * 1000);
   }
   /** 만난 친구와 별사탕으로 고르는 배 꼬리. 아직 못 만난 친구는 그림자로 보인다. */
   private notebook() {
@@ -557,6 +915,18 @@ export class VoyageHome {
     card.className = 'voy-card notebook';
     card.replaceChildren();
     make(card, 'strong', '', '콩별이의 우주 수첩');
+    const tabs = make(card, 'div', 'voy-dots voy-tabs');
+    for (const [id, name] of [['finds', '볼거리 도감'], ['friends', '친구'], ['tails', '배 꼬리']] as const) {
+      const b = btn(tabs, 'voy-dot', name + ' 보기', () => {
+        this.tab = id;
+        this.close();
+        this.notebook();
+      }, name);
+      b.setAttribute('aria-pressed', String(this.tab === id));
+      b.style.setProperty('--spot', '#ffcf5c');
+    }
+    if (this.tab === 'finds') this.album(card);
+    if (this.tab === 'friends') {
     const grid = make(card, 'div', 'voy-friends');
     for (const [kind, info] of Object.entries(friendInfo)) {
       const met = this.sea.met.has(kind), here = awake >= info.need;
@@ -572,6 +942,18 @@ export class VoyageHome {
       make(cell, 'b', '', met ? info.name : '???');
       make(cell, 'small', '', met ? '또 만나러 가기' : here ? '찾으러 가기' : `별 ${info.need}개면 와`);
     }
+    }
+    if (this.tab === 'tails') {
+    this.tailRow(card);
+    }
+    const next = nextFriend(awake);
+    if (next && this.tab === 'friends') make(card, 'p', 'voy-quiet', `별을 ${next - awake}개 더 깨우면 새 친구가 놀러 와.`);
+    make(card, 'p', 'voy-quiet', keep.linked ? '별사탕, 도감, 비행선은 이 아이의 계정에 저장돼. 다른 기기에서도 이어서 놀 수 있어.' : '지금은 이 기기에만 저장돼. 로그인하면 다른 기기에서도 이어서 놀 수 있어.');
+    const actions = make(card, 'div', 'voy-actions');
+    btn(actions, 'voy-button', '수첩 닫기', () => this.notebook(), '닫기');
+    card.hidden = false;
+  }
+  private tailRow(card: HTMLElement) {
     make(card, 'p', 'voy-tail-title', '배 꼬리 고르기');
     const row = make(card, 'div', 'voy-dots');
     tails.forEach((tail, i) => {
@@ -579,23 +961,53 @@ export class VoyageHome {
       const b = btn(row, 'voy-dot', open ? tail.name + ' 꼬리' : tail.name + ' 꼬리, 별사탕 ' + tail.need + '개 필요', () => {
         if (!open) return this.speak(`별사탕을 ${tail.need - this.sea.candies}개 더 모으면 ${tail.name} 꼬리를 달 수 있어!`, 2.4);
         this.sea.tail = i;
-        try {
-          localStorage.setItem(tailKey, String(i));
-        } catch {
-          /* 이번 여행에서만 쓴다. */
-        }
+        keep.set('tail', String(i), true);
         playSound('catch');
-        this.close();
-        this.notebook();
+        if (this.garage.open) this.garage.show('look');
+        else {
+          this.close();
+          this.notebook();
+        }
       }, open ? tail.name : '별사탕 ' + tail.need);
       b.setAttribute('aria-pressed', String(this.sea.tail === i));
       b.classList.toggle('locked', !open);
       b.style.setProperty('--spot', tail.color);
     });
-    const next = nextFriend(awake);
-    if (next) make(card, 'p', 'voy-quiet', `별을 ${next - awake}개 더 깨우면 새 친구가 놀러 와.`);
-    const actions = make(card, 'div', 'voy-actions');
-    btn(actions, 'voy-button', '수첩 닫기', () => this.notebook(), '닫기');
-    card.hidden = false;
+  }
+  private tab: 'finds' | 'friends' | 'tails' = 'finds';
+  /** 눌러 본 볼거리를 구역별로 모은다. 아직 못 본 것은 그림자로 보인다. */
+  private album(card: HTMLElement) {
+    const garden = this.sea.garden;
+    const row = (title: string, list: { art: string; name: string }[]) => {
+      const n = garden.count(list.map((o) => o.art));
+      const box = make(card, 'details', 'voy-shelf') as HTMLDetailsElement;
+      const head = make(box, 'summary', '');
+      make(head, 'b', '', title);
+      make(head, 'small', '', `${n}/${list.length}`);
+      const grid = make(box, 'div', 'voy-finds');
+      box.addEventListener('toggle', () => {
+        if (!box.open || grid.childElementCount) return;
+        for (const o of list) {
+          const on = garden.found.has(o.art), cell = make(grid, 'span', 'voy-find' + (on ? ' met' : ''));
+          portrait(cell, o.art, 52);
+          make(cell, 'small', '', on ? o.name : '?');
+        }
+      });
+      return box;
+    };
+    row('뜻 놀이기구', rideArts.map((art) => ({ art, name: rideNames(this.spots).get(art) ?? '놀이기구' }))).open = true;
+    for (const z of zones) row(z.title, z.sights);
+    make(card, 'p', 'voy-quiet', '우주에서 볼거리를 톡 누르면 도감에 담겨. 글자별을 깨울수록 새로운 것이 생겨나!');
   }
 }
+const lastStop = 8;
+const records = (): Partial<Record<GameId, number>> => {
+  const o = keep.json('best');
+  return o && typeof o === 'object' ? o : {};
+};
+/** 도감에서 놀이기구 이름으로 쓸, 내가 배운 뜻. */
+const rideNames = (spots: Map<string, Spot[]>) => {
+  const names = new Map<string, string>();
+  for (const [char, list] of spots) for (const m of list) if (!names.has(m.ride.art)) names.set(m.ride.art, m.gloss + ' ' + char);
+  return names;
+};

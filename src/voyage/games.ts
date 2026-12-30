@@ -1,0 +1,596 @@
+// 배운 글자와 낱말로 노는 네 가지 놀이. 틀려도 끝나지 않고, 맞는 답을 보여 주고 이어 간다.
+import { colorWord, make } from '../ui';
+import { cutout, frame, frames } from './atlas';
+import { draw, pick, play as act, type Prop } from './props';
+import { Leg, ahead0, laneGap } from './ride';
+import { railAt, railFrame } from './rail';
+import { clamp, damp, facing, minus, plus, size, unit, cross, type Vec } from './steer';
+import { read } from './voice';
+import type { Meaning, Play, Star, Voyage } from './voyage';
+import { zones } from './zones';
+
+export type Quiz = { word: string; meaning: string; ranks: number[] };
+export type GameId = 'race' | 'rail' | 'bubble' | 'echo';
+export type Result = { id: GameId; stars: number; score: number; text: string; learned: string[]; candies: number };
+export type Table = {
+  sea: Voyage;
+  words: Quiz[];
+  letters: { char: string; meaning: Meaning; spoken: string }[];
+  paint(el: HTMLElement, char: string, m: Meaning): void;
+  say(text: string, seconds?: number): void;
+  done(result: Result): void;
+};
+export const games: { id: GameId; name: string; art: string; about: string; unit: string; less?: boolean; letters: number; words: number }[] = [
+  { id: 'race', name: '글자 찾기 레이싱', art: 'a_podium', about: '뜻을 보고 글자별을 찾아 펭귄보다 먼저 도착하자!', unit: '초', less: true, letters: 5, words: 0 },
+  { id: 'rail', name: '선로 바꾸기 열차', art: 'a_train', about: '빈칸에 들어갈 글자 선로로 갈아타자!', unit: '개', letters: 4, words: 4 },
+  { id: 'bubble', name: '낱말 방울 터뜨리기', art: 'a_bubble', about: '뜻풀이에 맞는 낱말을 차례로 톡톡!', unit: '개', letters: 5, words: 4 },
+  { id: 'echo', name: '놀이기구 합주', art: 'a_drum', about: '불이 켜진 차례를 기억해서 똑같이 연주하자!', unit: '번', letters: 4, words: 0 },
+];
+const shuffle = <T,>(list: T[]) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const k = Math.floor(Math.random() * (i + 1));
+    [a[i], a[k]] = [a[k], a[i]];
+  }
+  return a;
+};
+/** 답 말고 다른 글자를 넣어도 낱말이 되면 문제로 쓰지 않는다. */
+export function blankFor(q: Quiz, words: Set<string>, letters: string[], pickAt = Math.random()) {
+  const spots = [...q.word].map((_, i) => i).filter((i) => q.word.split(q.word[i]).length === 2);
+  if (!spots.length) return;
+  const at = spots[Math.floor(pickAt * spots.length)], answer = q.word[at];
+  const others = shuffle(letters.filter((c) => c !== answer && !q.word.includes(c) && !words.has(q.word.slice(0, at) + c + q.word.slice(at + 1))));
+  if (others.length < 2) return;
+  return { at, answer, choices: shuffle([answer, others[0], others[1]]) };
+}
+abstract class Base implements Play {
+  protected t: Table;
+  protected sea: Voyage;
+  protected bar: HTMLElement;
+  protected title: HTMLElement;
+  protected ask: HTMLElement;
+  protected note: HTMLElement;
+  protected learned = new Set<string>();
+  protected time = 0;
+  protected over = false;
+  private ready = 3.2;
+  private last = 4;
+  private big: HTMLElement;
+  private back: Voyage['stance'];
+  private quitting = false;
+  abstract id: GameId;
+  constructor(t: Table) {
+    this.t = t;
+    this.sea = t.sea;
+    this.back = t.sea.stance;
+    this.bar = make(t.sea.root, 'div', 'voy-game');
+    this.title = make(this.bar, 'small', '');
+    this.ask = make(this.bar, 'strong', '');
+    this.note = make(this.bar, 'div', 'voy-game-note');
+    const x = make(this.bar, 'button', 'voy-game-quit', '그만하기') as HTMLButtonElement;
+    x.type = 'button';
+    x.onclick = () => this.stop();
+    this.big = make(t.sea.root, 'div', 'voy-count');
+  }
+  protected abstract tick(dt: number): void;
+  protected idle(_: number) {}
+  frame(dt: number) {
+    if (this.over) return;
+    if (this.ready > 0) {
+      this.ready -= dt;
+      this.idle(dt);
+      const n = Math.ceil(this.ready - 0.2);
+      if (n !== this.last) {
+        this.last = n;
+        this.big.textContent = n > 0 ? String(n) : '출발!';
+        this.big.classList.remove('beat');
+        void this.big.offsetWidth;
+        this.big.classList.add('beat');
+        this.sea.sounds.sound(n > 0 ? 'count' : 'go');
+      }
+      if (this.ready <= 0) this.big.textContent = '';
+      return;
+    }
+    this.time += dt;
+    this.tick(dt);
+  }
+  get waiting() {
+    return this.ready > 0;
+  }
+  /** 화면을 떠나거나 그만두면 있던 자리로 돌아간다. */
+  stop() {
+    if (this.quitting) return;
+    this.quitting = true;
+    this.over = true;
+    this.bar.remove();
+    this.big.remove();
+    this.clean();
+    this.sea.quit(this.home());
+  }
+  protected home(): Voyage['stance'] | undefined {
+    return this.back;
+  }
+  protected clean() {}
+  protected finish(r: Omit<Result, 'id' | 'learned'>) {
+    if (this.over) return;
+    this.sea.sounds.sound('win');
+    this.stop();
+    this.sea.sweeten(r.candies);
+    this.sea.burst(this.sea.boatAt, 'candy', 30, 9);
+    this.t.done({ ...r, id: this.id, learned: [...this.learned] });
+  }
+}
+
+/** 뜻만 보고 글자별을 찾아 날아간다. 펭귄 로켓이 같은 별로 함께 달린다. */
+export class Race extends Base {
+  id = 'race' as const;
+  hides = true;
+  private goals: { star: Star; m: Meaning; spoken: string }[] = [];
+  private i = 0;
+  private since = 0;
+  private slip = -9;
+  private rival = { p: [0, 0, 0] as Vec, i: 0, wait: 3.5, flip: false };
+  private dots: HTMLElement;
+  constructor(t: Table) {
+    super(t);
+    const by = new Map(t.sea.ports().map((s) => [s.char, s]));
+    let at = t.sea.stance.pos;
+    const left = shuffle(t.letters.flatMap((l) => { const star = by.get(l.char); return star?.meanings.length ? [{ star, m: l.meaning, spoken: l.spoken }] : []; }));
+    // 너무 가깝거나 멀지 않은 별을 차례로 잇는다.
+    while (this.goals.length < 5) {
+      const near = left.filter((g) => !this.goals.some((o) => o.star === g.star)).map((g) => ({ g, d: size(minus(g.star.pos, at)) })).sort((a, b) => Math.abs(a.d - 62) - Math.abs(b.d - 62));
+      if (!near.length) break;
+      const { g } = near[Math.floor(Math.random() * Math.min(4, near.length))];
+      this.goals.push(g);
+      at = g.star.pos;
+    }
+    this.title.textContent = '글자 찾기 레이싱';
+    this.dots = make(this.note, 'div', 'voy-lap');
+    this.rival.p = plus(t.sea.boatAt, t.sea.view.right, 3);
+    t.sea.enter(this);
+    this.show();
+  }
+  private show() {
+    const g = this.goals[this.i];
+    this.ask.replaceChildren();
+    make(this.ask, 'em', '', g.m.gloss);
+    this.ask.append('을 뜻하는 글자별은 어디?'.replace(/^을/, hasFinal(g.m.gloss) ? '을' : '를'));
+    this.since = 0;
+    this.lap();
+  }
+  private lap() {
+    this.dots.replaceChildren();
+    for (let k = 0; k < this.goals.length; k++) {
+      const el = make(this.dots, 'i', k < this.i ? 'mine' : k === this.i ? 'now' : '');
+      if (k === this.i) make(el, 'span', 'voy-chip me');
+      if (k === Math.min(this.goals.length - 1, this.rival.i)) make(el, 'span', 'voy-chip them');
+    }
+  }
+  protected tick(dt: number) {
+    this.since += dt;
+    this.title.textContent = `글자 찾기 레이싱 · ${Math.floor(this.time)}초`;
+    const g = this.goals[this.i], r = this.rival;
+    // 오래 헤매면 방향을 알려 준다.
+    if (this.since > 11 && !this.pointed) {
+      this.pointed = true;
+      const el = document.createElement('div');
+      el.innerHTML = '<b>여기!</b>';
+      this.sea.point({ kind: 'goal', el, where: () => g.star.pos });
+      this.t.say('이쪽인 것 같아! 화살표를 따라가 봐!', 2.2);
+    }
+    if (r.i < this.goals.length) {
+      r.wait -= dt;
+      const goal = this.goals[r.i].star.pos, gap = minus(goal, r.p), d = size(gap);
+      if (r.wait <= 0) {
+        // 앞서가면 기다려 주고 뒤처지면 서두른다.
+        const v = r.i > this.i ? 7 : r.i < this.i ? 21 : 13.5, way = unit(gap);
+        r.p = plus(r.p, plus(way, unit(cross(way, [0, 1, 0])), Math.sin(this.time * 1.3) * 0.28), v * dt);
+        r.flip = way[0] * this.sea.view.right[0] + way[2] * this.sea.view.right[2] > 0;
+        if (d < 8) {
+          r.i++;
+          r.wait = 2.6 + Math.random() * 2;
+          this.lap();
+          if (r.i > this.i) this.t.say(r.i === this.goals.length ? '펭귄이 먼저 도착했어! 우리도 끝까지 가 보자!' : '앗, 펭귄이 먼저 찾았어!', 1.8);
+        }
+      }
+    }
+  }
+  private pointed = false;
+  touch(char: string) {
+    if (this.waiting || this.over) return;
+    const g = this.goals[this.i];
+    if (char !== g.star.char) {
+      if (this.time - this.slip < 1.4) return;
+      this.slip = this.time;
+      this.sea.sounds.sound('wrong');
+      const star = this.sea.ports().find((s) => s.char === char);
+      this.t.say(`여기는 ‘${char}’ 별이야. ${star?.meanings.map((m) => m.gloss).slice(0, 3).join(', ')}! 다른 별을 찾자!`, 2.6);
+      return;
+    }
+    this.learned.add(g.m.gloss + ' ' + char);
+    this.sea.sounds.sound('right');
+    read(g.spoken);
+    this.sea.cheer(1.4);
+    this.sea.burst(g.star.pos, g.m.theme, 34, 9);
+    this.t.say(`찾았다! ${g.m.gloss} ${char}!`, 1.6);
+    this.sea.point();
+    this.pointed = false;
+    this.i++;
+    if (this.i < this.goals.length) return this.show();
+    const first = this.rival.i < this.goals.length, secs = Math.round(this.time);
+    this.finish({ stars: first ? 3 : secs < 90 ? 2 : 1, score: secs, candies: first ? 20 : 10, text: first ? `펭귄보다 먼저 ${secs}초 만에 도착!` : `${secs}초! 다섯 글자를 모두 찾았어!` });
+  }
+  protected home() {
+    return undefined; // 경주가 끝난 자리에서 이어 난다.
+  }
+  paint() {
+    const { solid, glow } = this.sea.brushes, p = this.rival.p, e = this.sea.view, box = frames.penguin, t = this.sea.now;
+    const d = size(minus(p, e.pos));
+    if (d < 3 || d > 200) return;
+    solid.add(...p, Math.sin(t * 7) * 0.08, 5, (5 * box[3]) / box[2], frame('penguin'), this.rival.flip ? 10 : 0, 1, 1, 1, clamp((d - 3) / 4, 0, 1));
+    glow.add(...p, 0, 9, 9, 0, 1, 1, 0.75, 0.5, 0.6);
+    if (Math.random() < 0.4) this.sea.bit({ p: plus(p, e.right, this.rival.flip ? -2 : 2), frame: frame('spark'), w: 0.6, tint: [1, 0.8, 0.5], life: 0.8, glow: 0.6 });
+  }
+}
+const hasFinal = (word: string) => {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 > 0;
+};
+
+/** 세 갈래 철길. 뜻풀이의 빈칸에 맞는 글자가 있는 선로로 옮겨 탄다. */
+export class Switch extends Base {
+  id = 'rail' as const;
+  pad = 'stick' as const;
+  camera = true;
+  solo = true;
+  steer = true;
+  private leg: Leg;
+  private lane = 1;
+  private list: { q: Quiz; at: number; answer: string; choices: string[]; s: number; done: boolean }[] = [];
+  private i = 0;
+  private right = 0;
+  private held = 0;
+  private tags: HTMLElement[] = [];
+  private shake = 0;
+  constructor(t: Table) {
+    super(t);
+    const all = new Set(t.words.map((w) => w.word)), letters = [...new Set(t.letters.map((l) => l.char))];
+    let s = 96;
+    for (const q of shuffle(t.words)) {
+      if (this.list.length === 8) break;
+      const b = blankFor(q, all, letters);
+      if (!b) continue;
+      this.list.push({ q, ...b, s, done: false });
+      s += 66 + this.list.length * 3;
+    }
+    const e = t.sea.stance, go = facing(e.yaw, 0), awake = t.sea.ports().filter((p) => p.meanings.length).length;
+    const open = zones.filter((z) => z.name !== 'star' && awake >= z.need), zone = open[Math.floor(Math.random() * open.length)] ?? zones[2];
+    this.leg = new Leg({ from: plus(e.pos, [0, 1, 0], -3), heading: go, to: plus(e.pos, go, s * 0.9), landing: go, stars: [], zone, seed: Math.floor(Math.random() * 99), rich: 0.75, lanes: 3, plain: true, least: s + 80 });
+    this.leg.v = 9;
+    this.title.textContent = '선로 바꾸기 열차';
+    t.sea.enter(this);
+    t.sea.lay(this.leg);
+    for (let k = 0; k < 3; k++) this.tags.push(make(t.sea.root, 'div', 'voy-lane'));
+    this.show();
+  }
+  private show(full = false, ok = true) {
+    const it = this.list[this.i];
+    if (!it) return;
+    this.ask.replaceChildren();
+    const word = make(this.ask, 'em', full ? (ok ? 'ok' : 'fix') : '');
+    if (full) colorWord(word, it.q.word, it.q.ranks);
+    else word.textContent = it.q.word.slice(0, it.at) + '□' + it.q.word.slice(it.at + 1);
+    this.note.textContent = it.q.meaning;
+    this.title.textContent = `선로 바꾸기 열차 · ${this.i + 1}/${this.list.length}`;
+    if (!full) this.tags.forEach((el, k) => (el.textContent = it.choices[k]));
+  }
+  private move(side: number) {
+    const next = clamp(this.lane + side, 0, 2);
+    if (next === this.lane) return;
+    this.lane = next;
+    this.sea.sounds.sound('clack');
+    this.sea.sounds.sound('turn');
+  }
+  protected idle(dt: number) {
+    this.sea.glide(this.leg, dt, 7);
+    this.place(dt);
+  }
+  private place(dt: number) {
+    const side = this.sea.steering.side, way = side > 0.45 ? 1 : side < -0.45 ? -1 : 0;
+    if (way && way !== this.held) this.move(way);
+    this.held = way;
+    this.sea.lane = damp(this.sea.lane, (this.lane - 1) * laneGap, 9, dt);
+    this.shake = Math.max(0, this.shake - dt);
+  }
+  tap(x: number) {
+    const [w] = this.sea.dots, want = x < w * 0.36 ? 0 : x > w * 0.64 ? 2 : 1;
+    this.move(Math.sign(want - this.lane));
+    return true;
+  }
+  protected tick(dt: number) {
+    const done = this.sea.glide(this.leg, dt, 15.5 + this.i * 0.75);
+    this.place(dt);
+    const it = this.list[this.i], cart = this.leg.s + ahead0;
+    if (it && !it.done && cart > it.s) {
+      it.done = true;
+      const ok = it.choices[this.lane] === it.answer;
+      this.learned.add(it.q.word);
+      this.show(true, ok);
+      if (ok) {
+        this.right++;
+        this.sea.sounds.sound('right');
+        this.sea.cheer(1.2);
+        this.sea.burst(this.sea.boatAt, 'candy', 24, 8);
+        this.leg.v += 7;
+      } else {
+        this.sea.sounds.sound('wrong');
+        this.t.say(`아하, ‘${it.answer}’였어! ${it.q.word}!`, 1.8);
+        this.leg.v = Math.max(7, this.leg.v * 0.55);
+        this.shake = 0.5;
+      }
+      this.wait = 1.7;
+    }
+    if (it?.done) {
+      this.wait -= dt;
+      if (this.wait <= 0) {
+        this.i++;
+        this.show();
+      }
+    }
+    if (done || this.i >= this.list.length) {
+      const n = this.list.length;
+      this.finish({ stars: this.right === n ? 3 : this.right >= n * 0.6 ? 2 : 1, score: this.right, candies: 6 + this.right * 2, text: `${n}개 가운데 ${this.right}개 선로를 한 번에 맞혔어!` });
+    }
+  }
+  private wait = 0;
+  paint() {
+    const it = this.list[this.i], sea = this.sea, k = sea.grain;
+    const { solid, glow } = sea.brushes;
+    this.tags.forEach((el, lane) => {
+      if (!it || it.done) return void (el.hidden = true);
+      const f = railFrame(this.leg.rail, it.s), base = plus(railAt(this.leg.rail, it.s), f.right, (lane - 1) * laneGap);
+      const p = plus(base, [0, 1, 0], 2.3 + Math.sin(sea.now * 3 + lane) * 0.12), s = sea.at(p), d = s[2];
+      if (d < 2 || d > 95) return void (el.hidden = true);
+      const box = frames.bubble4, on = lane === this.lane;
+      solid.add(...p, 0, 3.1, (3.1 * box[3]) / box[2], frame('bubble4'), 0, 1, 1, 1, clamp((95 - d) / 30, 0, 1));
+      glow.add(...p, 0, 6, 6, 0, 1, on ? 1 : 0.55, on ? 0.86 : 0.7, on ? 0.5 : 1, on ? 0.95 : 0.4);
+      el.hidden = false;
+      el.classList.toggle('on', on);
+      el.style.fontSize = clamp(Math.round((sea.scale(d) * 2.1 * k) / 12), 2, 7) * 12 + 'px';
+      el.style.transform = `translate3d(${Math.round(s[0] * k)}px,${Math.round(s[1] * k)}px,0) translate(-50%,-50%)`;
+    });
+  }
+  protected clean() {
+    this.tags.forEach((el) => el.remove());
+  }
+}
+
+/** 떠오르는 글자 방울을 낱말 차례대로 터뜨린다. */
+export class Bubbles extends Base {
+  id = 'bubble' as const;
+  pad = 'none' as const;
+  camera = true;
+  solo = true;
+  private pool: HTMLElement;
+  private list: Quiz[];
+  private i = 0;
+  private step = 0;
+  private left = 60;
+  private right = 0;
+  private slips = 0;
+  private items: { el: HTMLButtonElement; char: string; x: number; y: number; v: number; sway: number; out: boolean }[] = [];
+  private letters: string[];
+  private gap = 0;
+  constructor(t: Table) {
+    super(t);
+    this.list = shuffle(t.words.filter((w) => w.word.length <= 3));
+    this.letters = [...new Set(t.letters.map((l) => l.char))];
+    this.pool = make(t.sea.root, 'div', 'voy-bubbles');
+    t.sea.enter(this);
+    this.show();
+  }
+  private show() {
+    const q = this.list[this.i % this.list.length];
+    this.step = 0;
+    this.slips = 0;
+    this.note.textContent = q.meaning;
+    this.spell();
+    this.items.forEach((b) => b.el.remove());
+    const mine = [...q.word], others = shuffle(this.letters.filter((c) => !mine.includes(c))).slice(0, 7 - mine.length);
+    this.items = shuffle([...mine, ...others]).map((char, k, all) => {
+      const el = make(this.pool, 'button', 'voy-drop', char) as HTMLButtonElement;
+      el.type = 'button';
+      el.style.setProperty('--art', cutout('bubble4', 84).split('background:')[1]);
+      const item = { el, char, x: (k + 0.5) / all.length, y: 0.62 + ((k * 0.37) % 1) * 0.6, v: 0.07 + 0.05 * ((k * 0.61) % 1), sway: k * 1.7, out: false };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.pop(item);
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.pop(item);
+        }
+      });
+      return item;
+    });
+  }
+  private spell() {
+    const q = this.list[this.i % this.list.length];
+    this.ask.replaceChildren();
+    [...q.word].forEach((c, k) => make(this.ask, 'em', k < this.step ? 'ok' : '', k < this.step ? c : '□'));
+  }
+  private pop(b: (typeof this.items)[number]) {
+    if (b.out || this.over || this.gap > 0 || this.waiting) return;
+    const q = this.list[this.i % this.list.length];
+    if (b.char !== q.word[this.step]) {
+      this.sea.sounds.sound('boing');
+      b.el.classList.remove('no');
+      void b.el.offsetWidth;
+      b.el.classList.add('no');
+      if (++this.slips === 3) this.t.say(`첫 글자부터! 다음 글자는 ‘${q.word[this.step]}’이야!`, 2);
+      return;
+    }
+    b.out = true;
+    b.el.classList.add('pop');
+    this.sea.sounds.sound('candy', this.step + 3);
+    this.step++;
+    this.spell();
+    if (this.step < q.word.length) return;
+    this.learned.add(q.word);
+    this.right++;
+    this.gap = 1.1;
+    this.sea.sounds.sound('right');
+    this.sea.cheer(1.2);
+    this.sea.burst(plus(this.sea.view.pos, this.sea.view.forward, 18), 'water', 26, 8);
+    this.ask.replaceChildren();
+    colorWord(make(this.ask, 'em', 'ok'), q.word, q.ranks);
+  }
+  protected idle(dt: number) {
+    this.sea.hover(dt);
+  }
+  protected tick(dt: number) {
+    this.sea.hover(dt);
+    this.left -= dt;
+    this.title.textContent = `낱말 방울 · ${Math.max(0, Math.ceil(this.left))}초 · ${this.right}개`;
+    if (this.gap > 0) {
+      this.gap -= dt;
+      if (this.gap <= 0) {
+        this.i++;
+        this.show();
+      }
+    }
+    const w = this.pool.clientWidth, h = this.pool.clientHeight;
+    for (const b of this.items) {
+      b.y -= b.v * dt * 1.15;
+      if (b.y < -0.12) b.y = 1.1;
+      const x = clamp(b.x * w + Math.sin(this.time * 0.9 + b.sway) * 16, 44, w - 44);
+      b.el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(b.y * h)}px,0) translate(-50%,-50%)`;
+    }
+    if (this.left <= 0) this.finish({ stars: this.right >= 8 ? 3 : this.right >= 4 ? 2 : 1, score: this.right, candies: 4 + this.right * 2, text: `1분 동안 낱말 ${this.right}개를 만들었어!` });
+  }
+  protected clean() {
+    this.pool.remove();
+  }
+}
+
+/** 놀이기구 넷이 차례로 소리를 낸다. 순서를 기억해 똑같이 누른다. */
+export class Echo extends Base {
+  id = 'echo' as const;
+  pad = 'none' as const;
+  camera = true;
+  solo = true;
+  private pads: (Prop & { m: Meaning; char: string; spoken: string; el: HTMLElement })[] = [];
+  private song: number[] = [];
+  private at = 0;
+  private turn: 'show' | 'mine' | 'rest' = 'rest';
+  private wait = 0.6;
+  private best = 0;
+  private lives = 3;
+  constructor(t: Table) {
+    super(t);
+    const four: Table['letters'] = [];
+    for (const l of shuffle(t.letters)) if (four.length < 4 && !four.some((o) => o.char === l.char || o.meaning.ride.art === l.meaning.ride.art)) four.push(l);
+    this.title.textContent = '놀이기구 합주';
+    for (const l of four) {
+      const el = make(t.sea.root, 'div', 'voy-tag voy-echo');
+      t.paint(el, l.char, l.meaning);
+      this.pads.push({ art: l.meaning.ride.art, act: l.meaning.ride.act, line: '', name: l.meaning.gloss, p: [0, 0, 0], w: 6.6, flip: false, seed: this.pads.length / 4, at: -9, m: l.meaning, char: l.char, spoken: l.spoken, el });
+      this.learned.add(l.meaning.gloss + ' ' + l.char);
+    }
+    t.sea.enter(this);
+    this.ask.textContent = '잘 보고 기억해!';
+    this.note.textContent = '♥♥♥';
+  }
+  protected idle(dt: number) {
+    this.sea.hover(dt);
+  }
+  private hit(k: number) {
+    const p = this.pads[k];
+    p.at = -9;
+    act(this.sea, p, false);
+    this.sea.sounds.sound('pad', k);
+  }
+  protected tick(dt: number) {
+    this.sea.hover(dt);
+    this.wait -= dt;
+    if (this.turn === 'mine' || this.wait > 0) return;
+    if (this.turn === 'rest') {
+      this.song.push(Math.floor(Math.random() * this.pads.length));
+      this.at = 0;
+      this.turn = 'show';
+      this.ask.textContent = '잘 보고 기억해!';
+      this.title.textContent = `놀이기구 합주 · ${this.song.length}박자`;
+      this.wait = 0.5;
+      return;
+    }
+    if (this.at < this.song.length) {
+      this.hit(this.song[this.at++]);
+      this.wait = Math.max(0.42, 0.86 - this.song.length * 0.045);
+    } else {
+      this.turn = 'mine';
+      this.at = 0;
+      this.ask.textContent = '이제 네 차례!';
+    }
+  }
+  tap(x: number, y: number) {
+    const o = pick(this.pads, x, y, 20 / this.sea.grain) as (typeof this.pads)[number] | undefined;
+    if (o) this.press(this.pads.indexOf(o));
+    return true;
+  }
+  private press(k: number) {
+    if (this.turn !== 'mine' || this.over) return;
+    this.hit(k);
+    if (this.song[this.at] !== k) {
+      this.lives--;
+      this.note.textContent = '♥'.repeat(Math.max(0, this.lives)) + '♡'.repeat(3 - Math.max(0, this.lives));
+      this.sea.sounds.sound('wrong');
+      if (this.lives <= 0) return this.end();
+      this.t.say('괜찮아! 한 번 더 들려줄게.', 1.6);
+      this.at = 0;
+      this.turn = 'show';
+      this.wait = 1.3;
+      return;
+    }
+    if (++this.at < this.song.length) return;
+    this.best = this.song.length;
+    this.sea.cheer(1);
+    this.sea.sounds.sound('right');
+    read(this.pads[k].spoken);
+    if (this.best >= 10) return this.end();
+    this.turn = 'rest';
+    this.wait = 1.5;
+  }
+  private end() {
+    this.finish({ stars: this.best >= 7 ? 3 : this.best >= 4 ? 2 : 1, score: this.best, candies: 4 + this.best * 2, text: this.best ? `${this.best}박자를 외워서 연주했어!` : '첫 연주를 해 봤어!' });
+  }
+  paint() {
+    const sea = this.sea, e = sea.view, k = sea.grain, [w, h] = sea.dots, f = h / 2 / Math.tan(e.fov / 2), z = 26;
+    const spots = sea.wide ? [[-0.29, 0.02], [-0.1, 0.05], [0.1, 0.05], [0.29, 0.02]] : [[-0.23, 0.14], [0.23, 0.14], [-0.23, -0.1], [0.23, -0.1]];
+    const { solid, glow } = sea.brushes;
+    this.pads.forEach((o, i) => {
+      const [x, y] = spots[i];
+      o.p = plus(plus(plus(e.pos, e.forward, z), e.right, ((x * w) / f) * z), e.up, ((y * h) / f) * z);
+      o.w = sea.wide ? 6.6 : 5.6;
+      const lit = sea.now - o.at < 0.45;
+      draw(sea, o, solid, glow, 1, lit ? 1.18 : 1);
+      if (lit) glow.add(...o.p, 0, 17, 17, 0, 1, ...(padTones[i] as [number, number, number]), 1);
+      const s = o.seen!;
+      o.el.classList.toggle('lit', lit);
+      o.el.style.transform = `translate3d(${Math.round(s.x * k)}px,${Math.round((s.y + s.h) * k + 6)}px,0) translate(-50%,0)`;
+    });
+  }
+  protected clean() {
+    this.pads.forEach((p) => p.el.remove());
+  }
+}
+const padTones = [[1, 0.5, 0.6], [1, 0.85, 0.4], [0.5, 0.95, 0.7], [0.55, 0.7, 1]];
+export const begin: Record<GameId, (t: Table) => Base> = {
+  race: (t) => new Race(t),
+  rail: (t) => new Switch(t),
+  bubble: (t) => new Bubbles(t),
+  echo: (t) => new Echo(t),
+};
+export type Playing = Base;

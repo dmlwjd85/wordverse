@@ -1,8 +1,8 @@
 // 우주에 사는 친구들, 유리병 편지, 별똥별. 만나고 건드리면 저마다 다르게 논다.
 import { frame, frames } from './atlas';
+import { keep } from './keep';
 import type { Batch } from './screen';
 import { clamp, damp, dot, minus, plus, size, unit, type Vec } from './steer';
-import type { Theme } from './theme';
 import type { Port, Voyage } from './voyage';
 
 type Kind = 'jelly' | 'penguin' | 'rabbit' | 'fox' | 'whale' | 'turtle';
@@ -73,32 +73,12 @@ const chats: Record<string, string[]> = {
   bump: ['통! 말랑말랑한 별이네!', '아이쿠! 별이 푸딩 같아!', '통통 튀는 우주다!', '별아, 미안! 근데 재밌다!'],
   bumpSleep: ['쉿… 깨울 뻔했어.', '미안해, 계속 자!', '코 고는 소리에 튕겼어!'],
   cloud: ['폭신폭신! 솜사탕 맛이 나!', '구름 속이다! 후우~', '구름이 볼을 간지럽혀!'],
+  ride: ['꺄아아! 내려간다아!', '두 손 번쩍! 만세!', '우와아! 배가 간질간질해!', '바람이 볼을 쭈욱!', '한 번 더! 한 번 더!'],
   meteor: ['별똥별 잡았다! 소원 하나 빌어 봐.', '앗 뜨거… 아니네, 따뜻해!', '슝 날아가던 별이 손에 쏙!'],
 };
-export const friendsKey = 'malbit:space-friends:1';
-/** 별 사이에 떠 있는 작은 섬. 두드리면 저마다 대답한다. */
-const isles: [string, Theme, string, string][] = [
-  ['r_cottage', 'heart', 'knock', '똑똑! … “낮잠 자는 중이에요~”'],
-  ['r_tree', 'leaf', 'plink', '그네다! 슈웅~ 한 번 더 밀어 줘!'],
-  ['r_shroom', 'star', 'boing', '버섯집 지붕은 말랑말랑해! 통통!'],
-  ['r_books', 'song', 'hum', '쉿, 고양이가 책 위에서 자고 있어.'],
-  ['r_mill', 'sky', 'puff', '바람개비가 빙글빙글! 시원하다~'],
-  ['r_tent', 'light', 'plink', '모닥불이 타닥타닥. 마시멜로 구워 줄까?'],
-  ['r_cherry', 'bloom', 'letter', '꽃잎 샤워다! 후우~'],
-  ['r_scope', 'star', 'plink', '망원경으로 보니까… 앗, 네 콧구멍이 보여!'],
-  ['r_cake', 'candy', 'giggle', '지붕을 한 입만… 안 돼, 안 돼!'],
-  ['r_clock', 'song', 'friend', '땡땡땡! 지금은 놀 시간이래!'],
-  ['r_igloo', 'snow', 'puff', '으으 차가워! 근데 집 안은 따뜻하대.'],
-  ['r_crystal', 'light', 'letter', '수정마다 네 얼굴이 비쳐! 열 명이다!'],
-  ['r_palm', 'water', 'puff', '우주에서 해수욕! 튜브는 챙겼어?'],
-  ['r_light', 'light', 'plink', '반짝! 등대가 길을 비춰 줘. 고마워!'],
-];
 const store = () => {
-  try {
-    return new Set<string>(JSON.parse(localStorage.getItem(friendsKey) ?? '[]'));
-  } catch {
-    return new Set<string>();
-  }
+  const list = keep.json('friends');
+  return new Set<string>(Array.isArray(list) ? list : []);
 };
 const chance = (s: string) => {
   let h = 2166136261;
@@ -111,21 +91,23 @@ const around = (s: string): Vec => {
   return [Math.cos(a) * r, z, Math.sin(a) * r];
 };
 
-const box = 210;
 /** 되풀이되는 상자 안에서 그 자리까지의 가장 짧은 걸음. */
-export const wrap = (base: Vec, from: Vec, side = box): Vec =>
+export const wrap = (base: Vec, from: Vec, side: number): Vec =>
   base.map((v, i) => { const d = v - from[i]; return d - Math.round(d / side) * side; }) as Vec;
 
 export class Friends {
   private friends: Friend[] = [];
   private bottles: { p: Vec; n: number; open: number }[] = [];
-  private islands: { base: Vec; p: Vec; kind: number; w: number; act: number; flip: boolean; free: boolean }[] = [];
   private meteor?: { p: Vec; v: Vec; age: number };
   private nextMeteor = 9;
   private stars: Port[] = [];
   private lastLine: Record<string, number> = {};
   private quiet = 0;
-  readonly met = store();
+  met = store();
+  /** 다른 기기에서 만난 친구가 오면 바꾼다. */
+  recall() {
+    this.met = store();
+  }
   private sea: Voyage;
   constructor(sea: Voyage) {
     this.sea = sea;
@@ -142,20 +124,7 @@ export class Friends {
       const home = this.nook(kind, lit.slice(0, Math.max(need, 3)), kind === 'whale' ? 30 : 20);
       this.friends.push({ kind, home, pos: [...home], act: -99, near: -99, phase: chance(kind) * 9, flip: false, show: 0 });
     }
-    this.scatter();
     while (this.bottles.length < 5) this.bottles.push(this.newBottle(this.bottles.length));
-  }
-  /** 섬은 배를 따라 되풀이되는 상자 안에 흩어져 있어 어느 쪽으로 날아도 새로 나타난다. */
-  private scatter() {
-    if (this.islands.length) return;
-    for (let i = 0; this.islands.length < 130 && i < 2600; i++) {
-      const base = ['가', '나', '다'].map((axis) => chance(axis + '섬' + i) * box) as Vec;
-      if (this.islands.some((o) => size(wrap(base, o.base)) < 25)) continue;
-      this.islands.push({
-        base, p: base, kind: this.islands.length % isles.length, w: 6 + 2.5 * chance('크기' + i),
-        act: -9, flip: chance('쪽' + i) > 0.5, free: false,
-      });
-    }
   }
   private newBottle(n: number) {
     const lit = this.stars.filter((s) => s.meanings.length);
@@ -220,11 +189,7 @@ export class Friends {
       if (t - f.near > 40 && t > this.quiet) this.sea.sounds.say(friendInfo[f.kind].hello, 2.6);
     } else {
       this.met.add(f.kind);
-      try {
-        localStorage.setItem(friendsKey, JSON.stringify([...this.met]));
-      } catch {
-        /* 이번 여행에서만 기억한다. */
-      }
+      keep.set('friends', JSON.stringify([...this.met].sort()));
       this.sea.sounds.sound('friend');
       this.sea.sounds.say(friendInfo[f.kind].hello, 3.4);
       this.sea.burst(f.pos, 'star', 24, 8);
@@ -256,9 +221,6 @@ export class Friends {
         this.openBottle(b);
         return true;
       }
-    const isle = this.islands
-      .filter((o) => o.free && size(minus(o.p, this.sea.view.pos)) < 95 && hit(o.p, o.w))
-      .sort((a, b) => size(minus(a.p, this.sea.view.pos)) - size(minus(b.p, this.sea.view.pos)))[0];
     const near = this.friends
       .filter((f) => f.show > 0.4 && size(minus(f.pos, this.sea.view.pos)) < 130 && hit(f.pos, friendInfo[f.kind].w * 0.8))
       .sort((a, b) => size(minus(a.pos, this.sea.view.pos)) - size(minus(b.pos, this.sea.view.pos)))[0];
@@ -266,14 +228,6 @@ export class Friends {
       if (!this.met.has(near.kind)) this.greet(near);
       else this.play(near);
       near.act = this.sea.now;
-      return true;
-    }
-    if (isle && size(minus(isle.p, this.sea.view.pos)) < this.sea.nearest(x, y, reach)) {
-      const [, theme, sound, line] = isles[isle.kind];
-      isle.act = this.sea.now;
-      this.sea.sounds.sound(sound);
-      this.sea.sounds.say(line, 2.4);
-      this.sea.burst(plus(isle.p, this.sea.view.up, isle.w * 0.4), theme, 18, 5);
       return true;
     }
     return false;
@@ -343,23 +297,6 @@ export class Friends {
       const c = { jelly: [0.9, 0.6, 1], whale: [0.45, 0.6, 1], turtle: [1, 0.78, 0.45], rabbit: [1, 0.9, 0.6], fox: [1, 0.7, 0.85], penguin: [1, 0.75, 0.5] }[f.kind];
       glow.add(...plus(p, e.forward, 0.6), 0, w * 1.7, w * 1.7, 0, 1, c[0], c[1], c[2], 0.5 * fade);
     }
-    for (const o of this.islands) {
-      const spot = plus(e.pos, wrap(o.base, e.pos));
-      if (!o.free || size(minus(spot, o.p)) > 1) {
-        o.p = spot;
-        o.act = -9;
-        o.free = !this.stars.some((s) => Math.abs(s.pos[0] - spot[0]) < 14 && size(minus(s.pos, spot)) < 14);
-      }
-      const gap = minus(o.p, e.pos), d = size(gap);
-      if (!o.free || d > box / 2 || d < 4 || dot(gap, e.forward) < -4) continue;
-      const name = isles[o.kind][0], b = frames[name], u = clamp((t - o.act) / 1.4, 0, 1);
-      const hop = u < 1 ? Math.abs(Math.sin(u * 9)) * (1 - u) * 1.6 : 0, squash = u < 1 ? Math.sin(u * 20) * (1 - u) * 0.13 : 0;
-      const p = plus(o.p, [0, 1, 0], Math.sin(t * 0.55 + o.w * 9) * 0.6 + hop);
-      const w = (b[2] >= b[3] ? o.w : (o.w * b[2]) / b[3]) * (1 + squash), h = ((b[2] >= b[3] ? (o.w * b[3]) / b[2] : o.w)) * (1 - squash);
-      const fade = clamp((box / 2 - d) / 26, 0, 1) * clamp((d - 5) / 6, 0, 1);
-      solid.add(...p, Math.sin(t * 0.4 + o.w * 5) * 0.07, w, h, frame(name), o.flip ? 10 : 0, 1, 1, 1, fade);
-      glow.add(...plus(p, e.forward, 0.5), 0, o.w * 1.9, o.w * 1.9, 0, 1, 1, 0.8, 0.5, 0.42 * fade);
-    }
     const glass = frames.bottle;
     for (const [i, b] of this.bottles.entries()) {
       if (b.open >= 0) {
@@ -368,7 +305,7 @@ export class Friends {
       }
       const d = size(minus(b.p, e.pos));
       if (d > 120 || dot(minus(b.p, e.pos), e.forward) < 0) continue;
-      if (size(minus(b.p, boat)) < 3.4) {
+      if (size(minus(b.p, boat)) < 3.4 && !this.sea.riding && !this.sea.play) {
         this.openBottle(b);
         continue;
       }

@@ -1,7 +1,8 @@
 // Use the same course loader and pronunciation rules as the child sees.
 import { createServer } from 'vite';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
 const mode = process.argv[2] ?? '--plan';
@@ -37,11 +38,12 @@ try {
 console.log('Unique readings:', total, 'Missing:', pending.size);
 if (mode === '--plan' || !pending.size) process.exit(0);
 
-if (spawnSync('ffmpeg', ['-version']).status !== 0) throw Error('Install FFmpeg before recording.');
+// 목소리 창고(dmlwjd85/bgw의 tools/voice-studio)의 '낱말 선생님'으로 녹음한다. 한 앱에서 목소리를 섞지 않는다.
+const studio = process.env.VOICE_STUDIO;
+if (!studio) throw Error('VOICE_STUDIO에 목소리 창고의 scripts/studio.py 경로를 넣어 주세요.');
 mkdirSync(target, { recursive: true });
-const job = spawnSync('python3', ['scripts/synthesize-readings.py', target], {
-  input: JSON.stringify([...pending]),
-  stdio: ['pipe', 'inherit', 'inherit'],
-});
+const list = resolve(tmpdir(), 'readings.json');
+writeFileSync(list, JSON.stringify(Object.fromEntries([...pending].map(([file, text]) => [file.replace(/\.mp3$/, ''), text + '.']))));
+const job = spawnSync('python3', [studio, 'say', list, '--voice', 'teacher', '--out', target, '--kbps', '48'], { stdio: 'inherit' });
 if (job.error) throw job.error;
 process.exitCode = job.status ?? 1;

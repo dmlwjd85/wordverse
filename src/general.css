@@ -226,3 +226,32 @@
   height: 10px;
   accent-color: #ffd57b;
 }
+/* 움직임을 끈 화면에서 콩별이의 우주로 가는 단추 */
+#malbit-home .sail-invite {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 132px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 24px 10px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: #ffcf5c;
+  color: #2b2354;
+  box-shadow: 0 6px 0 #d98f3a, 0 14px 40px #0008;
+  text-align: left;
+  white-space: nowrap;
+}
+#malbit-home .sail-invite img { width: 62px; height: 62px; image-rendering: pixelated; }
+#malbit-home .sail-invite span { display: grid; gap: 3px; }
+#malbit-home .sail-invite strong { font-size: 19px; }
+#malbit-home .sail-invite small { font-size: 13px; color: #5a4a7c; }
+@media (max-width: 600px) {
+  #malbit-home .sail-invite { bottom: 118px; gap: 10px; padding: 8px 16px 8px 8px; }
+  #malbit-home .sail-invite img { width: 50px; height: 50px; }
+  #malbit-home .sail-invite strong { font-size: 16px; }
+  #malbit-home .sail-invite small { font-size: 12px; }
+}

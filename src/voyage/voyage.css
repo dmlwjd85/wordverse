@@ -248,28 +248,243 @@
   40% { transform: translateY(-7px) scale(1.25); }
 }
 
-/* 날기 단추 */
+/* 조종기: 왼쪽 막대, 오른쪽 단추 */
+#malbit-home .voy-stick {
+  position: absolute;
+  left: 26px;
+  bottom: 24px;
+  width: 136px;
+  height: 136px;
+  touch-action: none;
+  background:
+    linear-gradient(#0f1244, #0f1244) center/64px 64px no-repeat,
+    conic-gradient(from 45deg, #1c2170 25%, #232986 0 50%, #1c2170 0 75%, #232986 0);
+  clip-path: polygon(30% 0, 70% 0, 70% 6%, 85% 6%, 85% 15%, 94% 15%, 94% 30%, 100% 30%, 100% 70%, 94% 70%, 94% 85%, 85% 85%, 85% 94%, 70% 94%, 70% 100%, 30% 100%, 30% 94%, 15% 94%, 15% 85%, 6% 85%, 6% 70%, 0 70%, 0 30%, 6% 30%, 6% 15%, 15% 15%, 15% 6%, 30% 6%);
+  opacity: 0.86;
+}
+#malbit-home .voy-stick:before,
+#malbit-home .voy-stick:after {
+  content: '';
+  position: absolute;
+  background:
+    linear-gradient(#aab4ff, #aab4ff) center/4px 4px no-repeat;
+}
+#malbit-home .voy-stick:before { left: 50%; top: 10px; width: 4px; height: 4px; margin-left: -2px; background: #aab4ff; box-shadow: -4px 4px #aab4ff, 0 4px #aab4ff, 4px 4px #aab4ff, 0 112px #aab4ff, -4px 108px #aab4ff, 0 108px #aab4ff, 4px 108px #aab4ff; }
+#malbit-home .voy-stick:after { top: 50%; left: 10px; width: 4px; height: 4px; margin-top: -2px; background: #aab4ff; box-shadow: 4px -4px #aab4ff, 4px 0 #aab4ff, 4px 4px #aab4ff, 112px 0 #aab4ff, 108px -4px #aab4ff, 108px 0 #aab4ff, 108px 4px #aab4ff; }
+#malbit-home .voy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px;
+  z-index: 1;
+  background: linear-gradient(#ffe9a8 0 12px, #ffcf5c 12px 40px, #d98f3a 40px);
+  clip-path: polygon(22% 0, 78% 0, 78% 8%, 92% 8%, 92% 22%, 100% 22%, 100% 78%, 92% 78%, 92% 92%, 78% 92%, 78% 100%, 22% 100%, 22% 92%, 8% 92%, 8% 78%, 0 78%, 0 22%, 8% 22%, 8% 8%, 22% 8%);
+}
+#malbit-home .voy-stick.on { opacity: 1; }
 #malbit-home .voy-pad {
   position: absolute;
   right: 24px;
   bottom: 24px;
   display: grid;
-  grid-template-columns: 60px 60px;
+  grid-template-columns: 84px 60px;
+  grid-template-rows: 60px 60px;
   gap: 10px;
 }
-#malbit-home .voy .voy-pad button,
-#malbit-home .voy .voy-drift {
+#malbit-home .voy .voy-pad button {
   touch-action: none;
+  width: 60px;
+  height: 60px;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
   background: #1c2170e0;
   color: #eef0ff;
   box-shadow: inset 2px 2px #7f8aff, inset -2px -2px #0f1244, 0 4px #0a0c30;
 }
-#malbit-home .voy .voy-pad button { width: 60px; height: 60px; flex-direction: column; gap: 3px; font-size: 12px; }
 #malbit-home .voy-pad svg { width: 24px; height: 24px; }
 #malbit-home .voy .voy-pad button.on { background: #ffcf5c; color: #2b2354; box-shadow: inset 2px 2px #d98f3a, inset -2px -2px #fff1b8; transform: translateY(4px); }
-#malbit-home .voy .voy-drift { position: absolute; left: 24px; bottom: 28px; min-height: 48px; padding: 0 16px; font-size: 14px; }
-#malbit-home .voy .voy-drift[aria-pressed='true'] { background: #ffcf5c; color: #2b2354; box-shadow: inset 2px 2px #fff1b8, inset -2px -2px #d98f3a; }
-#malbit-home .voy-drift svg { width: 20px; height: 20px; }
+#malbit-home .voy .voy-pad .voy-rocket {
+  position: relative;
+  grid-row: 1/3;
+  width: 84px;
+  height: 130px;
+  overflow: hidden;
+  font-size: 14px;
+  gap: 8px;
+  background: #3a1650;
+  color: #fff;
+  box-shadow: inset 2px 2px #ffb0c8, inset -2px -2px #4a1444, 0 4px #0a0c30;
+}
+#malbit-home .voy-rocket i {
+  position: absolute;
+  inset: auto 4px 4px;
+  height: calc((100% - 8px) * var(--full, 1));
+  height: calc(var(--fuel, 100%) - 8px);
+  background: linear-gradient(#ffcf5c 0 6px, #ff7b8f 6px 60%, #c94fa0 60%);
+}
+#malbit-home .voy-rocket svg,
+#malbit-home .voy-rocket span { position: relative; text-shadow: 2px 2px #3a1650; }
+#malbit-home .voy-rocket svg { width: 34px; height: 34px; }
+#malbit-home .voy-rocket.empty { opacity: 0.75; }
+#malbit-home .voy-rocket.on svg { animation: voy-shake 0.12s steps(2) infinite; }
+@keyframes voy-shake { 50% { transform: translate(2px, -3px); } }
+#malbit-home .voy .voy-hud .voy-drift[aria-pressed='true'] { background: #ffcf5c; color: #2b2354; }
+#malbit-home .voy-drift .voy-portrait,
+#malbit-home .voy-arcade .voy-portrait { flex: none; }
+/* 열차를 타면 화면을 넓게 쓴다. */
+#malbit-home .voy.auto .voy-stick,
+#malbit-home .voy.auto .voy-up,
+#malbit-home .voy.auto .voy-down,
+#malbit-home .voy.playing .voy-hud,
+#malbit-home .voy.playing .voy-lost { display: none; }
+#malbit-home .voy.auto .voy-pad { grid-template-columns: 84px; }
+#malbit-home .wvworld:has(.voy.riding) :is(footer, .crumbs, .sky-count),
+#malbit-home .wvworld:has(.voy.playing) :is(footer, .crumbs, .sky-count) { visibility: hidden; }
+
+#malbit-home .voy[data-pad='none'] :is(.voy-pad, .voy-stick),
+#malbit-home .voy[data-pad='stick'] .voy-pad { display: none; }
+#malbit-home .voy.guess .voy-game em { margin: 0 1px 0 0; }
+
+/* 고요한 곳에서 돌아가는 길 */
+#malbit-home .voy .voy-lost {
+  position: absolute;
+  left: 50%;
+  bottom: 150px;
+  translate: -50% 0;
+  min-height: 52px;
+  padding: 0 22px;
+  font-size: 16px;
+  background: #ffcf5c;
+  color: #2b2354;
+  box-shadow: inset 2px 2px #fff1b8, inset -2px -2px #d98f3a, 0 0 28px #ffcf5c88;
+  opacity: 0;
+  visibility: hidden;
+}
+#malbit-home .voy.quiet .voy-lost { opacity: 1; visibility: visible; animation: voy-open 0.3s steps(5); }
+
+/* 놀이기구 이름표 */
+#malbit-home .voy-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  font-size: 12px;
+  background: #0f1240e6;
+  box-shadow: 2px 0 var(--spot), -2px 0 var(--spot), 0 2px var(--spot), 0 -2px var(--spot);
+}
+#malbit-home .voy-tag[hidden] { display: none; }
+#malbit-home .voy-tag b { font-weight: 700; color: #fff; }
+#malbit-home .voy-tag i { font-style: normal; color: var(--spot); }
+#malbit-home .voy.tall .voy-tag { font-size: 11px; padding: 3px 5px; }
+
+#malbit-home .voy-head.reading .voy-big { animation: voy-say 0.42s steps(4) infinite alternate; }
+@keyframes voy-say { to { transform: scale(1.14); } }
+#malbit-home .voy-big { cursor: pointer; }
+
+#malbit-home .voy-toast {
+  position: absolute;
+  left: 50%;
+  top: 146px;
+  translate: -50% 0;
+  z-index: 5;
+  padding: 10px 16px;
+  font-size: 14px;
+  background: #ffcf5c;
+  color: #2b2354;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 4px 0 #2b2354, -4px 0 #2b2354, 0 4px #2b2354, 0 -4px #2b2354;
+}
+#malbit-home .voy-toast.on { opacity: 1; animation: voy-open 0.3s steps(5); }
+
+/* 미니게임 */
+#malbit-home .voy-card.arcade > strong,
+#malbit-home .voy-card.finale > strong { font-size: 24px; }
+#malbit-home .voy .voy-game-pick {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  text-align: left;
+  white-space: normal;
+  background: #0d1038;
+  box-shadow: inset 0 0 0 2px #4a51b8;
+}
+#malbit-home .voy .voy-game-pick:not(.locked):hover { box-shadow: inset 0 0 0 2px #ffcf5c; }
+#malbit-home .voy-game-pick .voy-portrait { justify-self: center; }
+#malbit-home .voy-game-pick.locked .voy-portrait { filter: brightness(0) invert(0.35); }
+#malbit-home .voy-game-text { display: grid; gap: 5px; justify-items: start; }
+#malbit-home .voy-game-text b { font-size: 16px; }
+#malbit-home .voy-game-text span { font-size: 12px; line-height: 1.45; color: #c9cffb; word-break: keep-all; }
+#malbit-home .voy-game-text small { font-size: 12px; color: #ffcf5c; }
+#malbit-home .voy-card.finale p { margin: 12px 0 0; font-size: 15px; line-height: 1.5; word-break: keep-all; }
+#malbit-home .voy-stars { margin-top: 12px; font-size: 40px; line-height: 1; letter-spacing: 6px; color: #ffcf5c; text-shadow: 3px 3px #7a4a12; }
+#malbit-home .voy-card.finale .voy-record { color: #ffcf5c; }
+#malbit-home .voy-game {
+  position: absolute;
+  left: 50%;
+  top: 100px;
+  translate: -50% 0;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(620px, calc(100% - 32px));
+  padding: 12px 104px 14px;
+  text-align: center;
+  background: #0f1240ee;
+  box-shadow: 4px 0 var(--shade), -4px 0 var(--line), 0 4px var(--shade), 0 -4px var(--line);
+}
+#malbit-home .voy-game > small { font-size: 12px; color: #b9c0f5; }
+#malbit-home .voy-game > strong { font-size: 20px; line-height: 1.3; word-break: keep-all; }
+#malbit-home .voy-game em { font-style: normal; font-size: 32px; line-height: 1.1; margin: 0 6px; color: #ffcf5c; text-shadow: 2px 2px #090b2c; }
+#malbit-home .voy-game em.fix { animation: voy-say 0.3s steps(3) 3 alternate; }
+#malbit-home .voy-game-note { font-size: 16px; line-height: 1.45; word-break: keep-all; color: #f1f3ff; }
+#malbit-home .voy .voy-game-quit { position: absolute; right: 10px; top: 10px; min-height: 40px; padding: 0 12px; font: inherit; font-size: 12px; border: 0; background: #2a3190; color: #fff; box-shadow: inset 2px 2px #6d78f0, inset -2px -2px #171b5c; }
+#malbit-home .voy-lap { display: flex; gap: 6px; margin-top: 18px; }
+#malbit-home .voy-lap > i { position: relative; width: 56px; height: 8px; background: #2c3288; }
+#malbit-home .voy-lap > i.mine { background: #ffcf5c; }
+#malbit-home .voy-lap > i.now { background: #6d78f0; }
+#malbit-home .voy-chip { position: absolute; bottom: 10px; left: 8px; width: 14px; height: 14px; background: #ffcf5c; box-shadow: 0 0 0 2px #2b2354; }
+#malbit-home .voy-chip.them { left: 34px; background: #8fd6ff; }
+#malbit-home .voy-count { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; pointer-events: none; font-size: 96px; color: #ffcf5c; text-shadow: 6px 0 #150f38, -6px 0 #150f38, 0 6px #150f38, 0 -6px #150f38; }
+#malbit-home .voy-count.beat { animation: voy-beat 0.7s steps(8); }
+@keyframes voy-beat { from { transform: scale(1.7); opacity: 0; } 30% { opacity: 1; } }
+#malbit-home .voy-lane { position: absolute; left: 0; top: 0; font-size: 36px; pointer-events: none; color: #fff; text-shadow: 3px 0 #150f38, -3px 0 #150f38, 0 3px #150f38, 0 -3px #150f38; }
+#malbit-home .voy-lane.on { color: #ffe08a; }
+#malbit-home .voy-lane[hidden] { display: none; }
+#malbit-home .voy-bubbles { position: absolute; inset: 210px 0 24px; z-index: 2; overflow: hidden; pointer-events: none; }
+#malbit-home .voy .voy-drop { position: absolute; left: 0; top: 0; width: 88px; height: 88px; padding: 0; border: 0; font: inherit; font-size: 36px; color: #fff; background: var(--art); background-color: transparent; image-rendering: pixelated; pointer-events: auto; touch-action: none; text-shadow: 3px 0 #150f38, -3px 0 #150f38, 0 3px #150f38, 0 -3px #150f38; }
+#malbit-home .voy-drop.pop { visibility: hidden; pointer-events: none !important; }
+#malbit-home .voy-drop.no { color: #ff9fb4; }
+#malbit-home .voy.playing .voy-tag.voy-echo { font-size: 16px; padding: 8px 12px; z-index: 2; pointer-events: none; }
+#malbit-home .voy-echo.lit { background: var(--spot); }
+#malbit-home .voy-echo.lit :is(b, i) { color: #150f38; }
+/* 글자 찾기에서는 뜻을 숨기고 글자만 보여 준다. */
+#malbit-home .voy.guess .voy-star span { display: none; }
+#malbit-home .voy.guess .voy-hunt b { font-size: 14px; background: #ffcf5c; color: #2b2354; }
+
+/* 볼거리 도감 */
+#malbit-home .voy-tabs { margin-bottom: 4px; }
+#malbit-home .voy-shelf { margin-top: 10px; background: #0d1038; box-shadow: inset 0 0 0 2px #30367f; }
+#malbit-home .voy-shelf summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; cursor: pointer; list-style: none; }
+#malbit-home .voy-shelf summary::-webkit-details-marker { display: none; }
+#malbit-home .voy-shelf b { font-size: 14px; }
+#malbit-home .voy-shelf small { font-size: 12px; color: #ffcf5c; }
+#malbit-home .voy-finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px 6px; padding: 6px 10px 12px; }
+#malbit-home .voy-find { display: grid; justify-items: center; align-content: end; gap: 5px; min-height: 72px; text-align: center; }
+#malbit-home .voy-find small { font-size: 11px; line-height: 1.3; color: #c9cffb; word-break: keep-all; }
+#malbit-home .voy-find:not(.met) .voy-portrait { filter: brightness(0) invert(0.24) sepia(1) hue-rotate(205deg) saturate(3); }
 #malbit-home .wvworld.sailing .space { visibility: hidden; }
 #malbit-home .wvworld.sailing .bottomnote { text-shadow: 0 0 4px #05071f, 0 0 8px #05071f, 0 1px 3px #05071f; color: #e6e9ff; }
 
@@ -293,25 +508,44 @@
 #malbit-home .voy.tall .voy-dots { margin-top: 10px; flex-wrap: nowrap; overflow-x: auto; }
 #malbit-home .voy.tall .voy-words { margin-top: 10px; grid-auto-flow: column; grid-auto-columns: minmax(168px, 58cqw); overflow-x: auto; padding-bottom: 4px; touch-action: pan-x; }
 #malbit-home .voy.tall .voy-actions { margin-top: 10px; }
-#malbit-home .voy.tall .voy-card:not([hidden]) ~ .voy-drift,
-#malbit-home .voy.tall:has(.voy-card:not([hidden])) .voy-pad { visibility: hidden; }
-#malbit-home .voy.tall .voy-pad { right: 14px; bottom: 116px; }
-#malbit-home .voy.tall .voy-drift { left: 14px; bottom: 120px; }
+#malbit-home .voy.tall:not(.riding):has(.voy-card:not([hidden])) :is(.voy-pad, .voy-stick) { visibility: hidden; }
+#malbit-home .voy.tall .voy-pad { right: 14px; bottom: 116px; grid-template-columns: 68px 52px; grid-template-rows: 52px 52px; gap: 8px; }
+#malbit-home .voy.tall .voy-pad button { width: 52px; height: 52px; }
+#malbit-home .voy.tall .voy-pad .voy-rocket { width: 68px; height: 112px; }
+#malbit-home .voy.tall .voy-stick { left: 14px; bottom: 116px; width: 116px; height: 116px; }
+#malbit-home .voy.tall .voy-stick:before { box-shadow: -4px 4px #aab4ff, 0 4px #aab4ff, 4px 4px #aab4ff, 0 92px #aab4ff, -4px 88px #aab4ff, 0 88px #aab4ff, 4px 88px #aab4ff; }
+#malbit-home .voy.tall .voy-stick:after { box-shadow: 4px -4px #aab4ff, 4px 0 #aab4ff, 4px 4px #aab4ff, 92px 0 #aab4ff, 88px -4px #aab4ff, 88px 0 #aab4ff, 88px 4px #aab4ff; }
+#malbit-home .voy.tall.playing :is(.voy-pad, .voy-stick), #malbit-home .voy.tall.riding .voy-pad { bottom: 24px; }
+#malbit-home .voy.tall .voy-game { top: 124px; padding: 10px 12px 12px; }
+#malbit-home .voy.tall .voy-game > small { justify-self: start; min-height: 32px; display: grid; align-items: center; }
+#malbit-home .voy.tall .voy-game-quit { top: 6px; right: 6px; min-height: 36px; }
+#malbit-home .voy.tall .voy-game > strong { font-size: 17px; }
+#malbit-home .voy.tall .voy-game em { font-size: 28px; }
+#malbit-home .voy.tall .voy-bubbles { inset: 270px 0 20px; }
+#malbit-home .voy.tall .voy-lap > i { width: 46px; }
+#malbit-home .voy.tall .voy-lost { bottom: 250px; }
+#malbit-home .voy-card { z-index: 3; }
 #malbit-home .voy.tall .voy-hud { left: 12px; top: 152px; }
+/* 휴대폰에서는 별을 가리지 않게 그림만 남긴다. */
+#malbit-home .voy.tall .voy-hud :is(.voy-drift, .voy-arcade) { width: 48px; padding: 0; justify-content: center; }
+#malbit-home .voy.tall .voy-hud :is(.voy-drift, .voy-arcade) span { display: none; }
 #malbit-home .voy.tall .voy-say { font-size: 14px; }
 #malbit-home .voy.tall:has(.voy-card:not([hidden])) .voy-fresh { visibility: hidden; }
-#malbit-home .voy.tall .voy-card.notebook { max-height: 56%; }
+#malbit-home .voy.tall :is(.voy-card.notebook, .voy-card.arcade, .voy-card.finale) { max-height: 60%; }
 @container (max-width: 740px) {
   #malbit-home .voy-hud { top: 152px; }
 }
 /* 낮은 가로 화면(가로로 든 휴대폰) */
 @media (max-height: 520px) and (orientation: landscape) {
   #malbit-home .voy-card { top: 84px; max-height: calc(100% - 100px); width: min(300px, 38cqw); }
-  #malbit-home .voy-pad { grid-template-columns: 50px 50px; bottom: 12px; right: 12px; }
+  #malbit-home .voy-pad { grid-template-columns: 66px 50px; grid-template-rows: 50px 50px; bottom: 12px; right: 12px; }
   #malbit-home .voy .voy-pad button { width: 50px; height: 50px; }
-  #malbit-home .voy:has(.voy-card:not([hidden])) .voy-pad { visibility: hidden; }
+  #malbit-home .voy .voy-pad .voy-rocket { width: 66px; height: 110px; }
+  #malbit-home .voy-stick { left: 14px; bottom: 12px; scale: 0.82; transform-origin: left bottom; }
+  #malbit-home .voy:not(.riding):has(.voy-card:not([hidden])) .voy-pad { visibility: hidden; }
+  #malbit-home .voy-game { top: 72px; padding-block: 6px 8px; }
+  #malbit-home .voy-bubbles { inset: 150px 0 10px; }
   #malbit-home .voy-hud { top: 84px; left: 12px; }
-  #malbit-home .voy .voy-drift { left: 12px; bottom: 12px; }
 }
 #malbit-home.activity-paused .voy *,
 #malbit-home.still .voy * { animation-play-state: paused; }

@@ -69,18 +69,18 @@ export const pitchLimit = 1.2;
 export const cruise = 24;
 
 /** 한 장면만큼 움직인다. 우주 끝에서 더 나가려 하면 그 정도(0..1)를 돌려준다. */
-export function step(craft: Craft, input: Input, delta: number, limit: number) {
+export function step(craft: Craft, input: Input, delta: number, limit: number, power = { speed: 1, turn: 1 }) {
   const dt = clamp(delta, 0, 0.05);
   const thrust = input.hold ? 1 : input.ahead < 0 ? input.ahead * 0.7 : input.ahead;
-  craft.turn = damp(craft.turn, (input.hold ? input.x * 1.15 : 0) + input.side * 0.95, 4.5, dt);
-  craft.tilt = damp(craft.tilt, input.hold ? input.y * 0.85 : 0, 4.5, dt);
+  craft.turn = damp(craft.turn, ((input.hold ? input.x * 1.15 : 0) + input.side * 0.95) * power.turn, 4.5, dt);
+  craft.tilt = damp(craft.tilt, input.hold ? input.y * 0.85 * power.turn : 0, 4.5, dt);
   craft.yaw += craft.turn * dt;
   craft.pitch = clamp(craft.pitch + craft.tilt * dt, -pitchLimit, pitchLimit);
   // 단추로 날 때는 고개를 천천히 바로 세워 위아래를 헷갈리지 않게 한다.
   if (!input.hold && (input.rise || input.ahead)) craft.pitch = damp(craft.pitch, 0, 0.7, dt);
   craft.bank = clamp(damp(craft.bank, -craft.turn * 0.16, 3, dt), -0.16, 0.16);
 
-  const goal = plus([0, input.rise * 20, 0], facing(craft.yaw, craft.pitch), thrust * cruise);
+  const goal = plus([0, input.rise * 20 * power.speed, 0], facing(craft.yaw, craft.pitch), thrust * cruise * power.speed);
   const rate = thrust || input.rise ? 2.6 : 1.5;
   for (let i = 0; i < 3; i++) craft.vel[i] = damp(craft.vel[i], goal[i], rate, dt);
 
