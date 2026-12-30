@@ -9,7 +9,7 @@ import { recordFriendEvent } from './friendVisits';
 import { appOpen, exercise, markReplyDay, offered, sent } from './replyStats';
 import { sealBook } from './planetReply';
 import { deliverFromHome } from './planetBook';
-import { deskButton } from './hunterDesk';
+import { deskButton, hunterTier } from './hunterDesk';
 import { startUpdates } from './appUpdates';
 import { rememberRoot } from './insights';
 import { teenStatus } from './teenSchedule';
@@ -29,8 +29,8 @@ import { combine, guestBook, journal, type Journal } from './journal';
 import { landscape } from './landscape';
 import { places, placeFor, viewFor, typedScene, type Place } from './places';
 import { setupFullscreen } from './fullscreen';
-import { moving, setupMotion } from './motion';
-import { setupSound, tone } from './ambience';
+import { moving, setupMotion, startMoving } from './motion';
+import { setupSound, soundOn, tone } from './ambience';
 import './arrival.css';
 import { stopWish } from './wish';
 import { arrive } from './arrival';
@@ -576,6 +576,9 @@ function loadVoyage() {
         usable,
         seen: (star) => discovered.has(star.id),
         adult: () => progress.adult,
+        stars: () => earned.stars.size,
+        rank: hunterTier,
+        sound: soundOn,
         note,
         failed() {
           voyageState = 'failed';
@@ -654,6 +657,16 @@ function draw() {
   }
   if (sail()) return refresh();
   if (moving() && !sky.overview) loadVoyage();
+  // 기기의 '움직임 줄이기' 때문에 새 우주가 있는 줄 모르고 지나치지 않게 켜는 단추를 보여 준다.
+  if (!moving() && !sky.overview && voyageState !== 'failed') {
+    const sailBack = btn(layer, 'sail-invite', '움직임을 켜고 콩별이와 날아다니기', () => startMoving());
+    const boat = make(sailBack, 'img') as HTMLImageElement;
+    boat.src = import.meta.env.BASE_URL + 'voyage/ship.png';
+    boat.alt = '';
+    const words = make(sailBack, 'span');
+    make(words, 'strong', '', '콩별이 배 타고 날아다니기');
+    make(words, 'small', '', '화면이 움직여요. 어지러우면 위쪽 단추로 꺼요.');
+  }
   sky.select =
     focus.id === '수나무'
       ? 6

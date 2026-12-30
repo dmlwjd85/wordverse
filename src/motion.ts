@@ -11,10 +11,22 @@ try {
   /* Keep a session preference if storage is unavailable. */
 }
 export const moving = () => preference ?? !system.matches;
+let apply = () => {};
+function choose(on: boolean) {
+  preference = on;
+  try {
+    localStorage.setItem(key, on ? 'on' : 'off');
+  } catch {
+    /* session only */
+  }
+  apply();
+}
+/** 기기의 '움직임 줄이기'가 켜져 있어도 아이가 직접 고르면 켠다. 고른 것은 다음에도 기억한다. */
+export const startMoving = () => choose(true);
 
 export function setupMotion(root: HTMLElement) {
   const toggle = root.querySelector<HTMLButtonElement>('.motion')!;
-  function apply() {
+  apply = () => {
     const on = moving();
     root.classList.toggle('still', !on);
     toggle.setAttribute('aria-label', on ? '움직임 끄기' : '움직임 켜기');
@@ -24,16 +36,8 @@ export function setupMotion(root: HTMLElement) {
     make(toggle, 'span', '', on ? '움직임 끄기' : '움직임 켜기');
     refresh();
     root.dispatchEvent(new Event('motion-change'));
-  }
-  toggle.onclick = () => {
-    preference = !moving();
-    try {
-      localStorage.setItem(key, preference ? 'on' : 'off');
-    } catch {
-      /* session only */
-    }
-    apply();
   };
-  system.addEventListener('change', apply);
+  toggle.onclick = () => choose(!moving());
+  system.addEventListener('change', () => apply());
   apply();
 }

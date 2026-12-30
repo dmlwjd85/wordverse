@@ -32,7 +32,8 @@ function voice(id: string, play?: () => void, reset?: () => void) {
   if (!speaker) return animate();
   // Don't hold the visual response for a slow connection.
   jobs.push(studyDelay(animate, 260));
-  void speaker.say(import.meta.env.BASE_URL + 'audio/wish/' + id + '.mp3').then(clip => {
+  // 브라우저가 예전 녹음을 일주일까지 기억하므로, 다시 녹음하면 숫자를 올린다.
+  void speaker.say(import.meta.env.BASE_URL + 'audio/wish/' + id + '.mp3?v=2').then(clip => {
     if (stop !== cleanup) return;
     animate();
     if (clip) clip.onended = speaker.stop;

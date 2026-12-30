@@ -10,6 +10,10 @@ export function setHunterReader(reader?:Reader){
   active?.close();
   current=reader;
 }
+/** 지금 고른 우주의 캐치헌터 랭크(1~10). 로그인하지 않았으면 견습이다. */
+export async function hunterTier(){
+  return current?(await current.read()).tier:1;
+}
 export function deskButton(host:HTMLElement,log:Log){
   const button=document.createElement('button');
   button.type='button';
