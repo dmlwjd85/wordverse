@@ -259,7 +259,7 @@ function picked(id,rect){for(const w of picking)w.destroy();picking=[];if(rect){
 /* ── 설정 창 ── */
 function openPanel(){
   if(panel&&!panel.isDestroyed()){panel.show();panel.focus();return}
-  panel=new BrowserWindow({width:560,height:740,resizable:false,maximizable:false,fullscreenable:false,autoHideMenuBar:true,show:false,title:'비춤 필터',icon:here('assets/256.png'),backgroundColor:'#f7f9fc',webPreferences:web()});
+  panel=new BrowserWindow({width:560,height:Math.min(830,screen.getPrimaryDisplay().workArea.height-40),resizable:false,maximizable:false,fullscreenable:false,autoHideMenuBar:true,show:false,title:'비춤 필터',icon:here('assets/256.png'),backgroundColor:'#f7f9fc',webPreferences:web()});
   panel.setMenu(null);panel.loadFile(here('panel.html'));
   panel.once('ready-to-show',()=>panel?.show());panel.on('closed',()=>{panel=null});
 }
