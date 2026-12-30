@@ -8,6 +8,7 @@ import { wordRanks } from './lexicon';
 import { describe, localTime, sessions } from './journey';
 import { transferStats } from './transfer';
 import { transferReport } from './transferReport';
+import { familySummary } from './familyInsightsView';
 
 export function reportFor(log: Log) {
   const { learned } = earnedFrom(log);
@@ -41,6 +42,7 @@ export function reportFor(log: Log) {
 }
 export function report(parent: HTMLElement, log: Log) {
   const data = reportFor(log);
+  familySummary(parent, log);
   make(parent, 'p', 'family-foot', '기본편 탐험 ' + data.completed + ' / ' + days.length + '일');
   if (log.probesV1?.length) {
     const box=make(parent,'details','journey-history');

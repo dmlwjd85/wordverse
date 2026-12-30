@@ -1,0 +1,39 @@
+#malbit-home .family-summary, #malbit-home .family-list, #malbit-home .review-panel {
+  display: grid; gap: 12px; margin: 14px 0 20px;
+  line-height: 1.55; font-size: 15px; word-break: keep-all; overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#malbit-home .family-list .parent-child {
+  display: flex; align-items: center; text-align: left; gap: 10px;
+  border: 1px solid #8eaddf59; padding: 12px; border-radius: 18px;
+  color: white; background: #25355d; min-height: 64px; font-weight: 700; font-size: 17px;
+}
+#malbit-home .parent-child img {width: 42px; height: 42px}
+#malbit-home .parent-child small {margin-left: auto; font-size: 14px; color: #97f6d7}
+#malbit-home .family-lead {font-size: 17px}
+#malbit-home .family-weeks {display: grid; gap: 8px; grid-template-columns: 1fr 1fr}
+#malbit-home .family-weeks > div {
+  background: #17254a; border: 1px solid #8eaddf59; border-radius: 17px;
+  display: flex; flex-direction: column; gap: 1px; padding: 12px;
+}
+#malbit-home .family-weeks > div:last-child {background: #123447; border-color: #66eed68c}
+#malbit-home .family-weeks b {font-size: 18px; color: #eff7ff}
+#malbit-home .family-weeks > div:last-child :is(b,strong) {color: #97f6d7}
+#malbit-home .family-weeks small {font-size: 13px; color: #c6d6f2}
+#malbit-home .day-marks {display: flex; gap: 3px; margin: 4px 0 12px}
+#malbit-home .day-marks i {flex: 1; height: 7px; background: #536682; border-radius: 8px}
+#malbit-home .day-marks .studied {background: #91f6d5}
+#malbit-home .family-summary p, #malbit-home .review-panel p {margin: 0; color: #d4def5; line-height: 1.55}
+#malbit-home .family-talk, #malbit-home .review-tip {
+  padding: 16px; border-radius: 18px; background: #2b2a52; display: grid; gap: 8px;
+}
+#malbit-home .family-talk small, #malbit-home .review-tip strong {font-size: 14px; color: #ffda97}
+#malbit-home .family-talk strong {font-size: 17px}
+#malbit-home .family-summary summary, #malbit-home .review-panel summary {
+  cursor: pointer; color: #b6dcff; padding: 9px 0; font-size: 14px;
+}
+#malbit-home :is(.family-basis, .review-panel) p + p {margin-top: 7px}
+@media (max-width: 370px) {
+  #malbit-home .family-weeks > div {padding: 9px}
+  #malbit-home .family-weeks small {font-size: 12px}
+}

@@ -75,6 +75,10 @@ it('회원 본인 접속 시 두 프로필을 한 번에 초기화하고 이전 
   await family('member');
   expect(state.user.getIdTokenResult).not.toHaveBeenCalled();
   state.user.metadata.creationTime = '2026-12-15T05:21:00.000Z';
+  const readOnly = await family('member', true);
+  expect(readOnly.children).toHaveLength(2);
+  expect(state.user.getIdTokenResult).not.toHaveBeenCalled();
+  expect(state.data).toEqual(before);
   state.user.getIdTokenResult.mockResolvedValueOnce({ issuedAtTime: '2026-12-15T05:59:59.000Z' });
   expect((await family('member')).wait).toBe(1000);
   expect(state.data).toEqual(before);

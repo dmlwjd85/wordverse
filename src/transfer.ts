@@ -82,7 +82,7 @@ export function setTransfer(log:Transfers,p:Probe,action:'show'|'hint'|Choice,no
 
 export const counts=()=>({attempts:0,solo:0,helped:0,helpRight:0,known:0,skipped:0,unanswered:0});
 type Counts=ReturnType<typeof counts>;
-function tally(c:Counts,p:Probe){
+export function tally(c:Counts,p:Probe){
   if(!p.result) {c.unanswered++;return;}
   if(p.result==='known') {c.known++;return;}
   if(p.result==='skip') {c.skipped++;return;}
