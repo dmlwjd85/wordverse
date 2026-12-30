@@ -132,7 +132,9 @@ export function recall(letters,old,box,dirty,arrow){
   const at=g=>[g.l,box[1],g.r,box[3]],hid=g=>!!arrow&&overlap(at(g),arrow),solid=g=>g.c!==' ',was=old.letters.filter(solid),now=letters.filter(solid);
   // 화살표 밖의 글자들이 대부분 그대로면 같은 글이다
   const open=was.filter(g=>!hid(g)),twin=g=>now.some(v=>v.c===g.c&&Math.abs(v.l+v.r-g.l-g.r)<(g.r-g.l)*.8),like=open.length>1&&open.filter(twin).length>=open.length*.7;
-  const keep=[];for(const g of was)if(!dirty.some(r=>overlap(at(g),r)))keep.push({...g});else if(like&&hid(g))keep.push({c:g.c,sure:g.sure,air:g.air,or:g.or,l:g.l,r:g.r});
+  // 같은 자리를 이번에 다른 글자로 더 또렷이 읽었으면 새것을 믿는다 (나타나는 도중에 잘못 읽은 글자)
+  const better=g=>!hid(g)&&now.some(v=>v.c!==g.c&&v.sure>g.sure+.02&&Math.min(v.r,g.r)-Math.max(v.l,g.l)>(g.r-g.l)*.6);
+  const keep=[];for(const g of was)if(!dirty.some(r=>overlap(at(g),r))){if(!better(g))keep.push({...g})}else if(like&&hid(g))keep.push({c:g.c,sure:g.sure,air:g.air,or:g.or,l:g.l,r:g.r});
   if(!keep.length)return letters;
   const rest=letters.filter(g=>!solid(g)||!keep.some(k=>Math.min(k.r,g.r)-Math.max(k.l,g.l)>Math.min(k.r-k.l,g.r-g.l)*.35));
   return [...rest,...keep].sort((a,b)=>a.l-b.l||a.r-b.r);
@@ -185,7 +187,7 @@ export function createBrain(B,wrap){
       let letters=f.letters;for(const g of letters){g.l+=x;g.r+=x}
       // 글자 사이에 놓인 마우스 화살표가 숫자나 기호로 흐릿하게 읽힌 것은 버린다 (지1역 → 지역)
       if(arrow&&overlap(box,arrow))letters=letters.filter(g=>g.c===' '||HAN.test(g.c)||g.sure>.9||g.l+g.r<arrow[0]*2||g.l+g.r>arrow[2]*2);
-      const old=v=>{if(v.job===job||!replaces(box,v.box))return true;letters=recall(letters,v,box,odd,arrow);if(s.shown.delete(v.id))gone.push(v.id);return false};
+      const old=v=>{if(v.job===job||!replaces(box,v.box))return true;letters=recall(letters,v,box,careful?[box]:odd,arrow);if(s.shown.delete(v.id))gone.push(v.id);return false};
       s.lines=s.lines.filter(old);s.stale=s.stale.filter(old);
       letters=mend(spaced(letters,wrap),B);
       if(!letters.some(g=>HAN.test(g.c)))continue;

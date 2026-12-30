@@ -253,6 +253,7 @@ function look(next,px){
   }
   // 새로 연 첫 그림: 화살표라도 달라졌으면 정말 끊겼던 것이고, 앞 그림과 똑같으면 헛걸음이다
   if(peek){if(peek==='따로 찍은 것')apart=stirred>3?800:Math.min(20000,apart*3);if(peek==='화살표')patience=stirred?1:Math.min(32,patience*2);if(conf.debug)bichum.say('다시 열어 봄',{peek,stirred,cells:cells.length});peek=''}
+  if(conf.seen)for(const [id,l] of lines)if(!l.veiled&&!l.film&&hollow(l)){l.veiled=true;l.gone=l.turned=t;l.doubt=t+3000;dress(l,-1);const [a,b,e,f]=span(l.box),q=[];for(let y=b;y<f;y++)for(let x=a;x<e;x++)q.push(y*cw+x);unread(q);ports.glass?.postMessage({veil:[id]});if(conf.debug)bichum.say('빈 색',id)}
   // 움직이는 자리에서 읽은 글은 칸의 기준이 없으므로, 그림이 올 때마다 획으로 확인한다. 사라졌으면 바로 걷고, 잠깐 가려졌던 것이면 도로 보인다.
   for(const [id,l] of lines)if(l.film&&l.veiled===holds(l)){
     // 자꾸 엇갈리면 읽은 뒤에 글의 색이 달라진 것이다. (서서히 나타나던 글) 붙들지 말고 새로 읽는다.
@@ -324,13 +325,22 @@ function holds(l){
   l.tones??=Array.from({length:p.length/12},(_,k)=>{
     const o=k*12,a=p[o+8],at=i=>[p[o+i],p[o+i+1],p[o+i+2]],mix=c=>greyOf(...at(5).map((v,i)=>v*a+c[i]*(1-a))),was=greyOf(...at(2)),paper=greyOf(...at(9)),on=mix(at(2)),bare=mix(at(9));
     const loose=Math.min(20,Math.abs(paper-was)*.45),tight=Math.max(2.5,Math.min(4.5,Math.abs(on-bare)*.4));
-    return [p[o],p[o+1],was,on,loose,tight,was<on?bare>was-loose&&bare<on+tight:bare<was+loose&&bare>on-tight];
+    return [p[o],p[o+1],was,on,loose,tight,was<on?bare>was-loose&&bare<on+tight:bare<was+loose&&bare>on-tight,bare];
   });
   let same=0;const settled=now()-(l.turned||0)>400;
   for(const [x,y,was,on,loose,tight,odd] of l.tones){if(x>=W||y>=H)return false;const v=grey(x,y),raw=Math.abs(v-was)<loose;
     // odd: 글이 사라진 모습이 원래 색과 우리 색 사이에 드는 자리. 색을 올리거나 걷은 지 좀 지났으면 지금 있어야 할 색하고만 견준다.
     if(!conf.seen?raw:odd&&settled?l.veiled?raw:Math.abs(v-on)<tight:was<on?v>was-loose&&v<on+tight:v<was+loose&&v>on-tight)same++}
   l.same=+(same/l.tones.length).toFixed(2);return l.same>=.78;
+}
+/**
+ * 색은 놓여 있는데 그 밑의 글은 사라졌는지. 읽는 사이에 글이 사라지고 바로 색이 올라오면, 색이 글자를 거의 다 덮고 있어 칸으로는 알 수 없다.
+ * 비쳐 보이는 바탕의 밝기로 가린다. 색이 화면 그림에 잡히는 컴퓨터에서만 생기는 일이다.
+ */
+function hollow(l){
+  if(!l.pins?.length)return false;if(!l.tones)holds(l);
+  let n=0,all=0;for(const [x,y,,on,,tight,,bare] of l.tones||[]){if(Math.abs(on-bare)<tight*2||x>=W||y>=H)continue;all++;if(Math.abs(grey(x,y)-bare)<=tight)n++}
+  return all>7&&n>all*.75;
 }
 /** 칸들을 가까운 것끼리 묶어 네모로 (화소 자리) */
 function group(cells,reach){

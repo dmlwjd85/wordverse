@@ -83,6 +83,72 @@ export function ground(px,w,[l,t,r,b]){
   let top=0;for(let i=1;i<26;i++)if(hist[i]>hist[top])top=i;
   return top*10+5;
 }
+/**
+ * 줄 사이가 좁은 글은 찾기 모델이 위아래 줄을 한 덩어리로 보거나 몇 줄을 빠뜨린다. 가로줄마다 획의 양을 세어 글줄의 띠를 직접 찾고,
+ * 모델이 준 상자가 띠와 맞지 않는 곳만 띠로 바꾼다. 띠의 높이가 고르지 않으면(그림, 표, 나란한 다단) 손대지 않는다.
+ */
+export function rake(px,w,h,boxes){
+  const half=v=>{const s=v.slice().sort((a,b)=>a-b);return s[s.length>>1]},wide=b=>b[2]-b[0],tall=b=>b[3]-b[1],group=boxes.map((_,i)=>i),find=i=>{while(group[i]!==i)i=group[i];return i};
+  for(let i=0;i<boxes.length;i++)for(let j=0;j<i;j++){
+    const a=boxes[i],b=boxes[j];
+    if(Math.min(a[2],b[2])-Math.max(a[0],b[0])>Math.min(wide(a),wide(b))*.3&&Math.max(a[1],b[1])-Math.min(a[3],b[3])<Math.min(tall(a),tall(b))*.5){const x=find(i),y=find(j);if(x!==y)group[Math.max(x,y)]=Math.min(x,y)}
+  }
+  const blocks=new Map();boxes.forEach((b,i)=>{const k=find(i);if(!blocks.has(k))blocks.set(k,[]);blocks.get(k).push(b)});
+  const out=[];for(const list of blocks.values())out.push(...comb(px,w,h,list,half));
+  return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+function comb(px,w,h,list,half){
+  const x0=Math.floor(Math.min(...list.map(b=>b[0]))),x1=Math.ceil(Math.max(...list.map(b=>b[2]))),c0=Math.floor(Math.min(...list.map(b=>b[1]))),c1=Math.ceil(Math.max(...list.map(b=>b[3])));
+  const unit=half(list.map(b=>b[3]-b[1])),y0=Math.max(0,Math.floor(c0-unit*.9)),y1=Math.min(h,Math.ceil(c1+unit*.9)),n=x1-x0,bg=ground(px,w,[x0,c0,x1,c1]);
+  let far=0,flat=0,all=0;for(let y=c0;y<c1;y+=3)for(let x=x0;x<x1;x+=2){const d=Math.abs(lum(px,(y*w+x)*4)-bg);all++;if(d<=12)flat++;if(d>far)far=d}
+  if(far<=34||flat<all*.45)return list;
+  const cut=Math.max(26,far*.3),long=Math.max(40,unit*1.6),on=new Uint8Array(n*(y1-y0)),rows=new Uint32Array(y1-y0);
+  for(let y=y0;y<y1;y++)for(let x=0,p=(y*w+x0)*4,run=0,o=(y-y0)*n;x<=n;x++,p+=4){
+    if(x<n&&Math.abs(lum(px,p)-bg)>cut){run++;continue}
+    if(run&&run<=long){on.fill(1,o+x-run,o+x);rows[y-y0]+=run}
+    run=0;
+  }
+  const inner=rows.subarray(c0-y0,c1-y0),some=[...inner].filter(Boolean).sort((a,b)=>a-b);if(some.length<9)return list;
+  const peak=some[Math.floor(some.length*.8)];let bands=null,m=0;
+  // 한글은 네모꼴이다. 띠의 높이보다 글자가 훨씬 넓으면, 한 줄이 가운데의 성긴 자리에서 위아래로 갈라진 것이다.
+  const flatten=q=>{const col=new Uint8Array(n),runs=[];for(let y=q[0];y<q[1];y++)for(let x=0,o=(y-y0)*n;x<n;x++)col[x]|=on[o+x];for(let x=0,from=-1;x<=n;x++){if(x<n&&col[x]){if(from<0)from=x}else if(from>=0){if(x-from>(q[1]-q[0])*.3)runs.push(x-from);from=-1}}return runs.length?half(runs)/(q[1]-q[0]):9};
+  for(const part of [.03,.08,.15,.24]){
+    const thr=Math.max(1,peak*part),all=[];let from=-1;
+    for(let y=0;y<=rows.length;y++){const ink=y<rows.length&&rows[y]>thr;if(ink&&from<0)from=y;if(!ink&&from>=0){all.push([from+y0,y+y0]);from=-1}}
+    const core=all.filter(b=>(b[0]+b[1])/2>c0&&(b[0]+b[1])/2<c1&&b[1]-b[0]>2);if(core.length<2)continue;
+    const mid=half(core.map(b=>b[1]-b[0]));if(mid<8||core.some(b=>(b[1]-b[0]<mid*.68||b[1]-b[0]>mid*1.45)&&b[0]>0&&b[1]<h))continue;
+    if(core.length<(part>.1?4:3)&&core.some(b=>flatten(b)>1.4)||half(core.map(flatten))>1.7)continue;
+    // 밖으로 이어지는 띠는 높이가 비슷하고 가까울 때만 넣는다
+    let a=all.indexOf(core[0]),z=all.indexOf(core.at(-1));const like=(b,q)=>b&&b[1]-b[0]>mid*.8&&b[1]-b[0]<mid*1.25&&Math.max(b[0],q[0])-Math.min(b[1],q[1])<mid*.7;
+    if(like(all[a-1],all[a]))a--;if(like(all[z+1],all[z]))z++;
+    bands=all.slice(a,z+1).filter(b=>b[1]-b[0]>2);m=mid;break;
+  }
+  if(!bands)return list;
+  const over=(b,q)=>Math.max(0,Math.min(b[3],q[1])-Math.max(b[1],q[0]))/(q[1]-q[0]),keep=[],torn=[],mine=bands.map(()=>[]);
+  for(const b of list){
+    const hits=bands.map((q,i)=>[over(b,q),i]).filter(v=>v[0]>.3).sort((a,b)=>b[0]-a[0]);
+    if(hits.length===1&&hits[0][0]>.7)mine[hits[0][1]].push(b);else if(hits.length<2)keep.push(b);else torn.push(b);
+  }
+  bands.forEach((q,i)=>{
+    // 이 띠에서 획이 있는 가로 구간들. 한 글자 반보다 넓게 비면 나눈다.
+    const col=new Uint16Array(n);for(let y=q[0];y<q[1];y++)for(let x=0,o=(y-y0)*n;x<n;x++)col[x]+=on[o+x];
+    const parts=[];for(let x=0;x<n;x++)if(col[x]){const p=parts.at(-1);if(p&&x-p[1]<m*1.5)p[1]=x+1;else parts.push([x,x+1])}
+    const good=mine[i],edge=m*.3,within=x=>good.some(g=>x>=g[0]-edge&&x<g[2]+edge),free=[];
+    for(const [a,b] of parts){                   // 모델이 준 상자가 덮지 못한 구간만 고른다
+      let from=-1,last=-1;const end=()=>{if(from>=0&&last-from>m*.7)free.push([from,last]);from=-1};
+      for(let x=a;x<b;x++){if(within(x+x0)){end();continue}if(col[x]){if(from<0)from=x;last=x+1}}
+      end();
+    }
+    const up=Math.min(m*.17,i?(q[0]-bands[i-1][1])/2:m*.17),down=Math.min(m*.17,i+1<bands.length?(bands[i+1][0]-q[1])/2:m*.17),used=new Set();
+    for(const [a,b] of free){
+      // 바로 이어진 상자가 있으면 한 낱말이 잘린 것이니 합친다
+      const next=good.filter(g=>Math.max(a+x0-g[2],g[0]-b-x0)<m*.36);for(const g of next)used.add(g);
+      keep.push(Object.assign([Math.max(0,Math.min(a+x0-m*.12,...next.map(g=>g[0]))),Math.max(0,q[0]-up),Math.min(w,Math.max(b+x0+m*.12,...next.map(g=>g[2]))),Math.min(h,q[1]+down)],{raked:!next.length&&!torn.some(g=>over(g,q)>.5&&g[0]<b+x0&&g[2]>a+x0)}));
+    }
+    keep.push(...good.filter(g=>!used.has(g)));
+  });
+  return keep;
+}
 /** 글줄의 바탕색 밝기와 세로줄마다의 획의 양 */
 export function columns(px,w,[l,t,r,b]){
   l=Math.floor(l);t=Math.floor(t);r=Math.ceil(r);b=Math.ceil(b);
@@ -276,7 +342,7 @@ export async function createReader({ort,find,read,letters,threads=2}){
     const W=Math.max(32,Math.ceil(w*scale/32)*32),H=Math.max(32,Math.ceil(h*scale/32)*32);
     const map=await run(finder,shrink(px,w,h,W,H),[1,3,H,W]);
     if(stop())return null;
-    const all=join(findRows(map.data,W,H,w,h),b=>ground(px,w,b)).filter(b=>!skip(b)).map(box=>columns(px,w,box)).filter(c=>c.far>34),done=[],rows=[],again=[];
+    const all=rake(px,w,h,join(findRows(map.data,W,H,w,h),b=>ground(px,w,b))).filter(b=>!skip(b)).map(box=>Object.assign(columns(px,w,box),{raked:!!box.raked})).filter(c=>c.far>34),done=[],rows=[],again=[];
     for(const col of all){
       const id=print(px,w,col),old=id&&book.get(id.key);col.id=id;
       if(!old){rows.push(col);continue}
@@ -307,8 +373,8 @@ export async function createReader({ort,find,read,letters,threads=2}){
         const list=parts[i].sort((a,b)=>a.box[0]-b.box[0]).filter(p=>p.letters.length),row=[];
         list.forEach((p,k)=>{if(k)row.push({c:' ',sure:1,l:p.box[0],r:p.box[0]});row.push(...place(p.letters,p.box,col))});
         if(col.id){book.set(col.id.key,row.map(g=>({...g,l:g.l-col.id.left,r:g.r-col.id.left})));if(book.size>900)book.delete(book.keys().next().value)}
-        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,rough:col.rough,letters:row};
-      }).filter(v=>v.letters.length);
+        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,rough:col.rough,letters:row,raked:col.raked};
+      }).filter(v=>v.letters.length&&!(v.raked&&v.letters.reduce((n,g)=>n+g.sure,0)<v.letters.length*.85));      // 띠로 찾은 것은 글이 아닐 수도 있어 또렷이 읽힌 것만 믿는다
       done.push(...ready);
       if(part&&ready.length)await part(ready);
     }

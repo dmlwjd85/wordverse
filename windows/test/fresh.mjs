@@ -122,6 +122,8 @@ export default async t=>{
         await wait(2600);const r=await report(),real=await js('spots()');r.lines=r.lines.filter(l=>!l.hidden);const n=r.lines.flatMap(l=>l.notes),c=r.lines.flatMap(l=>l.words).join('').replace(/[가-힣:~]/g,'').length;notes+=n.length;cells+=c;
         for(const v of n)for(const q of real){const mid=(q.box[1]+q.box[3])/2*ratio,half=size*.3*ratio;if(v.box[0]<q.box[2]*ratio&&v.box[2]>q.box[0]*ratio&&v.box[3]>mid-half+1&&v.box[1]<mid+half-1)over.push(size+' '+v.text)}
         if(over.some(v=>v.startsWith(size+' '))){console.log('덮은 뜻',size,JSON.stringify(r.lines.map(l=>[l.box,l.words.length,l.notes.map(v=>[v.text,...v.box])])),JSON.stringify(real.map(q=>q.box)));await shoot('뜻-'+size)}
+        // 줄 사이가 좁아도 낱말 서른 개를 거의 다 찾아야 한다
+        const found=r.lines.reduce((n,l)=>n+l.words.length,0);if(found<27){few.push(size+'/'+line+' 낱말 '+found+'/30');await shoot('좁은 줄-'+size)}
         if(n.length<c*want)few.push(size+'/'+line+' '+n.length+'/'+c);
       }
       say(name,!over.length&&!few.length&&notes>60,{notes,cells,over:over.slice(0,6),few});
