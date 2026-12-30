@@ -7,7 +7,14 @@
   border-radius:12px; white-space:nowrap;
 }
 #malbit-home .return-tabs [aria-pressed=true] {background:#cfecff; color:#112951}
-#malbit-home .return-tabs .transfer-tab {grid-column:1 / -1}
+#malbit-home .review-panel {margin:0}
+#malbit-home .review-panel .return-row {display:grid;gap:7px;min-width:0}
+#malbit-home .review-panel .return-row h3 {margin:0;line-height:1.35}
+#malbit-home .review-panel .return-row p {font-size:14px}
+#malbit-home .review-panel details .return-row {margin:8px 0}
+@media(max-width:370px) {
+  #malbit-home .return-tabs button {font-size:13px;white-space:normal}
+}
 #malbit-home .return-filters[hidden] {display:none}
 #malbit-home .transfer-report {display:grid;gap:10px;line-height:1.55;font-variant-numeric:tabular-nums}
 #malbit-home .transfer-report .return-title {gap:6px}

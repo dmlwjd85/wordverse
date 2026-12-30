@@ -63,6 +63,16 @@ export function recordPoint(log:Journey,lesson:number,slot:number,action:Action,
 
 export type Session={start:Point;last:Point;answer?:Point};
 // Only a confirmed solution in the regular course establishes a learning date.
+// The exact first-visit cohort ends at D100. Later dates still appear in the trail.
+export function answerDates(log:Journey,today=koreaDay()) {
+  const days=new Set(firstWindow(today,log.answerDaysV1));
+  for(const code of log.trailV1??[]) {
+    const point=decode(code);
+    const day=koreaDay(point.at);
+    if(day<=today && answered(point)) days.add(day);
+  }
+  return days;
+}
 export function solvedOn(log:Journey,day:number) {
   return (log.trailV1??[]).map(decode).filter(p=>p.action==='solve' && koreaDay(p.at)===day);
 }

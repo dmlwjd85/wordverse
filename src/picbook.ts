@@ -181,7 +181,7 @@ export function watchDailyStars(uid: string, id: string, received: (balance: num
   });
 }
 
-export async function family(uid: string) {
+export async function family(uid: string, reportOnly = false) {
   const [paid, room, data, admin] = await Promise.all([
     paidUntil(uid).catch(() => ({ until: 0, coupon: false })),
     classroom(uid).catch(() => undefined),
@@ -211,6 +211,8 @@ export async function family(uid: string) {
     };
   };
   let wait: number | undefined;
+  // Opening a report must not migrate a legacy book or schedule a reader reset.
+  if (reportOnly) return { ...parseFamily(data.data()), access, room, wait };
   if (inCohort(created) && data.get(resetMarker) !== true) {
     // Auth's server-issued timestamp avoids relying on a child's device clock.
     const token = await user.getIdTokenResult(true);

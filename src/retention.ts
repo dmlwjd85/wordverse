@@ -3,6 +3,7 @@ import { journeyStats, type Journey } from './journey';
 import { transferStats, type Transfers } from './transfer';
 import { friendDays, type FriendVisits } from './friendVisits';
 import { compareReplies, replyGroups, type ReplyStats } from './replyStats';
+import { learningReview } from './learningReview';
 
 export const targets = [1, 7, 30, 100] as const;
 export const dateLabel = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
@@ -15,6 +16,7 @@ export function cohort() {
 export function retention(today = koreaDay()) {
   const journey=journeyStats(today);
   const transfer=transferStats(today);
+  const review=learningReview(today);
   const answers = new Map<string, ReturnType<typeof cohort>>();
   const study = new Map<string, ReturnType<typeof cohort>>();
   const app = new Map<string, ReturnType<typeof cohort>>();
@@ -60,10 +62,11 @@ export function retention(today = koreaDay()) {
   }
   return {
     today, study, app, friends, ongoing, replies,
-    flow:journey.flow,answers,transfer,
+    flow:journey.flow,answers,transfer,review,
     add(record: Visits & FriendVisits & ReplyStats & Journey & Transfers, includeJourney=true) {
       if (includeJourney) {
         transfer.add(record);
+        review.add(record);
         journey.add(record);
         count(answers,firstWindow(today,record.answerDaysV1));
       }

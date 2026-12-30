@@ -4,7 +4,9 @@ import { replyGroups } from './replyStats';
 import './retention.css';
 import { transferReport } from './transferReport';
 
-export function showRetention(parent: HTMLElement, stats: Retention) {
+import { reviewPanel } from './learningReviewView';
+
+export function showRetention(parent: HTMLElement, stats: Retention, reviewLink = false) {
   parent.replaceChildren();
   const tabs = make(parent, 'div', 'return-tabs');
   const copy = make(parent, 'p', 'return-copy');
@@ -18,7 +20,7 @@ export function showRetention(parent: HTMLElement, stats: Retention) {
   const range = make(foot, 'strong');
   const detail = make(foot, 'p');
   make(foot, 'p', '', '로그인한 아이 프로필 기준이에요. 체험과 미리보기는 제외해요.');
-  let mode: 'app' | 'study' | 'friends' | 'replies' | 'flow' | 'answers' | 'transfer' = 'study';
+  let mode: 'app' | 'study' | 'friends' | 'replies' | 'flow' | 'answers' | 'transfer' | 'review' = reviewLink ? 'review' : 'study';
   const flow = btn(tabs, '', '중단·복귀', () => choose('flow'), '중단·복귀');
   const answers = btn(tabs, '', '답 확인 재방문', () => choose('answers'), '답 확인 재방문');
   const study = btn(tabs, '', '학습 재방문', () => choose('study'), '학습 재방문');
@@ -26,10 +28,12 @@ export function showRetention(parent: HTMLElement, stats: Retention) {
   const friends = btn(tabs, '', '친구 인사 후 학습', () => choose('friends'), '인사 → 학습');
   const replies = btn(tabs, '', '답장 여부별 다음 날 재방문 비교', () => choose('replies'), '답장 비교');
   const transfer = btn(tabs,'transfer-tab','일주일 뒤 추리',()=>choose('transfer'),'일주일 뒤 추리');
+  const review = btn(tabs,'review-tab','4주 분석',()=>choose('review'),'4주 분석');
   function choose(kind: typeof mode) {
     mode = kind;
     transfer.setAttribute('aria-pressed',String(kind==='transfer'));
-    filters.hidden=kind==='transfer';
+    review.setAttribute('aria-pressed',String(kind==='review'));
+    filters.hidden=kind==='transfer' || kind==='review';
     flow.setAttribute('aria-pressed', String(mode === 'flow'));
     answers.setAttribute('aria-pressed', String(mode === 'answers'));
     study.setAttribute('aria-pressed', String(mode === 'study'));
@@ -37,6 +41,13 @@ export function showRetention(parent: HTMLElement, stats: Retention) {
     const taps = mode === 'friends';
     friends.setAttribute('aria-pressed', String(taps));
     replies.setAttribute('aria-pressed', String(mode === 'replies'));
+    if (mode==='review') {
+      range.textContent='2026.12.31 – 2027.01.27 · 한국 시간';
+      copy.textContent='아이가 이튿날 다시 왔을까? 첫 답을 스스로 맞히는 비율도 높아졌을까?';
+      detail.textContent='조회한 마스터 본인 계정은 제외해요. 기록을 초기화하거나 늦게 동기화하면 결과가 달라질 수 있어요.';
+      draw();
+      return;
+    }
     if (mode==='transfer') {
       range.textContent=dateLabel(stats.today)+' 기준 · 한국 시간';
       copy.textContent='7일 전 배운 뜻으로 새 낱말을 추리해요. 첫 답을 확인한 모든 문제 중, 단서를 열지 않고 맞힌 비율이에요.';
@@ -93,6 +104,11 @@ export function showRetention(parent: HTMLElement, stats: Retention) {
       : '아직 인사를 누른 기록이 없어요.');
   }
   function draw() {
+    if(mode==='review'){
+      result.replaceChildren();
+      reviewPanel(result,stats.review);
+      return;
+    }
     if(mode==='transfer'){
       result.replaceChildren();
       transferReport(result,stats.transfer);

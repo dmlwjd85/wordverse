@@ -197,7 +197,24 @@ export function setupFamily(
     } : undefined);
   }
   let previewing = false;
-  let requestedStats = !school && new URLSearchParams(location.search).get('retention') === '1';
+  const query = new URLSearchParams(location.search);
+  // Integrated login comes back to ?start=1. Keep only the intended screen
+  // for this tab, never a profile, a credential or a redirect URL.
+  const reportRoute = 'wordverse:report-route';
+  if (!school && query.get('start') === '1') {
+    try {
+      const [screen, expires] = (sessionStorage.getItem(reportRoute) ?? '').split('/');
+      sessionStorage.removeItem(reportRoute);
+      if (['parents', 'review', 'retention'].includes(screen) && Number(expires) > Date.now()) {
+        query.delete('start');
+        query.set(screen, '1');
+        history.replaceState(history.state, '', '?' + query.toString());
+      }
+    } catch { /* The account menu also links to both reports. */ }
+  }
+  const reviewLink = !school && query.get('review') === '1';
+  let requestedStats = !school && (reviewLink || query.get('retention') === '1');
+  let requestedParents = !school && !requestedStats && query.get('parents') === '1';
   const mergeFrom = !school && new URLSearchParams(location.search).get('merge');
   const returnHome = () =>
     location.replace(mergeFrom === 'bookshelf' ? '/picbook/bookshelf' : '/picbook/together/');
@@ -314,13 +331,16 @@ export function setupFamily(
     return alert;
   }
   function signIn() {
-    frame('부모님과 함께', locked ? '로그인하고 이어 가요' : '비춤 통합 로그인');
+    frame(requestedParents ? '학부모 리포트' : requestedStats ? '마스터 통계' : '부모님과 함께',
+      locked ? '로그인하고 이어 가요' : '비춤 통합 로그인');
     const pending = pendingStudy();
     make(
       dialog,
       'p',
       'family-copy',
-      locked
+      requestedParents ? '아이가 공부할 때 사용한 비춤 통합 계정으로 로그인해 주세요. 로그인한 가족의 기록만 볼 수 있어요.'
+      : requestedStats ? '통계를 확인하려면 마스터 계정으로 로그인해 주세요.'
+      : locked
         ? '이 기기에서 100일 차 이상 탐험했어요. 탐험을 계속하거나 별과 기록을 보려면 로그인해 주세요. 기기 기록은 그대로 있어요.'
         : pending
           ? '지금까지 푼 ' +
@@ -361,6 +381,15 @@ export function setupFamily(
     recover.href = '/picbook/login?universe=1&find=1';
     const signup = make(links, 'a', 'family-link', '회원가입하고 이어 가기') as HTMLAnchorElement;
     signup.href = '/picbook/signup?universe=1';
+    if (requestedParents || requestedStats) {
+      const screen = requestedParents ? 'parents' : reviewLink ? 'review' : 'retention';
+      for (const link of [google, recover, signup]) link.addEventListener('click', () => {
+        if (!link.href) return;
+        try {
+          sessionStorage.setItem(reportRoute, screen + '/' + (Date.now() + 10 * 60000));
+        } catch { /* The account menu stays available. */ }
+      });
+    }
     if (locked) {
       action(dialog, 'quiet-family', '통합 홈으로', () => location.assign('/picbook/together/'));
       return;
@@ -575,20 +604,46 @@ export function setupFamily(
       version === epoch && data?.access === 'master';
     make(panel, 'p', 'family-copy', '아이들의 방문 날짜를 집계하고 있어요.').setAttribute('role', 'status');
     const actions = make(dialog, 'div', 'return-actions');
-    action(actions, 'quiet-family', '계정으로', choose);
+    action(actions, 'quiet-family', '계정으로', () => void reload(false));
     const again = action(actions, 'quiet-family', '새로고침', statistics);
     again.disabled = true;
     void svc.readRetention(parent, active).then(stats => {
-      if (stats && active()) showRetention(panel, stats);
+      if (stats && active()) showRetention(panel, stats, reviewLink);
     }).catch(() => {
       if (!active()) return;
       panel.replaceChildren();
       make(panel, 'p', 'family-alert', '집계하지 못했어요. 마스터 권한과 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
     }).finally(() => { again.disabled = false; });
   }
+  const reportSelector = '.return-report, .family-list, .family-summary';
   dialog.addEventListener('close', () => {
-    if (!dialog.open && dialog.querySelector('.return-report')) dialog.replaceChildren();
+    if (!dialog.open && dialog.querySelector(reportSelector)) dialog.replaceChildren();
   });
+  function viewChild(id: string, back: () => void) {
+    const child = data?.children.find(c => c.id === id);
+    if (!uid || school || !child) return;
+    frame('학부모 리포트 · 기본편', child.name + '의 한 주');
+    action(dialog, 'quiet-family parent-back', '아이 목록으로', back);
+    report(dialog, child.book.week);
+    action(dialog, 'quiet-family', '아이 목록으로', back);
+  }
+  function parentList() {
+    if (!uid || school || !data) return;
+    frame(data.parent + ' 님의 통합 계정', '학부모 리포트');
+    const list = make(dialog, 'div', 'family-list');
+    make(list, 'p', 'family-copy', data.children.length
+      ? '아이를 고르면 한 주 동안의 변화와 함께 나눌 이야기를 볼 수 있어요.'
+      : '이 계정에 연결된 아이가 없어요. 아이가 학습한 기기에서 같은 계정으로 기록을 연결해 주세요.');
+    for (const {id, name, planet: face} of data.children) {
+      const row = btn(list, 'parent-child', name + ' 학부모 리포트', () => viewChild(id, parentList));
+      planet(row, face);
+      make(row, 'span', '', name);
+      make(row, 'small', '', '리포트 보기  ›');
+    }
+    action(dialog, 'quiet-family', '새로고침', () => location.reload());
+    action(dialog, 'quiet-family', '계정으로', () => void reload(false));
+    make(dialog, 'p', 'family-foot', '공용 기기에서는 확인 후 계정에서 로그아웃해 주세요.');
+  }
   function choose() {
     if (!data) return;
     frame(
@@ -666,12 +721,8 @@ export function setupFamily(
         row,
         'report-link',
         child.name + ' 학습 리포트',
-        () => {
-          frame(child.name + '의 우주', '보호자 학습 리포트');
-          report(dialog, child.book.week);
-          action(dialog, 'quiet-family', '아이 목록으로', choose);
-        },
-        '학습 리포트  ›',
+        () => viewChild(child.id, choose),
+        '학부모 리포트  ›',
       );
     }
     const purse = make(dialog, 'p', 'family-foot coin-purse');
@@ -805,17 +856,23 @@ export function setupFamily(
     loading = true;
     if (dialog.open) waiting();
     try {
-      const result = await svc.family(uid);
+      const reportOnly = restore && (requestedParents || requestedStats);
+      const result = await svc.family(uid, reportOnly);
       if (epoch !== version) return;
       recheck(result.wait);
       const changed = data && result.access !== data.access;
       data = result;
-      queue?.recover(data.children);
+      if (!reportOnly) queue?.recover(data.children);
+      if (restore && requestedParents) {
+        requestedParents = false;
+        return parentList();
+      }
       if (restore && requestedStats) {
         requestedStats = false;
         if (data.access === 'master') return statistics();
-        choose();
+        frame('워드버스', '마스터 통계');
         make(dialog, 'p', 'family-alert', '재방문율은 마스터 계정에서 확인할 수 있어요.');
+        action(dialog, 'quiet-family', '계정으로', () => void reload(false));
         return;
       }
       if (school) {
@@ -881,7 +938,7 @@ export function setupFamily(
   }
   function session(next: string | null) {
     if (ready && uid === next) return;
-    if (dialog.querySelector('.return-report')) dialog.replaceChildren();
+    if (dialog.querySelector(reportSelector)) dialog.replaceChildren();
     const initial = !ready;
     if (!initial || !next || next !== game?.uid) game = undefined;
     root.querySelector('.linked-notice')?.remove();
@@ -919,7 +976,7 @@ export function setupFamily(
       if (school) return location.replace('/picbook/school/');
       const requested = new URLSearchParams(location.search).get('login') === '1';
       if (initial && requested) history.replaceState(history.state, '', '?start=1');
-      if (initial && (dialog.open || requested || requestedStats)) signIn();
+      if (initial && (dialog.open || requested || requestedStats || requestedParents)) signIn();
       else dialog.close();
       return;
     }
@@ -958,7 +1015,7 @@ export function setupFamily(
     if (uid && current && !previewing && data?.room?.childId === current.id)
       void svc.learned(uid).catch(() => {});
   });
-  if (school || locked) waiting();
+  if (school || locked || requestedParents || requestedStats) waiting();
   trigger.onclick = () => {
     if (school) return location.assign('/picbook/school/');
     if (!ready || loading) waiting();
