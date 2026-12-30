@@ -11,7 +11,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: npm i --no-save electron@43.10.1
+      - run: npm i --no-save electron@43.10.1 && node node_modules/electron/install.js && ls node_modules/electron/dist | head -5
+        shell: bash
         working-directory: beat
       - run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
