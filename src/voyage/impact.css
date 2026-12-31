@@ -116,12 +116,6 @@
     font-size: 17px;
   }
 }
-/* The floating paper can otherwise cover both the ship and the parking control. */
-@media (max-height: 650px) {
-  #malbit-home .voy.tall:has(> .voy-ouch:not([hidden])) > .voy-paper {
-    visibility: hidden;
-  }
-}
 @keyframes voy-impact-pop {
   from {
     transform: scale(0.76);

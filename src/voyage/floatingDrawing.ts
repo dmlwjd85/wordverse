@@ -9,6 +9,8 @@ import type { Voyage } from './voyage';
 export class FloatingDrawing {
   private button: HTMLButtonElement;
   private sea: Voyage;
+  private readonly reaction: HTMLElement;
+  private readonly parking: HTMLElement;
   private learned: () => ReadonlySet<string>;
   private day: () => number;
   private plan?: Plan;
@@ -21,6 +23,8 @@ export class FloatingDrawing {
 
   constructor(sea: Voyage, learned: () => ReadonlySet<string>, day: () => number, open: (plan: Plan) => void) {
     this.sea = sea;
+    this.reaction = sea.root.querySelector<HTMLElement>('.voy-ouch')!;
+    this.parking = sea.root.querySelector<HTMLElement>('.voy-park')!;
     this.learned = learned;
     this.day = day;
     this.button = btn(sea.root, 'voy-paper', '떠 있는 설계도 줍기', () => {
@@ -91,5 +95,19 @@ export class FloatingDrawing {
     this.button.style.left = `clamp(58px, ${((100 * x) / w).toFixed(2)}%, 100% - 58px)`;
     this.button.style.top = ((100 * y) / h).toFixed(2) + '%';
     this.button.style.setProperty('--paper-scale', String(Math.min(1.24, Math.max(0.88, Math.sqrt(48 / z)))));
+    // Keep the drawing in its world position. Yield only while it covers a reaction or its parking button.
+    const covered = !this.reaction.hidden && this.overlapsReply();
+    this.button.style.visibility = covered ? 'hidden' : '';
+  }
+
+  private overlapsReply() {
+    const paper = this.button.getBoundingClientRect();
+    for (const item of [this.reaction, this.parking]) {
+      if (item.hidden) continue;
+      const box = item.getBoundingClientRect();
+      if (box.width && paper.left < box.right + 4 && paper.right > box.left - 4 &&
+          paper.top < box.bottom + 4 && paper.bottom > box.top - 4) return true;
+    }
+    return false;
   }
 }
