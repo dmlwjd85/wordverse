@@ -1,0 +1,270 @@
+#malbit-home .voy .rail-answers {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  pointer-events: auto;
+  z-index: 4;
+}
+#malbit-home .voy.playing .rail-answers .lane-pick {
+  min-width: 64px;
+  min-height: 48px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 25px;
+  border: 0;
+  color: white;
+  background: #354c9b;
+  box-shadow:
+    inset 0 3px #819fea,
+    0 4px #080f35,
+    0 0 0 2px #9ccfff;
+  touch-action: manipulation;
+}
+#malbit-home .voy.playing .rail-answers .lane-pick:disabled {
+  opacity: 0.45;
+}
+#malbit-home .voy.playing .rail-answers .lane-pick.help,
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo.playable.follow {
+  background: #ffd460;
+  color: #201441;
+  box-shadow:
+    inset 0 3px #fffbc7,
+    0 0 0 3px #ffe888,
+    0 0 17px #ffdb5570;
+  opacity: 1;
+}
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo.follow :is(b, i) {
+  color: #201441;
+}
+#malbit-home .voy.voy.playing .voy-game:has(.rail-answers) {
+  gap: 6px;
+}
+@media (max-height: 510px) {
+  #malbit-home .voy.voy.playing .voy-game:has(.rail-answers) {
+    top: 100px;
+    gap: 3px;
+    padding: 6px 100px 9px;
+  }
+  #malbit-home .voy.voy.playing .voy-game:has(.rail-answers) em {
+    font-size: 23px;
+  }
+  #malbit-home .voy.voy.playing .voy-game:has(.rail-answers) .voy-game-note {
+    font-size: 14px;
+  }
+}
+
+#malbit-home .voy .voy-story,
+#malbit-home .voy .stories .vstory-cover {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 12px;
+  margin: 10px 0 0;
+  background: linear-gradient(110deg, #233778, #272057);
+  font: inherit;
+  color: #ffe38b;
+  border: 2px solid #7a9cff;
+  box-shadow:
+    inset 0 -4px #171542,
+    0 3px #08072b;
+  white-space: normal;
+  text-align: left;
+}
+#malbit-home .voy.voy .voy-card.stories {
+  word-break: keep-all;
+  text-align: center;
+  line-height: 1.4;
+}
+#malbit-home .vstory-head,
+#malbit-home .vstory-options,
+#malbit-home .vstory-levels,
+#malbit-home .vstory-pairs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+#malbit-home .vstory-head {
+  margin-bottom: 10px;
+  color: #ffdf86;
+  font-size: 17px;
+}
+#malbit-home .vstory-head small {
+  font-size: 12px;
+  color: #a5ffe9;
+}
+#malbit-home .vstory-invite {
+  font-size: 16px;
+  margin: 10px 0 14px;
+}
+#malbit-home .voy .stories .vstory-back,
+#malbit-home .voy .stories .vstory-read {
+  background: #253b75;
+  color: #e8f4ff;
+  border: 0;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+}
+#malbit-home .voy .stories .vstory-caption {
+  font-size: 14px;
+  color: #9effed;
+  margin: 12px 0;
+}
+#malbit-home .voy .stories .vstory-choice {
+  flex: 1;
+  min-height: 52px;
+  padding: 6px 4px;
+  background: #394694;
+  border: 2px solid #808be1;
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  white-space: normal;
+  box-shadow:
+    inset 0 -4px #222864,
+    0 3px #070f30;
+}
+#malbit-home .voy .stories .vstory-choice:disabled {
+  opacity: 0.45;
+}
+#malbit-home .voy .stories .vstory-levels .vstory-choice {
+  min-height: 42px;
+  font-size: 16px;
+}
+#malbit-home .voy .stories .vstory-choice:is([aria-pressed='true'], .next, :active) {
+  color: #231638;
+  background: #ffd56b;
+  border-color: #fff1af;
+  box-shadow:
+    inset 0 -4px #c88436,
+    0 3px #140b32;
+}
+#malbit-home .vstory-art {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #283c81, #0c1032);
+  box-shadow: inset 0 0 0 2px #5269c7;
+}
+#malbit-home .vstory-art:not(.lit) canvas {
+  filter: brightness(0.64) saturate(0.45);
+}
+#malbit-home .vstory-art.lit {
+  box-shadow:
+    inset 0 0 0 2px #ffe175,
+    0 0 18px #ffcb4733;
+}
+#malbit-home .stories .vstory-line {
+  margin: 10px 0;
+  font-size: 20px;
+  line-height: 1.55;
+  color: #fff;
+}
+#malbit-home .stories .vstory-key {
+  white-space: nowrap;
+  color: #ffe187;
+  border-bottom: 2px solid #ffe187;
+}
+#malbit-home .vstory-pairs {
+  margin: 12px 0 4px;
+}
+#malbit-home .vstory-piece {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  height: 49px;
+  background: #1f2c68;
+  color: #d2d7ff;
+  box-shadow: inset 0 0 0 2px #4453a2;
+}
+#malbit-home .vstory-piece.now {
+  color: #ffe499;
+  box-shadow: inset 0 0 0 2px #ffd261;
+}
+#malbit-home .vstory-piece.linked {
+  color: #9ffee7;
+  background: #153c54;
+  box-shadow: inset 0 0 0 2px #56c7bf;
+}
+#malbit-home .vstory-piece b {
+  font-size: 24px;
+}
+#malbit-home .vstory-clue {
+  min-height: 54px;
+  display: grid;
+  align-content: center;
+  margin: 6px auto;
+  font-size: 16px;
+}
+#malbit-home .vstory-clue b {
+  color: #ffe08e;
+  margin-bottom: 4px;
+}
+#malbit-home .vstory-options {
+  margin: 6px 0;
+}
+@media (max-height: 680px) {
+  #malbit-home .vstory-stage {
+    display: grid;
+    grid-template-columns: 30% 1fr;
+    align-items: center;
+    gap: 7px;
+  }
+  #malbit-home .stories .vstory-line {
+    font-size: 16px;
+    margin: 0;
+    line-height: 1.35;
+  }
+  #malbit-home .vstory-pairs {
+    margin: 7px 0 0;
+  }
+  #malbit-home .vstory-clue {
+    font-size: 14px;
+    min-height: 37px;
+  }
+  #malbit-home .vstory-head {
+    margin-bottom: 6px;
+  }
+  #malbit-home .vstory-piece {
+    height: 37px;
+  }
+}
+@media (max-height: 520px) and (min-width: 550px) {
+  #malbit-home .voy.voy .voy-card.challenge.stories {
+    width: min(620px, 100% - 38px);
+    padding: 10px 16px;
+  }
+  #malbit-home .vstory-stage {
+    float: left;
+    width: 39%;
+    display: block;
+    margin-right: 14px;
+  }
+  #malbit-home .vstory-art canvas {
+    max-height: 82px;
+    width: auto !important;
+  }
+  #malbit-home .vstory-clue {
+    min-height: 71px;
+  }
+  #malbit-home .stories .vstory-line {
+    margin-top: 6px;
+  }
+  #malbit-home .voy .stories .vstory-cover {
+    display: inline-grid;
+    width: 31%;
+    grid-template-columns: 1fr;
+    margin: 2px 1%;
+    padding: 5px;
+    gap: 3px;
+    justify-items: center;
+    font-size: 14px;
+  }
+  #malbit-home .stories .vstory-cover span {
+    display: none;
+  }
+}

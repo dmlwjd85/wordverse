@@ -4,6 +4,7 @@ import { Fair, parkButton, beyond } from './fair';
 import { demonstrate } from './fairArt';
 import { parts, clamp } from './power';
 import { pixelModel } from './pixelModel';
+import { launchBoat } from './boat';
 import { combineBench, buildChallenge, catalog } from './invent';
 import { fieldOf, levels, level, canMake, nextPartner } from './plans';
 import { activityNow, cancelStudy, studyFrame } from '../activity';
@@ -63,7 +64,7 @@ export class Workshop {
   private demo?: HTMLCanvasElement;
   private shown = -1;
   private filters = { mode: '전체', tier: 0 };
-  private scene: 'look' | 'craft' | 'built' = 'look';
+  private scene: 'look' | 'craft' | 'built' | 'boat' = 'look';
   private selected = '';
   private lab = '';
   private step = 0;
@@ -207,6 +208,15 @@ export class Workshop {
     );
     btn(head, 'bp-nav', '도감 닫기', () => this.close(), '닫기');
     if (this.page === train && !this.lab) parkButton(this.pop, this.enterFair);
+    if (this.scene === 'boat' && this.page?.id === 'boat') {
+      launchBoat(this.pop, () => {
+        this.scene = 'built';
+        this.render();
+        this.pop.scrollTop = 0;
+      });
+      this.pop.scrollTop = 0;
+      return;
+    }
     if (this.bench) combineBench(this.pop, (p) => this.go(p), this.enterFair, this.page);
     else if (!this.page)
       catalog(
@@ -286,6 +296,7 @@ export class Workshop {
             () => this.go(p),
             (next) => this.go(next),
             () => nextPartner(p, this.hooks.learned(), saved(), this.hooks.day()),
+            () => { this.scene = 'boat'; this.render(); },
             () => this.go(p, true),
             () => this.enterFair(p.id === 'ev', p.id === 'reservoir'),
           );
@@ -376,7 +387,7 @@ export class Workshop {
         'bp-main',
         text,
         () => {
-          this.scene = done ? 'built' : 'craft';
+          this.scene = done ? (p.id === 'boat' ? 'boat' : 'built') : 'craft';
           this.render();
         },
         text + '  ›',

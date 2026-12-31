@@ -275,6 +275,312 @@ function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
   star(83, 10, honey, 2);
   star(88, 46, ice, 2);
   switch (id) {
+    case 'vest': {
+      const y = 25 + (on ? R(13 * (1 - pulse)) : 0);
+      water(42);
+      for (const x of [20, 55]) {
+        panel(x, y, 21, 22, red, wine);
+        panel(x + 3, y - 11, 13, 14, sand, red);
+        box(x + 1, y + 3, 17, 4, honey);
+      }
+      panel(36, y + 9, 24, 5, metal, ink);
+      panel(43, y + 8, 10, 7, gold, wood);
+      for (const x of [13, 82]) {
+        const h = 32 - u;
+        box(x - 1, h, 3, 14, mint);
+        poly(mint, x - 5, h + 2, x, h - 5, x + 6, h + 2);
+      }
+      if (on) fish(43 + b, 58);
+      break;
+    }
+    case 'reflection': {
+      const x = 30 + R(t * 40);
+      oval(58, 12, 9, 9, honey);
+      oval(55, 10, 6, 6, w);
+      star(19, 15);
+      star(75, 8, w, 2);
+      star(80, 27);
+      box(6, 36, 84, 26, navy);
+      box(6, 36, 84, 2, sky);
+      for (let j = 0; j < 10; j++) {
+        const r = R(10 * S(((j + 1) * PI) / 11));
+        box(58 - r + S(j * 2 + t * 18) * u, 39 + 2 * j, 2 * r, 1, j % 2 ? honey : sand);
+      }
+      poly(red, x - 16, 33 + b, x + 16, 33 + b, x + 10, 40 + b, x - 10, 40 + b);
+      box(x - 12, 35 + b, 25, 2, w);
+      line(x, 16 + b, x, 32 + b, wood, 2);
+      poly(ice, x + 2, 17 + b, x + 13, 31 + b, x + 2, 31 + b);
+      break;
+    }
+    case 'prize': {
+      base();
+      for (const s of [-1, 1]) {
+        oval(48 + s * 20, 22, 10, 10, gold);
+        oval(48 + s * 20, 21, 6, 6, ink);
+        for (let j = 0; j < 4; j++)
+          star(48 + s * (22 + j * 5), 9 + ((j * 13 + R(t * 42)) % 42), [rose, sky, honey, mint][j], 2);
+      }
+      panel(33, 48, 31, 8, wood, wine);
+      panel(42, 32, 13, 15, honey, sand);
+      oval(48, 22, 18, 16, sand);
+      oval(47, 20, 17, 15, gold);
+      panel(27, 7, 43, 6, honey, sand);
+      star(47, 23, w, 6);
+      star(39, 16 + b, w);
+      break;
+    }
+    case 'dream': {
+      oval(26, 17, 11, 11, gold);
+      oval(30, 13, 10, 10, navy);
+      for (const x of [13, 78]) panel(x, 35, 6, 27, sand, wood);
+      panel(18, 43, 61, 13, ice, sky);
+      oval(30, 39, 13, 8, w);
+      oval(36, 33 + b / 2, 11, 10, honey);
+      box(31, 34 + b / 2, 4, 1, ink);
+      box(39, 34 + b / 2, 4, 1, ink);
+      panel(42, 36 + b / 2, 36, 16, purple, berry);
+      for (const x of [49, 60, 70]) star(x, 44 + b / 2, ice, 2);
+      for (const x of [48, 62, 76]) {
+        const y = 27 - (x - 48) * 0.64 - u / 2;
+        line(x, y, x + 6, y, ice, 2);
+        line(x + 6, y, x, y + 5, ice, 2);
+        line(x, y + 5, x + 6, y + 5, ice, 2);
+      }
+      break;
+    }
+    case 'city': {
+      water(54);
+      for (let i = 0; i < 6; i++) {
+        const x = 9 + i * 13,
+          y = 29 + ((i * 17) % 13);
+        panel(x, y, 12, 53 - y, i % 2 ? blue : berry);
+        for (let j = 0; j < 6; j++)
+          box(x + 2 + (j % 2) * 5, y + 3 + Math.floor(j / 2) * 4, 3, 2, j <= 6 * t || !on ? gold : navy);
+      }
+      poly(steel, 41, 49, 50, 6, 55, 49);
+      panel(39, 17, 21, 9, red, wine);
+      box(40, 20, 18, 3, w);
+      star(50, 6, rose);
+      star(26, 15 + b, w);
+      break;
+    }
+    case 'tap': {
+      panel(12, 8, 12, 40, steel);
+      panel(15, 18, 47, 12, ice, metal);
+      panel(55, 23, 13, 12, steel);
+      panel(33, 8, 7, 12, steel);
+      panel(25, 5, 24, 6, red, wine);
+      poly(sky, 27, 49, 89, 49, 78, 61, 39, 61);
+      box(27, 48, 62, 3, w);
+      if (on) {
+        box(59, 34, 5, 15, sky);
+        box(60, 34, 1, 15, w);
+        star(61 + b, 48, w);
+      } else drop(61, 40);
+      break;
+    }
+    case 'lift': {
+      base();
+      const y = 38 - R(26 * pulse);
+      for (const x of [25, 62]) panel(x, 8, 7, 48, steel);
+      panel(21, 4, 53, 5, sky);
+      line(46, 7, 46, y, w, 2);
+      line(46, 7, 75, 7, gold, 2);
+      ball(46, 7, 5, gold, wood);
+      ball(72, 7, 4, steel);
+      line(72, 8, 72, 49 - y, gold, 2);
+      panel(68, 51 - y, 10, 8, red, wine);
+      panel(33, y, 28, 17, gold, wood);
+      panel(36, y + 3, 21, 11, sky, navy);
+      box(46, y + 3, 2, 11, metal);
+      for (const j of [15, 28, 41]) poly(j > y ? mint : navy, 12, j + 6, 17, j, 22, j + 6);
+      break;
+    }
+    case 'channel': {
+      water(54);
+      panel(17, 18, 6, 37, wood);
+      panel(56, 37, 6, 18, wood);
+      for (const [dy, c] of [
+        [0, ink],
+        [-2, wood],
+        [-5, sand],
+        [-7, blue],
+        [-10, sky],
+      ] as const)
+        line(11, 23 + dy, 74, 53 + dy, c, 4);
+      for (let i = 0; i < 4; i++) {
+        const f = ((on ? t * 2 : 0) + i / 4) % 1;
+        line(11 + f * 60, 13 + f * 29, 16 + f * 60, 15 + f * 29, w, 2);
+      }
+      drop(12, 6);
+      box(75, 44, 3, 12, ice);
+      star(79, 52 + b);
+      break;
+    }
+    case 'buoy': {
+      const y = 28 + b;
+      box(8, 31, 80, 31, navy);
+      for (let j = 0; j < 12; j++) box(8 + 7 * j, 57 + (j % 4), 6, 3, metal);
+      panel(39, 55, 18, 7, steel);
+      line(48, 54, 48, y, ice);
+      water(27);
+      oval(48, y, 16, 7, wine);
+      oval(48, y - 2, 16, 5, red);
+      oval(48, y - 4, 14, 3, honey);
+      panel(43, y - 14, 10, 11, red, wine);
+      box(43, y - 9, 10, 3, w);
+      ball(48, y - 17, 4, gold, red);
+      if (pulse > 0.5) star(48, y - 17, w, 6);
+      fish(68 + b, 45);
+      break;
+    }
+    case 'spring': {
+      water(47);
+      for (const [x, y] of [
+        [22, 46],
+        [47, 48],
+        [67, 47],
+      ]) {
+        oval(x, y + b, 9, 5, sand);
+        oval(x, y + b - 2, 9, 4, gold);
+        ball(x + 5, y - 8 + b, 5, gold, wood);
+        box(x + 6, y - 9 + b, 2, 2, ink);
+        box(x + 9, y - 7 + b, 4, 2, red);
+        box(x - 6, y - 2 + b, 6, 2, honey);
+      }
+      panel(28, 5, 9, 27, ice);
+      box(31, 22 - u, 3, 10 + u, red);
+      ball(32, 32, 5, red, wine);
+      for (let i = 0; i < 5; i++) box(35, 9 + 4 * i, 3, 1, navy);
+      for (let i = 0; i < 3; i++) line(50 + i * 10, 29 - u, 53 + i * 10 + b, 20 - u, ice, 2);
+      break;
+    }
+    case 'umbrella': {
+      for (let i = 0; i < 9; i++) {
+        const y = (i * 17 + R(90 * t)) % 48,
+          x = 10 + i * 10;
+        if (y < 9 || i === 0 || i === 8) line(x, y, x - 2, y + 5, sky, 2);
+      }
+      box(46, 9, 4, 47, wood);
+      box(47, 10, 1, 46, honey);
+      line(47, 55, 42, 60, gold, 3);
+      line(42, 60, 36, 56, gold, 3);
+      box(36, 51, 3, 6, gold);
+      oval(48, 32, 31, 22, wine);
+      oval(48, 30, 30, 20, rose);
+      oval(48, 30, 15, 20, red);
+      box(16, 33, 64, 22, '#101a3a');
+      box(46, 33, 4, 22, wood);
+      box(47, 33, 1, 22, honey);
+      for (const x of [26, 48, 70]) oval(x, 32, 10, 4, x === 48 ? red : rose);
+      ball(48, 9, 3, gold, wood);
+      for (const k of [-1, 1]) drop(48 + k * (6 + R(27 * t)), 7 + R(33 * t * t));
+      break;
+    }
+    case 'volcano': {
+      oval(47, 56, 40, 6, berry);
+      poly(metal, 8, 56, 39, 15, 58, 15, 86, 56);
+      poly(navy, 16, 57, 41, 19, 36, 43, 59, 31, 77, 57);
+      oval(48, 16, 12, 4, wine);
+      oval(48, 15, 10, 3, gold);
+      for (let j = 0; j < 3; j++) {
+        const x = 39 + j * 8,
+          end = x + (j - 1) * 14;
+        const c = on && t > 0.6 ? ink : red;
+        line(x, 16, end, 35, c, 5);
+        line(end, 35, end + 6, 46, c, 4);
+        if (c === red) line(x, 16, end, 35, gold, 2);
+        ball(end + 4, 49, 5, c === red ? sand : metal, ink);
+      }
+      for (let i = 0; i < 3; i++) oval(42 + i * 7 + b, 10 - u + (i % 2) * 3, 5, 3, steel);
+      break;
+    }
+    case 'ice': {
+      const y = 24 + b;
+      box(7, 25, 82, 38, navy);
+      poly(w, 25, y, 41, y - 17, 53, y - 7, 60, y - 10, 72, y);
+      poly(ice, 35, y, 41, y - 17, 53, y - 7, 43, y - 9, 48, y);
+      poly(on ? sky : blue, 18, y, 78, y, 68, y + 23, 40, y + 35, 26, y + 26);
+      poly(on ? ice : sea, 18, y, 33, y, 45, y + 13, 41, y + 31, 26, y + 26);
+      poly(blue, 46, y + 14, 71, y + 4, 60, y + 22, 42, y + 31);
+      line(6, y, 89, y, w, 2);
+      fish(76 + b, 51);
+      break;
+    }
+    case 'sub': {
+      const y = 27 + u;
+      water(9);
+      fish(77, 57 - b);
+      if (on) poly(honey, 68, y, 90, y - 9, 90, y + 8);
+      panel(37, y - 19, 15, 10, sand);
+      box(42, y - 23, 10, 4, steel);
+      poly(red, 24, y, 9, y - 11, 9, y + 11);
+      oval(44, y, 27, 13, wood);
+      oval(44, y - 2, 26, 12, gold);
+      box(25, y + 6, 37, 3, red);
+      ball(54, y - 2, 8, sky, blue);
+      ball(34, y - 2, 5, sky, blue);
+      for (let j = 0; j < 3; j++) ball(10 + j * 4, y - 14 - j * 4, 2, sky);
+      break;
+    }
+    case 'light': {
+      water(52);
+      poly(metal, 8, 54, 23, 38, 35, 40, 48, 54);
+      poly(w, 15, 47, 21, 17, 30, 17, 36, 47);
+      for (let k = 0; k < 2; k++) box(19 - k * 2, 24 + k * 12, 13 + k * 4, 6, red);
+      panel(18, 10, 15, 10, gold);
+      poly(red, 15, 10, 25, 3, 36, 10);
+      poly(honey, 31, 14, 89, 7 + u * 2, 89, 17 + u * 2, 31, 17);
+      star(26, 15, w);
+      poly(red, 56, 48 + b, 86, 48 + b, 80, 54 + b, 61, 54 + b);
+      poly(ice, 67, 31 + b, 67, 46 + b, 82, 46 + b);
+      line(66, 29 + b, 66, 48 + b, wood, 2);
+      break;
+    }
+    case 'night': {
+      for (const x of [49, 80]) {
+        box(x, 37, 5, 20, wood);
+        poly(jade, x - 12, 44, x + 2, 13, x + 16, 44);
+      }
+      if (on) poly(honey, 35, 31, 88, 12 + b, 88, 57 + b, 35, 39);
+      panel(8, 30, 22, 11, sky);
+      panel(20, 26, 5, 4, red);
+      panel(28, 24, 10, 23, gold, wood);
+      box(36, 26, 3, 18, w);
+      const c = on ? w : steel;
+      oval(65, 45, 8, 9, c);
+      for (const x of [61, 69]) {
+        oval(x, 24 + b, 3, 9, c);
+        oval(x, 23 + b, 1, 6, rose);
+      }
+      oval(65, 35 + b, 10, 8, c);
+      box(60, 34 + b, 2, 3, ink);
+      box(68, 34 + b, 2, 3, ink);
+      box(64, 37 + b, 2, 2, pink);
+      break;
+    }
+    case 'orbit': {
+      for (let i = 0; i < 56; i++) box(48 + 35 * C((tau * i) / 56), 36 + 21 * S((tau * i) / 56), 2, 2, steel);
+      ray(48, 36);
+      planet(48 + 35 * C(a), 36 + 21 * S(a), 9);
+      box(48 + 35 * C(a) + 6 * S(4 * a), 38 + 21 * S(a), 2, 2, ice);
+      star(15, 12);
+      star(76, 58);
+      break;
+    }
+    case 'drop': {
+      base();
+      panel(38, 6, 20, 49, steel);
+      for (let i = 0; i < 9; i++) box(44, i * 5 + 9, 8, 3, i > 5 ? mint : navy);
+      const y = 14 + R((31 * (1 - C(Math.min(1, t * 1.65) * PI))) / 2);
+      for (const x of [29, 46, 63]) {
+        panel(x - 6, y - 3, 14, 13, red, wine);
+        ball(x + 1, y - 4, 5, gold, wood);
+        box(x - 3, y + 3, 9, 3, honey);
+      }
+      if (y > 40) for (const x of [19, 78]) star(x, y + 4, mint);
+      break;
+    }
     case 'boat':
     case 'sail': {
       water();

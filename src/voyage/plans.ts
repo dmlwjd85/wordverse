@@ -1,4 +1,5 @@
 // 설계도는 글자 단위가 아니라 수업에서 실제로 만난 뜻까지 일치해야 열린다.
+import { earlyPlans, enableEarlyPlans } from './early';
 import { parts } from './power';
 import { kits, electric, fan, reservoir, type Kit } from './kits';
 export const depthKey = '수압/물',
@@ -208,7 +209,8 @@ export const originals = [
     '정오에 시침과 분침이 만나는 모습을 관찰해 봐!',
   ),
 ];
-export const plans: Plan[] = [...originals, ...kits, electric, fan, reservoir];
+enableEarlyPlans(originals);
+export const plans: Plan[] = [...originals, ...kits, electric, fan, reservoir, ...earlyPlans];
 export const labKeys = [depthKey, sealKey, ...Object.keys(parts)];
 export function readWorkshop(raw: unknown): string[] {
   return Array.isArray(raw)
@@ -362,11 +364,13 @@ export function driftingDrawing(
   let best: Plan | undefined,
     score = -1;
   for (const p of plans) {
-    if (discovered(p, saved, stage) || (p.kit && (!p.kit.day || p.kit.day > day))) continue;
+    if (discovered(p, saved, stage) || (p.kit && !clues[p.id] && (!p.kit.day || p.kit.day > day))) continue;
+    // First-day extra blueprints are a reward for finding the materials.
+    if(earlyPlans.includes(p)&&!learned.has(p.needs[0]))continue;
     const related = near && p.needs.some((k) => k.split('/')[0].includes(near));
     const n =
       (related ? 4 : 0) +
-      (learned.has(p.kit ? p.needs[0] : clues[p.id]) ? 2 : 0) +
+      (learned.has(clues[p.id] ?? p.needs[0]) ? 2 : 0) +
       p.needs.filter((k) => knows(k, learned, saved)).length / p.needs.length;
     if (n > score) {
       score = n;

@@ -1,0 +1,113 @@
+#malbit-home .wv-plans .boat-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(270px, 1fr);
+  align-items: center;
+  gap: 16px;
+  max-width: 880px;
+  margin: 10px auto 0;
+}
+#malbit-home .boat-bay canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  box-shadow:
+    0 0 0 3px #5266ac,
+    0 5px #070d23;
+}
+#malbit-home .boat-note {
+  background: #0b2245;
+  color: #bcfff4;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.46;
+  min-height: 92px;
+  word-break: keep-all;
+  text-align: left;
+  margin-top: 8px;
+}
+#malbit-home .boat-panel {
+  display: grid;
+  gap: 10px;
+}
+#malbit-home .boat-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffd871;
+}
+#malbit-home .boat-pair,
+#malbit-home .boat-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#malbit-home .boat-slots {
+  grid-template-columns: repeat(3, 1fr);
+}
+#malbit-home .wv-plans .boat-panel button {
+  font-size: 15px;
+  padding: 6px 2px;
+  min-height: 44px;
+  margin: 0;
+}
+#malbit-home .wv-plans .boat-panel .boat-line button {
+  padding: 4px 10px;
+  font-size: 13px;
+  min-height: 32px;
+}
+#malbit-home .boat-panel .boat-label {
+  margin: 0;
+  color: #ffdf86;
+  font-size: 14px;
+  text-align: left;
+}
+#malbit-home .wv-plans .boat-panel button[aria-pressed='true'] {
+  background: #145362;
+  color: #abffea;
+  border-color: #69e9db;
+}
+#malbit-home .wv-plans .boat-panel button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 710px) and (orientation: portrait) {
+  #malbit-home .wv-plans .boat-lab {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin-top: 6px;
+  }
+  #malbit-home .boat-bay canvas {
+    max-height: 28dvh;
+    object-fit: contain;
+    background: #101938;
+  }
+  #malbit-home .boat-note {
+    font-size: 14px;
+    min-height: 74px;
+    padding: 6px 8px;
+  }
+  #malbit-home .boat-panel {
+    gap: 7px;
+  }
+  #malbit-home .wv-plans .boat-panel button {
+    font-size: 14px;
+    min-height: 40px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #malbit-home .boat-bay canvas {
+    max-height: 39dvh;
+    object-fit: contain;
+  }
+  #malbit-home .boat-note {
+    min-height: 63px;
+    font-size: 13px;
+    padding: 4px;
+  }
+  #malbit-home .boat-panel {
+    gap: 6px;
+  }
+  #malbit-home .wv-plans .boat-panel button {
+    min-height: 34px;
+    font-size: 13px;
+  }
+}

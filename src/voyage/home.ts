@@ -22,7 +22,11 @@ import { words as lessonWords } from '../words';
 import { spokenGloss } from '../lesson';
 import { cutout, frames } from './atlas';
 import { rideArts, rideOr } from './attractions';
-import { begin, games, type GameId, type Playing, type Quiz, type Result, type Table } from './games';
+import './play.css';
+import { pixelModel } from './pixelModel';
+import { story } from './story';
+import { preview } from './pace';
+import { begin, railQuestion, games, type GameId, type Playing, type Quiz, type Result, type Table } from './games';
 import { engine, lamps, newYard, paints, readYard, type Yard } from './fleet';
 import './polish.css';
 import { transfer } from './portal';
@@ -796,7 +800,10 @@ export class VoyageHome {
     colorWord(make(box, 'b'), item.text, item.ranks);
     if (item.photo !== undefined) photo(box, item.photo);
   }
+  private stopStory?:()=>void;
   private close() {
+    this.stopStory?.();
+    this.stopStory=undefined;
     if (this.sea.root.classList.contains('choosing')) {
       this.sea.root.classList.remove('choosing');
       this.card.setAttribute('aria-label', '별 소개');
@@ -1022,7 +1029,7 @@ export class VoyageHome {
     const letters: Table['letters'] = [];
     for (const [char, spots] of this.spots) for (const m of spots) letters.push({ char, meaning: m, spoken: m.spoken });
     return {
-      sea: this.sea, words, letters,
+      sea: this.sea, words, letters, level: 1,
       paint: (el, char, m) => {
         el.replaceChildren();
         el.style.setProperty('--spot', m.color);
@@ -1106,8 +1113,22 @@ export class VoyageHome {
       '오늘의 별 도전',
     );
     go.hidden = true;
-    const practice = btn(actions, 'voy-button', '연습하기', () => this.start(id), '연습하기');
+    const practice = btn(actions, 'voy-button', '연습하기', () => this.start(id, undefined, level), '연습하기');
     const back = btn(actions, 'voy-button', '다른 놀이', () => this.playground(), '다른 놀이');
+    const buttons = levels.map((label,i)=>{
+      const l=(i+1) as Level;
+      const hint=preview(id,l);
+      const b=btn(levelsBox,'voy-level',label+' · '+hint,()=>{
+        level=l;
+        buttons.forEach((other,j)=>other.setAttribute('aria-pressed',String(i===j)));
+        go.textContent=`${l}별 도전하기`;
+        go.setAttribute('aria-label',go.textContent);
+      },label);
+      make(b,'b','');
+      make(b,'small','',hint);
+      b.setAttribute('aria-pressed',String(i===0));
+      return b;
+    });
     this.choose();
     if (!wallet) {
       bank.textContent = '로그인하면 별 통장에 별을 모을 수 있어.';
@@ -1123,28 +1144,13 @@ export class VoyageHome {
           msg.textContent = '이 놀이의 다음 별 도전은 한국 시간 밤 12시에 열려.';
           return;
         }
-        const buttons = levels.map((label, i) => {
-          const l = (i + 1) as Level;
-          const goal = targets[id][i];
-          const b = btn(
-            levelsBox,
-            'voy-level',
-            `${label} · ${goal} · ${l}별`,
-            () => {
-              level = l;
-              buttons.forEach((other, j) => other.setAttribute('aria-pressed', String(j === i)));
-              go.textContent = `${l}별 도전하기`;
-              go.setAttribute('aria-label', go.textContent);
-            },
-            label,
-          );
-          make(b, 'b', '', `+${l} ★`);
-          make(b, 'small', '', goal);
-          b.setAttribute('aria-pressed', String(i === 0));
-          return b;
+        buttons.forEach((b,i)=>{
+          b.querySelector('b')!.textContent=`+${i+1} ★`;
+          b.querySelector('small')!.textContent+=' · '+targets[id][i];
+          b.setAttribute('aria-label',`${levels[i]} · ${targets[id][i]} · ${i+1}별`);
         });
         msg.textContent = '놀이마다 하루 한 번! 시작하면 기회를 써. 연습은 몇 번이든 할 수 있어.';
-        go.textContent = '1별 도전하기';
+        go.textContent = level + '별 도전하기';
         go.setAttribute('aria-label', go.textContent);
         go.hidden = false;
       })
@@ -1214,8 +1220,24 @@ export class VoyageHome {
         .catch(() => {
           bank.textContent = '통장 연결 대기 · 연습 가능';
         });
+    const book=btn(card,'voy-story','이야기 구조대',()=>{
+      this.close();
+      card.className='voy-card challenge stories';
+      this.stopStory=story(card,{back:()=>this.playground(),enabled:()=>this.deps.sound(),sound:kind=>this.sea.sounds.sound(kind)});
+      this.choose();
+      card.setAttribute('aria-label','이야기 구조대');
+    });
+    pixelModel(book,'sail',58);
+    const headline=make(book,'span','voy-game-text');
+    make(headline,'b','','이야기 구조대');
+    make(headline,'span','','뜻을 이으면 그림이 움직여! · 자유 놀이');
+    make(book,'b','','›');
+    const words = new Set(t.words.map(q=>q.word));
+    const letters = [...new Set(t.letters.map(l=>l.char))];
     for (const g of games) {
-      const open = chars >= g.letters && t.words.length >= g.words;
+      const open = chars >= g.letters && t.words.length >= g.words &&
+        (g.id!=='rail' || t.words.some(q=>railQuestion(q,words,letters))) &&
+        (g.id!=='bubble'|| t.words.some(q=>q.word.length<=3));
       const b = btn(card, 'voy-game-pick' + (open ? '' : ' locked'), g.name, () => {
         if (!open) return this.speak('별을 조금만 더 깨우면 할 수 있어!', 2.2);
         this.challenge(g.id);
@@ -1236,16 +1258,18 @@ export class VoyageHome {
     btn(actions, 'voy-button', '닫기', () => this.close(), '닫기');
     this.choose();
   }
-  private start(id: GameId, attempt?: VoyageHome['attempt']) {
+  private start(id: GameId, attempt?: VoyageHome['attempt'], practice: Level = 1) {
     this.attempt = attempt;
     this.close();
     hush();
     this.lastGame = id;
-    this.game = begin[id](this.table());
+    this.lastLevel = attempt?.cmd.level ?? practice;
+    this.game = begin[id]({ ...this.table(), level: this.lastLevel });
     const bar = this.sea.root.querySelector<HTMLElement>('.voy-game small');
     if (bar)
       bar.dataset.quest = attempt ? '★ ' + attempt.cmd.level + '  ' + targets[id][attempt.cmd.level - 1] : '연습';
   }
+  private lastLevel: Level = 1;
   private lastGame: GameId = 'race';
   private scored(r: Result) {
     this.game = undefined;
@@ -1291,7 +1315,7 @@ export class VoyageHome {
       }
     }
     const actions = make(card, 'div', 'voy-actions');
-    btn(actions, 'voy-button main', '한 번 더 연습', () => this.start(this.lastGame), '한 번 더 연습');
+    btn(actions, 'voy-button main', '한 번 더 연습', () => this.start(this.lastGame, undefined, this.lastLevel), '한 번 더 연습');
     if (!attempt && this.challengeWallet)
       btn(actions, 'voy-button', '별 도전 확인', () => this.challenge(this.lastGame), '별 도전 확인');
     btn(actions, 'voy-button', '다른 놀이 고르기', () => this.playground(), '다른 놀이');

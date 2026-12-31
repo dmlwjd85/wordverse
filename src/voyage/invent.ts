@@ -54,7 +54,7 @@ export function catalog(
   );
   if (filters.mode === '전체' && !filters.tier) {
     const available = unlocked.filter(possible);
-    const pick = available[0];
+    const pick = available.find(p => p === train || p.id === 'boat') ?? available[0];
     const lab = !built(train) && [depthKey, sealKey].find(k => !knows(k, learned, bag));
     if (pick || lab) {
       const target = pick ?? train;
@@ -179,6 +179,7 @@ export function buildChallenge(
   back: () => void,
   open: Open,
   partner: () => Plan | undefined,
+  boat: () => void,
   mix: () => void,
   fair: () => void,
 ) {
@@ -197,10 +198,11 @@ export function buildChallenge(
       'bp-main',
       kit.action,
       () => {
+        if (p.id === 'boat') return boat();
         runModel(canvas, p.id);
         playSound('turn');
       },
-      kit.action + '  ↻',
+      kit.action + (p.id === 'boat' ? '  ›' : '  ↻'),
     );
     if (['dam', 'park'].includes(p.id)) parkButton(panel, fair);
     if (p.id === 'reservoir') btn(panel, 'kit-next', '저수지로 가기', fair, '직접 물길 열기 ›');

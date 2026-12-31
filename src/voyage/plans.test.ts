@@ -18,6 +18,7 @@ import {
   level,
   fieldOf,
 } from './plans';
+import { kits } from './kits';
 import glossary from '../glossary.json';
 const days = (n: number) => earnedFrom({ ...readLog(null), steps: Array(n).fill(6) }).learned;
 
@@ -124,8 +125,8 @@ it('동시에 주운 도면은 중복 없이 합치고 수집, 실험, 잔액은
 });
 
 it('40가지 새 조립품은 학습표의 실제 뜻과 일치하며 단계별 열 가지다', () => {
-  const made = plans.filter((p) => !!p.kit?.day && !['ev', 'fan', 'reservoir'].includes(p.id));
-  expect(plans.length).toBe(71);
+  const made = kits.filter((p) => !!p.kit?.day);
+  expect(plans.length).toBe(75);
   expect(new Set(plans.map((p) => p.id)).size).toBe(plans.length);
   expect(new Set(plans.map((p) => p.title)).size).toBe(plans.length);
   expect(new Set(made.map((p) => p.kit!.day)).size).toBe(40);
@@ -226,4 +227,13 @@ it('suggests a possible partner without bypassing the day, ingredient or discove
   expect(nextPartner(boat, days(28), [...bag, 'card:leaf'], 28)).toBeUndefined();
   expect(nextPartner(boat, new Set(leaf.needs), [...bag, 'found:lily'], 28)).toBeUndefined();
   expect(bag).toEqual(['card:boat']);
+});
+it('초반 열세 가지는 실제 수업에서 얻는 재료와 실험으로 조립할 수 있다', () => {
+ for(const id of 'vest lift channel buoy spring umbrella volcano ice sub light night orbit drop'.split(' ')){
+  const plan=plans.find(p=>p.id===id)!;
+  const d=plan.kit!.day;
+  expect(d).toBeLessThanOrEqual(17);
+  expect(canMake(plan,days(d),labKeys,d),id+' '+plan.needs.filter(n=>!days(d).has(n)).join(' ')).toBe(true);
+  expect(canMake(plan,days(365),labKeys,d-1)).toBe(false);
+ }
 });
