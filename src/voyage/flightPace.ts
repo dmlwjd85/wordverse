@@ -46,3 +46,9 @@ export function rasterSize(width: number, height: number, scale: number) {
   const ratio = Math.min(scale, Math.sqrt(3600000 / (width * height)));
   return [Math.max(1, Math.round(width * ratio)), Math.max(1, Math.round(height * ratio))];
 }
+
+/** Viewport pixels differ from game CSS pixels on short landscape screens.
+ * Coordinate conversion must not depend on the adaptive drawing buffer. */
+export function toMap(x: number, y: number, box: { width: number; height: number }, dots: number[]) {
+  return [(x * dots[0]) / Math.max(1, box.width), (y * dots[1]) / Math.max(1, box.height)];
+}

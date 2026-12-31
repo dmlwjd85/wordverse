@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FlightPace, rasterSize } from './flightPace';
+import { FlightPace, rasterSize, toMap } from './flightPace';
 import { Batch, type Eye } from './screen';
 import { contactFraction } from './steer';
 
@@ -26,6 +26,11 @@ describe('나의 우주 · 비행 지연', () => {
     const [w, h] = rasterSize(7680, 4320, 1);
     expect(w * h).toBeLessThanOrEqual(3604000);
     expect(w / h).toBeCloseTo(16 / 9, 2);
+  });
+  it('maps a finger on the same planet at landscape zoom and full size', () => {
+    const dots = [2338, 1080];
+    expect(toMap(422, 195, { width: 844, height: 390 }, dots)).toEqual([1169, 540]);
+    expect(toMap(584.5, 270, { width: 1169, height: 540 }, dots)).toEqual([1169, 540]);
   });
   it('rejects only offscreen billboards, including after turning the camera', () => {
     const eye: Eye = { pos: [0, 0, 0], right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, -1], fov: Math.PI / 2 };

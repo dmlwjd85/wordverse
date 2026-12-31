@@ -1,5 +1,5 @@
 import { FlightMeter } from './flightMeter';
-import { FlightPace } from './flightPace';
+import { FlightPace, toMap } from './flightPace';
 import { Wheels } from './wheels';
 import { ContactLog } from './impact';
 import { ImpactVoices } from './impactVoice';
@@ -199,6 +199,7 @@ export class Voyage {
   private time = 0;
   private running = false;
   private dotSize = 1;
+  private displayScale = 1;
   private scene = 0;
   private readonly touch = matchMedia('(pointer: coarse)').matches;
   private readonly meter?: FlightMeter;
@@ -724,7 +725,7 @@ export class Voyage {
       return;
     }
     const k = 1 / this.dotSize;
-    const px = x * k, py = y * k;
+    const [px, py] = toMap(x, y, box, this.screen.dots);
     const reach = 24 * k;
     if (this.play?.tap?.(px, py)) return;
     if (this.friends.tap(px, py, reach)) return;
@@ -849,8 +850,9 @@ export class Voyage {
     // Twice the samples in each dimension. Input and labels stay in CSS pixels.
     const dotSize = Math.max(2, Math.round(Math.min(h, w * 1.1) / 420)) / 4;
     this.dotSize = dotSize;
+    this.displayScale = clamp(this.root.getBoundingClientRect().height / h, 0.5, 1);
     this.baseFov = this.wide ? 0.98 : 1.2;
-    this.screen.resize(Math.ceil(w / dotSize), Math.ceil(h / dotSize), this.pace.scale);
+    this.screen.resize(Math.ceil(w / dotSize), Math.ceil(h / dotSize), this.pace.scale * this.displayScale);
     this.canvas.style.width = this.screen.dots[0] * dotSize + 'px';
     this.canvas.style.height = this.screen.dots[1] * dotSize + 'px';
     this.root.classList.toggle('tall', !this.wide);
@@ -972,7 +974,7 @@ export class Voyage {
       }
     }
     this.berth = nearest;
-    this.parking.hidden = !nearest;
+    if (this.parking.hidden !== !nearest) this.parking.hidden = !nearest;
     if (nearest) {
       const text = nearest.char + ' 행성 · 주차하기';
       if (this.parking.textContent !== text) this.parking.textContent = text;
@@ -1411,7 +1413,7 @@ export class Voyage {
     if (this.mode === 'trip') this.paintRings();
     this.paintBits(dt);
     this.paintBoat();
-    this.screen.resize(this.screen.dots[0], this.screen.dots[1], this.pace.scale);
+    this.screen.resize(this.screen.dots[0], this.screen.dots[1], this.pace.scale * this.displayScale);
     this.screen.render(e, t, this.scenery, plus([0, 0, 0], this.craft.vel, clamp(size(this.craft.vel) / 420, 0, 0.1) * (1 + this.wind * 1.4)));
     this.pad.gauge(this.spark, this.kick > 0);
     this.spotlight();
@@ -1719,8 +1721,8 @@ export class Voyage {
       // 도트 글꼴이 깨지지 않도록 크기를 열두 점 단위로 맞춘다.
       const font = size12 + 'px';
       if (el.style.fontSize !== font) el.style.fontSize = font;
-      el.hidden = false;
-      el.classList.remove('edge');
+      if (el.hidden) el.hidden = false;
+      if (el.classList.contains('edge')) el.classList.remove('edge');
       el.classList.toggle('here', here);
       el.classList.toggle('small', small);
       const y = p[1] + r * (s.meanings.length > 1 ? 0.12 : 0.2);
@@ -1773,7 +1775,7 @@ export class Voyage {
     }
     this.tagPool.forEach((el, i) => {
       const tag = list[i];
-      el.hidden = !tag;
+      if (el.hidden !== !tag) el.hidden = !tag;
       if (!tag) return;
       const m = tag.star.meanings[tag.meaning], text = m.gloss + tag.star.char;
       if (el.dataset.text !== text) {
@@ -1802,8 +1804,8 @@ export class Voyage {
       if (s.far >= 150 && live.size) break;
       const el = s.label ?? this.makeLabel(s);
       live.add(s);
-      el.hidden = false;
-      el.classList.add('edge');
+      if (el.hidden) el.hidden = false;
+      if (!el.classList.contains('edge')) el.classList.add('edge');
       el.style.fontSize = '24px';
       el.style.opacity = '1';
       this.toEdge(el, s.pos, k, w, h);
