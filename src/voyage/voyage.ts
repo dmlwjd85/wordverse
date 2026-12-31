@@ -128,6 +128,26 @@ export class Voyage {
   engine: Engine = engine(ships[0], noTune());
   ship: { front: string; back: string; hue: number; lamp: number[]; mascot?: string } = { front: 'boatF', back: 'boat', hue: 0, lamp: [1, 0.74, 0.36] };
   parked = false;
+  // Route from the crane dock. Reserved fuel for just these three flights.
+  freight?: number;
+  carry(char: string, index: number, cargo: number) {
+    if (this.mode === 'trip' || this.mode === 'ride') this.finishTrip(false);
+    this.freight = cargo;
+    this.hold = undefined;
+    this.pad.clear();
+    const star = this.stars.get(char)!;
+    this.pinned = index;
+    this.pinnedAt = this.time;
+    // Even at the right star the loading bay is on the other side.
+    const dir = this.docked === char ? facing(this.craft.yaw + 1.45, 0) : unit(minus(star.pos, this.craft.pos));
+    this.startTrip(star, { theme: star.meanings[index].theme }, this.pose(star, dir));
+  }
+  stopFreight() {
+    if (this.freight !== undefined && this.mode === 'trip') this.finishTrip(false);
+    this.freight = undefined;
+    this.parked = false;
+    this.odo = undefined;
+  }
   private odo?: Vec; // 앞 장면의 자리
   private dryAt = -99;
   private lowSaid = false;
@@ -154,9 +174,9 @@ export class Voyage {
   private last = 0;
   private time = 0;
   private running = false;
-  private dotSize = 2;
+  private dotSize = 1;
   private scene = 0;
-  private coarse = 0; // 느린 기기에서 점을 키운 만큼
+  private sparse = false; // 느린 기기에서는 먼 장식과 입자를 줄이고 해상도는 유지한다.
   private slowFor = 0;
   private glowing = 0;
   private hold?: { id: number; x: number; y: number; at: number; fly: boolean };
@@ -729,7 +749,8 @@ export class Voyage {
     if (!w || !h) return;
     this.wide = w > h * 1.05 && w >= 720;
     // 점 하나의 크기. 큰 화면에서는 점도 함께 커져 같은 도트 느낌을 지킨다.
-    const dotSize = Math.max(2, Math.round(Math.min(h, w * 1.1) / 420)) + this.coarse;
+    // Twice the samples in each dimension. Input and labels stay in CSS pixels.
+    const dotSize = Math.max(2, Math.round(Math.min(h, w * 1.1) / 420)) / 2;
     this.dotSize = dotSize;
     this.baseFov = this.wide ? 0.98 : 1.2;
     this.screen.resize(Math.ceil(w / dotSize), Math.ceil(h / dotSize));
@@ -776,15 +797,15 @@ export class Voyage {
     if (this.auto && this.mode === 'dock' && this.time > this.autoAt) this.root.dispatchEvent(new Event('voyage-next'));
     this.paint(dt);
   }
-  /** 오래된 기기에서 계속 끊기면 점을 한 단계 크게 찍어 가볍게 한다. */
+  /** 오래된 기기에서 계속 끊기면 먼 곳의 장식을 줄여 가볍게 한다. */
   private lastPace = 0;
   private pace(dt: number, now: number) {
     const real = now - this.lastPace;
     this.lastPace = now;
-    if (real > 400 || this.coarse >= 1 || !dt) return;
+    if (real > 400 || this.sparse || !dt) return;
     this.slowFor = real > 42 ? this.slowFor + real : Math.max(0, this.slowFor - real * 2);
     if (this.slowFor > 5000) {
-      this.coarse = 1;
+      this.sparse = true;
       this.refit();
     }
   }
@@ -792,7 +813,7 @@ export class Voyage {
   private burn() {
     const p = this.craft.pos, d = this.odo ? size(minus(p, this.odo)) : 0;
     this.odo = [...p];
-    if (this.play || this.mode === 'dock' || !d || d > 12) return;
+    if (this.play || this.freight !== undefined || this.mode === 'dock' || !d || d > 12) return;
     const was = this.tank;
     this.tank = Math.max(0, was - burnt(d, this.engine, this.mode === 'ride' ? 'ride' : this.kick > 0 ? 'boost' : 'fly'));
     if (Math.ceil(was * 40) !== Math.ceil(this.tank * 40) || (was > 0 && !this.tank)) this.root.dispatchEvent(new Event('voyage-fuel'));
@@ -1133,7 +1154,7 @@ export class Voyage {
 
   // ───────── 이펙트 ─────────
   bit(b: Partial<Bit> & { p: Vec; frame: number; w: number }) {
-    if (this.bits.length > 420) this.bits.shift();
+    if (this.bits.length > (this.sparse ? 168 : 420)) this.bits.shift();
     const box = boxes[b.frame];
     this.bits.push({
       v: [0, 0, 0], life: 2, age: 0, h: (b.w * box[3]) / box[2], tint: [1, 1, 1], turn: 0, spin: 0,
@@ -1225,7 +1246,7 @@ export class Voyage {
     for (let i = 0; i < 3; i++) s.shift[i] = damp(s.shift[i], shy[i] * 8, 3, dt);
     const many = s.meanings.length > 1;
     if (many) this.rotate(s, dt);
-    if (s.far > 340 || dot(gap, e.forward) < -8) return;
+    if (s.far > (this.sparse ? 230 : 340) || dot(gap, e.forward) < -8) return;
     const p = this.place(s);
     const q = Math.sin(s.jelly * 17) * s.jelly * 0.16;
     const fade = s === this.here ? 1 : clamp((s.far - 5) / 5, 0, 1);
@@ -1234,7 +1255,7 @@ export class Voyage {
       const breath = 1 + Math.sin(t * 1.3 + s.seed * 20) * 0.025;
       const h = 6.6 * breath * (1 - q), w = ((6.6 * box[2]) / box[3]) * (1 + q);
       solid.add(...p, Math.sin(t * 0.6 + s.seed * 9) * 0.06, w, h, f, 0, 0.62, 0.66, 0.86, fade);
-      if (s.far < 95) {
+      if (s.far < (this.sparse ? 56 : 95)) {
         const u = (t * 0.42 + s.seed) % 1;
         for (const k of [u, (u + 0.5) % 1]) {
           const z = plus(plus(p, e.right, 2.6 + k * 1.8 + Math.sin(k * 9) * 0.3), e.up, 2.2 + k * 3.4);
@@ -1417,6 +1438,20 @@ export class Voyage {
     const squash = Math.sin(b.hop * 12) * b.hop * 0.12;
     const lean = (cart ? 0 : Math.sin(t * 1.3) * 0.045) - clamp(turn, -1, 1) * (cart ? 0.09 : 0.14) + b.spin * b.spin * tau * 2;
     solid.add(...b.pos, lean, w * (1 + squash), h * (1 - squash), frame(name), (cart ? 0 : 6) + (flip ? 10 : 0), 1, 1, 1, 1, cart ? 0 : own.hue);
+    if (this.freight && !dock && !cart) {
+      // Pods bob on opposite tethers, in the ship's own frame of reference.
+      for (let i = 0; i < this.freight; i++) {
+        const side = (i ? 1 : -1) * (w * 0.48 + 0.72);
+        const lift = -h * 0.18 + Math.sin(t * 4 + i * 1.9) * 0.09;
+        const pod = plus(plus(b.pos, e.right, side), e.up, lift);
+        for (let j = 1; j < 8; j++) {
+          const cord = plus(plus(b.pos, e.right, side*j/8), e.up, lift - Math.sin(j * Math.PI / 8) * 0.12);
+          solid.add(...cord,0,0.09,0.09,frame('dot'),0,1,0.87,0.5,1);
+        }
+        solid.add(...pod, lean, 0.95, 1.04, frame(i ? 'a_chest' : 'r_crystal'), 0, 1, 1, 1, 1);
+        glow.add(...pod, 0, 2.2, 2.2, 0, 1, 0.4, 0.95, 1, 0.5);
+      }
+    }
     if (own.mascot && frames[own.mascot] && this.library.has(own.mascot)) {
       // 도감에서 고른 마스코트가 배 옆에서 통통거린다.
       const m = frames[own.mascot], long = h * 0.4, k = long / Math.max(m[2], m[3]), jump = Math.abs(Math.sin(t * 2.6)) * h * 0.05;
@@ -1449,8 +1484,9 @@ export class Voyage {
       .filter((s) => s.meanings.length && s.far < 190)
       .map((s) => ({ s, p: this.at(this.place(s)) }))
       .filter(({ p, s }) => p[2] > 5 && p[0] > -10 && p[0] < w + 10 && p[1] > -10 && p[1] < h + 10 && (s === this.here || s.far > 9))
-      .sort((a, b) => a.p[2] - b.p[2]);
+      .sort((a, b) => Number(b.s === this.here) - Number(a.s === this.here) || a.p[2] - b.p[2]);
     const taken: { x: number; y: number; r: number }[] = [];
+    const labels: { x: number; y: number; w: number; h: number }[] = [];
     // 고래나 거북 뒤로 지나가는 별은 글자도 함께 가려진다.
     const covers = this.friends.shapes();
     // 별 옆으로 나온 놀이기구 뒤의 별 글자도 가려진다.
@@ -1461,25 +1497,33 @@ export class Voyage {
       if (live.size >= 26) break;
       const r = (this.scale(p[2]) * radius) | 0;
       const here = s === this.here && this.mode === 'dock';
-      if (r < 6 && !here) continue;
+      if (r * k < 12 && !here) continue;
+      // Reserve the ink and the gloss in screen space, independent of buffer scale.
+      const size12 = clamp(Math.round(r * k * 1.05 / 12), 2, 8) * 12;
+      const small = !here && r * k < 21;
+      const gloss = s.meanings[Math.max(0, s.face)]?.gloss ?? '';
+      const gx = Math.round(p[0] * k), gy = Math.round((p[1] + r * (s.meanings.length > 1 ? 0.12 : 0.2)) * k);
+      const em = clamp(Math.round(size12 * 0.36), 15, 24);
+      const box = {x: gx, y: gy, w: Math.max(size12, small ? 0 : gloss.length * em) / 2 + 7, h: (size12 + (small ? 0 : em + 10)) / 2 + 5};
+      if (!here && (gy < (this.wide ? 84 : 119) + box.h || labels.some(b => Math.abs(b.x-gx) < b.w + box.w && Math.abs(b.y-gy) < b.h + box.h))) continue;
       // 앞에 있는 별과 그 위의 집, 나무에 가린 별은 글자도 숨긴다.
       if (this.leg && this.legShown > 0.5 && this.leg.hides(this.eye.pos, s.pos)) continue;
-      if (covers.some((o) => o.z < p[2] && Math.abs(o.x - p[0]) < o.w && Math.abs(o.y - p[1]) < o.h)) continue;
-      if (taken.some((o) => {
+      if (!here && covers.some((o) => o.z < p[2] && Math.abs(o.x - p[0]) < o.w && Math.abs(o.y - p[1]) < o.h)) continue;
+      if (!here && taken.some((o) => {
         const dx = p[0] - o.x, dy = p[1] - o.y;
         return Math.hypot(dx, dy) < o.r + r * 0.4 + 3 || (Math.abs(dx) < o.r * 0.9 && dy < 0 && dy > -o.r * 2.1);
       })) continue;
+      labels.push(box);
       taken.push({ x: p[0], y: p[1], r });
       live.add(s);
       const el = s.label ?? this.makeLabel(s);
       // 도트 글꼴이 깨지지 않도록 크기를 열두 점 단위로 맞춘다.
-      const size12 = clamp(Math.round((r * k * 1.05) / 12), 1, 8) * 12;
-      const font = Math.max(size12, 18) + 'px';
+      const font = size12 + 'px';
       if (el.style.fontSize !== font) el.style.fontSize = font;
       el.hidden = false;
       el.classList.remove('edge');
       el.classList.toggle('here', here);
-      el.classList.toggle('small', size12 < 24);
+      el.classList.toggle('small', small);
       const y = p[1] + r * (s.meanings.length > 1 ? 0.12 : 0.2);
       el.style.transform = `translate3d(${Math.round(p[0] * k)}px,${Math.round(y * k)}px,0) translate(-50%,-50%)`;
       el.style.opacity = String(clamp((200 - s.far) / 60, 0.25, 1));

@@ -47,12 +47,17 @@
     2px -2px #150f38, -2px -2px #150f38, 0 4px #150f38;
 }
 #malbit-home .voy-star span {
-  font-size: clamp(12px, 0.36em, 24px);
+  font-size: clamp(15px, 0.36em, 24px);
+  line-height: 1.28;
+  background: #0c1235e6;
+  padding: 1px 6px 3px;
+  white-space: nowrap;
   color: #fff;
   text-shadow: var(--ink);
   margin-top: 4px;
 }
 #malbit-home .voy-star.small span { display: none; }
+#malbit-home .voy-star.small b { text-shadow: 1px 1px #110b34, -1px 1px #110b34, 1px -1px #110b34, -1px -1px #110b34, 0 2px #110b34; }
 #malbit-home .voy-star.here span { font-size: 24px; margin-top: 6px; }
 
 /* 화면 밖 별의 방향 */

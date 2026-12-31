@@ -1,0 +1,411 @@
+/* The project uses the game's frame, palette and pixel font at native text resolution. */
+#malbit-home .voy .voy-hud .voy-subsea:not([hidden]) {
+  color: #fff4bb;
+  background: linear-gradient(#21416c, #1e255b);
+  box-shadow:
+    2px 0 #f8ca71,
+    -2px 0 #f8ca71,
+    0 2px #f8ca71,
+    0 -2px #f8ca71,
+    0 3px 10px #03072188;
+}
+#malbit-home .voy .voy-hud .voy-subsea.built {
+  color: #82f6dd;
+}
+#malbit-home .voy.tall .voy-hud .voy-subsea {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 51px;
+  font-size: 12px;
+}
+#malbit-home .voy .voy-hud .voy-subsea[hidden] {
+  display: none;
+}
+#malbit-home .voy.tall:has(.voy-card:not([hidden])) .voy-fresh {
+  display: none;
+}
+#malbit-home .voy.hauling > :not(dialog, .voy-space),
+#malbit-home .wvworld:has(.voy.hauling) > :not(.voy) {
+  visibility: hidden;
+}
+#malbit-home .voy dialog.subsea {
+  color: #f5faff;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: #080d28;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  overflow: hidden;
+  user-select: none;
+  touch-action: manipulation;
+  cursor: default;
+  text-align: center;
+}
+#malbit-home .subsea::backdrop {
+  background: transparent;
+}
+#malbit-home .voy dialog.subsea[data-scene='flight'] {
+  background: transparent;
+}
+#malbit-home .subsea[data-scene='flight'] .ss-art {
+  visibility: hidden;
+}
+#malbit-home .subsea .ss-art {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#malbit-home .subsea .ss-header {
+  position: absolute;
+  display: flex;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 32px), 800px);
+  min-height: 48px;
+  align-items: center;
+  gap: 16px;
+  font-size: 16px;
+  background: #0b1235eb;
+  box-shadow:
+    0 -2px #7587c6,
+    0 2px #425791,
+    2px 0 #425791,
+    -2px 0 #7587c6,
+    0 6px 0 #03081b42;
+  padding: 5px 8px 5px 16px;
+}
+#malbit-home .ss-brand {
+  margin-right: auto;
+  color: #ffe8a0;
+  white-space: nowrap;
+}
+#malbit-home .ss-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: #ced6e9;
+  font-size: 14px;
+}
+#malbit-home .ss-item b {
+  font-size: 22px;
+}
+#malbit-home .ss-item:nth-child(2) b {
+  color: var(--water);
+}
+#malbit-home .ss-item:nth-child(3) b {
+  color: var(--inside);
+}
+#malbit-home .ss-item:after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 2px solid #838db2;
+}
+#malbit-home .ss-item.packed:after {
+  width: 10px;
+  height: 5px;
+  transform: translateY(-2px) rotate(-45deg);
+  border: solid #81ffd2;
+  border-width: 0 0 3px 3px;
+}
+#malbit-home .ss-item.packed {
+  color: #94ffe3;
+}
+#malbit-home .ss-banner {
+  position: absolute;
+  left: 50%;
+  top: max(84px, 14%);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96%;
+  pointer-events: none;
+}
+#malbit-home .ss-title {
+  font: inherit;
+  font-size: clamp(29px, min(8vw, 6.5vh), 52px);
+  margin: 8px 0 0;
+  padding: 0;
+  color: white;
+  text-shadow:
+    2px 0 #0c1336,
+    -2px 0 #0c1336,
+    0 -2px #0c1336,
+    0 3px #0c1336,
+    0 5px #252053,
+    0 7px 14px #030525ee;
+  line-height: 1.35;
+}
+#malbit-home .ss-step {
+  display: inline-block;
+  padding: 6px 14px;
+  background: #091b43eb;
+  box-shadow: 0 0 0 2px #8fc5ed96;
+  color: #ffecaa;
+  font-size: clamp(13px, 2.2vh, 17px);
+}
+#malbit-home .ss-base {
+  position: absolute;
+  bottom: max(6%, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(94%, 650px);
+}
+#malbit-home .ss-hint {
+  padding: 10px 18px;
+  word-break: keep-all;
+  background: #080e30e0;
+  color: #fbfcff;
+  font-size: clamp(16px, 2.4vh, 20px);
+  line-height: 1.55;
+  box-shadow: 0 0 0 2px #758fd780;
+}
+#malbit-home .ss-actions {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  max-width: 100%;
+}
+#malbit-home .subsea button {
+  background: #222b60;
+  box-shadow:
+    2px 0 #99aeff,
+    -2px 0 #99aeff,
+    0 -2px #99aeff,
+    0 4px #445697,
+    0 7px #0a0e31;
+  min-height: 52px;
+  min-width: 64px;
+  justify-content: center;
+  align-items: center;
+  padding: 0 clamp(12px, 3vw, 26px);
+  color: white;
+  white-space: nowrap;
+  font: inherit;
+  font-size: clamp(16px, 2.6vh, 21px);
+  letter-spacing: 0;
+}
+#malbit-home .subsea button.ss-go {
+  background: #ffcf57;
+  color: #22183e;
+  box-shadow:
+    inset 0 4px #ffe785,
+    2px 0 #fff2b0,
+    -2px 0 #fff2b0,
+    0 -2px #fff2b0,
+    0 4px #c57026,
+    0 7px #150d32;
+}
+#malbit-home .subsea button.ss-exit {
+  min-width: 48px;
+  min-height: 36px;
+  font-size: 14px;
+  padding: 0 10px;
+  box-shadow: inset 0 0 0 2px #7385c5;
+}
+#malbit-home .subsea button:active {
+  transform: translateY(3px);
+}
+#malbit-home .subsea button:focus-visible {
+  outline: 3px solid #80ffda;
+  outline-offset: 6px;
+}
+#malbit-home .subsea .ss-progress {
+  display: none;
+  height: 8px;
+  background: #121c4e;
+  box-shadow: 0 0 0 2px #a2c4ff;
+  width: min(80%, 320px);
+}
+#malbit-home .subsea:is([data-scene='build'], [data-scene='load'], [data-scene='ride']) .ss-progress {
+  display: block;
+}
+#malbit-home .ss-progress i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #41efca, #ffed94);
+}
+#malbit-home .ss-actions:empty {
+  display: none;
+}
+@media (max-width: 560px) {
+  #malbit-home .subsea .ss-header {
+    font-size: 14px;
+    padding: 4px 6px 4px 9px;
+    gap: 10px;
+  }
+  #malbit-home .ss-item {
+    gap: 3px;
+    font-size: 12px;
+  }
+  #malbit-home .ss-item b {
+    font-size: 17px;
+  }
+  #malbit-home .ss-brand {
+    font-size: 13px;
+  }
+  #malbit-home .subsea button {
+    min-height: 48px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) {
+  #malbit-home .ss-brand {
+    display: none;
+  }
+  #malbit-home .subsea button.ss-exit {
+    margin-left: auto;
+  }
+  #malbit-home .ss-actions {
+    gap: 10px;
+  }
+  #malbit-home .subsea button {
+    font-size: 14px;
+    padding: 0 9px;
+  }
+}
+@media (max-height: 685px) {
+  #malbit-home .voy.tall .voy-hud .voy-subsea {
+    min-height: 38px;
+  }
+  #malbit-home .voy.tall .voy-subsea i {
+    display: none;
+  }
+  #malbit-home .voy.tall .voy-hud button {
+    min-height: 36px;
+  }
+  #malbit-home .ss-base {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  #malbit-home .ss-hint {
+    font-size: 15px;
+    padding: 5px 12px;
+  }
+  #malbit-home .ss-banner {
+    top: 75px;
+  }
+  #malbit-home .ss-title {
+    margin-top: 3px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #malbit-home .ss-brand {
+    display: none;
+  }
+  #malbit-home .subsea .ss-header {
+    width: auto;
+    left: auto;
+    right: 12px;
+    transform: none;
+    top: 9px;
+    padding: 3px 6px 3px 9px;
+    min-height: 40px;
+  }
+  #malbit-home .ss-banner {
+    left: 15px;
+    top: 9px;
+    transform: none;
+    text-align: left;
+  }
+  #malbit-home .ss-step {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  #malbit-home .ss-title {
+    font-size: 21px;
+  }
+  #malbit-home .ss-base {
+    width: 96%;
+    bottom: 12px;
+    gap: 7px;
+  }
+  #malbit-home .ss-hint {
+    font-size: 13px;
+    padding: 3px 10px;
+  }
+  #malbit-home .ss-actions button {
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+  #malbit-home .subsea[data-scene='ride'] .ss-hint {
+    display: none;
+  }
+  #malbit-home .ss-progress {
+    height: 4px;
+  }
+}
+
+#malbit-home .subsea .ss-view[hidden] {
+  display: none;
+}
+#malbit-home .subsea:has(.ss-view:not([hidden])) .ss-item {
+  display: none;
+}
+#malbit-home .subsea button.ss-view {
+  font-size: 14px;
+  min-height: 36px;
+  padding: 0 13px;
+  box-shadow: inset 0 0 0 2px #4edccf;
+  color: #8affdd;
+}
+#malbit-home .subsea[data-scene='ride'] .ss-brand {
+  display: inline;
+}
+#malbit-home .subsea .ss-header .ss-view {
+  margin-left: auto;
+}
+@media (max-height: 435px) {
+  #malbit-home .subsea[data-scene='ride'] .ss-brand {
+    display: none;
+  }
+}
+@media (max-width: 640px) and (orientation: landscape) {
+  #malbit-home .ss-item span {
+    display: none;
+  }
+  #malbit-home .subsea .ss-header {
+    gap: 9px;
+  }
+}
+
+/* The surrounding learning app zooms short windows to 540px. The modal
+   already handles landscape itself and must cover the actual viewport. */
+#app:has(.subsea[open]) {
+  zoom: 1 !important;
+}
+#malbit-home .wvworld:has(.subsea[open]) {
+  height: 100dvh !important;
+}
+@media (max-height: 465px) and (orientation: landscape) {
+  #malbit-home .ss-banner {
+    top: 8px;
+  }
+  #malbit-home .ss-hint {
+    font-size: 13px;
+    padding: 2px 10px;
+  }
+  #malbit-home .subsea[data-scene='plan'] .ss-hint {
+    display: none;
+  }
+  #malbit-home .ss-actions button {
+    min-height: 38px;
+  }
+}

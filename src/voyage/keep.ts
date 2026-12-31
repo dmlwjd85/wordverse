@@ -3,6 +3,7 @@ import { onSpaceReader, spaceCloud } from '../spaceCloud';
 import { mergeBook, newBook, readBook, sameBook, writeBook, type Book } from './book';
 
 const keys = {
+  subsea: 'malbit:space-subsea:1',
   candies: 'malbit:space-candy:1',
   yard: 'malbit:space-garage:1',
   finds: 'malbit:space-finds:1',

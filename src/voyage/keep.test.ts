@@ -11,6 +11,19 @@ const book = (change: (b: Book) => void, from = newBook()) => {
   return readBook(b);
 };
 
+describe('수중 열차', () => {
+  it('옛 우주 저장은 설계도부터, 완료된 열차는 한 대만 남는다', () => {
+    expect(readBook('{"candies":31}')).toMatchObject({ subsea: 0, candies:31 });
+    for(const value of [-1, 1.5, 5, null, '4', true]) expect(readBook({subsea:value}).subsea).toBe(0);
+    for(const step of [0,1,2,3,4]) {
+      const record=book(b=>{ b.subsea=step; });
+      expect(readBook(writeBook(record,'s')).subsea).toBe(step);
+      const launched=book(b=>{b.subsea=4;});
+      expect(mergeBook(launched,newBook(),record).subsea).toBe(4);
+      expect(mergeBook(record,newBook(),launched).subsea).toBe(4);
+    }
+  });
+});
 describe('놀이 기록 합치기', () => {
   it('두 기기에서 따로 놀아도 모은 것을 잃지 않는다', () => {
     const base = book((b) => { b.candies = 100; b.finds = ['a_drop']; b.yard.fuel = 0.8; });
@@ -164,6 +177,24 @@ describe('계정에 저장하기', () => {
     await vi.advanceTimersByTimeAsync(900000);
     expect(shelf.book.candies).toBe(25);
     expect(k.get('candies')).toBe('25');
+  });
+  it('남매가 서로 다른 화물과 열차를 이어 간다', async () => {
+    const first=new Shelf(),second=new Shelf(),k=new Keep();
+    k.open(()=>{});
+    first.link('p:first');
+    await settle();
+    k.set('subsea','4',true);
+    await k.sync();
+    second.link('p:second');
+    await settle();
+    expect(k.get('subsea')).toBe('0');
+    k.set('subsea','1',true);
+    await k.sync();
+    first.link('p:first');
+    await settle();
+    expect(k.get('subsea')).toBe('4');
+    expect(second.book.subsea).toBe(1);
+    expect(first.book.subsea).toBe(4);
   });
   it('이 기기에서 놀던 것은 처음 로그인한 아이가 한 번만 이어받는다', async () => {
     a.setItem('malbit:space-candy:1', '33');

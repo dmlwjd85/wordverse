@@ -1,5 +1,6 @@
 // "나의 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
 import './voyage.css';
+import { Subsea, ports as harbors, progress as ferryStep } from './subsea';
 import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
 import { entriesFor } from '../allMeanings';
@@ -64,7 +65,7 @@ const savedTail = () => {
 /** 기존 낱말 그림을 성긴 격자와 적은 색으로 다시 찍어 도트 사진으로 만든다. */
 function photo(parent: HTMLElement, frame: number) {
   const canvas = make(parent, 'canvas', 'voy-photo') as HTMLCanvasElement;
-  const w = (canvas.width = 148), h = (canvas.height = 72);
+  const w = (canvas.width = 296), h = (canvas.height = 144);
   const image = new Image();
   image.onload = () => {
     const c = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -119,6 +120,14 @@ export class VoyageHome {
   private purse: HTMLButtonElement;
   private fresh: HTMLButtonElement;
   private drift: HTMLButtonElement;
+  private dockyard: Subsea;
+  private project: HTMLButtonElement;
+  private refreshPort() {
+    const ready = (this.now?.learned?.learned.has('수중/물') ?? true) && harbors.every(({char,root})=>this.spots.get(char)?.some(m=>m.root===root));
+    this.project.hidden = !ready;
+    this.project.classList.toggle('built', ferryStep() === 4);
+    this.project.setAttribute('aria-label', ferryStep()===4 ? '수중 열차 타기':'수중 열차 만들기');
+  }
   private arcade: HTMLButtonElement;
   private game?: Playing;
   private stops: { char: string; spot: Spot }[] = [];
@@ -169,6 +178,31 @@ export class VoyageHome {
     const hud = make(root, 'div', 'voy-hud');
     this.purse = btn(hud, 'voy-purse', '우주 수첩 열기', () => this.notebook());
     this.dock = btn(hud, 'voy-dock', '차고 열기', () => this.park('fleet'));
+    this.project = btn(hud, 'voy-subsea', '수중 열차 만들기', () => {
+      if (this.sea.play || this.garage.open || this.project.hidden || this.towing) return;
+      this.setAuto(false);
+      this.close();
+      playSound('open');
+      this.dockyard.open();
+    });
+    portrait(this.project,'a_train',28);
+    make(this.project,'span','','수중 열차');
+    this.dockyard = new Subsea(this.sea,{
+      meaning: i => {
+        const {char,root} = harbors[i];
+        const list = this.spots.get(char) ?? [], index = list.findIndex(m=>m.root===root);
+        return {index, color: list[index]?.color ?? '#ffb852'};
+      },
+      leave: () => {
+        this.refreshPort();
+        if (this.sea.docked) {
+          this.focus = this.sea.docked;
+          this.index = Math.max(0,this.sea.here?.face ?? 0);
+          this.showMeaning(this.index,true);
+        }
+        this.project.focus({preventScroll:true});
+      }
+    });
     this.fresh = btn(hud, 'voy-fresh', '아직 가 보지 않은 별로 가기', () => this.nearestFresh());
     this.drift = btn(hud, 'voy-drift', '별자리 열차 타기', () => this.setAuto(!this.sea.auto));
     this.arcade = btn(hud, 'voy-arcade', '미니게임 고르기', () => this.playground());
@@ -271,12 +305,14 @@ export class VoyageHome {
   update(now: Now) {
     const wanted = this.wanted;
     this.wanted = false;
+    if (this.dockyard.active) return;
     this.now = now;
-    const stamp = now.learned ? [...now.learned.stars].map((s) => s.id).join() : 'all' + dictionaryEntries().length;
+    const stamp = now.learned ? [...now.learned.stars].map((s) => s.id).join() + '/' + now.learned.rows.size : 'all' + dictionaryEntries().length;
     if (stamp !== this.stamp) {
       this.stamp = stamp;
       this.build(now);
     }
+    this.refreshPort();
     this.sea.show();
     this.sea.refit();
     this.gauge();
@@ -345,6 +381,7 @@ export class VoyageHome {
     if (this.sea.docked === char) this.arrived(char, false);
   }
   hide() {
+    this.dockyard.stop(false);
     this.game?.stop();
     this.game = undefined;
     this.garage.hide();
@@ -409,6 +446,11 @@ export class VoyageHome {
 
   // ───────── 별에 머물기 ─────────
   private arrived(char: string, first: boolean) {
+    if (this.dockyard.landed(char)) {
+      this.focus = char;
+      this.freshCount();
+      return;
+    }
     this.caption.hidden = true;
     this.freshCount();
     this.focus = char;
@@ -743,6 +785,8 @@ export class VoyageHome {
   }
   /** 다른 기기에서 논 것이 오거나 아이가 바뀌면 그 기록으로 갈아입는다. */
   private adopt() {
+    if (this.dockyard.active) this.dockyard.stop(false);
+    this.refreshPort();
     this.sea.candies = saved();
     Object.assign(this.yard, newYard(), readYard(keep.get('yard')));
     this.sea.garden.recall();

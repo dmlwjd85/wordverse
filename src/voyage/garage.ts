@@ -31,7 +31,7 @@ export const artOf = (ship: Ship) => (ship.id === 'boat' ? { front: 'boatF', bac
 
 // ───────── 배 그림 ─────────
 const pictures = new Map<number, Promise<HTMLImageElement>>();
-const picture = (layer: number) => {
+export const picture = (layer: number) => {
   let job = pictures.get(layer);
   if (!job) {
     const image = new Image();
