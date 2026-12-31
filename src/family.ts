@@ -102,12 +102,7 @@ export function setupFamily(
     appDay = day;
     root.dispatchEvent(new Event('app-visit'));
   }
-  root.addEventListener('click', e => {
-    visit();
-    if (!document.hidden && !dialog.open && !locked && !previewing && uid && current &&
-        e.target instanceof Element && e.target.closest('button.planet-hello'))
-      root.dispatchEvent(new Event('friend-tap'));
-  }, true);
+  root.addEventListener('click', visit, true);
   root.addEventListener('keydown', visit, true);
   if (drawer) {
     let opening = false;
@@ -474,8 +469,9 @@ export function setupFamily(
     linkedStudy(pending);
     deferImport = true;
     if (!school && !mergeFrom) {
-      const planet = new URLSearchParams(location.search).has('planet');
-      history.replaceState(history.state, '', planet ? '?planet=1' : '?start=1');
+      const request = new URLSearchParams(location.search);
+      const sky = request.has('planet') || request.has('universe');
+      history.replaceState(history.state, '', request.has('album') ? '?album=1' : sky ? '?universe=1' : '?start=1');
     }
     enterProfile(child);
     if (mergeFrom) return;
@@ -514,7 +510,7 @@ export function setupFamily(
         'span',
         '',
         '푼 문제 ' + completed(book) + '개 · 별 ' + book.stars.found.length + '개' +
-          (book.week.planetV1 ? ' · 꾸민 날 ' + Object.keys(book.week.planetV1).length + '일' : ''),
+          (book.week.planetV1 ? ' · 추억 앨범 ' + Object.keys(book.week.planetV1).length + '일' : ''),
       );
     }
     make(
@@ -666,7 +662,7 @@ export function setupFamily(
         dialog,
         'p',
         'family-copy',
-        '아이의 별명과 행성을 골라 주세요. 탐험 진도와 발견한 별, 꾸민 행성을 아이별로 모아 둘게요.',
+        '아이의 별명과 프로필 그림을 골라 주세요. 탐험 진도와 발견한 별, 비행선은 아이별로 저장돼요.',
       );
     if (!school && data.access === 'master')
       action(dialog, 'quiet-family return-open', '재방문율 보기', statistics);
@@ -685,7 +681,7 @@ export function setupFamily(
         dialog,
         'p',
         'family-foot',
-        '다른 기기에서도 이 계정으로 로그인하고 같은 아이를 고르면 진도와 꾸민 행성이 이어져요.',
+        '다른 기기에서도 이 계정으로 로그인하고 같은 아이를 고르면 진도와 나의 우주가 이어져요.',
       );
     }
     if (mergeFrom)
@@ -752,7 +748,7 @@ export function setupFamily(
     if (!uid || !data) return;
     const epoch = version,
       parent = uid;
-    frame(data.parent + ' 님의 통합 계정', existing ? '내 우주 꾸미기' : '아이 우주 만들기');
+    frame(data.parent + ' 님의 통합 계정', existing ? '아이 프로필 수정' : '아이 우주 만들기');
     const pending = !existing && !deferImport ? pendingStudy() : undefined;
     if (pending) {
       const book = pending.book;
@@ -775,7 +771,7 @@ export function setupFamily(
     input.value = existing?.name ?? '';
     make(form, 'p', 'family-foot', '실명 대신 별명을 써 주세요. 1~10자로 정할 수 있어요.');
     const fieldset = make(form, 'fieldset', 'orbit-picker');
-    make(fieldset, 'legend', '', '내 행성');
+    make(fieldset, 'legend', '', '프로필 그림');
     const initial = existing?.planet ?? data.children.length % art.length;
     const radios = art.map((_, i) => {
       const label = make(fieldset, 'label');

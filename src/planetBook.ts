@@ -1,6 +1,6 @@
 import { planetSVG, portrait } from './planetArt';
 import { hundredSky, visitor } from './planetIllustrations';
-import { albumMoments, dateText, exchange, hundredPages, memories, momentPage, sameMoment, type Page } from './planetPages';
+import { albumMoments, dateText, exchange, hundredPages, memories, momentPage, savedPlaces, sameMoment, type Page } from './planetPages';
 import { albumRecord, chooseFavorite, editionRecord, favoriteRecord, paths, type Moment } from './planetReply';
 import { buddy, finishedPlanet, nameRecord, picked, planetRecord, planets, type PlanetBook } from './planetStory';
 import { canDeliver, cleanLetter, deliveredPage, familyScenes, letterLimit, parentLetter, parentPost, type Sender } from './parentLetter';
@@ -345,7 +345,7 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
         button(tools,'책 저장',()=>download(pages)).title='그림책 전체를 이 기기에 HTML 파일로 저장해요';
         button(foot,'부모님께 읽어 드리기',()=>render('read'),'read-start');
         if (onClose) {
-          el(foot,'a','','워드버스에서 추억 보기').href='/wordverse/?planet=1&album=1';
+          el(foot,'a','','비춤 어휘에서 추억 보기').href='/wordverse/?album=1';
         } else {
           if (canPick) button(foot,book.favoriteV1?'♥ 마지막 장 바꾸기':'♥ 마지막 장 고르기',()=>render('choose'),'choose-start');
           button(foot,'추억 앨범',()=>render('album'));
@@ -380,15 +380,17 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
       ()=>render('choose',0,refs[n]),'choose-start');
     if(ready) button(foot,'✦ 나의 100일 그림책',()=>render('book'),'gold');
     else el(foot,'span','','1~100일 차 탐험을 마치면 내 그림책이 완성돼.  '+book.steps.slice(0,100).filter(v=>v===6).length+' / 100');
-    if(!stamps.length) {
-      const focus=book.steps.findLastIndex(step=>step===6);
-      pages=[{book,focus:Math.max(focus,0),label:'첫 편지를 기다리며',title:'여기, 네 자리를 비워 뒀어.',
-        lines:canPick?['우리가 함께 탐험한 곳 중에서 가장 행복했던 순간을 골라 봐.']:['낱말로 행성을 꾸미고 다음 날 친구의 소식에 답장해 봐.','그날의 모습과 우리가 나눈 이야기를 이곳에 모아 둘게.']}];
+    const places = savedPlaces(book);
+    if (!stamps.length && !places.length) {
+      const focus = Math.max(0, book.steps.findLastIndex(step => step === 6));
+      pages = [{ book, focus, label: '나의 탐험 기록', title: ready ? '100일 그림책이 열렸어!' : '별을 따라온 길',
+        lines: canPick ? ['우리가 함께 탐험한 곳 중에서 가장 행복했던 순간을 골라 봐.']
+          : ['배운 글자별을 찾아 나의 우주로 떠나 봐.'] }];
       show(0);
       return;
     }
-    const select=el(tools,'select');
-    select.setAttribute('aria-label','답장 보낸 날 고르기');
+    const select = el(tools, 'select');
+    select.setAttribute('aria-label', '추억 고르기');
     const starts:number[]=[];
     pages=[];
     for(const stamp of stamps) {
@@ -399,10 +401,18 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
       if(pair.length===2) refs.push({kind:'news',stamp});
     }
     for(let i=stamps.length-1;i>=0;i--) el(select,'option','',dateText(koreaDay(stamps[i].at))).value=String(starts[i]);
-    select.onchange=()=>show(Number(select.value));
-    syncPage=()=>{select.value=String(starts.findLast(start=>start<=n));};
-    el(foot,'small','','편지 '+stamps.length+'통  ·  하루에 마지막으로 보낸 답장이 남아.');
-    show(starts.at(-1)!);
+    const lastLetter = starts.at(-1);
+    for (const place of places) {
+      const page = momentPage(place);
+      starts.push(pages.length);
+      refs.push(place);
+      pages.push(page);
+      el(select, 'option', '', page.label).value = String(pages.length - 1);
+    }
+    select.onchange = () => show(Number(select.value));
+    syncPage = () => { select.value = String(starts.findLast(start => start <= n)); };
+    el(foot, 'small', '', '편지 ' + stamps.length + '통  ·  간직한 장면 ' + places.length + '개');
+    show(lastLetter ?? starts.at(-1)!);
   }
   dialog.onkeydown=e=>{
     if(composing || mode==='letter' || e.composedPath()[0] instanceof HTMLSelectElement) return;

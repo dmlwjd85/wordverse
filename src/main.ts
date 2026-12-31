@@ -6,7 +6,7 @@ import { koreaDay, visitApp, visitLesson } from './studyVisits';
 import { mergeJourney, pauseMs, recordPoint, type Action } from './journey';
 import { transferHistory } from './transfer';
 import { recordFriendEvent } from './friendVisits';
-import { appOpen, exercise, markReplyDay, offered, sent } from './replyStats';
+import { appOpen, exercise, markReplyDay } from './replyStats';
 import { sealBook } from './planetReply';
 import { deliverFromHome } from './planetBook';
 import { deskButton, hunterTier } from './hunterDesk';
@@ -37,7 +37,6 @@ import { arrive } from './arrival';
 import { lake } from './lake';
 import { chapters, days, earnedFrom, nextMilestone, totalStars } from './expedition';
 import { mountWeek, progress, setWeekLog } from './week';
-import { planetWelcome } from './planet';
 import { lessonText, senseRef, wordRef } from './lesson';
 import { make, btn, icon, tint, colorWord, lesson, spell, refreshInk } from './ui';
 import { refresh } from './icons';
@@ -65,7 +64,7 @@ const trial = new URLSearchParams(location.search).get('trial') === '1';
 if (trial) void startFeed();
 else await Promise.race([startFeed(), new Promise((resolve) => setTimeout(resolve, 1000))]);
 const root = document.querySelector<HTMLElement>('#malbit-home')!;
-startUpdates(() => !location.search && !!root.querySelector('.opening .wish:not(:disabled), .opening .planet-return'));
+startUpdates(() => !location.search && !!root.querySelector('.opening .wish:not(:disabled)'));
 if (trial) {
   root.classList.add('trying');
   document.title = '비춤 어휘 체험 · 별빛 호수';
@@ -159,17 +158,9 @@ function syncPlanet(remote: Journal) {
   if (trial || !progress.recordable || !!book.afterReset !== !!remote.afterReset) return;
   otherDevice = remote;
   Object.assign(book.week,transferHistory(koreaDay(),book.week,remote.week));
-  // Don't replace a question, an open letter or a celebration mid-interaction.
-  if (page === 'arrival' || panel.querySelector('.chart, .planet-studio, .dawn')) {
-    if (panel.querySelector('.birthday')) return;
-    const delta = receiveProgress();
-    if (!delta) return;
-    panel.querySelector('.album-links')?.dispatchEvent(new Event('favorite'));
-    if (page === 'arrival') show('arrival');
-    else if (panel.querySelector('.dawn')) panel.querySelector('.dawn')?.dispatchEvent(new Event('reply-sync'));
-    else if (panel.querySelector('.chart')) show('week');
-    else if (delta === 'steps') show('week',false,undefined,undefined,{month:0, book:false, planet:true});
-    else panel.querySelector('.planet-wrap')?.dispatchEvent(new Event('planet-update'));
+  // Do not replace the current question, reading session or earned-star summary.
+  if (page === 'arrival' || panel.querySelector('.chart')) {
+    if (receiveProgress()) show(page === 'arrival' ? 'arrival' : 'week');
   }
 }
 function receiveProgress() {
@@ -185,7 +176,7 @@ function receiveProgress() {
       JSON.stringify(week.editionV1) === JSON.stringify(book.week.editionV1) &&
       JSON.stringify(week.favoriteV1) === JSON.stringify(book.week.favoriteV1) &&
       JSON.stringify(week.planetName) === JSON.stringify(book.week.planetName)) return;
-  // Keep the reference held by the current lesson and its decoration controls.
+  // Keep the reference held by the current lesson.
   Object.assign(book.week, week);
   for (const id of merged.stars.found) discovered.add(id);
   for (const item of merged.treasures) treasures.add(item);
@@ -1078,11 +1069,10 @@ function read(k = 0) {
   render();
   refresh();
 }
-let greetingOnEntry = false;
 let arrivalDay = 0;
 function refreshMorning() {
   if (document.hidden || trial || root.querySelector('.family[open]')) return;
-  const viewedDay = page === 'arrival' ? arrivalDay : Number(panel.querySelector<HTMLElement>('.dawn')?.dataset.day);
+  const viewedDay = page === 'arrival' ? arrivalDay : 0;
   if (viewedDay && viewedDay !== koreaDay()) show('arrival');
 }
 document.addEventListener('visibilitychange', refreshMorning);
@@ -1093,11 +1083,9 @@ function show(
   wide = false,
   day?: number,
   below?: boolean,
-  entry?: { month: number; book: boolean; planet?: boolean },
+  entry?: { month: number; book: boolean },
   general: boolean | 'teen' | 'culture' = false,
 ) {
-  const greet = greetingOnEntry;
-  greetingOnEntry = false;
   close();
   stopAnswerReading();
   cancelStudy(timer);
@@ -1105,7 +1093,7 @@ function show(
   refreshDictionary = undefined;
   page = next;
   if (next !== 'home') closeVoyage();
-  if (next === 'arrival' || next === 'week') receiveProgress();
+  if (next === 'arrival' || next === 'week' || next === 'home') receiveProgress();
   sky.overview = wide;
   const opening = page === 'arrival';
   if (opening) arrivalDay = koreaDay();
@@ -1136,10 +1124,8 @@ function show(
         show('week', false, day, route);
       },
       tone,
+      () => show('home'),
     );
-    if (!trial && progress.recordable)
-      planetWelcome(q('.arrival'), book.week, (index) =>
-        show('week',false,index,undefined,{month:0,book:false,planet:true}));
     window.dispatchEvent(new Event('bichum:home'));
     if (!trial && progress.recordable) deliverFromHome(book.week);
   }
@@ -1166,12 +1152,6 @@ function show(
       panel,
       {
         home: () => show('arrival'),
-        greet,
-        reply: didSend => {
-          if (trial || !progress.recordable) return;
-          const counted = root.classList.contains('signed-in') && markReplyDay(book.week,didSend ? sent : offered);
-          if (didSend || counted) persist?.(book);
-        },
         trial: trial ? {
           carry: school ? undefined : () => carrySample(book),
           exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
@@ -1197,7 +1177,7 @@ function show(
         save,
         allMeanings,
         follow,
-        explore: (star) => visit(star),
+        explore: (star) => star && (earned.stars.has(star) || progress.general) ? visit(star) : show('home'),
         tone,
       },
       day,
@@ -1356,9 +1336,6 @@ setupSound(root);
 setupFullscreen(root);
 q('[data-place="week"] span').textContent = days.length + '일 탐험';
 // A shared trial URL must never restore a child or overwrite the device's guest journal.
-root.addEventListener('friend-tap', () => {
-  if (!trial && progress.recordable && recordFriendEvent(book.week, 'tap')) persist?.(book);
-});
 function trackJourney(day:number,slot:number,action:Action) {
   if (trial || !progress.recordable || document.hidden || !root.classList.contains('signed-in')) return false;
   const recorded=recordPoint(book.week,day,slot,action);
@@ -1390,18 +1367,20 @@ const persist = trial ? undefined : setupFamily(root, switchBook, school, protec
 window.addEventListener('bichum:parent-post',()=>{
   if(trial || !progress.recordable) return;
   const day=Number(panel.querySelector<HTMLElement>('.encounter')?.dataset.studyDay);
-  if(page==='arrival' || panel.querySelector('.planet-studio') || day>=101)
+  if(page==='arrival' || panel.querySelector('.camp') || day>=101)
     deliverFromHome(book.week,day-1);
 });
 setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
 sky.resize();
 function openRequested(preview = false) {
   if (trial) return show('week', false, 0, false);
-  greetingOnEntry = !preview;
   const requested = new URLSearchParams(location.search);
   const dayNumber = Number(requested.get('day'));
   const chapterNumber = Number(requested.get('chapter') ?? requested.get('book'));
-  if (requested.has('planet')) show('week',false,undefined,undefined,{month:0,book:false,planet:true});
+  // PicBook links to the old album. All other old studio links now launch the sky.
+  const albumRequested = requested.has('album') && !preview;
+  if (albumRequested) show('week');
+  else if (requested.has('planet')) show('home');
   else if (requested.has('start')) show('week', false, progress.next);
   else if (requested.has('teen')) show('week', false, undefined, undefined, undefined, 'teen');
   else if (requested.has('culture'))
@@ -1420,7 +1399,7 @@ function openRequested(preview = false) {
     });
   else if (preview || requested.has('map')) show('week');
   else show('arrival');
-  if (!preview && requested.has('album') && requested.has('planet')) {
+  if (albumRequested) {
     const album=panel.querySelector<HTMLButtonElement>('.album-open');
     // The family selector publishes the new child's label after switching books.
     queueMicrotask(()=>{ if (album?.isConnected) album.click(); });

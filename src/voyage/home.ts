@@ -329,8 +329,8 @@ export class VoyageHome {
     } else if (!this.welcomed) {
       const awake = this.sea.ports().filter((p) => p.meanings.length).length;
       this.caption.replaceChildren();
-      make(this.caption, 'b', '', '나의 우주');
-      make(this.caption, 'span', '', `내가 깨운 별 ${awake}개가 반짝이고 있어`);
+      make(this.caption, 'b', 'voy-title', '나의 우주');
+      make(this.caption, 'span', '', `내가 깨운 글자별 ${awake}개`);
       this.caption.hidden = false;
     }
     let scene;
@@ -402,7 +402,9 @@ export class VoyageHome {
     this.fresh.hidden = !n;
     this.fresh.replaceChildren();
     make(this.fresh, 'i', 'voy-gift');
-    make(this.fresh, 'span', '', `처음 가는 별 ${n}`);
+    make(this.fresh, 'span', '', '처음 가는 별');
+    make(this.fresh, 'b', '', String(n));
+    this.fresh.setAttribute('aria-label', `처음 가는 별 ${n}개 · 가까운 별로 가기`);
   }
 
   // ───────── 별에 머물기 ─────────

@@ -1,4 +1,5 @@
 import { befriend, stopWish } from './wish';
+import { universeDoor } from './universeDoor';
 import { first } from './lexicon';
 import { btn, icon, make, tint, lesson, liveInk } from './ui';
 import { refresh } from './icons';
@@ -10,6 +11,7 @@ export function arrive(
   resume: string,
   begin: (below?: boolean) => void,
   tone: (rank: number, win?: boolean) => void,
+  toUniverse: () => void,
 ) {
   function start(label: string) {
     stopWish();
@@ -36,8 +38,10 @@ export function arrive(
     const message = make(words, 'h1', '', label ? '우리, 또 만났네!' : '쉿, 별이 잠들었어');
     befriend(stage, star, message);
     if (label) {
-      const next = btn(words, 'launch', label, () => begin(), label);
+      const paths = make(words, 'div', 'travel-choices');
+      const next = btn(paths, 'launch', label, () => begin(), label);
       icon(next, 'chevron-right');
+      universeDoor(paths, toUniverse);
       const again = btn(words, 'rewind', '처음 장면 다시 보기', () => {
         start('');
         stage.querySelector('button')?.focus();

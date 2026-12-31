@@ -48,18 +48,13 @@ import { art } from './sky';
 import { btn, icon, make, tint, lesson, liveInk } from './ui';
 import { landscape } from './landscape';
 import { places } from './places';
-import { decorate, friendNote, invite as planetInvite, lastIsland } from './planet';
-import { planets, unlocked, finishedPlanet } from './planetStory';
+import { universeDoor } from './universeDoor';
+import { finishedPlanet } from './planetStory';
 import { deliverFromHome, openKeepsake, type BookMode } from './planetBook';
-import { greeting } from './planetGreeting';
-import { morning } from './planetMorning';
-import { morningView } from './morningView';
 
 const trialLength = 2;
 interface WeekActions {
   home: () => void;
-  greet?: boolean;
-  reply?: (sent: boolean) => void;
   guestAttempt?: (index: number) => void;
   track?: (day:number,slot:number,action:Action) => boolean;
   storeTransfer?: () => void;
@@ -68,7 +63,7 @@ interface WeekActions {
   allMeanings: (ch: string, root: string) => void;
   collect: (stars: Sense[], row?: Word) => { added: Sense[]; count: number };
   follow: (row: Word) => void;
-  explore: (star: Sense) => void;
+  explore: (star?: Sense) => void;
   tone: (rank: number, win?: boolean) => void;
 }
 
@@ -125,12 +120,10 @@ export function mountWeek(
   actions: WeekActions,
   day?: number,
   below?: boolean,
-  entry?: { month: number; book: boolean; planet?: boolean },
+  entry?: { month: number; book: boolean },
   openGeneral: boolean | 'teen' | 'culture' = false,
 ) {
   const host = panel.parentElement!;
-  const dayIndex = day;
-  let welcome = actions.greet && !actions.trial && !previewing && !entry?.book ? greeting(log) : undefined;
   const feedback = host.querySelector<HTMLElement>('.live')!;
   function scene(mode: string, index?: number) {
     stopAnswerReading();
@@ -385,15 +378,11 @@ export function mountWeek(
           : next + 1 + '일 차 ' + days[next].count + '문제를 맞히면 ' + (next + 2) + '일 차가 열려!';
       make(area, 'p', 'chart-note', message);
     }
-    if (welcome) {
-      friendNote(area, log, openPlanet);
-      welcome = undefined;
-    }
     if (!actions.trial && !previewing) deskButton(area, log);
     const coursePath = make(area, 'div', 'choices');
-    if (!actions.trial && lastIsland(log) >= 0)
-      btn(coursePath, 'chip', '내 행성 꾸미기', () => openPlanet(), '✦ 내 행성 꾸미기');
-    if (!actions.trial && !previewing && lastIsland(log)>=0) albumButton(coursePath);
+    if (!actions.trial) universeDoor(coursePath, () => actions.explore(), true);
+    if (!actions.trial && !previewing && (log.planetV1 || log.albumV1 || finishedPlanet(log, 99)))
+      albumButton(coursePath);
     if (progress.general) {
       btn(
         coursePath,
@@ -519,127 +508,38 @@ export function mountWeek(
     for (let n = 0; n < total; n++) make(stars, 'i', n < step ? 'lit' : '', '✦');
     return stars;
   }
-  function openPlanet(index?: number, resume?: number) {
-    const event = index !== undefined && !actions.trial && !previewing ? morning(log) : undefined;
-    if (event && event.index === index) {
-      welcome = undefined;
-      const area = scene('dawn', index);
-      make(area,'small','dawn-kicker','✦  행성 친구의 소식');
-      title(area, event.previous ? '네 답장 덕분에 생긴 일이야!' : resume === undefined ? '밤새 무슨 일이 생겼을까?' : event.hook);
-      const selected = morningView(area,log,event,didSend=>{
-        actions.reply?.(didSend);
-        if (didSend) actions.tone(3,true);
-      });
-      const next = resume ?? progress.next;
-      if (next !== undefined && progress.canOpen(next))
-        navigate((next+1)+'일 차 · '+(log.steps[next] ? '이어서 탐험하기' : '함께 탐험하기'),area,()=>void launch(next));
-      else if (permissions().boundary) navigate('100일 차로',area,nextChapter);
-      else navigate('탐험 지도 보기',area,chart);
-      const nav = make(area,'div','dawn-nav');
-      albumButton(nav);
-      btn(nav,'chip','이 낱말로 꾸민 곳으로',()=>studio(selected()),'꾸민 곳으로');
-      btn(nav,'chip','처음 화면으로',actions.home,'처음 화면으로');
-      refresh();
-      return;
-    }
-    studio(index);
-  }
-  function studio(index?: number) {
-    const last = index !== undefined && unlocked(log, index) ? index : lastIsland(log);
-    if (last < 0 || actions.trial) return chart();
-    const area = scene('planet-studio', last);
-    title(area, '낱말로 만든 나의 행성');
-    if (index === undefined && welcome) {
-      const card = friendNote(area, log, openPlanet);
-      area.addEventListener('click', () => card?.remove(), { once: true });
-      area.addEventListener('planet-update', () => card?.remove(), { capture: true, once: true });
-    }
-    welcome = undefined;
-    planetPanel(area, last, progress.next);
-    if(!previewing && !actions.trial) deliverFromHome(log);
-    btn(area, 'rewind', '탐험 지도 보기', chart, '탐험 지도 보기');
-    refresh();
-  }
-  function planetPanel(area: HTMLElement, index: number, next?: number) {
-    decorate(area, log, index, () => { if (!previewing) actions.save(); }, () => actions.tone(3,true));
-    if (!previewing && !actions.trial) {
-      const links=make(area,'div','album-links');
-      albumButton(links);
-      if (finishedPlanet(log,99) && !finishedPlanet(log)) {
-        const invite=make(links,'strong','','99일 차 ✦ 언제 가장 행복했어?');
-        links.prepend(invite);
-        const pick=btn(links,'chip favorite-open','가장 행복했던 순간 고르기',
-          ()=>keepsake('choose'),'');
-        function update() {
-          const saved=!!log.favoriteV1;
-          invite.textContent=saved?'100일 그림책에 담을 순간을 골랐어!':'99일 차 ✦ 언제 가장 행복했어?';
-          pick.textContent=saved?'♥ 마지막 장 바꾸기':'♥ 가장 행복했던 순간 고르기';
-          pick.setAttribute('aria-label',pick.textContent);
-        }
-        links.addEventListener('favorite',update);
-        update();
-        area.querySelector('.planet-wrap')?.before(links);
-      }
-      if (finishedPlanet(log)) {
-        btn(links,'chip album-book','나의 100일 그림책',()=>keepsake('book'),'✦ 나의 100일 그림책');
-        if (index===99) {
-          btn(links,'chip family-read','부모님께 읽어 드리기',()=>keepsake('read'),'부모님께 읽어 드리기');
-          const message=make(links,'strong','','우리가 만든 그림책이 완성됐어!');
-          links.prepend(message);
-          area.querySelector('.planet-wrap')?.before(links);
-        }
-      }
-    }
-    if (next !== undefined && next===index+1 && bridges[next+1] && !complete(next))
-      make(area,'p','detective-next','다음 뜻 탐정 · '+bridges[next+1].teaser);
-    const nav = make(area, 'div', 'planet-nav');
-    btn(nav, 'chip', '오늘은 여기까지', actions.home, '오늘은 여기까지');
-    if (next !== undefined && progress.canOpen(next))
-      navigate(next+1+'일 차 · '+days[next].name, nav, () => void launch(next));
-    else if (next===freeDays && permissions().boundary)
-      navigate('100일 차로',nav,nextChapter);
-    if (previewing) {
-      make(area,'small','planet-link','미리보기에서는 행성이 저장되지 않아요.');
-      return;
-    }
+  function syncNotice(area: HTMLElement) {
     const home = area.closest<HTMLElement>('#malbit-home')!;
-    const sync = make(area, 'div', 'planet-link');
-    sync.setAttribute('role','status');
-    btn(sync, 'rewind guest-link', '로그인하고 다른 기기에서 행성 이어서 꾸미기', () => {
+    const sync = make(area, 'div', 'sky-sync');
+    sync.setAttribute('role', 'status');
+    btn(sync, 'rewind guest-link', '로그인하고 다른 기기에서 탐험 이어가기', () => {
       if (!home.classList.contains('guest-ready')) return;
-      history.replaceState(history.state, '', '?planet=1');
+      history.replaceState(history.state, '', '?universe=1');
       home.querySelector<HTMLButtonElement>('button.account')?.click();
     }, '지금은 이 기기에만 저장돼요 · 로그인하고 이어가기');
-    make(sync,'span','synced','계정에 저장했어요 · 다른 기기에서도 같은 아이를 선택해 주세요.');
-    make(sync,'span','sending','행성과 진도를 저장하고 있어요.');
-    make(sync,'span','delayed','아직 이 기기에만 있어요. 연결되면 다시 저장할게요.');
-    make(sync,'span','volatile','아직 저장하지 못했어요. 창을 닫지 말고 연결을 확인해 주세요.');
+    make(sync, 'span', 'synced', '계정에 저장했어요 · 다른 기기에서도 같은 아이를 선택해 주세요.');
+    make(sync, 'span', 'sending', '탐험 기록을 저장하고 있어요.');
+    make(sync, 'span', 'delayed', '아직 이 기기에만 있어요. 연결되면 다시 저장할게요.');
+    make(sync, 'span', 'volatile', '아직 저장하지 못했어요. 창을 닫지 말고 연결을 확인해 주세요.');
   }
   function keepsake(mode:BookMode='album') {
     if (previewing || actions.trial || document.querySelector('.wv-keepsake[open]')) return;
     if (finishedPlanet(log) && !log.editionV1) actions.save();
     const author=document.querySelector('#malbit-home .account[data-sync]:not([data-sync=""]) .account-name')?.textContent;
-    openKeepsake(log,author||'나',mode,{save:()=>{
-      actions.save();
-      host.querySelector('.album-links')?.dispatchEvent(new Event('favorite'));
-    }});
+    openKeepsake(log, author || '나', mode, { save: actions.save });
   }
   function albumButton(parent:HTMLElement) {
     return btn(parent,'chip album-open','추억 앨범',()=>keepsake(),'추억 앨범');
   }
   function finish(index: number, day: Day) {
     region = days[index === days.length - 1 ? index : (progress.next ?? index)].region;
-    const personal = !!planets[index] && !actions.trial;
-    const area = scene(personal ? 'camp planet-studio' : 'camp', index);
+    const area = scene('camp', index);
     top(area, index, days[index].count);
-    if (!personal) icon(planet(area, index), 'check');
     title(area, progress.next === undefined ? allDone : days[index].name + ' 탐험 완료!');
     if (!previewing && !actions.trial) make(area, 'div', 'star-return-slot');
-    if (personal) planetPanel(area, index, index+1);
-    if (!actions.trial && !previewing && [3,10,30,60,100,180,365].includes(index+1))
-      deskButton(area, log);
-    const recapArea = personal ? make(area, 'details', 'planet-review') : area;
-    if (personal) make(recapArea,'summary','','콩별이의 편지와 오늘 모은 별 보기');
+    const earned = earnedFrom(log);
+    const count = earned.stars.size;
+    const recapArea = make(area, 'div', 'sky-review');
     const memory = make(recapArea, 'div', 'memory');
     const seen = new Set<string>();
     for (const m of orderMissions(day, log.below)) {
@@ -649,7 +549,27 @@ export function mountWeek(
       const word = make(memory, 'span', 'souvenir');
       illuminate(word, m);
     }
-    const share = make(recapArea, 'div', 'tell');
+    // Travel to a star from this lesson. The map and the lake also work
+    // when there is no current lesson or the child has not earned a star yet.
+    const paths = make(area, 'div', 'travel-choices');
+    if (!actions.trial) {
+      universeDoor(paths, () => actions.explore(day.missions[0].stars[0]));
+      if (!previewing) syncNotice(area);
+    }
+    if (progress.canOpen(index + 1))
+      navigate(index + 2 + '일 차로', paths, () => void launch(index + 1));
+    else if (index === freeDays - 1 && permissions().boundary)
+      navigate('100일 차로', paths, nextChapter);
+    else if (index === days.length - 1 && permissions().canEnd)
+      navigate('마지막 편지 읽기', paths, () => void readBook(chapters.length - 1, days.length));
+    if (!actions.trial && !previewing) {
+      if (index === 98 && finishedPlanet(log, 99))
+        btn(area, 'chip', '그림책 마지막 장 고르기', () => keepsake('choose'), '그림책 마지막 장 고르기');
+      if (index === 99 && finishedPlanet(log))
+        btn(area, 'chip', '나의 100일 그림책', () => keepsake('book'), '나의 100일 그림책');
+      if ([3, 10, 30, 60, 100, 180, 365].includes(index + 1)) deskButton(area, log);
+    }
+    const share = make(area, 'div', 'tell');
     make(share, 'strong', '', monthFor(index) + 1 + '장 · 콩별이의 편지');
     lesson(make(share, 'p', 'camp-letter'), day.line);
     if (!previewing && !actions.trial) fragments(share, day, log, actions.save);
@@ -661,8 +581,6 @@ export function mountWeek(
     make(share, 'strong', '', '이야기를 들려줘');
     lesson(make(share, 'p'), day.speak);
     if (!actions.trial) memoryGame(area, day, log, previewing ? undefined : actions.save);
-    const earned = earnedFrom(log);
-    const count = earned.stars.size;
     const target = nextMilestone(count);
     if (!previewing) {
       const recap = make(recapArea, 'div', 'growth-recap');
@@ -682,12 +600,8 @@ export function mountWeek(
     const go = make(area, 'div', 'camp-actions');
     if (progress.general) navigate(previewing ? '청소년편 미리보기' : '청소년편', go, teen);
     if (progress.adult) navigate(previewing ? '성인편 미리보기' : '성인편', go, general);
-    if (!personal && progress.canOpen(index + 1))
-      navigate(index + 2 + '일 차로', go, () => void launch(index + 1));
-    else if (!personal && index === freeDays - 1 && permissions().boundary)
-      navigate('100일 차로', go, nextChapter);
-    else if (index===days.length-1 && permissions().canEnd)
-      navigate('마지막 편지 읽기', go, () => void readBook(chapters.length - 1, days.length));
+    if (bridges[index + 2] && !complete(index + 1) && progress.canOpen(index + 1))
+      make(area, 'p', 'detective-next', '다음 뜻 탐정 · ' + bridges[index + 2].teaser);
     if (index + 1 < days.length)
       btn(
         go,
@@ -697,10 +611,7 @@ export function mountWeek(
         '편지 모아 읽기',
       );
     btn(go, 'rewind', '탐험 지도 보기', chart, '탐험 지도 보기');
-    const s = day.missions[0].stars[0];
-    const see = btn(go, 'rewind', s.char + ' 별에서 자유 탐험', () => actions.explore(s));
-    icon(see, 'orbit');
-    see.append('나의 우주로');
+    if (!actions.trial) btn(go, 'rewind', '오늘은 여기까지', actions.home, '오늘은 여기까지');
     refresh();
     actions.tone(4, true);
   }
@@ -779,12 +690,6 @@ export function mountWeek(
       showPicture(!!original && !detective);
       const action = make(area, 'div', 'story');
       const question = make(action, 'div', 'question');
-      if (welcome && index === dayIndex) {
-        if (morning(log)) friendNote(question, log, i => openPlanet(i,index));
-        else lesson(make(question, 'small', 'planet-call'), welcome.speaker + ' “' + welcome.message + '”');
-        welcome = undefined;
-      } else if (!actions.trial && n === 0 && index < planets.length)
-        make(question, 'small', 'planet-call', planetInvite(log,index));
       const puzzle = make(action, 'div', 'puzzle');
       const vista = make(puzzle, 'div', 'orb-scene');
       const pair = make(vista, 'div', 'pair');
@@ -960,7 +865,7 @@ export function mountWeek(
           if (onward)
             btn(paths, 'branch-off', '비춤 어휘 다시 하기', () => location.reload(), '다시 하기');
           const next = navigate(
-            onward ? '비춤 픽쳐북에서 써 보기' : last ? (planets[index] ? '별 모아 행성 꾸미기' : '오늘의 별 모으기') : '다음 별로',
+            onward ? '비춤 픽쳐북에서 써 보기' : last ? '오늘의 별 모으기' : '다음 별로',
             make(paths, 'div', 'reading-slot'),
             onward ?? (() => play(n + 1)),
           );
@@ -1036,7 +941,6 @@ export function mountWeek(
   }
   if (openGeneral === 'teen') teen();
   else if (openGeneral) general(openGeneral === 'culture');
-  else if (entry?.planet) openPlanet(day);
   else if (entry?.book) void readBook(entry.month);
   else if (day === undefined) chart();
   else void launch(day);

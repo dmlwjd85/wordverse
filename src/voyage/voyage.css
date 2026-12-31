@@ -526,9 +526,26 @@
 #malbit-home .voy.tall .voy-lost { bottom: 250px; }
 #malbit-home .voy-card { z-index: 3; }
 #malbit-home .voy.tall .voy-hud { left: 12px; top: 152px; }
-/* 휴대폰에서는 별을 가리지 않게 그림만 남긴다. */
-#malbit-home .voy.tall .voy-hud :is(.voy-drift, .voy-arcade) { width: 48px; padding: 0; justify-content: center; }
-#malbit-home .voy.tall .voy-hud :is(.voy-drift, .voy-arcade) span { display: none; }
+/* Keep the ship controls clear of both the title and the joystick. */
+#malbit-home .voy.tall .voy-hud button { width: 68px; padding: 0 4px; gap: 5px; justify-content: center; font-size: 13px; }
+#malbit-home .voy.tall .voy-hud .voy-fresh span { display: none; }
+#malbit-home .voy.tall .voy-hud :is(.voy-drift, .voy-arcade) { flex-direction: column; gap: 1px; font-size: 12px; }
+#malbit-home .voy-caption .voy-title { white-space: nowrap; }
+#malbit-home .voy.tall .voy-caption {
+  top: max(184px, 23%);
+  left: 86px;
+  right: 12px;
+  translate: none;
+  gap: 6px;
+}
+#malbit-home .voy.tall .voy-caption b { font-size: clamp(30px, 9cqw, 54px); }
+#malbit-home .voy.tall .voy-caption > span { font-size: clamp(14px, 3.7cqw, 18px); }
+@media (max-height: 666px) {
+  #malbit-home .voy.tall .voy-hud { top: 138px; gap: 6px; }
+  #malbit-home .voy.tall .voy-hud button { min-height: 38px; }
+  #malbit-home .voy.tall .voy-hud :is(.voy-drift, .voy-arcade) span { display: none; }
+  #malbit-home .voy.tall .voy-caption { top: 179px; }
+}
 #malbit-home .voy.tall .voy-say { font-size: 14px; }
 #malbit-home .voy.tall:has(.voy-card:not([hidden])) .voy-fresh { visibility: hidden; }
 #malbit-home .voy.tall :is(.voy-card.notebook, .voy-card.arcade, .voy-card.finale) { max-height: 60%; }

@@ -43,6 +43,17 @@ export function momentPage(moment:Moment,today=koreaDay()):Page {
   return {book,focus,label,title:plain(t.ref)+'  ·  '+t.hint,lines:[plain(t.caption)]};
 }
 
+// A child may have decorated a place without ever sending a reply. Read only
+// their original choices; an ordinary lesson completion isn't a saved scene.
+export function savedPlaces(book: PlanetBook): Moment[] {
+  const scene = snapshot(book, book.steps.length - 1);
+  return planets.flatMap((place, index) => {
+    const choice = picked(book, index);
+    if (book.steps[index] !== 6 || choice === undefined || !place.choices[choice]) return [];
+    return [{ kind: 'place' as const, index, scene: scene.slice(0, index + 1) }];
+  });
+}
+
 export function albumMoments(book:PlanetBook,today=koreaDay()) {
   const moments:Moment[]=[];
   if (!finishedPlanet(book,99)) return moments;
