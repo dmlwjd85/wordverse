@@ -2,7 +2,7 @@
 import { keep } from './keep';
 import { known, draw, pick, play, ahead, type Prop } from './props';
 import type { Batch } from './screen';
-import { clamp, damp, minus, plus, size, smooth, type Vec } from './steer';
+import { clamp, minus, plus, size, smooth, type Vec } from './steer';
 import type { Star, Voyage } from './voyage';
 import { zoneAt } from './zones';
 
@@ -144,8 +144,10 @@ export class Garden {
   tags: { p: Prop; star: Star; meaning: number }[] = [];
   paint(dt: number, solid: Batch, glow: Batch) {
     const sea = this.sea, e = sea.view, here = sea.here, dock = sea.docked;
-    this.drawn = [];
-    this.tags = [];
+    this.drawn.length = 0;
+    this.tags.length = 0;
+    // All rides share the same easing constants for this frame.
+    const cruising = 1 - Math.exp(-1.6 * dt), landing = 1 - Math.exp(-3.4 * dt), focus = 1 - Math.exp(-4 * dt);
     const [sw, sh] = sea.dots, f = sh / 2 / Math.tan(e.fov / 2);
     const range = sea.detailRange;
     for (const { star, rides, sights } of this.towns.values()) {
@@ -154,7 +156,7 @@ export class Garden {
       if (!mine && star.far > range + 22) continue;
       const n = rides.length;
       for (const o of rides) {
-        let goal = plus(star.pos, o.base), wish = 0;
+        let goal: Vec | undefined, wish = 0;
         if (mine && !o.dream) {
           const face = Math.max(0, star.face), turn = (o.meaning - face + n) % n;
           if (!turn) {
@@ -168,9 +170,12 @@ export class Garden {
             goal = plus(plus(plus(star.pos, e.right, q * 13 - 3), e.forward, 13 - Math.abs(q) * 5), e.up, 4.6 - Math.abs(q) * 6);
           }
         }
-        const rate = mine ? 3.4 : 1.6;
-        for (let i = 0; i < 3; i++) o.p[i] = damp(o.p[i], goal[i], rate, dt);
-        o.near = damp(o.near, wish, 4, dt);
+        const blend = mine ? landing : cruising;
+        for (let i = 0; i < 3; i++) {
+          const target = goal ? goal[i] : star.pos[i] + o.base[i];
+          o.p[i] += (target - o.p[i]) * blend;
+        }
+        o.near += (wish - o.near) * focus;
         const { d, z } = ahead(sea, o.p);
         if (z < 3 || d > 150 || (!mine && d > range) || (!mine && sea.leg?.hides(e.pos, o.p))) continue;
         const small = sea.wide ? 1 : 0.62;
@@ -184,7 +189,8 @@ export class Garden {
         if (z < (o.big ? 9 : 3) || d > reach) continue;
         // 머무는 별과 소개판을 가리는 볼거리는 잠깐 흩어진다.
         const block = mine && z < star.far + 5 ? 0 : 1;
-        o.near2 = damp(o.near2 ?? 1, block, 4, dt);
+        const near = o.near2 ?? 1;
+        o.near2 = near + (block - near) * focus;
         if (o.near2 < 0.04) continue;
         draw(sea, o, solid, glow, clamp((reach - d) / 40, 0, 1) * clamp((d - (o.big ? 12 : 4)) / (o.big ? 12 : 5), 0, 1) * o.near2);
         if (!o.big) this.drawn.push(o);

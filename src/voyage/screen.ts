@@ -338,11 +338,44 @@ export class Batch {
   }
 }
 
-export class Screen {
-  gl: WebGL2RenderingContext;
+type SpriteBuffer = { array: WebGLVertexArrayObject; buffer: WebGLBuffer };
+
+export function packSprites(out: Float32Array, solid: Batch, glow: Batch) {
+  let j = 0;
+  for (const batch of [solid, glow]) {
+    for (let i = 0; i < batch.count * FIELDS; i += FIELDS) {
+      for (let k = 0; k < FIELDS; k++) {
+        const dst = j + k;
+        out[dst] = out[dst + FIELDS] = out[dst + 2 * FIELDS] = out[dst + 3 * FIELDS] = batch.data[i+k];
+      }
+      j += 4 * FIELDS;
+    }
+  }
+  return j;
+}
+
+/** Camera and sprite preparation stay with the controls even if WebGL runs off-thread. */
+export class View {
   dots = [1, 1];
-  readonly solid = new Batch(5200);
-  readonly glow = new Batch(900);
+  readonly solid: Batch;
+  readonly glow: Batch;
+  constructor(shared?: View) {
+    this.solid = shared?.solid ?? new Batch(5200);
+    this.glow = shared?.glow ?? new Batch(900);
+  }
+  /** 화면 좌표(점 단위)와 거리. 뒤에 있으면 거리가 음수다. */
+  project(eye: Eye, p: Vec): Vec {
+    const dx = p[0] - eye.pos[0], dy = p[1] - eye.pos[1], dz = p[2] - eye.pos[2];
+    const x = dx * eye.right[0] + dy * eye.right[1] + dz * eye.right[2];
+    const y = dx * eye.up[0] + dy * eye.up[1] + dz * eye.up[2];
+    const z = dx * eye.forward[0] + dy * eye.forward[1] + dz * eye.forward[2];
+    const f = this.dots[1] / 2 / Math.tan(eye.fov / 2);
+    return [this.dots[0] / 2 + (x / z) * f, this.dots[1] / 2 - (y / z) * f, z];
+  }
+}
+
+export class Screen extends View {
+  gl: WebGL2RenderingContext;
   private sky: Program;
   private sprite: Program;
   private land: Program;
@@ -356,18 +389,18 @@ export class Screen {
   private atlas = null as WebGLTexture | null;
   private frames = null as WebGLTexture | null;
   private meanings = null as WebGLTexture | null;
-  private buffer: WebGLBuffer;
-  private spriteArray: WebGLVertexArrayObject;
+  private solids: SpriteBuffer;
+  private lights: SpriteBuffer;
   private packed?: Float32Array;
-  private packedArray?: WebGLVertexArrayObject;
-  private packedBuffer?: WebGLBuffer;
+  private quads?: SpriteBuffer;
   private starArray: WebGLVertexArrayObject;
   private dustArray: WebGLVertexArrayObject;
   private starCount = 1500;
   private dustCount = 240;
 
-  private canvas: HTMLCanvasElement;
-  constructor(canvas: HTMLCanvasElement, touch = false) {
+  private canvas: HTMLCanvasElement | OffscreenCanvas;
+  constructor(canvas: HTMLCanvasElement | OffscreenCanvas, touch = false, shared?: View) {
+    super(shared);
     this.canvas = canvas;
     const gl = canvas.getContext('webgl2', {
       alpha: false,
@@ -385,16 +418,8 @@ export class Screen {
     this.star = program(gl, STAR_VS, STAR_FS);
     this.dust = program(gl, DUST_VS, DUST_FS);
     this.cube = this.bake(touch ? 384 : 768);
-    this.buffer = gl.createBuffer()!;
-    this.spriteArray = gl.createVertexArray()!;
-    gl.bindVertexArray(this.spriteArray);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, this.solid.data.byteLength, gl.DYNAMIC_DRAW);
-    for (const [i, n, at] of [[0, 4, 0], [1, 4, 4], [2, 4, 8], [3, 2, 12]]) {
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, n, gl.FLOAT, false, FIELDS * 4, at * 4);
-      gl.vertexAttribDivisor(i, 1);
-    }
+    this.solids = this.spriteBuffer(this.solid.data.byteLength, true);
+    this.lights = this.spriteBuffer(this.glow.data.byteLength, true);
     this.meshBuffer = gl.createBuffer()!;
     this.meshArray = gl.createVertexArray()!;
     gl.bindVertexArray(this.meshArray);
@@ -533,15 +558,6 @@ export class Screen {
     return true;
   }
   matrix = new Float32Array(16);
-  /** 화면 좌표(점 단위)와 거리. 뒤에 있으면 거리가 음수다. */
-  project(eye: Eye, p: Vec): Vec {
-    const dx = p[0] - eye.pos[0], dy = p[1] - eye.pos[1], dz = p[2] - eye.pos[2];
-    const x = dx * eye.right[0] + dy * eye.right[1] + dz * eye.right[2];
-    const y = dx * eye.up[0] + dy * eye.up[1] + dz * eye.up[2];
-    const z = dx * eye.forward[0] + dy * eye.forward[1] + dz * eye.forward[2];
-    const f = this.dots[1] / 2 / Math.tan(eye.fov / 2);
-    return [this.dots[0] / 2 + (x / z) * f, this.dots[1] / 2 - (y / z) * f, z];
-  }
   render(eye: Eye, time: number, scene: Scene, flow: Vec) {
     const gl = this.gl, w = this.canvas.width, h = this.canvas.height;
     const { right: r, up: u, forward: f, pos: e } = eye;
@@ -652,36 +668,43 @@ export class Screen {
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, this.meanings);
     gl.activeTexture(gl.TEXTURE0);
-    if (this.scale <= 0.375 && !this.packedArray) this.setupQuads();
+    // Do not upload the light sprites over vertices the GPU is still reading.
     const indexed = this.scale <= 0.375;
-    gl.bindVertexArray(indexed ? this.packedArray! : this.spriteArray);
-    gl.bindBuffer(gl.ARRAY_BUFFER, indexed ? this.packedBuffer! : this.buffer);
-    this.flush(this.solid, indexed);
+    if (indexed) this.drawPacked();
+    else this.drawInstances(this.solid, this.solids);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.depthMask(false);
-    this.flush(this.glow, indexed);
+    if (indexed) {
+      if (this.glow.count) gl.drawElements(gl.TRIANGLES, 6 * this.glow.count, gl.UNSIGNED_SHORT,
+        this.solid.count * 6 * Uint16Array.BYTES_PER_ELEMENT);
+    } else this.drawInstances(this.glow, this.lights);
     // Depth is cleared on every pass. A mobile tile renderer can discard it
     // on chip instead of copying it back to device memory for presentation.
     gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH]);
     gl.depthMask(true);
     gl.bindVertexArray(null);
   }
-  // Some low-power renderers execute each instance separately. Use one
-  // indexed draw on those tiers, keeping the same shaders and depth ordering.
-  private setupQuads() {
-    const gl = this.gl;
-    this.packed = new Float32Array(this.solid.data.length * 4);
-    this.packedArray = gl.createVertexArray()!;
-    this.packedBuffer = gl.createBuffer()!;
-    gl.bindVertexArray(this.packedArray);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.packedBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, this.packed.byteLength, gl.STREAM_DRAW);
+  private spriteBuffer(bytes: number, instanced: boolean): SpriteBuffer {
+    const gl = this.gl, array = gl.createVertexArray()!, buffer = gl.createBuffer()!;
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STREAM_DRAW);
     for (const [i, n, at] of [[0, 4, 0], [1, 4, 4], [2, 4, 8], [3, 2, 12]]) {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, n, gl.FLOAT, false, FIELDS * 4, at * 4);
+      if (instanced) gl.vertexAttribDivisor(i, 1);
     }
-    const indices = new Uint16Array(this.solid.data.length / FIELDS * 6);
+    return { array, buffer };
+  }
+  // Some low-power renderers execute each instance separately. Both passes
+  // now share a single contiguous upload, preserving depth and blend order.
+  private setupQuads() {
+    const gl = this.gl;
+    const floats = this.solid.data.length + this.glow.data.length;
+    this.packed = new Float32Array(floats * 4);
+    this.quads = this.spriteBuffer(this.packed.byteLength, false);
+    const indices = new Uint16Array(floats / FIELDS * 6);
     for (let i = 0, j = 0; i < indices.length; i += 6, j += 4) {
       indices[i] = j;
       indices[i+1] = indices[i+3] = j+1;
@@ -691,21 +714,20 @@ export class Screen {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   }
-  private flush(batch: Batch, indexed: boolean) {
+  private drawPacked() {
+    if (!this.quads) this.setupQuads();
+    const gl = this.gl, { array, buffer } = this.quads!;
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    const end = packSprites(this.packed!, this.solid, this.glow);
+    if (end) gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.packed!, 0, end);
+    if (this.solid.count) gl.drawElements(gl.TRIANGLES, 6 * this.solid.count, gl.UNSIGNED_SHORT, 0);
+  }
+  private drawInstances(batch: Batch, stream: SpriteBuffer) {
     if (!batch.count) return;
     const gl = this.gl;
-    if (indexed) {
-      const d = this.packed!;
-      for (let i = 0; i < batch.count * FIELDS; i += FIELDS) {
-        for (let k = 0; k < FIELDS; k++) {
-          const j = 4*i + k;
-          d[j] = d[j+FIELDS] = d[j+2*FIELDS] = d[j+3*FIELDS] = batch.data[i+k];
-        }
-      }
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, batch.count * FIELDS * 4);
-      gl.drawElements(gl.TRIANGLES, 6 * batch.count, gl.UNSIGNED_SHORT, 0);
-      return;
-    }
+    gl.bindVertexArray(stream.array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, stream.buffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.data, 0, batch.count * FIELDS);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, batch.count);
   }

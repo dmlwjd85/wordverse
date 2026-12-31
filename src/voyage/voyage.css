@@ -27,7 +27,7 @@
   display: block;
   image-rendering: pixelated;
 }
-#malbit-home .voy-labels { position: absolute; inset: 0; pointer-events: none; }
+#malbit-home .voy-labels { position: absolute; inset: 0; pointer-events: none; contain: strict; }
 #malbit-home .voy .voy-star {
   position: absolute;
   left: 0;

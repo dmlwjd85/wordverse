@@ -8,7 +8,8 @@ import { PlanetReply } from './impactArt';
 import { steady } from './comfort';
 // 도트 우주 여행. 별(글자) 사이를 콩별이의 돛단배로 날아다닌다.
 import { activityNow, cancelStudy, studyFrame } from '../activity';
-import { Screen, type Eye, type Scene } from './screen';
+import type { Eye, Scene } from './screen';
+import { WorldSurface } from './worldSurface';
 import { balls, boxes, frame, frames, Library } from './atlas';
 import type { Ride } from './attractions';
 import { Garden, lushAt } from './garden';
@@ -111,7 +112,7 @@ const rainbow = ['#ff8fa8', '#ffb877', '#ffe98a', '#9df0ae', '#8fd6ff', '#b4adff
 export class Voyage {
   root: HTMLElement;
   private canvas: HTMLCanvasElement;
-  private screen: Screen;
+  private screen: WorldSurface;
   private labels: HTMLElement;
   private bubble: HTMLElement;
   private readonly contacts = new ContactLog();
@@ -242,20 +243,35 @@ export class Voyage {
       '<div class="voy-say" aria-hidden="true" hidden></div><div class="voy-live" role="status"></div>';
     this.canvas = this.root.querySelector('canvas')!;
     this.canvas.after(this.eclipse);
-    this.pilot = new Pilot(this.canvas);
+    this.pilot = new Pilot(this.eclipse);
     this.eclipse.className = 'voy-eclipse';
     this.labels = this.root.querySelector('.voy-labels')!;
     this.bubble = this.root.querySelector('.voy-say')!;
     this.reply = new PlanetReply(this.root);
-    this.screen = new Screen(this.canvas, this.touch);
+    this.screen = new WorldSurface(this.canvas, this.touch, (replacement) => {
+      this.canvas = replacement;
+    }, () => {
+      this.hide();
+      this.root.dispatchEvent(new Event('voyage-lost', { bubbles: true }));
+    });
     this.library = new Library(this.screen);
     this.garden = new Garden(this);
     host.insertBefore(this.root, before);
     this.pad = new Pad(this.root, this.input, () => this.wake(), () => this.blast());
+    // Bank on the input task itself, even when a slow frame or composition
+    // is pending. Only the normal simulation may spawn trails or advance time.
+    this.pad.steerPilot = () => {
+      if (this.pilot.visible && this.mode === 'fly' && !this.play && !this.auto && this.freight === undefined)
+        this.paintBoat(true);
+    };
     if (new URLSearchParams(location.search).get('perf') === '1') {
       this.meter = new FlightMeter(this.root);
-      this.pad.observeMove = (event) => this.meter?.input(event);
     }
+    this.pad.observeMove = (event) => {
+      const at = event.timeStamp > 1e12 ? event.timeStamp - performance.timeOrigin : event.timeStamp;
+      if (at > 0) this.pace.inputDelay(performance.now() - at);
+      this.meter?.input(event);
+    };
     this.friends = new Friends(this);
     this.parking.type = 'button';
     this.parking.className = 'voy-button voy-park main cursor-interaction';
@@ -274,13 +290,9 @@ export class Voyage {
     };
     this.root.append(this.parking);
     this.listen();
-    this.canvas.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      this.hide();
-      this.root.dispatchEvent(new Event('voyage-lost', { bubbles: true }));
-    });
   }
   async load() {
+    await this.screen.start();
     await this.library.layer(0);
     void this.library.group('ride').catch(() => {});
     if (import.meta.env.DEV) Object.assign(globalThis, { voy: this });
@@ -298,6 +310,9 @@ export class Voyage {
     this.impactVoices.stop();
     this.reply.clear();
     this.contacts.clear();
+    // Rebuilding the chart replaces Star objects but may reuse their DOM nodes.
+    for (const star of this.lastLabels) if (star.label) star.label.hidden = true;
+    this.lastLabels.clear();
     const old = this.stars, words = new Map<string, number>();
     for (const { a, b, known } of lanes) if (known) for (const c of [a, b]) words.set(c, (words.get(c) ?? 0) + 1);
     this.stars = new Map();
@@ -888,7 +903,7 @@ export class Voyage {
     this.meter?.startFrame(interval);
     const steering = this.mode === 'fly' && !this.play &&
       (this.input.hold || !!(this.input.side || this.input.ahead || this.input.rise || this.kick));
-    this.pace.sample(interval, steering);
+    this.pace.sample(interval, steering, this.screen.takeRenderTime());
     if (this.hold && !this.hold.fly && this.time - this.hold.at > 0.22) this.startFlying();
     const c = this.craft;
     if (this.tank <= 0 && !this.play && this.mode === 'fly') this.stall();
@@ -1405,7 +1420,8 @@ export class Voyage {
     // Reuse the previous backdrop only if the high-res pilot actually drew.
     const pilotFirst = this.mode === 'fly' && !this.auto && !this.play && this.freight === undefined &&
       (this.touch || this.sparse);
-    const draw = this.pace.drawWorld(this.last, pilotFirst && this.paintBoat());
+    const pilotVisible = pilotFirst && this.paintBoat();
+    const draw = !(pilotVisible && this.screen.busy) && this.pace.drawWorld(this.last, pilotVisible);
     const front = plus([0, 0, 0], e.forward, -1);
     const alone = !!this.play?.solo;
     if (!alone) {
@@ -1432,7 +1448,7 @@ export class Voyage {
       if (draw) {
         this.garden.paint(dt + this.gardenElapsed, solid, glow);
         this.gardenElapsed = 0;
-      } else this.gardenElapsed = dt;
+      } else this.gardenElapsed = Math.min(0.1, this.gardenElapsed + dt);
       this.friends.paint(dt, solid, glow);
     } else this.garden.tags = [];
     if (draw && this.leg) this.leg.paint(this, solid, glow, this.legShown);
@@ -1462,11 +1478,16 @@ export class Voyage {
       }
     }
   }
+  // This vector is consumed synchronously and never passed into a stored position.
+  private readonly starDelta: Vec = [0, 0, 0];
   private paintStar(s: Star, dt: number, front: Vec, draw: boolean) {
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
     s.jelly = Math.max(0, s.jelly - dt * 0.8);
     s.spin = Math.max(0, s.spin - dt * 0.55);
-    const gap = minus(s.pos, e.pos);
+    const gap = this.starDelta;
+    gap[0] = s.pos[0] - e.pos[0];
+    gap[1] = s.pos[1] - e.pos[1];
+    gap[2] = s.pos[2] - e.pos[2];
     s.far = Math.sqrt(dot(gap, gap));
     const inside = s !== this.here && s.far < 11;
     // 지나가는 배에게 길을 비켜 준다.
@@ -1479,8 +1500,10 @@ export class Voyage {
     }
     const many = s.meanings.length > 1;
     if (many) this.rotate(s, dt);
-    if (!draw || s.far > (this.sparse ? 230 : 340) || dot(gap, e.forward) < -8) return;
-    const depth = Math.max(0, dot(gap, e.forward));
+    if (!draw || s.far > (this.sparse ? 230 : 340)) return;
+    const ahead = dot(gap, e.forward);
+    if (ahead < -8) return;
+    const depth = Math.max(0, ahead);
     if (s !== this.here && (Math.abs(dot(gap, e.right)) > depth * this.halfX + 14 ||
         Math.abs(dot(gap, e.up)) > depth * this.halfY + (s.far > 70 && !this.sparse ? 68 : 14))) return;
     const p = this.place(s);
@@ -1664,7 +1687,7 @@ export class Voyage {
       if (b.glow) glow.add(...b.p, 0, b.w * 3.2, b.w * 3.2, 0, 1, b.tint[0], b.tint[1], b.tint[2], a * b.glow * 0.8);
     }
   }
-  private paintBoat() {
+  private paintBoat(feedbackOnly = false) {
     const { solid, glow } = this.screen, b = this.boat, t = this.time, e = this.eye;
     const manual = this.mode === 'fly' && !this.play && !this.auto;
     // A small immediate bank before the camera follows the pilot.
@@ -1688,6 +1711,7 @@ export class Voyage {
       this.pilot.prepare(own.back, own.front, own.hue, pet);
       separate = z > 0 && this.pilot.show(name, pet, x * this.dotSize, y * this.dotSize, w * k, h * k, lean, flip, squash, t);
     }
+    if (feedbackOnly) return separate;
     if (!separate) this.pilot.hide();
     if (!separate) solid.add(...b.pos, lean, w * (1 + squash), h * (1 - squash), frame(name), (cart ? 0 : 6) + (flip ? 10 : 0), 1, 1, 1, 1, cart ? 0 : own.hue);
     if (this.freight && !dock && !cart) {
@@ -1731,6 +1755,7 @@ export class Voyage {
   }
 
   // ───────── 글자와 말풍선 ─────────
+  private lastLabels = new Set<Star>();
   private placeLabels() {
     const k = this.dotSize, [w, h] = this.screen.dots;
     const shown: { s: Star; p: Vec }[] = [];
@@ -1786,7 +1811,8 @@ export class Voyage {
     if (this.mode === 'fly' && !this.play?.solo) this.guide(live, k, w, h);
     this.placeTags(k);
     this.scent(k, w, h);
-    for (const s of this.list) if (s.label && !live.has(s) && !s.label.hidden) s.label.hidden = true;
+    for (const s of this.lastLabels) if (s.label && !live.has(s)) s.label.hidden = true;
+    this.lastLabels = live;
     if (!this.bubble.hidden) {
       // 머물 때는 별 글자를 가리지 않게 배 옆에서 말한다.
       const dock = this.mode === 'dock', beside = dock || this.wide;

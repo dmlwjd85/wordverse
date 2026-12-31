@@ -2,7 +2,7 @@
 import type { Act } from './attractions';
 import { frame, frames } from './atlas';
 import type { Batch } from './screen';
-import { clamp, dot, minus, plus, size, smooth, type Vec } from './steer';
+import { clamp, plus, smooth, type Vec } from './steer';
 import type { Theme } from './theme';
 import type { Voyage } from './voyage';
 
@@ -186,6 +186,7 @@ export function pick(list: Prop[], x: number, y: number, reach: number) {
   return best;
 }
 export const ahead = (sea: Voyage, p: Vec) => {
-  const gap = minus(p, sea.view.pos);
-  return { d: size(gap), z: dot(gap, sea.view.forward) };
+  const { pos, forward } = sea.view;
+  const x = p[0] - pos[0], y = p[1] - pos[1], z = p[2] - pos[2];
+  return { d: Math.sqrt(x*x + y*y + z*z), z: x*forward[0] + y*forward[1] + z*forward[2] };
 };

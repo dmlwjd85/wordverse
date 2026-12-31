@@ -8,6 +8,9 @@ export class FlightPace {
   private settle = 0;
   private recovery = 1600;
   private pressure = 0;
+  private pending = 0;
+  private backgroundPressure = 0;
+  private inputRecovery = 0;
   private renderedPilot = false;
   private worldAt = -Infinity;
   private deferred = false;
@@ -22,15 +25,22 @@ export class FlightPace {
     return this.level >= 3;
   }
 
-  /** Defer only the background, never the first frame with a separate pilot,
-   * two consecutive frames, a resize, or another mode's scene. */
+  /** Browser delivery can stall even when JS frame durations look healthy.
+   * Give the compositor a short breather without changing the dot grid. */
+  inputDelay(ms: number) {
+    if (ms >= 35 && ms < 1000) this.inputRecovery = Math.max(this.inputRecovery, ms >= 60 ? 800 : 350);
+  }
+
+  /** Under sustained pressure leave time for input and label composition.
+   * A first frame, a resize, or another mode always gets a new scene. */
   drawWorld(now: number, pilot: boolean) {
+    const gap = this.backgroundPressure > 0 ? 58 : this.inputRecovery > 0 ? 48 : this.pending >= 3 ? 45 : 0;
     const skip =
       pilot &&
       this.renderedPilot &&
-      !this.deferred &&
-      this.pressure >= 3 &&
-      now - this.worldAt < (this.level >= 4 ? 65 : 28);
+      (gap
+        ? now - this.worldAt < gap
+        : !this.deferred && this.pressure >= 3 && now - this.worldAt < (this.level >= 4 ? 65 : 28));
     this.deferred = skip;
     this.renderedPilot = pilot;
     if (!skip) this.worldAt = now;
@@ -41,11 +51,22 @@ export class FlightPace {
     this.renderedPilot = this.deferred = false;
   }
 
-  sample(ms: number, steering = false) {
+  sample(ms: number, steering = false, renderMs = 0) {
     if (ms <= 0 || ms > 1000) {
-      this.fast = this.slow = this.pressure = 0;
+      this.fast = this.slow = this.pressure = this.pending = this.inputRecovery = this.backgroundPressure = 0;
       this.resetWorld();
       return;
+    }
+    this.inputRecovery = Math.max(0, this.inputRecovery - ms);
+    this.backgroundPressure = Math.max(0, this.backgroundPressure - ms);
+    // A responsive main thread does not mean the graphics queue is empty.
+    // Only count completed draws, never the time we chose to wait between them.
+    if (renderMs > 0 && renderMs < 1000) {
+      this.pending = Math.max(0, Math.min(8, this.pending + (renderMs > 24 ? 1 : -0.2)));
+      // Even a short GPU pass can starve input if the compositor is behind.
+      // For the next second, favour a smooth pilot over new camera poses.
+      if (steering && this.pressure >= 3 && (this.pending >= 3 || this.inputRecovery || this.sparse))
+        this.backgroundPressure = 1000;
     }
     // Leave a little headroom for input before dropping another quality level.
     this.pressure = Math.max(0, Math.min(8, this.pressure + (ms >= 26 ? 1 : -ms / 350)));
@@ -58,7 +79,7 @@ export class FlightPace {
     if (this.slow >= 4 && this.level < levels.length - 1) {
       this.level = Math.min(levels.length - 1, this.level + (ms >= 65 ? 2 : 1));
       this.recovery = 3200;
-    } else if (this.level && !steering && this.pressure < 1 && this.fast >= this.recovery) {
+    } else if (this.level && !steering && this.pending < 1 && this.pressure < 1 && this.fast >= this.recovery) {
       // Never reallocate a larger depth buffer mid-gesture. Recover faster
       // after a sustained stretch of smooth frames at the new resolution.
       this.level--;

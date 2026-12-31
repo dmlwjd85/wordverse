@@ -7,12 +7,16 @@ import { picture, repaint } from './shipArt';
 export class Pilot {
   private art = new Map<string, HTMLCanvasElement | null>();
   private outfit = '';
-  private anchor: HTMLCanvasElement;
+  private anchor: HTMLElement;
   private hull?: HTMLCanvasElement;
   private pet?: HTMLCanvasElement;
 
-  constructor(space: HTMLCanvasElement) {
+  constructor(space: HTMLElement) {
     this.anchor = space;
+  }
+
+  get visible() {
+    return !!this.hull;
   }
 
   prepare(back: string, front: string, hue: number, mascot?: string) {
@@ -74,7 +78,7 @@ export class Pilot {
     }
     if (this.hull !== hull) {
       this.hull?.remove();
-      this.anchor.after(hull);
+      this.anchor.before(hull);
       this.hull = hull;
     }
     this.move(

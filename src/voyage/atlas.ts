@@ -1,5 +1,6 @@
 // 도트 그림은 그림판 여러 장에 나뉘어 있다. tools/voyage/pack.py가 만든다.
-import { page, type Screen } from './screen';
+import { page } from './screen';
+import type { WorldSurface } from './worldSurface';
 import data from './atlas.json';
 
 /** 이름마다 [x, y, 너비, 높이, 몇 번째 그림판]. */
@@ -15,10 +16,10 @@ export const sheetFile = (layer: number) => `${import.meta.env.BASE_URL}voyage/s
 
 /** 그림판을 필요한 차례로 받아 온다. 처음 한 장만 기다리고 나머지는 노는 동안 채운다. */
 export class Library {
-  private screen: Screen;
+  private screen: WorldSurface;
   private asked = new Map<number, Promise<void>>();
   ready = new Set<number>();
-  constructor(screen: Screen) {
+  constructor(screen: WorldSurface) {
     this.screen = screen;
     screen.frameTable(boxes, sheets.length);
   }
@@ -29,7 +30,7 @@ export class Library {
         const image = new Image();
         image.src = sheetFile(i);
         await image.decode();
-        this.screen.sheet(i, image, sheets[i].height);
+        await this.screen.sheet(i, image, sheets[i].height);
         this.ready.add(i);
       })();
       this.asked.set(i, job);

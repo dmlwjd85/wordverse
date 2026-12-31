@@ -25,6 +25,7 @@ export class Pad {
   private input: Input;
   private wake: () => void;
   observeMove?: (e: PointerEvent) => void;
+  steerPilot?: () => void;
   private stickId = -1;
   private lean = { x: 0, y: 0 };
   constructor(host: HTMLElement, input: Input, wake: () => void, blast: () => void) {
@@ -143,6 +144,7 @@ export class Pad {
       }
       if (this.lean.x || this.lean.y) this.wake();
       this.sum();
+      this.steerPilot?.();
     };
     const off = (e: PointerEvent) => {
       if (e.pointerId === this.stickId) this.center();

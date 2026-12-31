@@ -5,6 +5,9 @@ export class FlightMeter {
   private label = document.createElement('div');
   private pending?: number;
   private submitted?: number;
+  private received = 0;
+  private delivery = 0;
+  private recentDelivery = new Float64Array(120);
   private hit?: number;
   private elapsed = 0;
   private frames = 0;
@@ -31,7 +34,10 @@ export class FlightMeter {
   input(e: PointerEvent) {
     const at = e.timeStamp > 1e12 ? e.timeStamp - performance.timeOrigin : e.timeStamp;
     // Keep the oldest accepted event in each frame, even on a 240 Hz digitizer.
-    this.pending ??= at > 0 ? at : performance.now();
+    if (this.pending === undefined) {
+      this.received = performance.now();
+      this.pending = at > 0 ? at : this.received;
+    }
   }
   reset() {
     this.recent.length = this.cursor = 0;
@@ -51,10 +57,12 @@ export class FlightMeter {
       const ms = Math.max(0, now - this.submitted);
       this.control = Math.round(ms) + 'ms';
       this.recent[this.cursor] = ms;
+      this.recentDelivery[this.cursor] = this.delivery;
       this.cursor = (this.cursor + 1) % 120;
     }
     if (this.hit !== undefined) this.collision = Math.round(now - this.hit) + 'ms';
     this.submitted = this.pending;
+    if (this.pending !== undefined) this.delivery = Math.max(0, this.received - this.pending);
     this.pending = this.hit = undefined;
     this.dirty ||= update;
     this.elapsed += ms;
@@ -77,6 +85,13 @@ export class FlightMeter {
       n < 10
         ? ''
         : `\n최근 ${n}회 · P95 ${Math.ceil(times[Math.ceil(n * 0.95) - 1])}ms · 최대 ${Math.ceil(times[n - 1])}ms`;
-    this.label.textContent = `조작 ${this.control} · 충돌 ${this.collision} · ${this.fps} FPS${stats}`;
+    // Pair timings from the same event, not maxima from different frames.
+    let split = '';
+    const worst = times[n - 1];
+    if (worst >= 100 && n >= 10) {
+      const wait = Math.round(this.recentDelivery[this.recent.indexOf(worst)]);
+      split = `\n최대 지연 중 입력 대기 ${wait}ms · 이후 ${Math.ceil(worst) - wait}ms`;
+    }
+    this.label.textContent = `조작 ${this.control} · 충돌 ${this.collision} · ${this.fps} FPS${stats}${split}`;
   }
 }
