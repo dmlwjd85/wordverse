@@ -262,7 +262,7 @@ export function createBrain(B,wrap){
   }
   /** 획 한가운데의 화소 몇 개: [x, y, 원래 색 셋, 우리가 올린 색 셋과 진하기, 바탕색 셋]. 영상 위에서 글자가 그대로 있는지를 이 점들로 안다. */
   function pins(glyphs,sheer){
-    const out=[],each=Math.max(3,Math.min(8,Math.ceil(56/glyphs.length))),light=(p,i)=>.3*p[i]+.59*p[i+1]+.11*p[i+2],clear=sheer?64:44;let faint=0;
+    const out=[],each=Math.max(4,Math.min(24,Math.ceil(96/glyphs.length))),light=(p,i)=>.3*p[i]+.59*p[i+1]+.11*p[i+2],clear=sheer?64:44;let faint=0;
     for(const {x,y,w,cell:{a,crop,paper,at:[l,t]},pixels} of glyphs){
       const deep=[];for(let i=0;i<a.length;i++)if(a[i]>.93)deep.push(i);
       for(let k=0;k<each&&deep.length;k++){const i=deep[Math.floor((k+.5)*deep.length/each)],X=i%w,Y=(i-X)/w,p=((t+Y)*crop.w+l+X)*4;if(Math.abs(light(crop.px,p)-light(paper,0))<clear)faint++;out.push(x+X,y+Y,crop.px[p],crop.px[p+1],crop.px[p+2],pixels[i*4],pixels[i*4+1],pixels[i*4+2],pixels[i*4+3]/255,...paper)}

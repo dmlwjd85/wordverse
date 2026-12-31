@@ -327,11 +327,12 @@ function holds(l){
     const loose=Math.min(20,Math.abs(paper-was)*.45),tight=Math.max(2.5,Math.min(4.5,Math.abs(on-bare)*.4));
     return [p[o],p[o+1],was,on,loose,tight,was<on?bare>was-loose&&bare<on+tight:bare<was+loose&&bare>on-tight,bare];
   });
-  let same=0;const settled=now()-(l.turned||0)>400;
-  for(const [x,y,was,on,loose,tight,odd] of l.tones){if(x>=W||y>=H)return false;const v=grey(x,y),raw=Math.abs(v-was)<loose;
+  let same=0,all=0;const settled=now()-(l.turned||0)>400;
+  for(const [x,y,was,on,loose,tight,odd] of l.tones){if(x>=W||y>=H)return false;if(pointed(Math.floor(y/CELL)*cw+Math.floor(x/CELL)))continue;all++;const v=grey(x,y),raw=Math.abs(v-was)<loose;
     // odd: 글이 사라진 모습이 원래 색과 우리 색 사이에 드는 자리. 색을 올리거나 걷은 지 좀 지났으면 지금 있어야 할 색하고만 견준다.
     if(!conf.seen?raw:odd&&settled?l.veiled?raw:Math.abs(v-on)<tight:was<on?v>was-loose&&v<on+tight:v<was+loose&&v>on-tight)same++}
-  l.same=+(same/l.tones.length).toFixed(2);return l.same>=.78;
+  // 굵은 글자끼리는 다른 글자로 바뀌어도 열에 여덟 점까지 겹친다. (미술 → 생산) 그대로인 글은 거의 모든 점이 맞는다.
+  l.same=all?+(same/all).toFixed(2):0;return all?l.same>=.9:!l.veiled;
 }
 /**
  * 색은 놓여 있는데 그 밑의 글은 사라졌는지. 읽는 사이에 글이 사라지고 바로 색이 올라오면, 색이 글자를 거의 다 덮고 있어 칸으로는 알 수 없다.
@@ -591,8 +592,8 @@ function painted(m){
   for(const id of m.off||[])take(id);
   for(const [id,box,cores,veiled,shift,pins,film,notes] of m.on||[]){
     take(id);const l={box,cores:cores.map(c=>[c[0]+1,c[1]+1,c[2]-1,c[3]-1]),veiled,pins,film,notes,turned:now(),gone:now()};lines.set(id,l);
-    // 영상 위의 글은 읽는 사이에 사라졌을 수 있다. 지금도 그대로일 때만 보인다.
-    if(film){l.veiled=!holds(l);if(l.veiled!==veiled)ports.glass?.postMessage(l.veiled?{veil:[id]}:{show:[id]});continue}
+    // 영상 위의 글은 읽는 사이에 사라졌을 수 있다. 가린 채로 올려 두고, 지금도 그대로일 때만 보인다. 잠깐이라도 보였다 걷으면 그 색을 글로 읽고 또 칠하게 된다.
+    if(film){l.veiled=!holds(l);if(l.veiled&&!veiled&&conf.seen)fading.push({box,at:now()});if(l.veiled!==veiled)ports.glass?.postMessage(l.veiled?{veil:[id]}:{show:[id]});continue}
     if(!shift||!frame)continue;
     Object.assign(l,toned(shift));
     if(!veiled){dress(l,1);if(misfit>4){l.learn=now()+320;for(const i of l.at)if(i>=0)calm[i]=now()+400}}

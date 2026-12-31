@@ -11,7 +11,7 @@ const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 /** 글줄 하나를 그린다. 그림은 읽는 쪽(ink.js)이 원래 굵기 그대로 물들여 보낸 것이다. */
 function draw(line){
   // 같은 줄을 다시 그릴 때는 가려져 있던 것은 가린 채로 둔다
-  const hidden=lines.get(line.id)?.canvas.hidden??!!line.shaken,{x,y,w,h,data,shift}=line.image;remove(line.id);
+  const hidden=lines.get(line.id)?.canvas.hidden??!!(line.shaken||line.film),{x,y,w,h,data,shift}=line.image;remove(line.id);
   const c=document.createElement('canvas');c.width=w;c.height=h;c.style.left=x+'px';c.style.top=y+'px';c.hidden=hidden;
   if(shift||line.film)c.style.animation='none';  // 색이 화면 그림에 함께 잡히는 컴퓨터에서는 서서히 나타나면 안 된다
   c.getContext('2d').putImageData(new ImageData(data,w,h),0,0);
