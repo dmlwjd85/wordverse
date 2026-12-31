@@ -1,3 +1,4 @@
+import { Pilot } from './pilot';
 import { FlightMeter } from './flightMeter';
 import { FlightPace, toMap } from './flightPace';
 import { Wheels } from './wheels';
@@ -70,6 +71,7 @@ export type Star = Port & {
   shift: Vec; // 살짝 비켜선 만큼
   seed: number;
   label?: HTMLButtonElement;
+  labelFace?: number;
 };
 type Bit = {
   p: Vec; v: Vec; life: number; age: number; frame: number; w: number; h: number;
@@ -98,6 +100,7 @@ const quietLines = [
 const sky = 300; // 구름이 되풀이되는 상자의 한 변
 const tau = Math.PI * 2;
 const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+const sweets = ['#ffd1e3', '#ffe9a8', '#c6f2ff', '#d9ccff', '#c9f7cf'].map(hex);
 const hash = (s: string) => {
   let h = 2166136261;
   for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
@@ -118,7 +121,7 @@ export class Voyage {
   private contactPoint: Vec = [0, 0, 0];
   private stars = new Map<string, Star>();
   private list: Star[] = [];
-  private lanes: { from: Star; to: Star; known: boolean; sweet: boolean; points: Float32Array; eaten: Float64Array }[] = [];
+  private lanes: { from: Star; to: Star; known: boolean; sweet: boolean; center: Vec; bound: number; points: Float32Array; eaten: Float64Array }[] = [];
   private bits: Bit[] = [];
   private clouds: { base: Vec; w: number; frame: number; hit: number }[] = [];
   friends: Friends;
@@ -203,6 +206,7 @@ export class Voyage {
   private scene = 0;
   private readonly touch = matchMedia('(pointer: coarse)').matches;
   private readonly meter?: FlightMeter;
+  private readonly pilot: Pilot;
   private readonly pace = new FlightPace(this.touch);
   private get sparse() { return this.pace.sparse; }
   // Far decoration fades before it becomes subpixel noise. This only limits
@@ -238,6 +242,7 @@ export class Voyage {
       '<div class="voy-say" aria-hidden="true" hidden></div><div class="voy-live" role="status"></div>';
     this.canvas = this.root.querySelector('canvas')!;
     this.canvas.after(this.eclipse);
+    this.pilot = new Pilot(this.canvas);
     this.eclipse.className = 'voy-eclipse';
     this.labels = this.root.querySelector('.voy-labels')!;
     this.bubble = this.root.querySelector('.voy-say')!;
@@ -247,7 +252,10 @@ export class Voyage {
     this.garden = new Garden(this);
     host.insertBefore(this.root, before);
     this.pad = new Pad(this.root, this.input, () => this.wake(), () => this.blast());
-    if (new URLSearchParams(location.search).get('perf') === '1') this.meter = new FlightMeter(this.root);
+    if (new URLSearchParams(location.search).get('perf') === '1') {
+      this.meter = new FlightMeter(this.root);
+      this.pad.observeMove = (event) => this.meter?.input(event);
+    }
     this.friends = new Friends(this);
     this.parking.type = 'button';
     this.parking.className = 'voy-button voy-park main cursor-interaction';
@@ -300,6 +308,7 @@ export class Voyage {
       const star: Star = {
         turn: seed * tau, spin: 0, jelly: 0, face: -1, far: 0, shift: [0, 0, 0], seed, ...was, ...port, row, words: words.get(port.char) ?? 0,
       };
+      star.labelFace = undefined;
       if (was && was.meanings.length !== port.meanings.length) star.face = -1;
       this.stars.set(port.char, star);
       return star;
@@ -319,7 +328,10 @@ export class Voyage {
         for (let j = 0; j < 3; j++) points[i * 3 + j] = from.pos[j] + line[j] * u + flat[j] * bow;
       }
       const eaten = kept.get(a + b);
-      return [{ from, to, known, points, sweet: known, eaten: eaten?.length === n ? eaten : new Float64Array(n).fill(-1e9) }];
+      // The bow never exceeds 6% of the line. Bound the entire ribbon so
+      // distant lanes can be rejected without visiting each candy.
+      const center = plus(from.pos, line, .5), bound = d * .56 + .2;
+      return [{ from, to, known, points, center, bound, sweet: known, eaten: eaten?.length === n ? eaten : new Float64Array(n).fill(-1e9) }];
     });
     this.screen.colors(this.list.map((s) => s.meanings.map((m) => hex(m.color))));
     const awake = this.list.filter((s) => s.meanings.length);
@@ -377,6 +389,7 @@ export class Voyage {
   show() {
     if (this.running) return;
     this.running = true;
+    this.pace.resetWorld();
     this.root.hidden = false;
     this.last = activityNow();
     const tick = (now: number) => {
@@ -852,7 +865,7 @@ export class Voyage {
     this.dotSize = dotSize;
     this.displayScale = clamp(this.root.getBoundingClientRect().height / h, 0.5, 1);
     this.baseFov = this.wide ? 0.98 : 1.2;
-    this.screen.resize(Math.ceil(w / dotSize), Math.ceil(h / dotSize), this.pace.scale * this.displayScale);
+    if (this.screen.resize(Math.ceil(w / dotSize), Math.ceil(h / dotSize), this.pace.scale * this.displayScale)) this.pace.resetWorld();
     this.canvas.style.width = this.screen.dots[0] * dotSize + 'px';
     this.canvas.style.height = this.screen.dots[1] * dotSize + 'px';
     this.root.classList.toggle('tall', !this.wide);
@@ -873,7 +886,9 @@ export class Voyage {
     this.time += dt;
     if (this.scene++ % 30 === 0) this.resize();
     this.meter?.startFrame(interval);
-    this.pace.sample(interval);
+    const steering = this.mode === 'fly' && !this.play &&
+      (this.input.hold || !!(this.input.side || this.input.ahead || this.input.rise || this.kick));
+    this.pace.sample(interval, steering);
     if (this.hold && !this.hold.fly && this.time - this.hold.at > 0.22) this.startFlying();
     const c = this.craft;
     if (this.tank <= 0 && !this.play && this.mode === 'fly') this.stall();
@@ -984,7 +999,7 @@ export class Voyage {
     const before = this.craft.pos;
     const quick = this.kick > 0 ? this.engine.boost : this.boost > 0 ? 1.9 : 1;
     this.boost = Math.max(0, this.boost - dt);
-    const edge = step(this.craft, this.input, dt, this.limit, this.engine);
+    const edge = step(this.craft, this.input, dt, this.limit, this.engine, !this.play && !this.auto);
     if (quick > 1) this.craft.pos = plus(this.craft.pos, minus(this.craft.pos, before), quick - 1);
     if (edge > 0.25 && this.time - this.edgeAt > 12) {
       this.edgeAt = this.time;
@@ -1283,10 +1298,12 @@ export class Voyage {
     // 머물 때는 별 옆으로 비켜서 인사하고, 날 때는 앞장선다.
     const gx = dock ? (wide ? -0.36 * w : -0.31 * w) : 0;
     const gy = dock ? (wide ? -0.2 * h : 0.02 * h) : -0.2 * h;
-    const drift = this.mode === 'fly' ? clamp(this.craft.turn, -1, 1) * 0.11 * w : this.mode === 'trip' ? clamp(this.craft.turn, -1, 1) * 0.08 * w : 0;
+    const manual = this.mode === 'fly' && !this.play && !this.auto;
+    const lateral = manual && this.input.side ? 0.6 * this.craft.turn + 0.4 * this.input.side : this.craft.turn;
+    const drift = this.mode === 'fly' ? clamp(lateral, -1, 1) * 0.11 * w : this.mode === 'trip' ? clamp(this.craft.turn, -1, 1) * 0.08 * w : 0;
     const climb = this.mode === 'fly' ? clamp(this.craft.tilt + this.input.rise * 0.6, -1, 1) * 0.08 * h : 0;
-    b.at[0] = damp(b.at[0], ((gx + drift) / f) * away, 2.6, dt);
-    b.at[1] = damp(b.at[1], ((gy + climb) / f) * away, 2.6, dt);
+    b.at[0] = damp(b.at[0], ((gx + drift) / f) * away, manual ? 5 : 2.6, dt);
+    b.at[1] = damp(b.at[1], ((gy + climb) / f) * away, manual && this.input.rise ? 6 : 2.6, dt);
     b.at[2] = damp(b.at[2] || away, away, 2.6, dt);
     b.hop = Math.max(0, b.hop - dt * 1.7);
     b.spin = Math.max(0, b.spin - dt * 1.15);
@@ -1376,6 +1393,7 @@ export class Voyage {
   }
   private halfX = 0;
   private halfY = 0;
+  private gardenElapsed = 0;
   private paint(dt: number) {
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
     const aspect = this.screen.dots[0] / this.screen.dots[1];
@@ -1383,15 +1401,20 @@ export class Voyage {
     this.halfX = this.halfY * aspect;
     solid.reset(e, aspect);
     glow.reset(e, aspect);
+    // During a drag the pilot and the physics have priority over scenery.
+    // Reuse the previous backdrop only if the high-res pilot actually drew.
+    const pilotFirst = this.mode === 'fly' && !this.auto && !this.play && this.freight === undefined &&
+      (this.touch || this.sparse);
+    const draw = this.pace.drawWorld(this.last, pilotFirst && this.paintBoat());
     const front = plus([0, 0, 0], e.forward, -1);
     const alone = !!this.play?.solo;
     if (!alone) {
-      for (const s of this.list) this.paintStar(s, dt, front);
-      this.paintLanes();
+      for (const s of this.list) this.paintStar(s, dt, front, draw);
+      this.paintLanes(draw);
     }
     for (const c of this.clouds) {
       const p = plus(e.pos, wrap(c.base, e.pos, sky)), d = size(minus(p, e.pos));
-      if (d > sky / 2 || dot(minus(p, e.pos), e.forward) < -20) continue;
+      if ((!draw && d >= 13) || d > sky / 2 || dot(minus(p, e.pos), e.forward) < -20) continue;
       if (this.list.some((s) => s.far < 260 && Math.abs(s.pos[0] - p[0]) < 17 && size(minus(s.pos, p)) < 17)) continue;
       if (d < 13 && t - c.hit > 6 && this.mode !== 'ride' && this.lush > 0.3) {
         c.hit = t;
@@ -1399,23 +1422,31 @@ export class Voyage {
         this.friends.chat('cloud');
         this.burst(plus(e.pos, e.forward, 12), 'snow', 16, 5);
       }
+      if (!draw) continue;
       const art = boxes[c.frame];
       const fade = clamp((d - 9) / 22, 0, 1) * clamp((sky / 2 - d) / 40, 0, 1) * clamp(this.lush * 1.3, 0, 1) * (this.mode === 'ride' ? 0.25 : 1);
       if (fade < 0.03) continue;
       solid.add(p[0], p[1] + Math.sin(t * 0.07 + c.w) * 2, p[2], 0, c.w, (c.w * art[3]) / art[2], c.frame, c.w % 2 > 1 ? 10 : 0, 1, 1, 1, fade * 0.97);
     }
     if (!alone) {
-      this.garden.paint(dt, solid, glow);
+      if (draw) {
+        this.garden.paint(dt + this.gardenElapsed, solid, glow);
+        this.gardenElapsed = 0;
+      } else this.gardenElapsed = dt;
       this.friends.paint(dt, solid, glow);
     } else this.garden.tags = [];
-    if (this.leg) this.leg.paint(this, solid, glow, this.legShown);
+    if (draw && this.leg) this.leg.paint(this, solid, glow, this.legShown);
     this.play?.paint?.();
     if (this.mode === 'trip') this.paintRings();
-    this.paintBits(dt);
-    this.paintBoat();
+    this.paintBits(dt, draw);
+    if (!pilotFirst) this.paintBoat();
+    this.pad.gauge(this.spark, this.kick > 0);
+    if (!draw) {
+      this.paintReply();
+      return;
+    }
     this.screen.resize(this.screen.dots[0], this.screen.dots[1], this.pace.scale * this.displayScale);
     this.screen.render(e, t, this.scenery, plus([0, 0, 0], this.craft.vel, clamp(size(this.craft.vel) / 420, 0, 0.1) * (1 + this.wind * 1.4)));
-    this.pad.gauge(this.spark, this.kick > 0);
     this.spotlight();
     this.placeLabels();
     this.paintReply();
@@ -1431,19 +1462,24 @@ export class Voyage {
       }
     }
   }
-  private paintStar(s: Star, dt: number, front: Vec) {
+  private paintStar(s: Star, dt: number, front: Vec, draw: boolean) {
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
     s.jelly = Math.max(0, s.jelly - dt * 0.8);
     s.spin = Math.max(0, s.spin - dt * 0.55);
     const gap = minus(s.pos, e.pos);
-    s.far = size(gap);
+    s.far = Math.sqrt(dot(gap, gap));
     const inside = s !== this.here && s.far < 11;
     // 지나가는 배에게 길을 비켜 준다.
-    const shy = inside && this.mode === 'trip' ? unit(minus(gap, plus([0, 0, 0], e.forward, dot(gap, e.forward)))) : [0, 0, 0];
-    for (let i = 0; i < 3; i++) s.shift[i] = damp(s.shift[i], shy[i] * 8, 3, dt);
+    if (inside && this.mode === 'trip') {
+      const shy = unit(minus(gap, plus([0, 0, 0], e.forward, dot(gap, e.forward))));
+      for (let i = 0; i < 3; i++) s.shift[i] = damp(s.shift[i], shy[i] * 8, 3, dt);
+    } else if (s.shift[0] || s.shift[1] || s.shift[2]) {
+      const decay = Math.exp(-3 * dt);
+      for (let i = 0; i < 3; i++) s.shift[i] = Math.abs(s.shift[i]) < 1e-5 ? 0 : s.shift[i] * decay;
+    }
     const many = s.meanings.length > 1;
     if (many) this.rotate(s, dt);
-    if (s.far > (this.sparse ? 230 : 340) || dot(gap, e.forward) < -8) return;
+    if (!draw || s.far > (this.sparse ? 230 : 340) || dot(gap, e.forward) < -8) return;
     const depth = Math.max(0, dot(gap, e.forward));
     if (s !== this.here && (Math.abs(dot(gap, e.right)) > depth * this.halfX + 14 ||
         Math.abs(dot(gap, e.up)) > depth * this.halfY + (s.far > 70 && !this.sparse ? 68 : 14))) return;
@@ -1523,7 +1559,6 @@ export class Voyage {
     const face = ((Math.round(s.turn / part) % n) + n) % n;
     if (face === s.face) return;
     s.face = face;
-    if (s.label) this.hooks.paint(s.label, s.char, face);
     // 아이가 고른 뜻으로 돌아가는 중에는 지나치는 뜻을 소개하지 않는다.
     if (here && this.mode === 'dock' && this.pinned === undefined) {
       this.hooks.facing(s.char, face);
@@ -1543,20 +1578,24 @@ export class Voyage {
     }
   }
   /** 이어진 별 사이의 별사탕 길. 잠든 별로 가는 길은 아직 어둡다. */
-  private paintLanes() {
+  private paintLanes(draw: boolean) {
     if (this.mode === 'ride' || (this.auto && this.mode === 'dock')) return;
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
-    const sweets = ['#ffd1e3', '#ffe9a8', '#c6f2ff', '#d9ccff', '#c9f7cf'].map(hex);
     const candy = frame('candy'), dim = frame('dot');
     const reach = Math.min(130, this.detailRange), limit = reach * reach;
     for (const lane of this.lanes) {
       const { from, to, eaten, sweet, points } = lane, n = eaten.length;
-      if (from.far > 230 && to.far > 230) continue;
+      if (!n || (!draw && !sweet) || (from.far > 230 && to.far > 230)) continue;
+      const { center, bound } = lane;
+      const dx = center[0] - e.pos[0], dy = center[1] - e.pos[1], dz = center[2] - e.pos[2];
+      if (dx * dx + dy * dy + dz * dz > (reach + bound) ** 2 ||
+          dx * e.forward[0] + dy * e.forward[1] + dz * e.forward[2] < -3 - bound) continue;
       const mine = this.here && (from === this.here || to === this.here);
       const stride = sweet && mine ? 1 : 2;
       for (let i = 0; i < n; i += stride) {
         if (sweet && t - eaten[i] < 24) continue;
         const x = points[3*i], y = points[3*i+1], z = points[3*i+2];
+        if (!draw && (Math.abs(x - this.boat.pos[0]) >= 2.1 || Math.abs(z - this.boat.pos[2]) >= 2.1)) continue;
         const gx = x - e.pos[0], gy = y - e.pos[1], gz = z - e.pos[2];
         const dist2 = gx * gx + gy * gy + gz * gz;
         if (dist2 > limit || dist2 < 16 || gx * e.forward[0] + gy * e.forward[1] + gz * e.forward[2] < -3) continue;
@@ -1609,7 +1648,7 @@ export class Voyage {
       }
     });
   }
-  private paintBits(dt: number) {
+  private paintBits(dt: number, draw: boolean) {
     const { solid, glow } = this.screen, t = this.time;
     this.bits = this.bits.filter((b) => (b.age += dt) < b.life);
     for (const b of this.bits) {
@@ -1618,6 +1657,7 @@ export class Voyage {
       b.turn += b.spin * dt;
       const x = b.sway * Math.sin(t * 2.4 + b.spin * 9) * dt;
       b.p = plus(b.p, this.eye.right, x);
+      if (!draw) continue;
       // 눈앞을 스치는 조각은 화면을 가리지 않게 흩어진다.
       const a = clamp((b.life - b.age) / 0.7, 0, 1) * clamp(b.age / 0.12, 0, 1) * clamp((size(minus(b.p, this.eye.pos)) - 4) / 4, 0, 1);
       solid.add(...b.p, b.turn, b.w, b.h, b.frame, 0, b.tint[0], b.tint[1], b.tint[2], a);
@@ -1626,7 +1666,10 @@ export class Voyage {
   }
   private paintBoat() {
     const { solid, glow } = this.screen, b = this.boat, t = this.time, e = this.eye;
-    const turn = this.craft.turn, dock = this.mode === 'dock';
+    const manual = this.mode === 'fly' && !this.play && !this.auto;
+    // A small immediate bank before the camera follows the pilot.
+    const turn = manual && this.input.side ? 0.68 * this.craft.turn + 0.32 * this.input.side : this.craft.turn;
+    const dock = this.mode === 'dock';
     const cart = this.mode === 'ride' || (this.auto && dock) || !!this.play?.steer;
     const plain = this.ship.back === 'boat' || !this.library.has(this.ship.back);
     const own = plain ? { ...this.ship, front: 'boatF', back: 'boat' } : this.ship, first = own.back === 'boat';
@@ -1636,9 +1679,17 @@ export class Voyage {
     const w = (h * box[2]) / box[3];
     // 배 그림은 왼쪽을 본다. 머물 때는 별이 있는 오른쪽으로 돌려세운다.
     const flip = name === 'boatL' ? turn > 0 : name === own.front && dock;
-    const squash = Math.sin(b.hop * 12) * b.hop * 0.12;
+    const squash = Math.sin(b.hop * 12) * b.hop * 0.12 - (manual ? this.input.ahead * 0.035 : 0);
     const lean = (cart ? 0 : Math.sin(t * 1.3) * 0.045) - clamp(turn, -1, 1) * (cart ? 0.09 : 0.14) + b.spin * b.spin * tau * 2;
-    solid.add(...b.pos, lean, w * (1 + squash), h * (1 - squash), frame(name), (cart ? 0 : 6) + (flip ? 10 : 0), 1, 1, 1, 1, cart ? 0 : own.hue);
+    let separate = false;
+    if (manual && this.freight === undefined && (this.touch || this.sparse)) {
+      const [x, y, z] = this.at(b.pos), k = this.scale(z) * this.dotSize;
+      const pet = own.mascot && this.library.has(own.mascot) ? own.mascot : undefined;
+      this.pilot.prepare(own.back, own.front, own.hue, pet);
+      separate = z > 0 && this.pilot.show(name, pet, x * this.dotSize, y * this.dotSize, w * k, h * k, lean, flip, squash, t);
+    }
+    if (!separate) this.pilot.hide();
+    if (!separate) solid.add(...b.pos, lean, w * (1 + squash), h * (1 - squash), frame(name), (cart ? 0 : 6) + (flip ? 10 : 0), 1, 1, 1, 1, cart ? 0 : own.hue);
     if (this.freight && !dock && !cart) {
       // Pods bob on opposite tethers, in the ship's own frame of reference.
       for (let i = 0; i < this.freight; i++) {
@@ -1653,7 +1704,7 @@ export class Voyage {
         glow.add(...pod, 0, 2.2, 2.2, 0, 1, 0.4, 0.95, 1, 0.5);
       }
     }
-    if (own.mascot && frames[own.mascot] && this.library.has(own.mascot)) {
+    if (!separate && own.mascot && frames[own.mascot] && this.library.has(own.mascot)) {
       // 도감에서 고른 마스코트가 배 옆에서 통통거린다.
       const m = frames[own.mascot], long = h * 0.4, k = long / Math.max(m[2], m[3]), jump = Math.abs(Math.sin(t * 2.6)) * h * 0.05;
       solid.add(...plus(plus(plus(b.pos, e.right, w * 0.46), e.up, jump - h * 0.2), e.forward, -0.12), Math.sin(t * 1.7) * 0.08, m[2] * k, m[3] * k, frame(own.mascot), 0);
@@ -1676,16 +1727,19 @@ export class Voyage {
       const name = bits[i % bits.length], w = frames[name][2] * 0.05;
       solid.add(...plus(plus(p, e.up, -0.5 - u * 1.4 + Math.sin(born * 7) * 0.5), e.right, Math.sin(born * 5) * 0.6), t * 0.8 + born, w, (w * frames[name][3]) / frames[name][2], frame(name), 0, 1, 1, 0.94, (1 - u) * near);
     });
+    return separate;
   }
 
   // ───────── 글자와 말풍선 ─────────
   private placeLabels() {
     const k = this.dotSize, [w, h] = this.screen.dots;
-    const shown = this.list
-      .filter((s) => s.meanings.length && s.far < 190)
-      .map((s) => ({ s, p: this.at(this.place(s)) }))
-      .filter(({ p, s }) => p[2] > 5 && p[0] > -10 && p[0] < w + 10 && p[1] > -10 && p[1] < h + 10 && (s === this.here || s.far > 9))
-      .sort((a, b) => Number(b.s === this.here) - Number(a.s === this.here) || a.p[2] - b.p[2]);
+    const shown: { s: Star; p: Vec }[] = [];
+    if (!this.play?.solo) for (const s of this.list) {
+      if (!s.meanings.length || s.far >= 190 || (s !== this.here && s.far <= 9)) continue;
+      const p = this.at(this.place(s));
+      if (p[2] > 5 && p[0] > -10 && p[0] < w + 10 && p[1] > -10 && p[1] < h + 10) shown.push({ s, p });
+    }
+    shown.sort((a, b) => Number(b.s === this.here) - Number(a.s === this.here) || a.p[2] - b.p[2]);
     const taken: { x: number; y: number; r: number }[] = [];
     const labels: { x: number; y: number; w: number; h: number }[] = [];
     // 고래나 거북 뒤로 지나가는 별은 글자도 함께 가려진다.
@@ -1717,7 +1771,7 @@ export class Voyage {
       labels.push(box);
       taken.push({ x: p[0], y: p[1], r });
       live.add(s);
-      const el = s.label ?? this.makeLabel(s);
+      const el = this.visibleLabel(s);
       // 도트 글꼴이 깨지지 않도록 크기를 열두 점 단위로 맞춘다.
       const font = size12 + 'px';
       if (el.style.fontSize !== font) el.style.fontSize = font;
@@ -1802,7 +1856,7 @@ export class Voyage {
     // 아무리 멀리 나와도 가장 가까운 글자별 하나는 늘 가리킨다.
     for (const s of near) {
       if (s.far >= 150 && live.size) break;
-      const el = s.label ?? this.makeLabel(s);
+      const el = this.visibleLabel(s);
       live.add(s);
       if (el.hidden) el.hidden = false;
       if (!el.classList.contains('edge')) el.classList.add('edge');
@@ -1853,17 +1907,27 @@ export class Voyage {
     if (inside) el.style.transform = `translate3d(${Math.round(p[0] * k)}px,${Math.round((p[1] - this.scale(p[2]) * 5) * k - 40)}px,0) translate(-50%,-50%)`;
     else this.toEdge(el, pos, k, w, h);
   }
+  // Rotation keeps advancing offscreen, but only rebuild visible ink.
+  private visibleLabel(s: Star) {
+    const el = s.label ?? this.makeLabel(s);
+    const face = Math.max(0, s.face);
+    if (s.labelFace !== face) {
+      this.hooks.paint(el, s.char, face);
+      s.labelFace = face;
+    }
+    return el;
+  }
   private makeLabel(s: Star) {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'voy-star';
     // 손가락은 별 그림을 바로 누르고, 글쇠와 화면 낭독기는 이 단추를 쓴다.
     el.onclick = () => {
-      if (s !== this.here) this.selectStar(s);
+      const current = this.stars.get(s.char);
+      if (current && current !== this.here) this.selectStar(current);
     };
     this.labels.append(el);
     s.label = el;
-    this.hooks.paint(el, s.char, Math.max(0, s.face));
     return el;
   }
   /** 콩별이의 말. 글자가 톡톡 찍힌다. 풍선 크기는 처음부터 끝까지 같다. */

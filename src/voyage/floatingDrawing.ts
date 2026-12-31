@@ -72,10 +72,10 @@ export class FloatingDrawing {
       const d = 48,
         top = d * Math.tan(eye.fov / 2);
       const ahead = plus(eye.pos, eye.forward, d);
-      // 세로 화면에서는 행성 글자와 주차 버튼 사이, 가로 화면에서는 조종간 위에 둔다.
-      const tall = w < h;
+      // 주차와 조종을 가리지 않도록 도면은 위쪽 빈자리에서 시작한다.
+      const tall = !this.sea.wide;
       this.pos = plus(
-        plus(ahead, eye.up, top * (tall ? -0.01 : 0.19)),
+        plus(ahead, eye.up, top * (tall ? 0.32 : 0.19)),
         eye.right,
         (top * (tall ? 0.54 : 0.44) * w) / h,
       );
@@ -93,8 +93,10 @@ export class FloatingDrawing {
     this.missed = 0;
     if (this.button.hidden) this.button.hidden = false;
     const k = this.sea.grain, px = Math.round(Math.min(w*k - 58, Math.max(58, x*k)));
-    this.button.style.transform = `translate3d(${px}px,${Math.round(y*k)}px,0) translate(-50%,-50%)`;
-    this.button.style.setProperty('--paper-scale', Math.min(1.24, Math.max(0.88, Math.sqrt(48 / z))).toFixed(2));
+    const py = Math.round(y*k);
+    this.button.style.transform = `translate3d(${px}px,${py}px,0) translate(-50%,-50%)`;
+    const scale = Math.min(1.24, Math.max(0.88, Math.sqrt(48 / z))).toFixed(2);
+    if (this.button.style.getPropertyValue('--paper-scale') !== scale) this.button.style.setProperty('--paper-scale', scale);
     // Keep the drawing in its world position. Yield only while it covers a reaction or its parking button.
     const covered = !this.reaction.hidden && this.overlapsReply();
     this.button.style.visibility = covered ? 'hidden' : '';

@@ -26,8 +26,11 @@ export function lushAt(p: Vec, towns: { pos: Vec; grow: number }[]) {
   let sum = 0;
   for (const { pos, grow } of towns) {
     if (!grow) continue;
-    const d = size(minus(pos, p));
-    if (d < 86) sum += (0.35 + grow * 0.75) * (1 - smooth(clamp((d - 24) / 62, 0, 1)));
+    const dx = pos[0] - p[0], dy = pos[1] - p[1], dz = pos[2] - p[2];
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= 86 * 86) continue;
+    sum += (0.35 + grow * 0.75) * (1 - smooth(clamp((Math.sqrt(d2) - 24) / 62, 0, 1)));
+    if (sum >= 1) return 1;
   }
   return clamp(sum, 0, 1);
 }

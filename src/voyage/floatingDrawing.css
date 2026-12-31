@@ -1,6 +1,6 @@
 #malbit-home .voy button.voy-paper {
   position: absolute;
-  z-index: 6;
+  z-index: 4;
   left: 0;
   top: 0;
   transform: translate(-50%, -50%);
@@ -29,6 +29,7 @@
   image-rendering: pixelated;
   background: url('./paper.svg') center / contain no-repeat;
   filter: drop-shadow(0 3px 0 #071338) drop-shadow(0 0 9px #4ae7ff);
+  will-change: translate;
 }
 #malbit-home .voy-paper span {
   z-index: 1;
@@ -58,7 +59,6 @@
     }
     50% {
       translate: 0 -6px;
-      filter: drop-shadow(0 3px 0 #071338) drop-shadow(0 0 13px #4ae7ff) brightness(1.18);
     }
   }
 }

@@ -68,11 +68,20 @@ export const nearAngle = (from: number, to: number) =>
 export const pitchLimit = 1.2;
 export const cruise = 24;
 
+// Neutral still coasts. Counter-steering sheds the previous turn first;
+// the camera's angular speed and roll limits remain independent.
+export function steerTurn(previous: number, request: number, dt: number) {
+  if (!request) return damp(previous, 0, 4.5, dt);
+  const from = request * previous < 0 ? damp(previous, 0, 42, dt) : previous;
+  return damp(from, request, 10, dt);
+}
+
 /** 한 장면만큼 움직인다. 우주 끝에서 더 나가려 하면 그 정도(0..1)를 돌려준다. */
-export function step(craft: Craft, input: Input, delta: number, limit: number, power = { speed: 1, turn: 1 }) {
+export function step(craft: Craft, input: Input, delta: number, limit: number, power = { speed: 1, turn: 1 }, manual = false) {
   const dt = clamp(delta, 0, 0.05);
   const thrust = input.hold ? 1 : input.ahead < 0 ? input.ahead * 0.7 : input.ahead;
-  craft.turn = damp(craft.turn, ((input.hold ? input.x * 1.15 : 0) + input.side * 0.95) * power.turn, 4.5, dt);
+  const requested = ((input.hold ? input.x * 1.15 : 0) + input.side * 0.95) * power.turn;
+  craft.turn = manual ? steerTurn(craft.turn, requested, dt) : damp(craft.turn, requested, 4.5, dt);
   craft.tilt = damp(craft.tilt, input.hold ? input.y * 0.85 * power.turn : 0, 4.5, dt);
   const originalYaw = craft.yaw, originalPitch = craft.pitch;
   craft.yaw += clamp(craft.turn,-1.1,1.1) * dt;

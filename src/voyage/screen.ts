@@ -524,12 +524,13 @@ export class Screen {
   }
   private scale = 1;
   resize(w: number, h: number, scale = this.scale) {
-    if (this.dots[0] === w && this.dots[1] === h && this.scale === scale) return;
+    if (this.dots[0] === w && this.dots[1] === h && this.scale === scale) return false;
     this.dots = [w, h];
     this.scale = scale;
     const [width, height] = rasterSize(w, h, scale);
     if (this.canvas.width !== width) this.canvas.width = width;
     if (this.canvas.height !== height) this.canvas.height = height;
+    return true;
   }
   matrix = new Float32Array(16);
   /** 화면 좌표(점 단위)와 거리. 뒤에 있으면 거리가 음수다. */
@@ -660,6 +661,9 @@ export class Screen {
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.depthMask(false);
     this.flush(this.glow, indexed);
+    // Depth is cleared on every pass. A mobile tile renderer can discard it
+    // on chip instead of copying it back to device memory for presentation.
+    gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH]);
     gl.depthMask(true);
     gl.bindVertexArray(null);
   }

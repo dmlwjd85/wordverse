@@ -8,9 +8,13 @@ export class FlightMeter {
   private hit?: number;
   private elapsed = 0;
   private frames = 0;
+  private dirty = false;
+  private refreshed = 0;
   private fps = '–';
   private control = '–';
   private collision = '–';
+  private recent: number[] = [];
+  private cursor = 0;
 
   constructor(root: HTMLElement) {
     this.label.className = 'voy-perf';
@@ -18,16 +22,21 @@ export class FlightMeter {
     root.append(this.label);
     const observe = (e: PointerEvent) => {
       if (!(e.target instanceof Element) || !e.target.closest('.voy-stick, .voy-pad button')) return;
-      if (e.type === 'pointermove' && !e.target.closest('.voy-stick.on')) return;
-      const at = e.timeStamp > 1e12 ? e.timeStamp - performance.timeOrigin : e.timeStamp;
-      this.pending ??= at > 0 ? at : performance.now();
+      this.input(e);
     };
     root.addEventListener('pointerdown', observe, true);
-    root.addEventListener('pointermove', observe, true);
     document.addEventListener('visibilitychange', () => this.reset());
     this.display();
   }
+  input(e: PointerEvent) {
+    const at = e.timeStamp > 1e12 ? e.timeStamp - performance.timeOrigin : e.timeStamp;
+    // Keep the oldest accepted event in each frame, even on a 240 Hz digitizer.
+    this.pending ??= at > 0 ? at : performance.now();
+  }
   reset() {
+    this.recent.length = this.cursor = 0;
+    this.control = this.collision = '–';
+    this.dirty = true;
     this.pending = this.submitted = this.hit = undefined;
     this.frames = this.elapsed = 0;
   }
@@ -36,20 +45,38 @@ export class FlightMeter {
   }
   startFrame(ms: number) {
     const now = performance.now();
-    const update = this.submitted !== undefined || this.hit !== undefined;
-    if (this.submitted !== undefined) this.control = Math.max(0, Math.round(now - this.submitted)) + 'ms';
+    const impacted = this.hit !== undefined;
+    const update = this.submitted !== undefined || impacted;
+    if (this.submitted !== undefined) {
+      const ms = Math.max(0, now - this.submitted);
+      this.control = Math.round(ms) + 'ms';
+      this.recent[this.cursor] = ms;
+      this.cursor = (this.cursor + 1) % 120;
+    }
     if (this.hit !== undefined) this.collision = Math.round(now - this.hit) + 'ms';
     this.submitted = this.pending;
     this.pending = this.hit = undefined;
+    this.dirty ||= update;
     this.elapsed += ms;
     this.frames++;
     if (this.elapsed >= 750) {
       this.fps = String(Math.round((this.frames * 1000) / this.elapsed));
       this.frames = this.elapsed = 0;
+      this.dirty = true;
+    }
+    if (this.dirty && (now - this.refreshed >= 150 || impacted)) {
+      this.dirty = false;
+      this.refreshed = now;
       this.display();
-    } else if (update) this.display();
+    }
   }
   private display() {
-    this.label.textContent = `조작 ${this.control} · 충돌 ${this.collision} · ${this.fps} FPS`;
+    const times = this.recent.slice().sort((a, b) => a - b);
+    const n = times.length;
+    const stats =
+      n < 10
+        ? ''
+        : `\n최근 ${n}회 · P95 ${Math.ceil(times[Math.ceil(n * 0.95) - 1])}ms · 최대 ${Math.ceil(times[n - 1])}ms`;
+    this.label.textContent = `조작 ${this.control} · 충돌 ${this.collision} · ${this.fps} FPS${stats}`;
   }
 }

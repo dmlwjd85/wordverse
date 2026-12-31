@@ -4,7 +4,8 @@
   width: calc(41 * var(--cell)); height: calc(41 * var(--cell));
   background-size: 100% 100%; background-repeat: no-repeat;
   image-rendering: pixelated; clip-path: none; opacity: 1;
-  filter: drop-shadow(0 4px 0 #080630bd);
+  /* The rim already has a pixel shadow. Keep the thumb on its own layer. */
+  filter: none;
   scale: 1;
 }
 #malbit-home .voy.voy .voy-stick::before, #malbit-home .voy.voy .voy-stick::after { content: none; }
@@ -25,14 +26,22 @@
 #malbit-home .voy.voy .voy-hud .voy-purse.exchangeable { color: #ffe49c; }
 #malbit-home .voy.voy .voy-hud .voy-purse.exchangeable::after { content:'★'; color:#ffd961; }
 #malbit-home .voy.voy .voy-park:not([hidden]) {
-  position: absolute; z-index: 6; bottom: 130px; left: 50%;
-  translate: -50% 0; min-height: 48px; width: max-content; font-size: 17px;
+  position: absolute; z-index: 6; bottom: 158px; right: 18px;
+  translate: none; min-height: 48px; width: max-content; font-size: 17px;
   padding: 10px 18px; pointer-events: auto;
 }
 #malbit-home .voy.voy:is(.parked,.choosing,.playing,.hauling,.auto) .voy-park,
 #malbit-home .voy.voy:has(.voy-card:not([hidden])) .voy-park,
 #malbit-home .voy.voy .voy-park[hidden] { display: none; }
-#malbit-home .voy.voy.tall .voy-park:not([hidden]) { bottom: 263px; }
+#malbit-home .voy.voy.tall .voy-park:not([hidden]) {
+  bottom: max(263px, 44%); left: max(50%, 192px); right: auto; translate: -50% 0;
+}
+@media(max-width: 377px) {
+  #malbit-home .voy.voy.tall .voy-pad { right: 10px; grid-template-columns: 52px 46px; gap: 8px 6px; }
+  #malbit-home .voy.voy.tall .voy-pad button { width: 46px; }
+  #malbit-home .voy.voy.tall .voy-pad .voy-rocket { width: 52px; font-size: 12px; }
+  #malbit-home .voy.voy.tall .voy-park:not([hidden]) { left: auto; right: 12px; translate: none; }
+}
 #malbit-home .voy .voy-next-title { margin: 0; color:#ffe094; font-size:16px; font-weight:700; text-align:left; }
 #malbit-home .voy .voy-next-nav + .voy-words { margin-block-start: 8px; }
 #malbit-home .voy .voy-destination { white-space: nowrap; font-size: 12px; color:#95f4e3; align-self:center; }
@@ -61,9 +70,15 @@
 #malbit-home .voy.voy.playing button.voy-tag.voy-echo.playable { box-shadow: inset 0 3px #abcfff, inset 0 -3px #53499e, 0 5px #100c35, 0 0 0 2px #90e4ff; }
 #malbit-home .voy.voy.playing button.voy-tag.voy-echo:is(.lit,:active) { background:#fff2b6; box-shadow:inset 0 3px #ffe174, 0 0 0 3px var(--spot), 0 0 16px var(--spot); }
 #malbit-home .voy.voy.playing button.voy-tag.voy-echo:is(.lit,:active) :is(b,i) { color:#1a1645; }
+@media(max-height:600px) and (orientation:portrait) {
+  #malbit-home .voy.voy.tall .voy-hud { top: 134px; gap: 4px; }
+  #malbit-home .voy.voy.tall .voy-hud .voy-portrait { display: none; }
+  #malbit-home .voy.voy.tall .voy-hud :is(.voy-drift,.voy-arcade) span { display: block; }
+  #malbit-home .voy.voy.tall .voy-hud > button:not([hidden]) { min-height: 36px; font-size: 11px; padding-block: 2px; }
+}
 @media(max-height:650px) {
   #malbit-home .voy.voy .voy-stick { --cell:2px; }
-  #malbit-home .voy.voy.tall .voy-park:not([hidden]) { bottom:218px; font-size:14px; }
+  #malbit-home .voy.voy.tall .voy-park:not([hidden]) { bottom:max(218px, 44%); font-size:14px; }
   #malbit-home .voy.voy:not(.tall) .voy-hud { --unit:111px; gap:6px; }
   #malbit-home .voy.voy:not(.tall) .voy-hud > button:not([hidden]) { min-height:34px; font-size:12px; }
   #malbit-home .voy.voy.playing button.voy-tag.voy-echo { min-height:40px; font-size:14px; }
@@ -103,7 +118,7 @@
 /* Local frame diagnostics only when explicitly requested with ?perf=1. */
 #malbit-home .voy .voy-perf {
   position: absolute; z-index: 12; top: 114px; left: 50%; transform: translateX(-50%);
-  pointer-events: none; white-space: nowrap; border-radius: 6px; padding: 3px 10px;
+  pointer-events: none; white-space: pre; text-align: center; border-radius: 6px; padding: 2px 8px;
   background: #090c29ef; color: #a6ffe8; font: bold 12px/15px system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
@@ -116,4 +131,13 @@
 #malbit-home .wvworld.sailing .tools .only {
   backdrop-filter: none;
   background-color: #111937eb;
+}
+
+#malbit-home .voy .voy-pilot {
+  position: absolute;
+  inset: 0 auto auto 0;
+  max-width: none;
+  pointer-events: none;
+  image-rendering: pixelated;
+  will-change: transform;
 }

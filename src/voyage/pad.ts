@@ -24,6 +24,7 @@ export class Pad {
   private host: HTMLElement;
   private input: Input;
   private wake: () => void;
+  observeMove?: (e: PointerEvent) => void;
   private stickId = -1;
   private lean = { x: 0, y: 0 };
   constructor(host: HTMLElement, input: Input, wake: () => void, blast: () => void) {
@@ -114,7 +115,16 @@ export class Pad {
     // Read geometry once before changing any styles. Pointer moves can arrive
     // several times within one screen refresh.
     let cx = 0, cy = 0, reach = 1, cell = 1, lastX = 0, lastY = 0;
+    let newest = -1, px = NaN, py = NaN;
     const move = (e: PointerEvent) => {
+      // Some browsers deliver raw motion before the next animation frame
+      // and then replay its end point as a regular pointermove.
+      if (e.pointerId !== this.stickId || e.timeStamp < newest) return;
+      newest = e.timeStamp;
+      if (px === e.clientX && py === e.clientY) return;
+      if (e.type !== 'pointerdown') this.observeMove?.(e);
+      px = e.clientX;
+      py = e.clientY;
       let x = (e.clientX - cx) / reach, y = (cy - e.clientY) / reach;
       const far = Math.hypot(x, y);
       if (far > 1) {
@@ -123,7 +133,8 @@ export class Pad {
       }
       // 가운데 조금은 쉬는 자리다. 손이 떨려도 배가 흔들리지 않는다.
       const soft = (v: number) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
-      this.lean = { x: soft(x), y: soft(y) };
+      this.lean.x = soft(x);
+      this.lean.y = soft(y);
       const dx = Math.round(x * 8) * cell, dy = Math.round(-y * 8) * cell;
       if (dx !== lastX || dy !== lastY) {
         knob.style.transform = `translate3d(${dx}px,${dy}px,0)`;
@@ -146,14 +157,17 @@ export class Pad {
       reach = Math.max(1, b.width * 0.36);
       cell = stick.offsetWidth / 41;
       lastX = lastY = 0;
+      newest = -1;
+      px = py = NaN;
       this.stickId = e.pointerId;
       stick.setPointerCapture(this.stickId);
       stick.classList.add('on');
       move(e);
     });
-    stick.addEventListener('pointermove', (e) => {
-      if (e.pointerId === this.stickId) move(e);
-    });
+    stick.addEventListener('pointermove', move, { passive: true });
+    if ('onpointerrawupdate' in window) {
+      stick.addEventListener('pointerrawupdate', move as EventListener, { passive: true });
+    }
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) stick.addEventListener(type, off);
     stick.addEventListener('contextmenu', (e) => e.preventDefault());
     return stick;
@@ -190,6 +204,12 @@ export class Pad {
     if (this.pressed.delete(id)) this.sum();
   }
   private sum() {
+    if (!this.pressed.size) {
+      this.input.ahead = this.lean.y;
+      this.input.side = this.lean.x;
+      this.input.rise = 0;
+      return;
+    }
     const total = { ahead: this.lean.y, rise: 0, side: this.lean.x };
     for (const { axis, value } of this.pressed.values()) total[axis] += value;
     for (const axis of ['ahead', 'rise', 'side'] as const) this.input[axis] = Math.max(-1, Math.min(1, total[axis]));
