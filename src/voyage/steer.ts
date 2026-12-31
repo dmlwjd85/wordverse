@@ -74,11 +74,12 @@ export function step(craft: Craft, input: Input, delta: number, limit: number, p
   const thrust = input.hold ? 1 : input.ahead < 0 ? input.ahead * 0.7 : input.ahead;
   craft.turn = damp(craft.turn, ((input.hold ? input.x * 1.15 : 0) + input.side * 0.95) * power.turn, 4.5, dt);
   craft.tilt = damp(craft.tilt, input.hold ? input.y * 0.85 * power.turn : 0, 4.5, dt);
-  craft.yaw += craft.turn * dt;
+  const originalYaw = craft.yaw, originalPitch = craft.pitch;
+  craft.yaw += clamp(craft.turn,-1.1,1.1) * dt;
   craft.pitch = clamp(craft.pitch + craft.tilt * dt, -pitchLimit, pitchLimit);
   // 단추로 날 때는 고개를 천천히 바로 세워 위아래를 헷갈리지 않게 한다.
   if (!input.hold && (input.rise || input.ahead)) craft.pitch = damp(craft.pitch, 0, 0.7, dt);
-  craft.bank = clamp(damp(craft.bank, -craft.turn * 0.16, 3, dt), -0.16, 0.16);
+  craft.bank = clamp(damp(craft.bank, -craft.turn * 0.038, 3, dt), -0.055, 0.055);
 
   const goal = plus([0, input.rise * 20 * power.speed, 0], facing(craft.yaw, craft.pitch), thrust * cruise * power.speed);
   const rate = thrust || input.rise ? 2.6 : 1.5;
@@ -100,6 +101,8 @@ export function step(craft: Craft, input: Input, delta: number, limit: number, p
       craft.pitch = damp(craft.pitch, home.pitch, rate, dt);
     }
   }
+  craft.yaw = originalYaw + clamp(craft.yaw-originalYaw,-1.1*dt,1.1*dt);
+  craft.pitch = originalPitch + clamp(craft.pitch-originalPitch,-0.65*dt,0.65*dt);
   craft.pos = plus(craft.pos, craft.vel, dt);
   const now = size(craft.pos);
   if (now > limit) craft.pos = plus([0, 0, 0], craft.pos, limit / now);

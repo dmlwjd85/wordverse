@@ -289,7 +289,6 @@ export class Switch extends Base {
     const next = clamp(this.lane + side, 0, 2);
     if (next === this.lane) return;
     this.lane = next;
-    this.sea.sounds.sound('clack');
     this.sea.sounds.sound('turn');
   }
   protected idle(dt: number) {
@@ -502,8 +501,12 @@ export class Echo extends Base {
     for (const l of shuffle(t.letters)) if (four.length < 4 && !four.some((o) => o.char === l.char || o.meaning.ride.art === l.meaning.ride.art)) four.push(l);
     this.title.textContent = '놀이기구 합주';
     for (const l of four) {
-      const el = make(t.sea.root, 'div', 'voy-tag voy-echo');
+      const el = make(t.sea.root, 'button', 'voy-tag voy-echo cursor-interaction') as HTMLButtonElement;
+      const pad = this.pads.length;
+      el.type = 'button';
       t.paint(el, l.char, l.meaning);
+      el.setAttribute('aria-label', l.spoken + ' 연주');
+      el.onclick = () => this.press(pad);
       this.pads.push({ art: l.meaning.ride.art, act: l.meaning.ride.act, line: '', name: l.meaning.gloss, p: [0, 0, 0], w: 6.6, flip: false, seed: this.pads.length / 4, at: -9, m: l.meaning, char: l.char, spoken: l.spoken, el });
       this.learned.add(l.meaning.gloss + ' ' + l.char);
     }
@@ -575,18 +578,23 @@ export class Echo extends Base {
   }
   paint() {
     const sea = this.sea, e = sea.view, k = sea.grain, [w, h] = sea.dots, f = h / 2 / Math.tan(e.fov / 2), z = 26;
-    const spots = sea.wide ? [[-0.29, 0.02], [-0.1, 0.05], [0.1, 0.05], [0.29, 0.02]] : [[-0.23, 0.14], [0.23, 0.14], [-0.23, -0.1], [0.23, -0.1]];
+    const height = h*k;
+    const top = sea.wide ? Math.max(-.15, Math.min(.015, .38 - 220/height)) : Math.max(-.078, Math.min(.088, .39 - 239/height));
+    const spots = sea.wide
+      ? [[-0.30, top], [-0.1, top], [0.1, top], [0.30, top]]
+      : [[-0.23, top], [0.23, top], [-0.23, top-.255], [0.23, top-.255]];
     const { solid, glow } = sea.brushes;
     this.pads.forEach((o, i) => {
       const [x, y] = spots[i];
       o.p = plus(plus(plus(e.pos, e.forward, z), e.right, ((x * w) / f) * z), e.up, ((y * h) / f) * z);
-      o.w = sea.wide ? 6.6 : 5.6;
+      o.w = sea.wide ? 5.8 : height < 710 ? 4.3 : 5.3;
       const lit = sea.now - o.at < 0.45;
       draw(sea, o, solid, glow, 1, lit ? 1.18 : 1);
       if (lit) glow.add(...o.p, 0, 17, 17, 0, 1, ...(padTones[i] as [number, number, number]), 1);
-      const s = o.seen!;
       o.el.classList.toggle('lit', lit);
-      o.el.style.transform = `translate3d(${Math.round(s.x * k)}px,${Math.round((s.y + s.h) * k + 6)}px,0) translate(-50%,0)`;
+      o.el.classList.toggle('playable', this.turn === 'mine');
+      const yButton = Math.min(height-34, (0.5-y)*height + Math.min(height*0.116,105));
+      o.el.style.transform = `translate3d(${Math.round((0.5+x)*w*k)}px,${Math.round(yButton)}px,0) translate(-50%,-50%)`;
     });
   }
   protected clean() {

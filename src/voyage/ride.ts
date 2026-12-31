@@ -100,7 +100,14 @@ export class Leg {
         const fade = smooth(clamp((i * gap + 1) / 12, 0, 1)) * clamp((this.len + 6 - i * gap) / 16, 0, 1);
         if (fade < 0.02) continue;
         for (const side of [-1, 1]) {
-          const x = mid + side * 0.66, hw = 0.1, tone = striped && i % 4 < 2 ? hex('#ff9fc0') : steel;
+          const x = mid + side * 0.66, hw = 0.132;
+          const base = striped && i % 4 < 2 ? hex('#ff9fc0') : steel;
+          const tone = mixed(base, [0.31,0.22,0.42], i%4===0 ? 0.27 : 0.06);
+          // Light strip, square joints and bolts. The geometry follows the rail frame.
+          quad(at(i,x-hw,0.135),at(i,x-.045,0.135),at(i+1,x-hw,0.135),at(i+1,x-.045,0.135),mixed(base,[1,1,1],.63),fade);
+          if (i%3===0) quad(at(i,x-.16,.15,-.085),at(i,x+.16,.15,-.085),at(i,x-.16,.15,.08),at(i,x+.16,.15,.08),mixed(steel,[.17,.13,.34],.6),fade);
+          const bolt = mid + side*.9;
+          quad(at(i,bolt-.07,-.075,-.07),at(i,bolt+.07,-.075,-.07),at(i,bolt-.07,-.075,.07),at(i,bolt+.07,-.075,.07),steel,fade);
           quad(at(i, x - hw, 0.12), at(i, x + hw, 0.12), at(i + 1, x - hw, 0.12), at(i + 1, x + hw, 0.12), tone, fade);
           quad(at(i, x - side * hw, 0.12), at(i, x - side * hw, -0.12), at(i + 1, x - side * hw, 0.12), at(i + 1, x - side * hw, -0.12), mixed(tone, [0.1, 0.07, 0.25], 0.42), fade);
           quad(at(i, x + side * hw, 0.12), at(i, x + side * hw, -0.12), at(i + 1, x + side * hw, 0.12), at(i + 1, x + side * hw, -0.12), mixed(tone, [0.1, 0.07, 0.25], 0.55), fade);

@@ -98,8 +98,10 @@ void main(){
 const MESH_VS = `${HEAD}
 layout(location=0) in vec3 aPos;layout(location=1) in vec4 aPaint;layout(location=2) in vec2 aMore;
 uniform mat4 uVP;uniform vec3 uEye;out vec4 vPaint;out vec2 vMore;out float vFar;
-void main(){gl_Position=uVP*vec4(aPos,1.);vPaint=aPaint;vMore=aMore;vFar=length(aPos-uEye);}`;
+out vec3 vTrack;
+void main(){gl_Position=uVP*vec4(aPos,1.);vPaint=aPaint;vMore=aMore;vFar=length(aPos-uEye);vTrack=aPos;}`;
 const MESH_FS = `${HEAD}precision highp sampler2DArray;${BAYER}
+in vec3 vTrack;
 in vec4 vPaint;in vec2 vMore;in float vFar;uniform sampler2DArray uArt;uniform vec4 uTile;uniform float uTileLayer,uShown;uniform vec3 uMist,uGround,uTint;uniform float uHaze;out vec4 o;
 void main(){
   float th=bayer(gl_FragCoord.xy);
@@ -114,7 +116,16 @@ void main(){
     float light=floor(vPaint.z*6.+(th-.5)*.9)/6.;
     c=mix(t,uGround,.18+lod*.14)*uTint*(.62+.66*light);
   }
-  o=vec4(mix(c,uMist,clamp((vFar-46.*uHaze)/(170.*uHaze),0.,.82)),1.);
+  if(vMore.y<.5){
+    // World-locked texels: a small palette of cuts and glints on the timber and steel.
+    vec3 tile=floor(vTrack*6.);
+    float n=mod(dot(tile,vec3(3.,7.,5.)),13.);
+    float shade=n<2.?0.79:(n>10.?1.14:1.);
+    c=mix(c*shade,c,smoothstep(12.,34.,vFar));
+    c=floor(c*20.+.5)/20.;
+  }
+  float mist=clamp((vFar-46.*uHaze)/(170.*uHaze),0.,.82);
+  o=vec4(mix(c,uMist,vMore.y<.5 ? floor(mist*16.)/16. : mist),1.);
 }`;
 
 const SPRITE_VS = `${HEAD}

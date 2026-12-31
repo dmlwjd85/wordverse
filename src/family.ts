@@ -194,6 +194,12 @@ export function setupFamily(
     setSpaceCloud(parent && child && !previewing ? {
       id: parent + ':' + child.id,
       get name() { return child.name; },
+      exchange: async expected => {
+        const active = () => uid === parent && current?.id === child.id && !previewing;
+        const result = await svc.exchangeGold(parent, child.id, active, expected);
+        if (active() && current) current.balance = result.balance;
+        return result;
+      },
       challenge: async command => {
         const active = () => uid === parent && current?.id === child.id && !previewing;
         const { withSettlement } = await import('./voyage/settlement');

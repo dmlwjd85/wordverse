@@ -21,6 +21,9 @@ import { begin, games, type GameId, type Playing, type Quiz, type Result, type T
 import { engine, lamps, newYard, paints, readYard, type Yard } from './fleet';
 import './polish.css';
 import { transfer } from './portal';
+import { remaining, goldCost } from './gold';
+import { trainOptions } from './wheels';
+import './controls.css';
 import { spaceCloud } from '../spaceCloud';
 import { levels, targets, type Attempt, type Challenge, type Level, type Receipt } from './challenge';
 import { pixelBackground, pixels } from './pixels';
@@ -56,7 +59,7 @@ export type Deps = {
 };
 export type Now = { focus: Sense; word?: Word; learned?: Earned };
 type Spot = Meaning & { rank: number; root: string; sense?: Sense; spoken: string };
-type Item = { text: string; ranks: number[]; meaning: string; photo?: number; go?: { to: Sense; row: Word } };
+type Item = { text: string; ranks: number[]; meaning: string; photo?: number; target?: { char: string; index: number }; go?: { to: Sense; row: Word } };
 
 const scale = 235;
 const saved = () => {
@@ -151,6 +154,7 @@ export class VoyageHome {
   private garage!: Garage;
   private dock!: HTMLButtonElement;
   private shownWord = '';
+  private previousPort?: string;
   private focus?: string;
   private local?: string;
   private items: Item[] = [];
@@ -247,6 +251,7 @@ export class VoyageHome {
     });
     void this.garage.checkRank().then(() => this.gauge());
     this.sea.tail = savedTail();
+    window.addEventListener('voyage-gold', () => this.count());
     root.addEventListener('voyage-candy', () => this.count());
     root.addEventListener('voyage-friend', () => this.count());
     root.addEventListener('voyage-found', (e) => this.toast(`도감에 담았어! ${(e as CustomEvent).detail}`));
@@ -366,6 +371,7 @@ export class VoyageHome {
   private travel(char: string, index: number, word?: Word) {
     if (!this.sea.has(char)) return;
     this.close();
+    if (this.focus !== char) this.previousPort = this.focus;
     this.focus = char;
     this.index = index;
     const spot = this.spots.get(char)![index];
@@ -447,7 +453,7 @@ export class VoyageHome {
       (a, b) => Math.hypot(...a.pos.map((v, i) => v - from[i])) - Math.hypot(...b.pos.map((v, i) => v - from[i])),
     );
     const next = list.find((p) => p.char !== this.focus);
-    if (next) this.land(next.char);
+    if (next && !this.sea.approach(next.char)) this.land(next.char);
   }
   private freshOnes() {
     return this.sea.ports().filter((p) => p.meanings.length && !p.seen);
@@ -518,7 +524,22 @@ export class VoyageHome {
       if (!w.word.includes(this.focus!) || items.some((i) => i.text === w.word)) continue;
       items.push({ text: w.word, ranks: wordRanks(w.word, w.roots), meaning: w.meaning });
     }
-    return items.slice(0, 7);
+    for (const item of items) {
+      if (item.go) continue;
+      const linked = [...item.text].findIndex((c, k) => c !== this.focus && this.sea.has(c) &&
+        this.spots.get(c)?.some(m => m.rank === item.ranks[k]));
+      if (linked >= 0) {
+        const char = [...item.text][linked];
+        const index = this.spots.get(char)!.findIndex(m => m.rank === item.ranks[linked]);
+        item.target = { char, index };
+      }
+    }
+    // Put usable connections first. Preserve the previous station as a way back.
+    const priority = (i: Item) => {
+      const to = i.go?.to.char ?? i.target?.char;
+      return !to ? 2 : to === this.previousPort ? 1 : 0;
+    };
+    return items.sort((a,b) => priority(a) - priority(b)).slice(0, 7);
   }
   private showMeaning(i: number, fresh = false) {
     const char = this.focus!, list = this.spots.get(char);
@@ -542,6 +563,7 @@ export class VoyageHome {
     big.onclick = () => this.readOut(this.index, 0);
     const side = make(head, 'div', 'voy-meaning');
     make(side, 'b', '', spot.gloss);
+
     if (list.length > 1) {
       make(side, 'small', '', `빙글빙글 도는 별 · 뜻 ${list.length}개`);
       const dots = make(card, 'div', 'voy-dots');
@@ -562,15 +584,25 @@ export class VoyageHome {
     const tall = this.sea.root.classList.contains('tall');
     if (!tall) this.quizButton(card);
     make(card, 'div', 'voy-album').hidden = !this.items.length;
+    const nav = make(card, 'div', 'voy-next-nav');
+    const paths = this.items.some(item => item.go || item.target);
+    make(nav, 'h3', 'voy-next-title', paths ? '다음 행성은 어디로?' : '이 행성의 낱말');
+    if (!this.sea.auto) btn(nav, 'voy-explore', '주차를 풀고 자유 탐험하기', () => this.sea.explore(), '자유 탐험');
     if (this.items.length) {
       const box = make(card, 'div', 'voy-words');
       this.items.forEach((item, k) => {
-        const b = btn(box, 'voy-word' + (item.go ? ' go' : ''), item.text + (item.go ? ' · ' + item.go.to.char + ' 별로 여행' : ' · 뜻 듣기'), () => {
+        const dest = item.go?.to.char ?? item.target?.char;
+        const b = btn(box, 'voy-word' + (dest ? ' go' : ''), item.text + (dest ? ' · ' + dest + ' 행성으로' : ' · 뜻 듣기'), () => {
           if (item.go) this.deps.visit(item.go.to, item.go.row);
-          else this.tellWord(k);
+          else if (item.target) {
+            const { char, index } = item.target;
+            const sense = this.spots.get(char)?.[index]?.sense;
+            if (sense) this.deps.visit(sense);
+            else { this.local = char; this.travel(char, index); }
+          } else this.tellWord(k);
         });
         colorWord(make(b, 'b'), item.text, item.ranks);
-        if (item.go) make(b, 'i', 'voy-ship');
+        if (dest) make(b, 'small', 'voy-destination', '→ ' + dest + ' 행성');
         if (item.meaning) make(b, 'span', '', item.meaning);
       });
     } else make(card, 'p', 'voy-quiet', '이 뜻의 낱말은 아직 준비하고 있어.');
@@ -738,7 +770,7 @@ export class VoyageHome {
     const from = this.sea.view.pos;
     const near = this.sea.ports().filter((p) => p.meanings.length)
       .sort((a, b) => Math.hypot(...a.pos.map((v, i) => v - from[i])) - Math.hypot(...b.pos.map((v, i) => v - from[i])))[0];
-    if (near) this.go(near.char);
+    if (near && !this.sea.approach(near.char)) this.go(near.char);
   }
   private go(char: string) {
     const auto = this.sea.auto;
@@ -764,6 +796,8 @@ export class VoyageHome {
     this.purse.replaceChildren();
     make(this.purse, 'i', 'voy-candy');
     make(this.purse, 'span', '', String(this.wallet));
+    this.purse.classList.toggle('exchangeable', this.wallet >= goldCost && keep.linked);
+    this.purse.setAttribute('aria-label', '별사탕 ' + this.wallet + '개 · 우주 수첩과 금별 교환');
     this.purse.classList.remove('bounce');
     void this.purse.offsetWidth;
     this.purse.classList.add('bounce');
@@ -794,7 +828,7 @@ export class VoyageHome {
 
   // ───────── 차고와 연료 ─────────
   private get wallet() {
-    return Math.max(0, this.sea.candies - this.yard.spent);
+    return remaining(this.sea.candies, this.yard.spent, keep.gold);
   }
   /** 고른 배와 부품, 꾸밈을 우주의 배에 입히고 저장한다. */
   private outfit() {
@@ -1179,6 +1213,42 @@ export class VoyageHome {
     this.toastAt = window.setTimeout(() => el!.classList.remove('on'), seconds * 1000);
   }
   /** 만난 친구와 별사탕으로 고르는 배 꼬리. 아직 못 만난 친구는 그림자로 보인다. */
+  private exchanging = false;
+  private goldCounter(card: HTMLElement) {
+    const cloud = spaceCloud();
+    let quote = keep.gold;
+    const box = make(card, 'div', 'voy-gold');
+    const note = make(box, 'div', 'voy-gold-note');
+    note.setAttribute('role', 'status');
+    const button = btn(box, 'voy-button main', '별사탕 500개를 놀이터 1별로 바꾸기', async () => {
+      if (this.exchanging || !cloud?.exchange || cloud.id !== spaceCloud()?.id || this.wallet < goldCost) return;
+      this.exchanging = button.disabled = true;
+      button.textContent = '확인 중…';
+      try {
+        await keep.sync();
+        if (spaceCloud()?.id !== cloud.id || !button.isConnected || card.hidden) return;
+        const result = await cloud.exchange(quote);
+        keep.rememberGold(cloud.id, result.count);
+        if (spaceCloud()?.id !== cloud.id) return;
+        this.count();
+        if (!button.isConnected) return;
+        note.textContent = (result.added ? '금별 +1! ' : '이미 교환했어. ') + cloud.name + '의 통장 ' + result.balance + '별 · 별사탕 ' + this.wallet + '개';
+        button.textContent = '교환 완료';
+        if (result.added) { playSound('coin'); box.classList.add('earned'); }
+        if (this.wallet >= goldCost) {
+          button.disabled = false;
+          button.textContent = '500개 더 교환';
+          quote = result.count;
+        }
+      } catch (error) {
+        note.textContent = error instanceof Error && error.message === 'short' ? '저장된 별사탕이 아직 모자라. 잠시 뒤 다시 확인해 줘.' : '통장 연결을 확인한 뒤 다시 눌러 줘.';
+        button.disabled = false;
+        button.textContent = '다시 확인';
+      } finally { this.exchanging = false; }
+    }, '금별 교환');
+    note.textContent = '별사탕 ' + this.wallet + '개 · 500개로 놀이터 1별' + (!cloud?.exchange ? ' · 로그인하면 바꿀 수 있어.' : '');
+    button.disabled = !cloud?.exchange || this.wallet < goldCost;
+  }
   private notebook() {
     if (!this.card.hidden && this.card.classList.contains('notebook')) {
       this.close();
@@ -1191,6 +1261,8 @@ export class VoyageHome {
     card.className = 'voy-card notebook';
     card.replaceChildren();
     make(card, 'strong', '', '콩별이의 우주 수첩');
+    this.goldCounter(card);
+    trainOptions(card);
     const tabs = make(card, 'div', 'voy-dots voy-tabs');
     for (const [id, name] of [['finds', '볼거리 도감'], ['friends', '친구'], ['tails', '배 꼬리']] as const) {
       const b = btn(tabs, 'voy-dot', name + ' 보기', () => {

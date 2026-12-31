@@ -57,7 +57,11 @@ const sounds: Record<string, (step: number) => Note[]> = {
   found: () => run([659, 784, 988, 1318, 1568], 0.075, 0.24, 0.04).map((n) => ({ ...n, at: n.at! + 0.5 })),
   // 열차
   whistle: () => [0, 0.34].flatMap((at) => [{ f: 740, to: 784, at, len: 0.26, gain: 0.035, wave: 'triangle' as const }, { f: 932, to: 988, at, len: 0.26, gain: 0.03, wave: 'triangle' as const }]),
-  clack: () => [0, 0.07].map((at) => ({ f: 190, to: 120, at, len: 0.035, gain: 0.03, wave: 'triangle' as const })),
+  clack: () => [0, 0.09].flatMap((at, i) => [
+    { f: 172 - i * 30, to: 64, at, len: 0.102, gain: 0.053, wave: 'triangle' as const },
+    { f: 1030 - i * 95, to: 375, at, len: 0.024, gain: 0.011, wave: 'square' as const },
+    { f: 74, to: 52, at: at + 0.018, len: 0.132, gain: 0.038, wave: 'sine' as const },
+  ]),
   wheee: () => [{ f: 520, to: 1320, len: 0.5, gain: 0.03, wave: 'sine' }, { f: 1320, to: 760, at: 0.5, len: 0.6, gain: 0.028, wave: 'sine' }],
   gate: () => run([523, 784, 1046, 1568], 0.06, 0.34, 0.036),
   boost: () => [{ f: 110, to: 660, len: 0.42, gain: 0.07, wave: 'sawtooth' }, ...run([784, 988, 1318, 1760], 0.055, 0.18, 0.034).map((n) => ({ ...n, at: n.at! + 0.16 }))],

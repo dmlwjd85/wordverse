@@ -1,4 +1,5 @@
 // 누르고 있는 동안만 나는 단추와 글쇠.
+import { joystickArt } from './joystick';
 import type { Input } from './steer';
 
 type Axis = 'ahead' | 'rise' | 'side';
@@ -107,6 +108,7 @@ export class Pad {
     stick.setAttribute('aria-hidden', 'true');
     stick.innerHTML = '<i class="voy-knob"></i>';
     const knob = stick.firstElementChild as HTMLElement;
+    joystickArt(stick, knob);
     let id = -1;
     const move = (e: PointerEvent) => {
       const b = stick.getBoundingClientRect(), r = b.width / 2;
@@ -119,7 +121,8 @@ export class Pad {
       // 가운데 조금은 쉬는 자리다. 손이 떨려도 배가 흔들리지 않는다.
       const soft = (v: number) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
       this.lean = { x: soft(x), y: soft(y) };
-      knob.style.transform = `translate(${Math.round((x * r * 0.5) / 4) * 4}px,${Math.round((-y * r * 0.5) / 4) * 4}px)`;
+      const cell = stick.offsetWidth / 41;
+      knob.style.transform = `translate(${Math.round(x * 8) * cell}px,${Math.round(-y * 8) * cell}px)`;
       if (this.lean.x || this.lean.y) this.wake();
       this.sum();
     };

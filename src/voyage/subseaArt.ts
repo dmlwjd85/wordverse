@@ -737,9 +737,9 @@ export class DockArt {
   private windshield(d: number, horn: number, quiet: boolean) {
     const { w, h, ox, oy, c, t } = this;
     this.sea(d, horn);
-    const bend = (quiet ? 0 : 1) * sin(d * 0.71) * Math.min(ox * 0.43, 125);
+    const bend = (quiet ? 0 : 1) * sin(d * 0.44) * Math.min(ox * 0.22, 66);
     const reach = Math.min(w * 0.39, h * 0.32);
-    const horizon = -Math.min(oy * 0.18, 47) + sin(d * 0.83) * (quiet ? 0 : 6);
+    const horizon = -Math.min(oy * 0.18, 47) + sin(d * 0.62) * (quiet ? 0 : 2);
     const at = (z: number) => {
       const v = 1 / (0.62 + z * 0.155);
       return [bend * (1 - v * 0.73) ** 2, horizon + v * reach * 0.96, v * reach] as const;
@@ -757,7 +757,16 @@ export class DockArt {
         const a = x + sign * r * 0.72,
           b = x1 + sign * r1 * 0.72;
         this.polygon('#133877', a - r * 0.07, y + 1, a + r * 0.07, y + 1, b + r1 * 0.07, y1, b - r1 * 0.07, y1);
-        this.polygon(glow, a - r * 0.04, y + 1, a + r * 0.04, y + 1, b + r1 * 0.04, y1, b - r1 * 0.04, y1);
+        const beam = j % 3 ? glow : '#75cbe3';
+        const step = Math.max(1, round(r / 60));
+        for (let row = floor(y1); row <= floor(y); row += step) {
+          const z = (row-y1)/Math.max(y-y1,1);
+          const width = Math.max(1,round((r1+(r-r1)*z)*.048));
+          const col = round((b+(a-b)*z)/step)*step;
+          this.rect(col-width,row,width*2,step,beam);
+          this.rect(col-width,row,step,step,'#f4feff');
+        }
+        if (j%3===0) this.rect(a-r*.066,y-dy*.42,r*.132,Math.max(1,dy*.32),'#20528e');
         this.rect(x + sign * r * 0.94, y - r * 0.06, r * 0.047, r * 0.04, mint);
       }
     }

@@ -1,4 +1,5 @@
 // 놀이 기록을 지키는 곳. 기기에 먼저 적고, 로그인한 아이의 것은 계정과 맞춘다.
+import { goldCount } from './gold';
 import { onSpaceReader, spaceCloud } from '../spaceCloud';
 import { mergeBook, newBook, readBook, sameBook, writeBook, type Book } from './book';
 
@@ -18,6 +19,12 @@ const baseKey = 'malbit:space-base:1:', movedKey = 'malbit:space-moved:1';
 type Base = { book: Book; sent?: { mark: string; book: Book } };
 
 export class Keep {
+  // Exchange counts come from the account and stay separate from mergeable earned candy.
+  get gold() { return this.who ? goldCount(Number(this.raw('malbit:space-gold:1:' + this.who))) : 0; }
+  rememberGold(who: string, count: number) {
+    const key = 'malbit:space-gold:1:' + who;
+    this.put(key, String(Math.max(goldCount(Number(this.raw(key))), count)));
+  }
   private memory = new Map<string, string>(); // 저장 공간을 못 쓰는 기기
   private adopt?: () => void;
   private timer = 0;
@@ -135,9 +142,10 @@ export class Keep {
     window.clearTimeout(this.timer);
     const who = cloud.id, kept = this.base(who), mine = this.read(who);
     const mark = Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
-    let merged = mine, claimed = false;
+    let merged = mine, claimed = false, exchanged = 0;
     try {
-      await cloud.sync((stored) => {
+      await cloud.sync((stored, gold) => {
+        exchanged = goldCount(gold);
         // 계정에 아직 기록이 없으면 이 기기에서 놀던 것을 이어받는다.
         const guest = this.read('');
         claimed = stored === undefined && sameBook(mine, newBook()) && !sameBook(guest, newBook());
@@ -154,10 +162,13 @@ export class Keep {
       this.put(baseKey + who, JSON.stringify({ book: merged }));
       this.write(who, next);
       if (claimed) this.moveGuest();
+      const oldGold = this.gold;
+      this.rememberGold(who, exchanged);
       this.last = Date.now();
       this.wait = 30000;
       if (this.who === who) {
         if (!sameBook(next, now)) this.adopt?.();
+        if (oldGold !== this.gold) window.dispatchEvent(new Event('voyage-gold'));
         if (!sameBook(next, merged)) this.plan(60000);
       }
     } catch {

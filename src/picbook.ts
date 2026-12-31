@@ -433,7 +433,7 @@ export function studyPulse(uid: string, reader: string) {
 }
 
 // 나의 우주의 놀이 기록. 학습 기록과 다른 칸에 두고, 저장된 것을 다시 읽어 합친 뒤에만 쓴다.
-export function spaceBook(uid: string, id: string, merge: (stored: unknown) => string | undefined) {
+export function spaceBook(uid: string, id: string, merge: (stored: unknown, gold?: unknown) => string | undefined) {
   const ref = owner(uid);
   if (!validId(id)) throw Error('missing');
   return runTransaction(db, async tx => {
@@ -441,7 +441,7 @@ export function spaceBook(uid: string, id: string, merge: (stored: unknown) => s
     owner(uid);
     const profile = snapshot.get(new FieldPath('wordverseV1', id));
     if (!profile || typeof profile !== 'object') throw Error('missing');
-    const text = merge(profile.spaceV1);
+    const text = merge(profile.spaceV1, profile.spaceGoldV1);
     if (text === undefined) return;
     if (text.length > 60000) throw Error('too-large');
     tx.update(ref, new FieldPath('wordverseV1', id, 'spaceV1'), text);
@@ -519,5 +519,35 @@ export async function arcadeWallet(
       tx.update(ref, path('voyageStarsV1', game), step.write, ...fields);
     }
     return { today: step.today, balance, entry: step.entry };
+  });
+}
+
+// A monotonically increasing receipt is both the price already spent and the
+// single-use exchange number. Retrying an old quote cannot buy a second star.
+export async function exchangeGold(uid: string, id: string, active: () => boolean, expected: number) {
+  if (!validId(id) || !active() || auth.currentUser?.isAnonymous) throw Error('session');
+  const ref = owner(uid);
+  const path = (k: string) => new FieldPath('wordverseV1', id, k);
+  const [{readBook}, {spentOn}, {goldCount, redeem}] = await Promise.all([
+    import('./voyage/book'), import('./voyage/fleet'), import('./voyage/gold'),
+  ]);
+  return runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    owner(uid);
+    if (!active() || !snap.get(path('name'))) throw Error('session');
+    const book = readBook(snap.get(path('spaceV1')));
+    const count = goldCount(snap.get(path('spaceGoldV1')));
+    const added = redeem(book.candies, Math.max(spentOn(book.yard.tune), book.yard.spent), count, expected);
+    const wallet = snap.get(path(coinField));
+    const got = coinsGot(wallet) + (added ? 1 : 0);
+    const balance = coinsLeft({ ...wallet, got });
+    if (added) {
+      const log = appendCoin(snap.get(path(logField)), {
+        kind: 'gift', ref: 'voyage/gold', delta: 1, left: balance,
+      }, serverTimestamp());
+      tx.update(ref, path('spaceGoldV1'), count + 1,
+        new FieldPath('wordverseV1', id, coinField, 'got'), got, path(logField), log);
+    }
+    return { count: count + (added ? 1 : 0), balance, added };
   });
 }

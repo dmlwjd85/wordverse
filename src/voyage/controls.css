@@ -1,0 +1,100 @@
+/* The stick uses two integer-scale pixel sprites, even on a short screen. */
+#malbit-home .voy.voy .voy-stick {
+  --cell: 3px;
+  width: calc(41 * var(--cell)); height: calc(41 * var(--cell));
+  background-size: 100% 100%; background-repeat: no-repeat;
+  image-rendering: pixelated; clip-path: none; opacity: 1;
+  filter: drop-shadow(0 4px 0 #080630bd);
+  scale: 1;
+}
+#malbit-home .voy.voy .voy-stick::before, #malbit-home .voy.voy .voy-stick::after { content: none; }
+#malbit-home .voy.voy .voy-knob {
+  width: calc(19 * var(--cell)); height: calc(19 * var(--cell));
+  inset: calc(11 * var(--cell)) auto auto calc(11 * var(--cell));
+  margin: 0; background-size: 100% 100%; clip-path: none;
+  image-rendering: pixelated; filter: drop-shadow(0 3px 0 #05052075);
+  transition: none;
+}
+#malbit-home .voy.voy .voy-stick.on .voy-knob { filter: brightness(1.12); }
+#malbit-home .voy.voy .voy-hud { --unit: 136px; justify-items: stretch; grid-template-columns: var(--unit); }
+#malbit-home .voy.voy.tall .voy-hud { --unit: 76px; }
+#malbit-home .voy.voy .voy-hud > button:not([hidden]) {
+  width: var(--unit); min-width: 0; box-sizing: border-box; justify-content: center; padding-inline: 5px;
+}
+#malbit-home .voy.voy .voy-hud .voy-purse.exchangeable { color: #ffe49c; }
+#malbit-home .voy.voy .voy-hud .voy-purse.exchangeable::after { content:'★'; color:#ffd961; }
+#malbit-home .voy.voy .voy-park:not([hidden]) {
+  position: absolute; z-index: 6; bottom: 130px; left: 50%;
+  translate: -50% 0; min-height: 48px; width: max-content; font-size: 17px;
+  padding: 10px 18px; pointer-events: auto;
+}
+#malbit-home .voy.voy:is(.parked,.choosing,.playing,.hauling,.auto) .voy-park,
+#malbit-home .voy.voy:has(.voy-card:not([hidden])) .voy-park,
+#malbit-home .voy.voy .voy-park[hidden] { display: none; }
+#malbit-home .voy.voy.tall .voy-park:not([hidden]) { bottom: 263px; }
+#malbit-home .voy .voy-next-title { margin: 0; color:#ffe094; font-size:16px; font-weight:700; text-align:left; }
+#malbit-home .voy .voy-next-nav + .voy-words { margin-block-start: 8px; }
+#malbit-home .voy .voy-destination { white-space: nowrap; font-size: 12px; color:#95f4e3; align-self:center; }
+#malbit-home .voy.voy .voy-word.go { background: #151f52; box-shadow: inset 2px 2px #586bba, inset -2px -3px #0b0e32; }
+#malbit-home .voy.voy .voy-word.go.now { box-shadow: inset 0 0 0 2px var(--tone), inset 5px 0 var(--tone); }
+#malbit-home .voy.voy .voy-gold {
+  display:flex; align-items:center; justify-content:space-between; gap:9px; margin-top:12px;
+  background:#251e46; box-shadow: inset 0 0 0 2px #665889; padding:11px;
+  color:#ffe196; text-align:left; font-size:14px; line-height:1.6; word-break:keep-all;
+}
+#malbit-home .voy.voy .voy-gold.earned { box-shadow:inset 0 0 0 2px #fbc95e; }
+#malbit-home .voy.voy .voy-gold button { flex-shrink:0; font-size:13px; padding:9px; }
+#malbit-home .voy.voy .voy-gold button:disabled { filter:saturate(.45); opacity:.8; }
+#malbit-home .voy-train-options { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:12px 0; }
+#malbit-home .voy.voy .voy-train-options button { font-size:13px; padding:8px; min-height:40px; flex:auto; }
+#malbit-home .voy.voy .voy-train-options button[aria-pressed=true] { color:#8ff4df; }
+#malbit-home .voy-train-options small { line-height:1.6; font-size:12px; color:#c4c7f1; }
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo {
+  position: absolute; inset: 0 auto auto 0; display:flex; justify-content:center; align-items:center; gap:7px;
+  touch-action:manipulation; pointer-events:auto; min-height:48px;
+  width: clamp(94px,17vw,156px); max-width: 21vw; font:inherit; font-size:17px;
+  background:#191741; color:white; padding:6px; border:0;
+  box-shadow: inset 0 3px #a1bafa, inset 0 -3px #484786, 0 4px #09082c, 0 0 0 2px #525baa;
+}
+#malbit-home .voy.voy.playing.tall button.voy-tag.voy-echo { width:38vw; max-width:170px; }
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo.playable { box-shadow: inset 0 3px #abcfff, inset 0 -3px #53499e, 0 5px #100c35, 0 0 0 2px #90e4ff; }
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo:is(.lit,:active) { background:#fff2b6; box-shadow:inset 0 3px #ffe174, 0 0 0 3px var(--spot), 0 0 16px var(--spot); }
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo:is(.lit,:active) :is(b,i) { color:#1a1645; }
+@media(max-height:650px) {
+  #malbit-home .voy.voy .voy-stick { --cell:2px; }
+  #malbit-home .voy.voy.tall .voy-park:not([hidden]) { bottom:218px; font-size:14px; }
+  #malbit-home .voy.voy:not(.tall) .voy-hud { --unit:111px; gap:6px; }
+  #malbit-home .voy.voy:not(.tall) .voy-hud > button:not([hidden]) { min-height:34px; font-size:12px; }
+  #malbit-home .voy.voy.playing button.voy-tag.voy-echo { min-height:40px; font-size:14px; }
+}
+
+#malbit-home .voy.voy.voy-focused.tall .voy-say.beside { max-width:min(calc(100% - 106px),370px); }
+#malbit-home .voy-next-nav { display:flex; gap:4px; justify-content:space-between; align-items:center; margin-top:9px; }
+#malbit-home .voy.voy .voy-explore { font:inherit; font-size:13px; color:#a8f6e6; background:#253574; padding:8px 10px; min-height:36px; box-shadow: inset 0 2px #5772b3,inset 0 -3px #141a43; }
+#malbit-home .voy.tall .voy-card:has(.voy-next-nav) { max-height:min(40%,350px); }
+#malbit-home .voy.tall .voy-card:has(.voy-next-nav) .voy-head { min-height:50px; }
+#malbit-home .voy.tall .voy-next-nav { margin-top:5px; }
+#malbit-home .voy.tall .voy-next-nav + .voy-words { margin-block-start:5px; }
+#malbit-home .voy.tall .voy-next-nav ~ .voy-actions { margin-top:6px; gap:7px; }
+#malbit-home .voy.tall .voy-next-nav ~ .voy-actions button { flex:1 1 auto; padding-inline:6px; font-size:13px; }
+#malbit-home .voy.tall .voy-card:has(.voy-next-nav) .voy-word { padding-block:6px; }
+@media(max-height:720px) {
+  #malbit-home .voy.tall .voy-card:has(.voy-next-nav) { max-height:43%; bottom:98px; }
+  #malbit-home .voy.tall .voy-next-nav ~ .voy-actions button { min-height:38px; }
+  #malbit-home .voy.tall .voy-card:has(.voy-next-nav) .voy-dots { margin-top:4px; }
+}
+@media(max-height:630px) {
+  #malbit-home .voy.voy.playing:has(.voy-echo) .voy-game { gap:1px; padding-block:4px; }
+  #malbit-home .voy.voy.playing.tall:has(.voy-echo) .voy-game > small { min-height:26px; }
+}
+@media(max-height:560px) and (orientation:landscape) {
+  #malbit-home .voy.voy:not(.tall) .voy-hud { --unit:88px; }
+  #malbit-home .voy.voy:not(.tall) .voy-hud .voy-fresh span { display:none; }
+  #malbit-home .voy.voy:not(.tall) .voy-hud :is(.voy-subsea,.voy-arcade,.voy-drift) .voy-portrait { display:none; }
+}
+
+/* Leave the rail, carriage and dialogue clear while in motion. */
+#malbit-home .voy.voy.riding .voy-hud > button:not(.voy-drift,.voy-purse) { display:none; }
+#malbit-home .voy.voy.tall.riding .voy-say { max-width:calc(100% - 112px); }
+#malbit-home .voy.voy .voy-hud .voy-fresh i { flex-shrink:0; }
+#malbit-home .voy.voy:not(.tall) .voy-hud .voy-fresh { font-size:12px; gap:4px; }

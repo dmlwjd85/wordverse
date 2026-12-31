@@ -1,3 +1,5 @@
+import { Wheels } from './wheels';
+import { steady } from './comfort';
 // 도트 우주 여행. 별(글자) 사이를 콩별이의 돛단배로 날아다닌다.
 import { activityNow, cancelStudy, studyFrame } from '../activity';
 import { Screen, type Eye, type Scene } from './screen';
@@ -160,6 +162,11 @@ export class Voyage {
   private input = still();
   private craft: Craft = newCraft([0, 0, 0]);
   private eye: Eye = { pos: [0, 0, 0], right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, -1], fov: 1 };
+  private wheels = new Wheels();
+  private parking = document.createElement('button');
+  private berth?: Star;
+  private selectedBerth?: Star;
+  private aiming?: Star;
   private mode: 'dock' | 'fly' | 'trip' | 'ride' | 'play' = 'fly';
   here?: Star;
   private dockPose?: { pos: Vec; yaw: number; pitch: number };
@@ -217,6 +224,20 @@ export class Voyage {
     host.insertBefore(this.root, before);
     this.pad = new Pad(this.root, this.input, () => this.wake(), () => this.blast());
     this.friends = new Friends(this);
+    this.parking.type = 'button';
+    this.parking.className = 'voy-button voy-park main cursor-interaction';
+    this.parking.hidden = true;
+    this.parking.onclick = () => {
+      const s = this.berth;
+      if (!s || this.mode !== 'fly' || this.play || this.parked || size(minus(s.pos, this.craft.pos)) > 39) return;
+      this.berth = this.selectedBerth = undefined;
+      this.parking.hidden = true;
+      this.craft.vel = [0,0,0];
+      this.pad.clear();
+      if (s.meanings.length) this.hooks.land(s.char);
+      else this.hooks.sleeper(s);
+    };
+    this.root.append(this.parking);
     this.listen();
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -337,7 +358,17 @@ export class Voyage {
     this.auto = false;
     cancelStudy(this.frameId);
   }
+  explore() {
+    if (this.mode === 'dock' && !this.auto) this.depart();
+  }
+  approach(char: string) {
+    const star = this.stars.get(char);
+    if (!star || this.mode !== 'fly' || this.auto || this.play) return false;
+    this.selectStar(star);
+    return true;
+  }
   private wake() {
+    this.selectedBerth = undefined;
     // 열차를 탄 동안에는 손잡이로 빠르기를 바꾸고 옆을 구경한다. 내리는 것은 내리기 단추로 한다.
     if (this.mode === 'ride' || (this.auto && this.mode === 'dock')) return;
     this.settle();
@@ -352,6 +383,7 @@ export class Voyage {
   }
   private depart() {
     if (this.mode === 'fly') return;
+    this.berth = this.here;
     this.mode = 'fly';
     this.here = undefined;
     this.pinned = undefined;
@@ -374,6 +406,8 @@ export class Voyage {
   go(char: string, info: Trip, index = 0) {
     const star = this.stars.get(char);
     if (!star) return;
+    this.aiming = this.selectedBerth = undefined;
+    this.parking.hidden = true;
     this.resize();
     if (star.meanings.length > 1 && index >= 0) {
       this.pinned = index;
@@ -404,7 +438,7 @@ export class Voyage {
     this.here = star;
     this.dockPose = pose;
     this.trip = {
-      route, t: 0, total: tripTime(route.span), yaw: this.craft.yaw, pitch: this.craft.pitch,
+      route, t: 0, total: Math.max(tripTime(route.span), Math.abs(nearAngle(this.craft.yaw, pose.yaw) - this.craft.yaw) * 1.42), yaw: this.craft.yaw, pitch: this.craft.pitch,
       end: { yaw: pose.yaw, pitch: pose.pitch }, info, star, hop: 0, first: !star.seen,
     };
     const gates = clamp(Math.round(route.span / 15), 2, 6);
@@ -450,6 +484,14 @@ export class Voyage {
     this.trip = undefined;
     this.root.classList.remove('traveling', 'riding');
     this.craft.vel = [0, 0, 0];
+    if (this.aiming && this.aiming === trip?.star && landed) {
+      this.mode = 'fly';
+      this.berth = this.aiming;
+      this.aiming = this.here = undefined;
+      this.hooks.leave();
+      return;
+    }
+    this.aiming = undefined;
     if (!landed || !trip) {
       this.mode = 'fly';
       this.here = undefined;
@@ -626,7 +668,7 @@ export class Voyage {
       if (!s.label || s.label.hidden || !s.label.classList.contains('edge')) continue;
       const r = s.label.getBoundingClientRect();
       if (Math.hypot(r.x + r.width / 2 - box.x - x, r.y + r.height / 2 - box.y - y) > 34) continue;
-      this.hooks.land(s.char);
+      this.selectStar(s);
       return;
     }
     const k = 1 / this.dotSize;
@@ -668,6 +710,7 @@ export class Voyage {
       this.hooks.sound('giggle');
       return;
     }
+    if (this.mode === 'fly' || this.aiming) return this.selectStar(pick);
     if (pick !== this.here) this.settle();
     pick.jelly = 1;
     if (!pick.meanings.length) {
@@ -791,6 +834,7 @@ export class Voyage {
     this.eye.right = plus(plus([0, 0, 0], flat, k), over, s);
     this.eye.up = plus(plus([0, 0, 0], over, k), flat, -s);
     this.eye.pos = c.pos;
+    this.offerParking();
     this.burn();
     this.blow(dt);
     this.moveBoat(dt);
@@ -835,6 +879,48 @@ export class Voyage {
     this.dryAt = this.time;
     this.hooks.dry();
   }
+  private selectStar(star: Star) {
+    if (this.play || this.mode === 'ride' || this.aiming) return;
+    if (this.mode !== 'fly' || this.auto) return this.hooks.land(star.char);
+    this.craft.vel = [0,0,0];
+    this.selectedBerth = star;
+    if (size(minus(star.pos,this.craft.pos)) < 36) {
+      this.berth = star;
+    } else {
+      if (this.tank <= 0) return this.hooks.dry();
+      this.aiming = star;
+      const toward = unit(minus(star.pos, this.craft.pos));
+      const heading = angles(toward);
+      this.startTrip(star, {theme:'star'}, { pos: plus(star.pos,toward,-25), yaw: heading.yaw, pitch: heading.pitch });
+    }
+    this.hooks.say('가까이 가서 주차하기를 눌러 줘!', 2);
+  }
+  private offerParking() {
+    if (this.mode !== 'fly' || this.auto || this.play || this.parked) {
+      this.parking.hidden = true;
+      this.berth = undefined;
+      return;
+    }
+    if (this.selectedBerth && size(minus(this.selectedBerth.pos,this.craft.pos)) > 39)
+      this.selectedBerth = undefined;
+    let nearest = this.selectedBerth, best = 36;
+    if (!nearest) for (const star of this.list) {
+      if (star.far > 52 && star !== this.berth) continue;
+      const gap = minus(star.pos,this.craft.pos), d = size(gap);
+      const forward = dot(gap, this.eye.forward) / Math.max(d, .001);
+      const score = d - (star === this.berth ? 3 : 0) + 14 * (1 - Math.max(0,forward));
+      if (score < best && forward > 0.14) {
+        nearest = star;
+        best = score;
+      }
+    }
+    this.berth = nearest;
+    this.parking.hidden = !nearest;
+    if (nearest) {
+      const text = nearest.char + ' 행성 · 주차하기';
+      if (this.parking.textContent !== text) this.parking.textContent = text;
+    }
+  }
   private fly(dt: number) {
     const before = this.craft.pos;
     const quick = this.kick > 0 ? this.engine.boost : this.boost > 0 ? 1.9 : 1;
@@ -852,6 +938,11 @@ export class Voyage {
       if (r > radius + 1.5 || r < 1e-3) continue;
       const out = unit(d), speed = dot(this.craft.vel, out);
       if (speed > -2) continue;
+      if (!this.play) {
+        this.craft.vel = plus(this.craft.vel, out, -speed + 1.2);
+        this.berth = s;
+        continue;
+      }
       this.craft.vel = plus(plus(this.craft.vel, out, -speed * 1.75), out, 9);
       s.jelly = 1;
       s.spin = Math.max(s.spin, 0.5);
@@ -867,23 +958,14 @@ export class Voyage {
   }
   private travel(dt: number) {
     const trip = this.trip!;
-    trip.t += (dt / trip.total) * this.engine.speed * (this.kick > 0 ? 1.9 : 1);
+    const turnDuration = Math.abs(nearAngle(trip.yaw,trip.end.yaw) - trip.yaw) * 1.42;
+    trip.t += dt / Math.max(turnDuration, trip.total / this.engine.speed / (this.kick > 0 ? 1.9 : 1));
     const t = clamp(trip.t, 0, 1), u = smooth(t);
     const c = this.craft, before = c.pos;
     c.pos = at(trip.route, u);
     c.vel = dt ? plus([0, 0, 0], minus(c.pos, before), 1 / dt) : c.vel;
-    const way = angles(along(trip.route, clamp(u + 0.05, 0, 1)));
-    const lead = smooth(clamp(t / 0.34, 0, 1)), land = smooth(clamp((t - 0.55) / 0.45, 0, 1));
-    const wayYaw = nearAngle(trip.yaw, way.yaw);
-    const yaw = trip.yaw + (wayYaw - trip.yaw) * lead;
-    const endYaw = nearAngle(yaw, trip.end.yaw);
-    const goal = yaw + (endYaw - yaw) * land;
-    const pitch = (trip.pitch + (clamp(way.pitch, -0.9, 0.9) - trip.pitch) * lead) * (1 - land) + trip.end.pitch * land;
-    const turning = dt ? (goal - c.yaw) / dt : 0;
-    c.bank = clamp(damp(c.bank, clamp(-turning * 0.1, -0.15, 0.15), 3, dt), -0.16, 0.16);
-    c.turn = damp(c.turn, clamp(turning, -1.2, 1.2), 5, dt);
-    c.yaw = goal;
-    c.pitch = pitch;
+    const yaw = trip.yaw + (nearAngle(trip.yaw, trip.end.yaw) - trip.yaw) * u;
+    steady(c, yaw, trip.pitch + (trip.end.pitch - trip.pitch) * u, dt);
     // 뜻에 어울리는 조각들이 길을 따라 흩날린다.
     if (t > 0.08 && t < 0.92) this.stream(trip.info.theme, dt);
     if (trip.t >= 1) this.finishTrip(true);
@@ -933,11 +1015,8 @@ export class Voyage {
     c.pos = plus(railAt(leg.rail, leg.s), [0, 1, 0], seat + 1.5);
     c.vel = dt ? plus([0, 0, 0], minus(c.pos, before), 1 / dt) : c.vel;
     const way = angles(minus(plus(railAt(leg.rail, leg.s + 17), [0, 1, 0], 1.6), c.pos));
-    const goal = nearAngle(c.yaw, way.yaw), turning = dt ? (goal - c.yaw) / dt : 0;
-    c.yaw = damp(c.yaw, goal, 6, dt);
-    c.pitch = damp(c.pitch, clamp(way.pitch, -0.7, 0.6), 5, dt);
-    c.bank = damp(c.bank, clamp(-turning * 0.12, -0.2, 0.2), 3.4, dt);
-    c.turn = damp(c.turn, clamp(turning, -1.2, 1.2), 5, dt);
+    steady(c, way.yaw, clamp(way.pitch, -0.4, 0.35), dt);
+    this.wheels.roll(leg.v * dt);
     return done;
   }
   /** 가만히 떠서 노는 놀이의 눈. */
@@ -962,28 +1041,20 @@ export class Voyage {
     c.vel = dt ? plus([0, 0, 0], minus(c.pos, before), 1 / dt) : c.vel;
     const way = angles(minus(plus(far, [0, 1, 0], 1.75), c.pos));
     this.peekAt = damp(this.peekAt, clamp(this.peekWish + this.input.side * 0.8, -1, 1), 3, dt);
-    const yaw = nearAngle(c.yaw, way.yaw), wayYaw = trip.yaw + (nearAngle(trip.yaw, yaw) - trip.yaw) * start;
-    const end = nearAngle(wayYaw, trip.end.yaw), goal = wayYaw + (end - wayYaw) * home + this.peekAt * 0.85 * (1 - home);
-    const turning = dt ? (goal - c.yaw) / dt : 0;
-    c.yaw = damp(c.yaw, goal, 10, dt);
-    c.pitch = damp(c.pitch, (trip.pitch * (1 - start) + clamp(way.pitch, -1, 0.85) * start) * (1 - home) + trip.end.pitch * home, 9, dt);
-    c.bank = damp(c.bank, clamp(-turning * 0.17, -0.3, 0.3) * (1 - home), 3.4, dt);
-    c.turn = damp(c.turn, clamp(turning, -1.2, 1.2), 5, dt);
+    const wayYaw = nearAngle(c.yaw, way.yaw);
+    const goal = wayYaw + (nearAngle(wayYaw, trip.end.yaw) - wayYaw) * home + this.peekAt * 0.48 * (1 - home);
+    steady(c, goal, (trip.pitch * (1 - start) + clamp(way.pitch, -0.42, 0.38) * start) * (1 - home) + trip.end.pitch * home, dt);
     if (here.way[1] < -0.2 && leg.v > 20 && this.time - this.edgeAt > 5) {
       this.edgeAt = this.time;
       this.boat.joy = 1.3;
       this.hooks.sound('wheee');
       if (Math.random() < 0.55) this.friends.chat('ride');
     }
-    this.clack += leg.v * dt;
-    if (this.clack > 9) {
-      this.clack = 0;
-      this.hooks.sound('clack');
-    }
+    this.wheels.roll(leg.v * dt);
     if (leg.depth() > 0.3) this.drizzle(leg.zone, dt * leg.depth());
     if (done) this.finishTrip(true);
   }
-  private clack = 0;
+
   /** 구역마다 다른 것이 살랑살랑 떠다닌다. */
   private drizzle(zone: Zone, dt: number) {
     let n = dt * 13;
@@ -1022,7 +1093,7 @@ export class Voyage {
     this.kick = Math.max(0, this.kick - dt);
     this.spark = Math.min(1, this.spark + dt * (0.025 + this.lush * 0.15));
     this.wind = damp(this.wind, this.kick > 0 ? 1 : this.mode === 'ride' && this.leg ? clamp((this.leg.v - 17) / 26, 0, 0.8) : 0, 4, dt);
-    this.eye.fov = this.baseFov * (1 + this.wind * 0.2);
+    this.eye.fov = this.baseFov * (1 + this.wind * 0.075);
     if (this.kick <= 0) return;
     const e = this.eye, b = this.boat.pos;
     for (let i = 0; i < 2; i++) {
@@ -1080,7 +1151,7 @@ export class Voyage {
       return wideFor(zones[i], ready ? v * clamp(lush * 1.5 - 0.18, 0, 1) : 0);
     });
     this.legShown = damp(this.legShown, leg && (this.mode === 'ride' || this.auto || this.play?.steer) ? 1 : 0, this.mode === 'ride' || this.play ? 6 : 1.6, dt);
-    if (leg && this.legShown < 0.02) {
+    if (leg && this.mode !== 'ride' && !this.auto && !this.play?.steer && this.legShown < 0.02) {
       this.leg = undefined;
       this.screen.lay();
     }
@@ -1102,11 +1173,7 @@ export class Voyage {
     const f = facing(pose.yaw, pose.pitch), right = unit(cross(f, [0, 1, 0]));
     const goal = plus(plus(pose.pos, right, swayX), [0, 1, 0], swayY);
     for (let i = 0; i < 3; i++) c.pos[i] = damp(c.pos[i], goal[i], 2.2, dt);
-    c.yaw = damp(c.yaw, nearAngle(c.yaw, pose.yaw) - swayX * 0.02, 2.5, dt);
-    c.pitch = damp(c.pitch, pose.pitch - swayY * 0.02, 2.5, dt);
-    c.bank = damp(c.bank, 0, 3, dt);
-    c.turn = damp(c.turn, 0, 4, dt);
-    c.vel = [0, 0, 0];
+    steady(c, pose.yaw - swayX * 0.01, pose.pitch - swayY * 0.01, dt);
   }
   private moveBoat(dt: number) {
     const b = this.boat, e = this.eye, dock = this.mode === 'dock';
@@ -1555,8 +1622,11 @@ export class Voyage {
         const [wide, tall] = this.bubbleSize;
         if (dock && !this.wide && this.here) {
           const [,cy,depth] = this.at(this.place(this.here));
-          const y = (cy + this.scale(depth) * radius * 1.21)*k + 18;
-          this.bubble.style.transform = `translate3d(${Math.round((w*k-wide)/2)}px,${Math.round(y)}px,0)`;
+          const card = this.root.querySelector<HTMLElement>('.voy-card:not([hidden])');
+          const edge = (card?.offsetTop ?? h*k - 110) - (this.bubble.offsetHeight || tall) - 10;
+          const y = Math.min(edge, (cy + this.scale(depth) * radius * 1.21)*k + 18);
+          const x = Math.min(w*k-wide-8, Math.max(94,(w*k-wide)/2));
+          this.bubble.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
           return;
         }
         const x = clamp(p[0] * k + this.scale(p[2]) * (dock ? 1.9 : 1.15) * k + 16, 16, Math.max(16, w * k - wide - 16));
@@ -1661,7 +1731,7 @@ export class Voyage {
     el.className = 'voy-star';
     // 손가락은 별 그림을 바로 누르고, 글쇠와 화면 낭독기는 이 단추를 쓴다.
     el.onclick = () => {
-      if (s !== this.here) this.hooks.land(s.char);
+      if (s !== this.here) this.selectStar(s);
     };
     this.labels.append(el);
     s.label = el;

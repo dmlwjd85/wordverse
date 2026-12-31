@@ -2,6 +2,7 @@ import './subsea.css';
 import { activityNow, cancelStudy, studyFrame } from '../activity';
 import { btn, make } from '../ui';
 import { keep } from './keep';
+import { Wheels } from './wheels';
 import { playSound } from './sounds';
 import { DockArt, type Scene } from './subseaArt';
 import type { Voyage } from './voyage';
@@ -80,6 +81,7 @@ export class Subsea {
   private cabin = false;
   private redo = false;
   private turbo = false;
+  private wheels = new Wheels();
   private distance = 0;
   private whistle = -100;
   private compact = matchMedia('(prefers-reduced-motion: reduce)');
@@ -319,6 +321,7 @@ export class Subsea {
       } else if (scene === 'ride') {
         this.speed += ((this.turbo ? 1.85 : 1) - this.speed) * (1 - Math.exp(-dt * 3));
         this.distance += dt * this.speed;
+        this.wheels.roll(dt * this.speed * 18);
         const at = this.distance;
         const place = at < 7 ? '산호 정원' : at < 14 ? '해파리 터널' : at < 21 ? '고래의 바다' : '분수 항구';
         if (this.title.textContent !== place) {
