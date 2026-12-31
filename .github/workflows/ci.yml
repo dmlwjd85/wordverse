@@ -50,19 +50,35 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Check out the preceding version for a matched comparison
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 4d86b7089ddaf5025f874c639b5798544936558c
+          path: previous-flight
       - name: Run full galaxy mobile benchmark on localhost
         run: |
+          mv previous-flight "$RUNNER_TEMP/previous-flight"
           npm ci
+          npm ci --prefix "$RUNNER_TEMP/previous-flight"
           python3 -m venv "$RUNNER_TEMP/flight"
           source "$RUNNER_TEMP/flight/bin/activate"
           pip install playwright==1.56.0
           export CHROME="$(command -v google-chrome)"
-          npm run dev -- --host 127.0.0.1 --port 5388 --strictPort &
-          for i in {1..30}; do
-            curl -fsS http://127.0.0.1:5388/wordverse/ -o /dev/null && break
-            sleep 1
+          for target in "$RUNNER_TEMP/previous-flight" "$GITHUB_WORKSPACE"; do
+            echo "FLIGHT version $(git -C "$target" rev-parse --short HEAD)"
+            pushd "$target"
+            node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5388 --strictPort &
+            server=$!
+            popd
+            for i in {1..30}; do
+              curl -fsS http://127.0.0.1:5388/wordverse/ -o /dev/null && break
+              sleep 1
+            done
+            python scripts/flight-latency.py
+            kill "$server"
+            wait "$server" || true
           done
-          python scripts/flight-latency.py
 
   shared:
     name: 비춤 픽쳐북과 공통 파일 일치 확인
