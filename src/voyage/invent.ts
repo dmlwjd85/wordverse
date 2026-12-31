@@ -6,6 +6,8 @@ import { playSound } from './sounds';
 import { namePlan, serial, progress, rememberDrawing, saved } from './drawings';
 import {
   train,
+  depthKey,
+  sealKey,
   plans,
   secrets,
   fieldOf,
@@ -33,6 +35,7 @@ export function catalog(
   day: number,
   portrait: (el: HTMLElement, id: string, w: number) => void,
   open: Open,
+  experiment: (key: string) => void,
   mix: () => void,
   refresh: () => void,
   fair: () => void,
@@ -49,6 +52,33 @@ export function catalog(
     'bp-sub',
     `발견 ${plans.filter(found).length} / ${plans.length} · 수집 ${plans.filter(built).length} / ${plans.length}`,
   );
+  if (filters.mode === '전체' && !filters.tier) {
+    const available = unlocked.filter(possible);
+    const pick = available[0];
+    const lab = !built(train) && [depthKey, sealKey].find(k => !knows(k, learned, bag));
+    if (pick || lab) {
+      const target = pick ?? train;
+      const title = pick
+        ? (pick === train && stage > 0 ? '조립 이어서' : '지금 만들기') + ' · ' + pick.title
+        : lab === depthKey ? '수압 실험 · 수중 열차' : '방수 실험 · 수중 열차';
+      const tile = btn(pop, 'kit-pick', title, () => {
+        if (!pick && lab) experiment(lab);
+        else open(target);
+      });
+      const art = make(tile, 'div', 'kit-thumb');
+      if (target.kit) pixelModel(art, target.id, 66);
+      else portrait(art, target.art, 50);
+      const label = make(tile, 'div');
+      make(label, 'b', '', title);
+      make(label, 'span', '', pick?.question ?? (lab === depthKey
+        ? '물속 깊이 내려가면 어떻게 될까?' : '터널에 물이 새면 어떻게 막을까?'));
+      make(tile, 'strong', '', '›');
+    }
+    if (available.length) {
+      const sub = pop.querySelector('.bp-sub')!;
+      sub.append(' · 조립 가능 ' + available.length);
+    }
+  }
   parkButton(pop, fair);
   dailyPaths(pop, open);
   const row = make(pop, 'div', 'kit-switch');
@@ -84,7 +114,7 @@ export function catalog(
     refresh();
   };
   const grid = make(pop, 'div', 'bp-grid');
-  const score = (p: Plan) => Number(found(p)) * 2 + Number(possible(p));
+  const score = (p: Plan) => Number(possible(p)) * 2 + Number(found(p));
   const order = unlocked
     .filter(
       (p) =>
@@ -147,6 +177,8 @@ export function buildChallenge(
   built: boolean,
   commit: () => boolean,
   back: () => void,
+  open: Open,
+  partner: () => Plan | undefined,
   mix: () => void,
   fair: () => void,
 ) {
@@ -173,7 +205,13 @@ export function buildChallenge(
     if (['dam', 'park'].includes(p.id)) parkButton(panel, fair);
     if (p.id === 'reservoir') btn(panel, 'kit-next', '저수지로 가기', fair, '직접 물길 열기 ›');
     if (p.id === 'ev') btn(panel, 'kit-next', '전기자동차 주행', fair, '충전소에서 출발하기 ›');
-    if (canPair(p.id)) btn(panel, 'kit-next', '원리 조합실 열기', mix, '다른 발명품과 합쳐 보기  ›');
+    if (canPair(p.id)) {
+      const next = partner();
+      if (next) {
+        make(panel, 'div', 'kit-hint', '두 원리를 합치면 무엇이 될까?');
+        btn(panel, 'kit-next', next.title + ' 설계도 열기', () => open(next), next.title + ' 만들기 ›');
+      } else btn(panel, 'kit-next', '원리 조합실 열기', mix, '다른 발명품과 합쳐 보기  ›');
+    }
     btn(panel, 'bp-nav', '도면 다시 보기', back, '도면 다시 보기');
     runModel(canvas, p.id, first);
     turn.focus({ preventScroll: true });
@@ -233,12 +271,12 @@ const hints: Record<string, string> = {
   biosphere: '작은 유리 정원을 지구 밖으로 데려가자!',
 };
 const lookup = (id: string) => plans.find((p) => p.id === id)!;
-export function combineBench(pop: HTMLElement, open: Open, fair: () => void) {
+export function combineBench(pop: HTMLElement, open: Open, fair: () => void, first?: Plan) {
   const stage = progress();
   let bag = saved();
   const won = (p: Plan) => assembled(p, bag, stage);
   const pieces = plans.filter((p) => won(p) && canPair(p.id));
-  const selected: Plan[] = [];
+  const selected: Plan[] = first && pieces.includes(first) ? [first] : [];
   let noPair = false;
   let help = false;
   const board = make(pop, 'div', 'kit-bench');

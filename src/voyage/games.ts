@@ -1,4 +1,5 @@
 // 배운 글자와 낱말로 노는 네 가지 놀이. 틀려도 끝나지 않고, 맞는 답을 보여 주고 이어 간다.
+import { bubbleLayout } from './bubbleLayout';
 import { colorWord, make } from '../ui';
 import { cutout, frame, frames, sheetFile } from './atlas';
 import { pixels } from './pixels';
@@ -378,7 +379,24 @@ export class Bubbles extends Base {
   private left = 60;
   private right = 0;
   private slips = 0;
-  private items: { el: HTMLButtonElement; char: string; x: number; y: number; v: number; sway: number; out: boolean }[] = [];
+  private items: { el: HTMLButtonElement; char: string; out: boolean }[] = [];
+  private observer: ResizeObserver;
+  private seconds = -1;
+  private placeBubbles = () => {
+    if (!this.pool.isConnected) return;
+    // The question can wrap to a second line, including on a rotated phone.
+    const top = this.bar.offsetTop + this.bar.offsetHeight + 12;
+    const w = this.sea.root.clientWidth;
+    const h = this.sea.root.clientHeight - top - 10;
+    this.pool.style.top = top + 'px';
+    this.pool.style.bottom = '10px';
+    bubbleLayout(this.items.length, w, h).forEach(({ x, y, size }, i) => {
+      const el = this.items[i].el;
+      el.style.width = el.style.height = size + 'px';
+      el.style.fontSize = Math.round(size * 0.4) + 'px';
+      el.style.transform = `translate3d(${x}px,${y}px,0)`;
+    });
+  };
   private letters: string[];
   private gap = 0;
   constructor(t: Table) {
@@ -386,6 +404,9 @@ export class Bubbles extends Base {
     this.list = shuffle(t.words.filter((w) => w.word.length <= 3));
     this.letters = [...new Set(t.letters.map((l) => l.char))];
     this.pool = make(t.sea.root, 'div', 'voy-bubbles');
+    this.observer = new ResizeObserver(this.placeBubbles);
+    this.observer.observe(this.bar);
+    this.observer.observe(t.sea.root);
     const box = frames.bubble4, img = new Image();
     img.src = sheetFile(box[4]);
     void img.decode().then(() => {
@@ -403,18 +424,19 @@ export class Bubbles extends Base {
     this.spell();
     this.items.forEach((b) => b.el.remove());
     const mine = [...q.word], others = shuffle(this.letters.filter((c) => !mine.includes(c))).slice(0, 7 - mine.length);
-    this.items = shuffle([...mine, ...others]).map((char, k, all) => {
-      const el = make(this.pool, 'button', 'voy-drop', char) as HTMLButtonElement;
+    this.items = shuffle([...mine, ...others]).map((char, k) => {
+      const el = make(this.pool, 'button', 'voy-drop') as HTMLButtonElement;
+      make(el, 'span', '', char).style.setProperty('--phase', -0.4 * k + 's');
       el.type = 'button';
       el.style.setProperty('--art', cutout('bubble4', 84).split('background:')[1]);
-      const item = { el, char, x: (k + 0.5) / all.length, y: 0.62 + ((k * 0.37) % 1) * 0.6, v: 0.07 + 0.05 * ((k * 0.61) % 1), sway: k * 1.7, out: false };
+      const item = { el, char, out: false };
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
         this.pop(item);
       });
       el.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           e.stopPropagation();
           this.pop(item);
@@ -422,6 +444,7 @@ export class Bubbles extends Base {
       });
       return item;
     });
+    this.placeBubbles();
   }
   private spell() {
     const q = this.list[this.i % this.list.length];
@@ -436,10 +459,18 @@ export class Bubbles extends Base {
       b.el.classList.remove('no');
       void b.el.offsetWidth;
       b.el.classList.add('no');
-      if (++this.slips === 3) this.t.say(`첫 글자부터! 다음 글자는 ‘${q.word[this.step]}’이야!`, 2);
+      if (++this.slips === 3) {
+        const char = q.word[this.step];
+        this.items.find((item) => !item.out && item.char === char)?.el.classList.add('hint');
+        const hint = this.ask.children[this.step];
+        hint.textContent = char;
+        hint.setAttribute('aria-label', '다음 방울은 ' + char);
+      }
       return;
     }
     b.out = true;
+    this.slips = 0;
+    b.el.disabled = true;
     b.el.classList.add('pop');
     this.sea.sounds.sound('candy', this.step + 3);
     this.step++;
@@ -447,6 +478,7 @@ export class Bubbles extends Base {
     if (this.step < q.word.length) return;
     this.learned.add(q.word);
     this.right++;
+    this.seconds = -1;
     this.gap = 1.1;
     this.sea.sounds.sound('right');
     this.sea.cheer(1.2);
@@ -460,7 +492,11 @@ export class Bubbles extends Base {
   protected tick(dt: number) {
     this.sea.hover(dt);
     this.left -= dt;
-    this.title.textContent = `낱말 방울 · ${Math.max(0, Math.ceil(this.left))}초 · ${this.right}개`;
+    const seconds = Math.max(0, Math.ceil(this.left));
+    if (this.seconds !== seconds) {
+      this.seconds = seconds;
+      this.title.textContent = `낱말 방울 · ${seconds}초 · ${this.right}개`;
+    }
     if (this.gap > 0) {
       this.gap -= dt;
       if (this.gap <= 0) {
@@ -468,16 +504,10 @@ export class Bubbles extends Base {
         this.show();
       }
     }
-    const w = this.pool.clientWidth, h = this.pool.clientHeight;
-    for (const b of this.items) {
-      b.y -= b.v * dt * 1.15;
-      if (b.y < -0.12) b.y = 1.1;
-      const x = clamp(b.x * w + Math.sin(this.time * 0.9 + b.sway) * 16, 44, w - 44);
-      b.el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(b.y * h)}px,0) translate(-50%,-50%)`;
-    }
     if (this.left <= 0) this.finish({ stars: this.right >= 8 ? 3 : this.right >= 4 ? 2 : 1, score: this.right, candies: 4 + this.right * 2, text: `1분 동안 낱말 ${this.right}개를 만들었어!` });
   }
   protected clean() {
+    this.observer.disconnect();
     this.pool.remove();
   }
 }

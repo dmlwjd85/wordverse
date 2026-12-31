@@ -302,6 +302,20 @@ export function canMake(p: Plan, learned: ReadonlySet<string>, saved: readonly s
     return discovered(p, saved, 0) && p.kit.parents.every((id) => saved.includes('card:' + id));
   return day >= p.kit.day;
 }
+/** A finished object can lead to an experiment with another buildable object.
+ * Never reveal the result of a combination or bypass the recipe requirements. */
+export function nextPartner(p: Plan, learned: ReadonlySet<string>, bag: readonly string[], day: number) {
+  let next: Plan | undefined;
+  for (const other of plans) {
+    const pair = pairInfo(p.id, other.id);
+    if (!pair || discovered(pair.plan, bag, 0)) continue;
+    // The player already has a pair to try in the workshop.
+    if (bag.includes('card:' + other.id)) return;
+    if (!next && canMake(other, learned, bag, day)) next = other;
+  }
+  return next;
+}
+
 export function level(p: Plan) {
   return p.kit?.steps.length ?? (p === train ? 4 : Math.min(3, p.needs.length - 2));
 }

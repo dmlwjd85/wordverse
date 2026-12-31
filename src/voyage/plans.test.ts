@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { learningDay, earnedFrom, readLog } from '../expedition';
 import { frames } from './atlas';
 import { mergeBook, newBook, readBook, writeBook } from './book';
-import { depthKey, sealKey, railKey, labKeys, train, trainAccess, plans, ready, readWorkshop } from './plans';
+import { depthKey, sealKey, railKey, labKeys, train, trainAccess, nextPartner, plans, ready, readWorkshop } from './plans';
 import {
   originals,
   paths,
@@ -214,4 +214,16 @@ it('조합의 순서와 무관하게 도면이 하나로 정해지고, 조립 �
     if (output.kit!.day) expect(canMake(output, all, [...labKeys, 'found:' + id], output.kit!.day - 1)).toBe(false);
   }
   expect(pairs.size).toBe(34);
+});
+
+it('suggests a possible partner without bypassing the day, ingredient or discovery gates', () => {
+  const boat = plans.find(p => p.id === 'boat')!;
+  const leaf = plans.find(p => p.id === 'leaf')!;
+  const bag = ['card:boat'];
+  expect(nextPartner(boat, new Set(leaf.needs), bag, 19)).toBeUndefined();
+  expect(nextPartner(boat, new Set(leaf.needs.slice(1)), bag, 28)).toBeUndefined();
+  expect(nextPartner(boat, days(28), bag, 28)).toBe(leaf);
+  expect(nextPartner(boat, days(28), [...bag, 'card:leaf'], 28)).toBeUndefined();
+  expect(nextPartner(boat, new Set(leaf.needs), [...bag, 'found:lily'], 28)).toBeUndefined();
+  expect(bag).toEqual(['card:boat']);
 });

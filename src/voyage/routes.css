@@ -1,0 +1,244 @@
+/* The two choices stay in place while their pictures and captions change. */
+#malbit-home .voy .voy-route .voy-words {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+  overflow: visible;
+  touch-action: pan-y;
+  padding-bottom: 0;
+}
+#malbit-home .voy .voy-route .voy-word {
+  min-width: 0;
+  gap: 4px;
+  padding: 7px 9px;
+  align-content: center;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+#malbit-home .voy .voy-route .voy-word:only-child {
+  grid-column: 1/-1;
+}
+#malbit-home .voy .voy-route .voy-word.explain .voy-destination {
+  color: #ffdb86;
+}
+#malbit-home .voy .voy-route .voy-word.explain {
+  background: #27224a;
+}
+#malbit-home .voy .voy-route .voy-word b {
+  white-space: normal;
+}
+#malbit-home .voy .voy-route .voy-meanings,
+#malbit-home .voy .voy-route .voy-unseen {
+  background: #153b54;
+  color: #8effec;
+  border: 2px solid #498497;
+  box-shadow: inset -2px -2px #0a1c3e;
+  padding: 3px 7px;
+  min-height: 30px;
+  font-size: 14px;
+}
+#malbit-home .voy .voy-route .voy-unseen {
+  min-height: 36px;
+}
+#malbit-home .voy .voy-route .voy-more {
+  color: #96ffed;
+}
+#malbit-home .voy .voy-route .voy-dots {
+  gap: 5px;
+  margin-top: 7px;
+}
+#malbit-home .voy .voy-route .voy-dots.expanded {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: min(27cqh, 330px);
+  padding: 3px;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+#malbit-home .voy .voy-route .expanded .voy-dot {
+  font-size: 14px;
+  padding-inline: 5px;
+  min-height: 42px;
+  white-space: normal;
+  word-break: keep-all;
+}
+#malbit-home .voy .voy-route .voy-dots.expanded ~ :not(.voy-album) {
+  display: none;
+}
+#malbit-home .voy .voy-route .voy-actions {
+  gap: 6px;
+  margin-top: 7px;
+}
+#malbit-home .voy .voy-route .voy-actions button {
+  flex: 1 1 auto;
+  font-size: 13px;
+  padding-inline: 6px;
+}
+#malbit-home .voy .voy-route .voy-meaning {
+  gap: 3px;
+}
+#malbit-home .wvworld.sailing:has(.voy:not(.tall) .voy-card:not([hidden])) footer {
+  width: min(38%, 550px);
+  left: 37%;
+}
+#malbit-home .voy:not(.tall) .voy-route .voy-words {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-height: 750px) {
+  #malbit-home .voy:not(.tall) .voy-route .voy-head {
+    padding-right: 106px;
+    min-height: 58px;
+    gap: 8px;
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-album {
+    position: absolute;
+    right: 18px;
+    top: 19px;
+    width: 90px;
+    margin: 0;
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-album b {
+    font-size: 22px;
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-meaning b {
+    font-size: 19px;
+  }
+}
+@media (max-height: 530px) {
+  #malbit-home .voy:not(.tall) .voy-route {
+    padding: 11px;
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-dot {
+    min-height: 32px;
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-words {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-words .voy-word {
+    padding: 6px;
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-dots.expanded {
+    max-height: 47cqh;
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-next-nav {
+    margin-top: 4px;
+  }
+}
+@container (max-width:365px) {
+  #malbit-home .voy.tall .voy-route .voy-head {
+    padding-right: 96px;
+    gap: 6px;
+  }
+  #malbit-home .voy.tall .voy-route .voy-album {
+    width: 84px;
+  }
+  #malbit-home .voy.tall .voy-route .voy-word {
+    padding-inline: 6px;
+  }
+}
+
+#malbit-home .voy .voy-route .voy-actions .voy-spark {
+  width: auto;
+  margin: 0;
+  gap: 6px;
+}
+#malbit-home .voy.tall .voy-card.voy-route:has(.voy-next-nav) {
+  bottom: 124px;
+}
+#malbit-home .voy.tall .voy-card.voy-route:has(.voy-next-nav) .voy-head {
+  min-height: 58px;
+}
+@container (max-width:590px) {
+  #malbit-home .voy.tall .voy-card.voy-route:has(.voy-next-nav) {
+    bottom: 112px;
+  }
+}
+@media (min-height: 751px) and (max-height: 900px) {
+  #malbit-home .voy:not(.tall) .voy-route .voy-words {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #malbit-home .voy:not(.tall) .voy-route .voy-album {
+    width: 76%;
+    margin: 14px auto;
+  }
+}
+@media (max-height: 868px) {
+  #malbit-home .voy.tall:has(.voy-route:not([hidden])) .voy-hud {
+    gap: 5px;
+  }
+  #malbit-home .voy.tall:has(.voy-route:not([hidden])) .voy-hud > button:not([hidden]) {
+    min-height: 40px;
+  }
+}
+@media (max-height: 800px) {
+  #malbit-home .wvworld:has(.voy.tall .voy-route:not([hidden])) .bottomnote {
+    display: none;
+  }
+  #malbit-home .voy.tall .voy-card.voy-route:has(.voy-next-nav) {
+    bottom: 84px;
+    max-height: min(44%, 350px);
+  }
+  #malbit-home .voy.voy.tall:has(.voy-route:not([hidden])) .voy-hud {
+    top: 145px;
+    right: 12px;
+    grid-template-columns: var(--unit) var(--unit);
+    grid-template-rows: repeat(3, auto);
+    justify-content: space-between;
+    grid-auto-flow: column;
+    gap: 5px;
+    pointer-events: none;
+  }
+  #malbit-home .voy.voy.tall:has(.voy-route:not([hidden])) .voy-hud > button:not([hidden]) {
+    pointer-events: auto;
+  }
+}
+@media (max-height: 680px) {
+  #malbit-home .voy.voy.tall:has(.voy-route:not([hidden])) .voy-hud {
+    --unit: 65px;
+    top: 139px;
+  }
+  #malbit-home .voy.voy.tall:has(.voy-route:not([hidden])) .voy-hud .voy-portrait {
+    display: none;
+  }
+  #malbit-home .voy.voy.tall:has(.voy-route:not([hidden])) .voy-hud :is(.voy-drift, .voy-arcade) span {
+    display: block;
+  }
+  #malbit-home .voy.voy.tall:has(.voy-route:not([hidden])) .voy-hud > button:not([hidden]) {
+    min-height: 36px;
+    font-size: 11px;
+    padding: 2px;
+  }
+  #malbit-home .voy.tall .voy-card.voy-route:has(.voy-next-nav) {
+    bottom: 78px;
+    max-height: min(45%, calc(100% - 342px));
+    padding: 8px;
+  }
+  #malbit-home .voy.tall .voy-card.voy-route:has(.voy-next-nav) .voy-head {
+    min-height: 48px;
+  }
+  #malbit-home .voy.tall .voy-route .voy-album {
+    width: 86px;
+    top: 12px;
+  }
+  #malbit-home .voy.tall .voy-route .voy-actions .voy-lights {
+    display: none;
+  }
+  #malbit-home .voy.tall .voy-route .voy-actions button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  #malbit-home .voy.tall .voy-route .voy-dot {
+    min-height: 32px;
+  }
+}
+@media (max-height: 610px) {
+  /* The full list is still one tap away on the smallest phones. */
+  #malbit-home .voy.tall .voy-route .voy-many:not(.expanded) {
+    display: none;
+  }
+  #malbit-home .voy.tall .voy-route .voy-dots.expanded {
+    max-height: 131px;
+  }
+}

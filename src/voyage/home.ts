@@ -29,6 +29,7 @@ import { transfer } from './portal';
 import { remaining, goldCost } from './gold';
 import { trainOptions } from './wheels';
 import './controls.css';
+import './routes.css';
 import { spaceCloud } from '../spaceCloud';
 import { levels, targets, type Attempt, type Challenge, type Level, type Receipt } from './challenge';
 import { pixelBackground, pixels } from './pixels';
@@ -126,15 +127,6 @@ export function tell(word: string, meaning: string) {
   // 이미 문장으로 끝나면 그대로 들려준다.
   if (/[다요야]$/.test(text) && /\s/.test(text)) return `${word}! ${text}.`;
   return `${word}${hasFinal(word) ? '은' : '는'} “${text}”${hasFinal(text) ? '이야' : '야'}!`;
-}
-
-/** 화면을 움직이지 않고 목록 안에서만 그 낱말이 보이게 민다. */
-function reveal(box: HTMLElement, item: HTMLElement) {
-  const card = box.closest<HTMLElement>('.voy-card')!;
-  if (box.scrollWidth > box.clientWidth + 4) box.scrollTo({ left: item.offsetLeft - box.offsetLeft - 8, behavior: 'smooth' });
-  const a = item.getBoundingClientRect(), b = card.getBoundingClientRect();
-  if (a.bottom > b.bottom - 8) card.scrollBy({ top: a.bottom - b.bottom + 14, behavior: 'smooth' });
-  else if (a.top < b.top + 8) card.scrollBy({ top: a.top - b.top - 14, behavior: 'smooth' });
 }
 
 export class VoyageHome {
@@ -564,7 +556,7 @@ export class VoyageHome {
       const to = i.go?.to.char ?? i.target?.char;
       return !to ? 2 : to === this.previousPort ? 1 : 0;
     };
-    return items.sort((a,b) => priority(a) - priority(b)).slice(0, 7);
+    return items.sort((a,b) => priority(a) - priority(b));
   }
   private showMeaning(i: number, fresh = false) {
     const char = this.focus!, list = this.spots.get(char);
@@ -579,7 +571,7 @@ export class VoyageHome {
     this.items = this.wordsFor(spot);
     this.told = 0;
     const card = this.card;
-    card.className = 'voy-card';
+    card.className = 'voy-card voy-route';
     card.style.setProperty('--tone', spot.color);
     card.replaceChildren();
     const head = make(card, 'header', 'voy-head');
@@ -590,9 +582,21 @@ export class VoyageHome {
     make(side, 'b', '', spot.gloss);
 
     if (list.length > 1) {
-      make(side, 'small', '', `빙글빙글 도는 별 · 뜻 ${list.length}개`);
       const dots = make(card, 'div', 'voy-dots');
-      if (list.length > 8) dots.classList.add('voy-many');
+      if (list.length > 3) {
+        dots.classList.add('voy-many');
+        const toggle = btn(side, 'voy-meanings', char + ' 뜻 ' + list.length + '개 펼치기', () => {
+          const expanded = dots.classList.toggle('expanded');
+          window.clearTimeout(this.timer);
+          this.sea.hush();
+          this.sea.study(expanded);
+          toggle.setAttribute('aria-expanded', String(expanded));
+          toggle.setAttribute('aria-label', expanded ? '뜻 목록 접기' : char + ' 뜻 ' + list.length + '개 펼치기');
+          toggle.textContent = expanded ? '목록 접기 ▴' : `뜻 ${list.length}개 ▾`;
+          this.centerMeaning(dots);
+        }, `뜻 ${list.length}개 ▾`);
+        toggle.setAttribute('aria-expanded', 'false');
+      } else make(side, 'small', '', `이 별의 뜻 ${list.length}개`);
       list.forEach((m, k) => {
         const b = btn(dots, 'voy-dot', m.gloss + ' 뜻 보기', () => {
           if (m.sense && m.sense !== this.now?.focus) this.deps.visit(m.sense);
@@ -603,38 +607,24 @@ export class VoyageHome {
           }
         }, m.gloss);
         b.setAttribute('aria-pressed', String(k === i));
-        if (k === i && list.length > 8) {
-          dots.scrollLeft = b.offsetLeft - dots.offsetLeft - (dots.clientWidth - b.offsetWidth) / 2;
-        }
         b.style.setProperty('--spot', m.color);
       });
     } else make(side, 'small', '', '이 별의 뜻');
-    // 세로 화면은 소개판이 낮아서 아래 단추 줄에 함께 놓는다.
-    const tall = this.sea.root.classList.contains('tall');
-    if (!tall) this.quizButton(card);
     make(card, 'div', 'voy-album').hidden = !this.items.length;
     const nav = make(card, 'div', 'voy-next-nav');
-    const paths = this.items.some(item => item.go || item.target);
-    make(nav, 'h3', 'voy-next-title', paths ? '다음 행성은 어디로?' : '이 행성의 낱말');
+    const forward = this.items.some(item => {
+      const dest = item.go?.to.char ?? item.target?.char;
+      return dest && dest !== this.previousPort;
+    });
+    const next = !forward && !this.sea.auto && this.freshOnes().find(p => p.char !== char && p.char !== this.previousPort);
+    if (next) {
+      btn(nav, 'voy-unseen', '아직 안 가 본 ' + next.char + ' 행성으로', () => this.land(next.char), '첫 방문 · ' + next.char + ' 행성 ›');
+    } else {
+      make(nav, 'h3', 'voy-next-title', forward ? '다음 행성은 어디로?' : '이 행성의 낱말');
+    }
     if (!this.sea.auto) btn(nav, 'voy-explore', '주차를 풀고 자유 탐험하기', () => this.sea.explore(), '자유 탐험');
-    if (this.items.length) {
-      const box = make(card, 'div', 'voy-words');
-      this.items.forEach((item, k) => {
-        const dest = item.go?.to.char ?? item.target?.char;
-        const b = btn(box, 'voy-word' + (dest ? ' go' : ''), item.text + (dest ? ' · ' + dest + ' 행성으로' : ' · 뜻 듣기'), () => {
-          if (item.go) this.deps.visit(item.go.to, item.go.row);
-          else if (item.target) {
-            const { char, index } = item.target;
-            const sense = this.spots.get(char)?.[index]?.sense;
-            if (sense) this.deps.visit(sense);
-            else { this.local = char; this.travel(char, index); }
-          } else this.tellWord(k);
-        });
-        colorWord(make(b, 'b'), item.text, item.ranks);
-        if (dest) make(b, 'small', 'voy-destination', '→ ' + dest + ' 행성');
-        if (item.meaning) make(b, 'span', '', item.meaning);
-      });
-    } else make(card, 'p', 'voy-quiet', '이 뜻의 낱말은 아직 준비하고 있어.');
+    if (this.items.length) make(card, 'div', 'voy-words').setAttribute('aria-live', 'polite');
+    else make(card, 'p', 'voy-quiet', '이 뜻의 낱말은 아직 준비하고 있어.');
     const path=meet(char,spot.root,this.deps.learnedWords());
     if (path&&!this.sea.auto){
       const [key,id]=path;
@@ -649,13 +639,61 @@ export class VoyageHome {
       b.append('  →  '+target.title+'  ›');
     }
     const row = make(card, 'div', 'voy-actions');
-    if (tall) this.quizButton(row);
+    this.quizButton(row);
     btn(row, 'voy-button', spot.gloss + ' ' + char + ' 자세히 보기', () => (spot.sense ? this.deps.open(spot.sense) : this.deps.all(char)), '뜻과 낱말');
-    btn(row, 'voy-button voy-flow', '별자리 열차 타기', () => this.setAuto(!this.sea.auto), this.sea.auto ? '내리기' : '열차 타기');
+    if (this.items.length > 2) {
+      btn(row, 'voy-button voy-more', '다음 낱말 보기', () => {
+        window.clearTimeout(this.timer);
+        this.sea.hush();
+        this.wordPage(this.offset + 2 < this.items.length ? this.offset + 2 : 0);
+      });
+    } else if (this.sea.auto) {
+      btn(row, 'voy-button voy-flow', '별자리 열차 내리기', () => this.setAuto(!this.sea.auto), '내리기');
+    }
     card.hidden = false;
-    this.frame(this.items[0]);
+    this.wordPage(0);
+    const dots = card.querySelector<HTMLElement>('.voy-many');
+    if (dots) this.centerMeaning(dots);
     refresh();
     if (!fresh) this.introduce(700);
+  }
+  private centerMeaning(dots: HTMLElement) {
+    const b = dots.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (!b) return;
+    dots.scrollTop = b.offsetTop - (dots.clientHeight - b.offsetHeight) / 2;
+    dots.scrollLeft = b.offsetLeft - (dots.clientWidth - b.offsetWidth) / 2;
+  }
+  private offset = 0;
+  /** Only a deliberate page change or a typed word may move the targets. */
+  private wordPage(offset: number) {
+    this.offset = offset;
+    const box = this.card.querySelector<HTMLElement>('.voy-words');
+    if (!box) return;
+    box.replaceChildren();
+    const more = this.card.querySelector('.voy-more');
+    if (more) {
+      more.textContent = `낱말 ${offset / 2 + 1}/${Math.ceil(this.items.length / 2)} ›`;
+      more.setAttribute('aria-label', more.textContent + ' 다음 낱말 보기');
+    }
+    this.items.slice(offset, offset + 2).forEach((item, i) => {
+      const dest = item.go?.to.char ?? item.target?.char;
+      const back = dest && dest === this.previousPort;
+      const label = dest ? (back ? '돌아가기 · ' : '') + dest + ' 행성으로' : '뜻 보기';
+      const b = btn(box, 'voy-word' + (dest ? ' go' : ' explain'), item.text + ' · ' + label, () => {
+        window.clearTimeout(this.timer);
+        if (item.go) this.deps.visit(item.go.to, item.go.row);
+        else if (item.target) {
+          const { char, index } = item.target;
+          const sense = this.spots.get(char)?.[index]?.sense;
+          if (sense) this.deps.visit(sense);
+          else { this.local = char; this.travel(char, index); }
+        } else this.tellWord(offset + i);
+      });
+      colorWord(make(b, 'b'), item.text, item.ranks);
+      make(b, 'small', 'voy-destination', dest ? (back ? '← ' : '→ ') + dest + ' 행성' : '뜻 보기');
+      if (item.meaning) make(b, 'span', '', item.meaning);
+    });
+    this.frame(this.items[offset]);
   }
   // ───────── 별빛 퀴즈 ─────────
   private lights = new Lights();
@@ -732,17 +770,15 @@ export class VoyageHome {
     this.timer = window.setTimeout(() => {
       if (this.sea.docked !== this.focus || !this.card.isConnected || this.card.hidden || !this.items.length) return;
       if (this.told < 0) this.told = 0;
-      if (this.told >= this.items.length) return;
+      if (this.told >= Math.min(this.items.length, 2)) return;
       this.tellWord(this.told++);
       this.introduce(4300);
     }, wait);
   }
   private tellWord(k: number) {
     const item = this.items[k];
-    this.card.querySelectorAll('.voy-word').forEach((b, i) => {
-      b.classList.toggle('now', i === k);
-      if (i === k && b.parentElement) reveal(b.parentElement, b as HTMLElement);
-    });
+    if (k < this.offset || k >= this.offset + 2) this.wordPage(k - k % 2);
+    this.card.querySelectorAll('.voy-word').forEach((b, i) => b.classList.toggle('now', this.offset + i === k));
     this.frame(item);
     if (item.meaning) {
       this.speak(tell(item.text, item.meaning), 2.6);

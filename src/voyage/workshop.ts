@@ -5,7 +5,7 @@ import { demonstrate } from './fairArt';
 import { parts, clamp } from './power';
 import { pixelModel } from './pixelModel';
 import { combineBench, buildChallenge, catalog } from './invent';
-import { fieldOf, levels, level, canMake } from './plans';
+import { fieldOf, levels, level, canMake, nextPartner } from './plans';
 import { activityNow, cancelStudy, studyFrame } from '../activity';
 import { learningDay } from '../expedition';
 import { btn, colorWord, make } from '../ui';
@@ -91,8 +91,9 @@ export class Workshop {
   get active() {
     return this.pop.open;
   }
-  open(plan: Plan = train, found = false) {
+  open(plan?: Plan, found = false) {
     if (this.active) return;
+    if (!plan) this.filters = { mode: '전체', tier: 0 };
     this.sea.parked = true;
     this.upgradeAt = -Infinity;
     this.canvas = document.createElement('canvas');
@@ -206,7 +207,7 @@ export class Workshop {
     );
     btn(head, 'bp-nav', '도감 닫기', () => this.close(), '닫기');
     if (this.page === train && !this.lab) parkButton(this.pop, this.enterFair);
-    if (this.bench) combineBench(this.pop, (p) => this.go(p), this.enterFair);
+    if (this.bench) combineBench(this.pop, (p) => this.go(p), this.enterFair, this.page);
     else if (!this.page)
       catalog(
         this.pop,
@@ -215,6 +216,10 @@ export class Workshop {
         this.hooks.day(),
         this.hooks.portrait,
         (p) => this.go(p),
+        (key) => {
+          this.go(train);
+          this.beginExperiment(key);
+        },
         () => this.go(undefined, true),
         () => this.go(),
         this.enterFair,
@@ -279,7 +284,9 @@ export class Workshop {
               return true;
             },
             () => this.go(p),
-            () => this.go(undefined, true),
+            (next) => this.go(next),
+            () => nextPartner(p, this.hooks.learned(), saved(), this.hooks.day()),
+            () => this.go(p, true),
             () => this.enterFair(p.id === 'ev', p.id === 'reservoir'),
           );
           this.pop.scrollTop = 0;
