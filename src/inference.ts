@@ -58,7 +58,7 @@ export function infer(day:number,original:Mission) {
   const b=bridges[day];
   if(!b || original.target!==b.target || original.sentence) return;
   const mission:Mission={...original,prompt:original.word,scene:b.scene,
-    ask:'여기서 ‘'+original.word+'’는 무슨 뜻일까?',choices:[...b.meanings],answer:0,clue:b.hint};
+    ask:'여기서 ‘'+original.word+'’의 뜻은 뭘까?',choices:[...b.meanings],answer:0,clue:b.hint};
   const known='['+b.anchor+']';
   const link=day<25?known+'의 ‘'+b.shared+'’ 기억나?'
     :day<30?known+'에서 어떤 글자가 이어질까?':'먼저 짐작해 봐. 막히면 단서를 열어 봐!';

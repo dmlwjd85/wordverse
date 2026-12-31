@@ -3,9 +3,8 @@ import { activityNow, cancelStudy, studyFrame } from '../activity';
 import { learningDay, definitionFor } from '../expedition';
 import { btn, colorWord, make } from '../ui';
 import { wordRanks } from '../lexicon';
-import glossary from '../glossary.json';
+import { saved, terms, namePlan, word, serial, progress } from './drawings';
 import { keep } from './keep';
-import { progress } from './subsea';
 import { DockArt } from './subseaArt';
 import { playSound } from './sounds';
 import type { Voyage } from './voyage';
@@ -20,30 +19,10 @@ import {
   ready,
   knows,
   trainAccess,
+  discovered,
   type Plan,
 } from './plans';
 
-const terms: Record<string, string[]> = {
-  ...glossary,
-  [depthKey]: ['水壓', '물이 일정한 넓이를 누르는 힘'],
-  [sealKey]: ['防水', '물이 스며들거나 새지 않도록 막는 일'],
-};
-function namePlan(box: HTMLElement, p: Plan) {
-  let title = p.title;
-  while (title) {
-    const key = p.needs.find((k) => title.startsWith(k.split('/')[0]));
-    if (key) {
-      word(box, key);
-      title = title.slice(key.split('/')[0].length);
-    } else {
-      box.append(title[0]);
-      title = title.slice(1);
-    }
-  }
-}
-function word(box: HTMLElement, key: string) {
-  colorWord(box, key.split('/')[0], wordRanks(key.split('/')[0], terms[key][0]));
-}
 const roles: Record<string, string> = {
   '수중/물': '물속에 길을 내자. 바다 밑에 터널을 놓으면 안쪽은 마른 길이 돼.',
   '열차/줄': '여러 칸의 차를 줄줄이 이어 사람을 태워. 다른 뜻의 ‘열’이나 ‘차’로는 만들 수 없어.',
@@ -60,8 +39,6 @@ type Controls = {
   portrait: (p: HTMLElement, id: string, width: number) => void;
   leave: () => void;
 };
-const serial = (p: Plan) => String(plans.indexOf(p) + 1).padStart(2, '0');
-const saved = () => readWorkshop(keep.json('workshop'));
 function collect(id: string) {
   const old = saved();
   if (old.includes(id)) return;
@@ -100,7 +77,7 @@ export class Workshop {
   get active() {
     return this.pop.open;
   }
-  open() {
+  open(plan: Plan = train, found = false) {
     if (this.active) return;
     this.sea.parked = true;
     this.upgradeAt = -Infinity;
@@ -109,7 +86,12 @@ export class Workshop {
     this.canvas.height = 360;
     this.art = new DockArt(this.canvas);
     this.art.prepare(this.sea.ship);
-    this.go(train);
+    this.go(plan);
+    if (found) {
+      const label = this.pop.querySelector('.bp-head strong')!;
+      label.textContent = '✦ 설계도 발견!';
+      label.className = 'bp-found';
+    }
     this.pop.showModal();
     this.stamp = 0;
     this.frame = studyFrame(this.animate);
@@ -226,13 +208,23 @@ export class Workshop {
     const all = saved(),
       learned = this.hooks.learned();
     const count = plans.filter((p) => (p === train ? progress() === 4 : all.includes('card:' + p.id))).length;
-    make(this.pop, 'p', 'bp-sub', `수집 ${count} / ${plans.length} · 수중 열차는 조립하고 타기!`);
+    const stage = progress();
+    const found = plans.filter((p) => discovered(p, all, stage)).length;
+    make(this.pop, 'p', 'bp-sub', `발견 ${found} / ${plans.length}  ·  수집 ${count} / ${plans.length}`);
+    if (found < plans.length) make(this.pop, 'p', 'bp-tip', '낱말을 맞히거나 자유 탐험에서 반짝이는 도면을 주워 봐!');
     const grid = make(this.pop, 'div', 'bp-grid');
-    for (const p of plans) {
+    // 찾은 도면을 앞에 모으되 원래 도면 번호와 기존 모든 열람 경로는 유지한다.
+    const order = [...plans].sort((a, b) => Number(discovered(b, all, stage)) - Number(discovered(a, all, stage)));
+    for (const p of order) {
       const n = p.needs.filter((k) => knows(k, learned, all)).length;
       const done = p === train ? progress() === 4 : all.includes('card:' + p.id);
       const tile = btn(grid, 'bp-tile' + (done ? ' done' : ''), p.title + ' 설계도 열기', () => this.go(p));
       make(tile, 'small', '', serial(p));
+      if (discovered(p, all, stage)) {
+        tile.classList.add('found-print');
+        make(tile, 'em', 'bp-found', '✦ 발견');
+        tile.setAttribute('aria-label', p.title + ' 설계도 열기 · 발견');
+      }
       this.hooks.portrait(tile, p.art, 56);
       namePlan(make(tile, 'b'), p);
       make(

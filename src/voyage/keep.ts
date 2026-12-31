@@ -84,14 +84,17 @@ export class Keep {
     this.put(key, value);
     if (this.who) this.plan(soon ? Math.max(5000, this.last + 15000 - Date.now()) : Math.max(20000, this.last + 60000 - Date.now()));
   }
-  /** 우주를 열 때 부른다. 다른 기기에서 논 것이 오거나 아이가 바뀌면 adopt로 알린다. */
-  open(adopt: () => void) {
-    this.adopt = adopt;
+  private listening = false;
+  /** 수업에서 먼저 도면을 발견해도 아이별로 동기화한다. 우주가 열리면 화면 갱신만 연결한다. */
+  open(adopt?: () => void) {
+    if (adopt) this.adopt = adopt;
+    if (this.listening) return;
+    this.listening = true;
     onSpaceReader(() => {
       window.clearTimeout(this.timer);
       this.due = Infinity;
       this.last = -Infinity;
-      adopt();
+      this.adopt?.();
       void this.sync();
     });
     document.addEventListener('visibilitychange', () => {

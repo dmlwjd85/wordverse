@@ -1,7 +1,9 @@
 // "나의 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
 import './voyage.css';
 import {Workshop} from './workshop';
-import { Subsea, ports as harbors, progress as ferryStep } from './subsea';
+import { FloatingDrawing } from './floatingDrawing';
+import { Subsea, ports as harbors } from './subsea';
+import { progress as ferryStep } from './drawings';
 import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
 import { entriesFor } from '../allMeanings';
@@ -143,6 +145,7 @@ export class VoyageHome {
   private dockyard: Subsea;
   private project: HTMLButtonElement;
   private workshop:Workshop;
+  private paper: FloatingDrawing;
   private refreshPort() {
     this.project.classList.toggle('built',ferryStep()===4);
     this.workshop.refresh();
@@ -196,6 +199,7 @@ export class VoyageHome {
       sound: playSound,
       edge: () => this.speak('별바람이 배를 돌려줬어! 잠든 별을 깨우면 더 멀리까지 갈 수 있대.', 4),
       dry: () => this.dry(),
+      drift: (dt, free, near) => this.paper.frame(dt, free && this.card.hidden && !this.towing, near),
     });
     const root = this.sea.root;
     for (const art of ['gift', 'ship', 'candy']) pixelBackground(root, art + '.png', '--' + art + '-art');
@@ -231,6 +235,11 @@ export class VoyageHome {
       portrait,
       start:steel=>this.dockyard.open(steel),
       leave:()=>this.leaveWorkshop(),
+    });
+    this.paper = new FloatingDrawing(this.sea, deps.learnedWords, plan => {
+      this.close();
+      playSound('win');
+      this.workshop.open(plan, true);
     });
     this.fresh = btn(hud, 'voy-fresh', '아직 가 보지 않은 별로 가기', () => this.nearestFresh());
     this.drift = btn(hud, 'voy-drift', '별자리 열차 타기', () => this.setAuto(!this.sea.auto));
@@ -413,6 +422,7 @@ export class VoyageHome {
     if (this.sea.docked === char) this.arrived(char, false);
   }
   hide() {
+    this.paper.reset();
     this.exitGate?.();
     if (this.sea.root.classList.contains('choosing')) this.close();
     this.workshop.close(false);
@@ -853,6 +863,7 @@ export class VoyageHome {
   }
   /** 다른 기기에서 논 것이 오거나 아이가 바뀌면 그 기록으로 갈아입는다. */
   private adopt() {
+    this.paper.reset();
     if (this.reader !== spaceCloud()?.id) {
       this.workshop.close(false);
       this.reader = spaceCloud()?.id;

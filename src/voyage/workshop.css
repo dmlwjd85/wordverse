@@ -488,3 +488,29 @@
     font-size: 16px;
   }
 }
+
+#malbit-home .wv-plans .bp-found {
+  color: #ffdf83;
+  font-weight: 800;
+}
+#malbit-home .wv-plans .bp-tip {
+  margin: -6px 8px 15px;
+  text-align: center;
+  font-size: 14px;
+  color: #c4dbf9;
+  word-break: keep-all;
+}
+#malbit-home .wv-plans .bp-tile.found-print:not(.done) {
+  border-color: #65d9fb;
+  background-color: #123c64;
+}
+#malbit-home .wv-plans .bp-tile .bp-found {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  font-size: 12px;
+  font-style: normal;
+  background: #0b1b3d;
+  border-radius: 5px;
+  padding: 1px 4px;
+}

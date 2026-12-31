@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 70" shape-rendering="crispEdges" fill="none">
+ <defs>
+  <g id="fish"><path fill="#60e3e4" d="M0 0h2v1h2v1h2V1h5V0h3v1h2v2h2v2h-2v2h-3v1h-3V7H6V6H4v1H2v1H0V6h1V2H0z"/><path fill="#05528d" d="M13 2h2v2h-2z"/><path fill="#bffdfd" d="M6 5h9v1H6z"/></g>
+  <g id="wheel"><path fill="#0a1a3a" d="M0 2h2V0h5v2h2v5H7v2H2V7H0z"/><path fill="#70bdd7" d="M2 2h5v5H2z"/><path fill="#b2f8f8" d="M3 2h3v2H3z"/></g>
+  <g id="window"><path fill="#1964a4" d="M0 0h8v9H0z"/><path fill="#082e68" d="M0 1h8v2H0z"/><path fill="#9cffff" d="M1 7h1V5h1V4h1V3h2v1H5v1H4v2H3v1H1z"/></g>
+ </defs>
+ <!-- 水面, 海底 터널과 받침 -->
+ <path stroke="#81edff" stroke-width="1" d="M3 11h9V9h12v2h13V9h9v2h10V9h15v2h12V9h16v2h12V9h12v2h12V9h14M10 15h15m78 1h6m9-1h8M5 58h142M4 61h145"/>
+ <path fill="#133767" stroke="#79dedf" d="M7 55V38h4v-6h5v-5h8v-3h103v3h7v5h6v6h4v17z"/>
+ <path stroke="#2983af" stroke-width="2" d="M12 55V40h4v-5h4v-4h8v-3h97v3h7v4h3v5h4v15M37 25v30m78-30v30M14 56h126"/>
+ <path fill="#74bedd" d="M20 62h13v4H20zm47 0h14v4H67zm50 0h13v4h-13z"/>
+ <g transform="translate(18 14) scale(.8)"><use href="#fish"/></g>
+ <g transform="translate(90 1) scale(-.8 .8)"><use href="#fish"/></g>
+ <g transform="translate(128 14) scale(-1 1)"><use href="#fish"/></g>
+ <path stroke="#a7f9ff" d="M48 15h3v3h-3zm5 6h1v1h-1zm45-16h2v2h-2zm-59-3h4m-2-2v5m94 11h5m-2-3v6"/>
+ <!-- 열차 -->
+ <path fill="#08254d" d="M25 32h42v14h4V32h34v3h6v4h7v5h6v4h3v6H25z"/>
+ <path fill="#62d2df" d="M26 34h39v17H26zm46 0h32v2h6v5h8v4h5v4h2v2H72z"/>
+ <path fill="#ffecbc" d="M26 34h39v14H26zm46 0h32v2h5v5h8v4h5v3H72z"/>
+ <path fill="#fd754c" d="M26 46h39v3H26zm46 0h50v3H72zm2-14h29v2H74zm-46 0h35v2H28z"/>
+ <g transform="translate(29 36)"><use href="#window"/><use href="#window" x="12"/><use href="#window" x="24"/><use href="#window" x="46"/><use href="#window" x="57"/></g>
+ <path fill="#1678a3" d="M98 36h6v2h4v3h5v4H98z"/><path fill="#9ffffa" d="M100 37h3v2h4v2h-7z"/>
+ <path fill="#ffe45b" d="M119 45h5v3h-5z"/><path fill="#ffd950" opacity=".55" d="M125 45h3v-1h4v-1h4v7h-4v-1h-4v-1h-3z"/>
+ <g transform="translate(30 49)"><use href="#wheel"/><use href="#wheel" x="23"/><use href="#wheel" x="46"/><use href="#wheel" x="76"/></g>
+ <path stroke="#80f8ed" d="M9 68h134M9 65v5m134-5v5M5 68h8m126 0h8"/>
+</svg>

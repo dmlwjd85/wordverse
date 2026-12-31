@@ -26,6 +26,7 @@ it('connects 15 new words to earlier senses without changing 90 original mission
         else expect(result.mission.clue).toContain(anchor.word);
         expect(lessonText(result.solved).text).toContain(m.word);
         expect(result.mission.scene).toContain(m.word);
+        expect(result.mission.ask).toBe('여기서 ‘'+m.word+'’의 뜻은 뭘까?');
       }
       learned.set(m.target,m);
     }

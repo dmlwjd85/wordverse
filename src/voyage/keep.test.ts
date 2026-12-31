@@ -117,6 +117,27 @@ describe('계정에 저장하기', () => {
     vi.unstubAllGlobals();
   });
   const settle = () => vi.advanceTimersByTimeAsync(0);
+  it('첫 도면을 수업에서 발견한 뒤 우주를 열어도 아이별로 한 번만 이어진다', async () => {
+    const older = new Shelf(), younger = new Shelf(), deviceOne = new Keep();
+    older.link('family:one');
+    deviceOne.open();
+    await settle();
+    deviceOne.set('workshop', JSON.stringify(['found:train']), true);
+    const update = vi.fn();
+    deviceOne.open(update);
+    await vi.advanceTimersByTimeAsync(15500);
+    expect(older.book.workshop).toEqual(['found:train']);
+    younger.link('family:two');
+    await settle();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(deviceOne.json('workshop')).toEqual([]);
+    deviceOne.set('workshop', JSON.stringify(['found:ice']), true);
+    await vi.advanceTimersByTimeAsync(15500);
+    expect(younger.book.workshop).toEqual(['found:ice']);
+    older.link('family:one');
+    await settle();
+    expect(deviceOne.json('workshop')).toEqual(['found:train']);
+  });
   it('아이별 실험 별을 따로 저장하고 같은 아이의 다른 기기로 이어 준다', async () => {
     const older = new Shelf(),
       younger = new Shelf(),

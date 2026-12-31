@@ -51,6 +51,7 @@ export type Hooks = {
   say(text: string, seconds?: number): void;
   sound(name: string, step?: number): void;
   edge(): void;
+  drift(dt: number, free: boolean, near?: string): void;
   dry(): void; // 연료가 다 떨어졌다
 };
 export type Star = Port & {
@@ -842,6 +843,11 @@ export class Voyage {
     if (this.mode !== 'play') this.play?.frame(dt);
     if (this.auto && this.mode === 'dock' && this.time > this.autoAt) this.root.dispatchEvent(new Event('voyage-next'));
     this.paint(dt);
+    this.hooks.drift(
+      dt,
+      this.mode === 'fly' && !this.parked && !this.play && !this.auto && this.freight === undefined && this.tank > 0,
+      this.berth?.char,
+    );
   }
   /** 오래된 기기에서 계속 끊기면 먼 곳의 장식을 줄여 가볍게 한다. */
   private lastPace = 0;

@@ -1,0 +1,93 @@
+import './floatingDrawing.css';
+import { btn, make } from '../ui';
+import { minus, plus, size, type Vec } from './steer';
+import { driftingDrawing, type Plan } from './plans';
+import { rememberDrawing, progress, saved } from './drawings';
+import type { Voyage } from './voyage';
+
+/** 자유 탐험의 도면은 우주 좌표에 하나만 둔다. 터치하기 전에는 수집하지 않는다. */
+export class FloatingDrawing {
+  private button: HTMLButtonElement;
+  private sea: Voyage;
+  private learned: () => ReadonlySet<string>;
+  private plan?: Plan;
+  private pos?: Vec;
+  private last?: Vec;
+  private wait = 0;
+  private elapsed = 0;
+  private missed = 0;
+  private exhausted = false;
+
+  constructor(sea: Voyage, learned: () => ReadonlySet<string>, open: (plan: Plan) => void) {
+    this.sea = sea;
+    this.learned = learned;
+    this.button = btn(sea.root, 'voy-paper', '떠 있는 설계도 줍기', () => {
+      const plan = this.plan;
+      if (!plan || this.button.hidden || sea.parked || sea.play || sea.auto || sea.traveling || sea.docked) return;
+      this.reset();
+      this.wait = 78;
+      if (rememberDrawing(plan)) open(plan);
+    });
+    this.button.hidden = true;
+    make(this.button, 'i');
+    make(this.button, 'span', '', '도면 줍기');
+  }
+
+  reset() {
+    this.button.hidden = true;
+    this.plan = this.pos = this.last = undefined;
+    this.elapsed = this.missed = this.wait = 0;
+    this.exhausted = false;
+  }
+
+  frame(dt: number, free: boolean, near?: string) {
+    if (!free) {
+      if (!this.button.hidden) this.button.hidden = true;
+      this.pos = this.last = undefined;
+      this.missed = this.elapsed = 0;
+      return;
+    }
+    if (this.exhausted) return;
+    const eye = this.sea.view;
+    if (this.wait > 0) {
+      if (this.last) this.wait -= size(minus(eye.pos, this.last));
+      this.last = eye.pos;
+      return;
+    }
+    const [w, h] = this.sea.dots;
+    if (!this.pos) {
+      this.elapsed += dt;
+      if (this.elapsed < 0.45 || !w || !h) return;
+      this.plan = driftingDrawing(this.learned(), saved(), progress(), near);
+      if (!this.plan) {
+        this.exhausted = true;
+        return;
+      }
+      const d = 48,
+        top = d * Math.tan(eye.fov / 2);
+      const ahead = plus(eye.pos, eye.forward, d);
+      // 세로 화면에서는 행성 글자와 주차 버튼 사이, 가로 화면에서는 조종간 위에 둔다.
+      const tall = w < h;
+      this.pos = plus(
+        plus(ahead, eye.up, top * (tall ? -0.01 : 0.19)),
+        eye.right,
+        (top * (tall ? 0.54 : 0.44) * w) / h,
+      );
+    }
+    const [x, y, z] = this.sea.at(this.pos);
+    if (z < 4 || x < w * 0.29 || x > w * 0.86 || y < h * 0.22 || y > h * 0.72) {
+      this.button.hidden = true;
+      this.missed += dt;
+      // 지나쳤다면 방향을 바꾼 뒤에도 다시 발견할 수 있다.
+      if (this.missed > 3) {
+        this.reset();
+      }
+      return;
+    }
+    this.missed = 0;
+    if (this.button.hidden) this.button.hidden = false;
+    this.button.style.left = `clamp(58px, ${((100 * x) / w).toFixed(2)}%, 100% - 58px)`;
+    this.button.style.top = ((100 * y) / h).toFixed(2) + '%';
+    this.button.style.setProperty('--paper-scale', String(Math.min(1.24, Math.max(0.88, Math.sqrt(48 / z)))));
+  }
+}

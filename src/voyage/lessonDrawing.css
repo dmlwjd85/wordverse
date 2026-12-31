@@ -1,0 +1,292 @@
+#malbit-home :is(.wv-print, .wv-found-sheet) {
+  --draft-lines:
+    linear-gradient(90deg, #86eeff1a 1px, transparent 1px), linear-gradient(#86eeff1a 1px, transparent 1px);
+  color: #f4fbff;
+  letter-spacing: 0;
+  box-sizing: border-box;
+  line-height: 1.38;
+}
+#malbit-home button.wv-print {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  margin: 10px auto;
+  width: min(100%, 370px);
+  padding: 6px 13px 6px 6px;
+  background: linear-gradient(100deg, #124e88, #10284b 66%);
+  border: 1px solid #70dbff;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 -3px #060d3159,
+    0 3px 10px #02071e3d;
+  cursor: pointer;
+}
+#malbit-home .wv-print .print-icon {
+  display: grid;
+  place-items: center;
+  background: var(--draft-lines), #145395;
+  background-size: 10px 10px;
+  width: 78px;
+  height: 48px;
+  border: 1px solid #67c7e7;
+  border-radius: 6px;
+}
+#malbit-home .print-art {
+  display: block;
+  image-rendering: pixelated;
+}
+#malbit-home .print-train {
+  background: url(./train-plan.svg) center / contain no-repeat;
+  width: 94%;
+  height: 94%;
+}
+#malbit-home .wv-print .print-label {
+  display: flex;
+  flex-flow: column;
+  font-size: 17px;
+  font-weight: 850;
+  word-break: keep-all;
+}
+#malbit-home .wv-print small {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffe887;
+}
+#malbit-home .wv-print .print-link {
+  margin-left: auto;
+  color: #98f5ff;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#app:has(.wv-found-sheet[open]) {
+  zoom: 1 !important;
+}
+#malbit-home dialog.wv-found-sheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: 93dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  width: min(420px, 94vw);
+  padding: 10px 16px 18px;
+  word-break: keep-all;
+  border-radius: 16px;
+  background: #0b2145;
+  border: 2px solid #63c7ef;
+  box-shadow: inset 0 -5px #010d2f;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+#malbit-home .wv-found-sheet::backdrop {
+  background: #000b24ce;
+}
+#malbit-home .print-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #8ee6ff;
+  font-size: 14px;
+}
+#malbit-home button.print-x {
+  background: transparent;
+  font-size: 28px;
+  border: 0;
+  color: white;
+  cursor: pointer;
+  width: 42px;
+  height: 42px;
+}
+#malbit-home .print-preview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: var(--draft-lines), linear-gradient(#12487a, #10659a);
+  background-size:
+    16px 16px,
+    16px 16px,
+    100% 100%;
+  border: 1px solid #80caf2;
+  border-radius: 8px;
+  min-height: 184px;
+  gap: 10px;
+}
+#malbit-home .print-preview:before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed #b8f5ff69;
+  pointer-events: none;
+}
+#malbit-home .print-preview h2 {
+  font-size: 25px;
+  color: white;
+  line-height: 1.3;
+  margin: 0;
+  text-shadow: 0 2px 3px #010b35;
+}
+#malbit-home .print-preview .print-train {
+  height: 116px;
+}
+#malbit-home .wv-found-sheet .print-question {
+  font-size: 19px;
+  color: #ffea9e;
+  margin: 15px 4px;
+}
+#malbit-home .print-count {
+  font-size: 15px;
+  color: #cfe6ff;
+}
+#malbit-home .print-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 9px 0;
+}
+#malbit-home .print-parts div {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 5px 0;
+  border: 1px dashed #47688b;
+  background: #091835;
+  border-radius: 9px;
+  font-size: 21px;
+}
+#malbit-home .print-parts small {
+  color: #c1d5ef;
+  font-size: 13px;
+}
+#malbit-home .print-parts div.known {
+  background: #0a3749;
+  border: 1px solid #5cebc9;
+}
+#malbit-home .print-parts .known small {
+  color: #88f8d5;
+}
+#malbit-home .print-where strong {
+  display: block;
+  color: #90f4d5;
+  margin-bottom: 2px;
+}
+#malbit-home .print-where {
+  font-size: 14px;
+  margin: 12px 0;
+  color: #ddecff;
+}
+#malbit-home button.print-return {
+  width: 100%;
+  padding: 12px 4px 15px;
+  font-size: 17px;
+  font-weight: 850;
+  border-radius: 10px;
+  color: #082540;
+  cursor: pointer;
+  background: #87f7d9;
+  box-shadow: inset 0 -4px #28aa9e;
+  border: 0;
+}
+#malbit-home :is(.print-return, .wv-print):hover {
+  filter: brightness(1.15);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #malbit-home:not(.still) .wv-print:not(.saved),
+  #malbit-home:not(.still) .wv-found-sheet[open] {
+    animation: wv-unfold 0.46s ease-out;
+  }
+  @keyframes wv-unfold {
+    0% {
+      transform: translateY(5px) scale(0.92);
+      filter: brightness(1.8);
+    }
+    66% {
+      transform: scale(1.02);
+    }
+  }
+}
+@media (max-width: 380px) {
+  #malbit-home button.wv-print {
+    gap: 7px;
+    padding-right: 9px;
+  }
+  #malbit-home .wv-print .print-icon {
+    width: 59px;
+  }
+  #malbit-home .wv-print .print-label {
+    font-size: 15px;
+  }
+  #malbit-home dialog.wv-found-sheet {
+    padding: 3px 10px 12px;
+  }
+  #malbit-home .print-preview {
+    min-height: 165px;
+  }
+}
+
+@media (max-height: 640px) {
+  #malbit-home dialog.wv-found-sheet {
+    padding: 0 10px 10px;
+  }
+  #malbit-home .print-preview {
+    min-height: 148px;
+    gap: 4px;
+  }
+  #malbit-home .print-preview h2 {
+    font-size: 21px;
+  }
+  #malbit-home .print-preview .print-train {
+    height: 99px;
+  }
+  #malbit-home .wv-found-sheet .print-question {
+    font-size: 17px;
+    margin: 8px 2px;
+  }
+  #malbit-home .print-parts {
+    margin: 6px 0;
+  }
+  #malbit-home .print-parts div {
+    padding: 3px 0;
+    font-size: 18px;
+  }
+  #malbit-home .print-where {
+    margin: 5px 0;
+    font-size: 13px;
+  }
+  #malbit-home button.print-return {
+    padding: 9px 4px 11px;
+  }
+}
+@media (min-width: 580px) and (max-height: 560px) {
+  #malbit-home dialog.wv-found-sheet[open] {
+    display: grid;
+    width: min(720px, 96vw);
+    grid-template-columns: 46% 1fr;
+    gap: 0 14px;
+  }
+  #malbit-home .print-head {
+    grid-column: 1/-1;
+  }
+  #malbit-home .print-preview {
+    grid-row: 2/5;
+    min-height: 158px;
+    gap: 10px;
+  }
+  #malbit-home .wv-found-sheet .print-question {
+    grid-row: 5/7;
+    align-self: center;
+  }
+  #malbit-home .wv-found-sheet .print-count,
+  #malbit-home .wv-found-sheet .print-parts,
+  #malbit-home .wv-found-sheet .print-where,
+  #malbit-home .wv-found-sheet .print-return {
+    grid-column: 2;
+  }
+  #malbit-home .print-parts {
+    align-self: center;
+  }
+}

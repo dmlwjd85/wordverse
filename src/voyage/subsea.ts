@@ -1,3 +1,4 @@
+import { progress } from './drawings';
 import './subsea.css';
 import { activityNow, cancelStudy, studyFrame } from '../activity';
 import { btn, make, colorWord } from '../ui';
@@ -12,11 +13,6 @@ export const ports = [
   { char: '수', root: '水', title: '물 수', name: '방수 고무 띠', dock: '분수 항구' },
   { char: '중', root: '中', title: '속 중', name: '튼튼한 터널 벽', dock: '보물섬 항구' },
 ] as const;
-
-export function progress() {
-  const n = keep.json('subsea');
-  return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 4 ? n : 0;
-}
 
 type Hooks = {
   meaning(index: number): { color: string; index: number };

@@ -3,6 +3,7 @@ import { learningDay, earnedFrom, readLog } from '../expedition';
 import { frames } from './atlas';
 import { mergeBook, newBook, readBook, writeBook } from './book';
 import { depthKey, sealKey, railKey, labKeys, train, trainAccess, plans, ready, readWorkshop } from './plans';
+import { clues, discovered, driftingDrawing, lessonDrawing } from './plans';
 import glossary from '../glossary.json';
 const days = (n: number) => earnedFrom({ ...readLog(null), steps: Array(n).fill(6) }).learned;
 
@@ -61,4 +62,49 @@ it('실험·업그레이드·도감의 저장은 기기별 합집합이며, 이�
   expect(readWorkshop(['card:no', {}, 'water', 'train', 'steel', false, 'steel'])).toEqual(['steel']);
   expect(mergeBook(b, old, a)).toEqual(result);
   expect(newBook().workshop).toEqual([]);
+});
+
+it('첫 달에 20개 도면이 하루에 하나씩만 해당 낱말에서 나온다', () => {
+  const seen = new Set<number>();
+  for (const p of plans) {
+    const key = clues[p.id];
+    expect(p.needs).toContain(key);
+    expect(lessonDrawing(key)).toBe(p);
+    expect(lessonDrawing(key.split('/')[0] + '/다른뜻')).toBeUndefined();
+    const day = learningDay(key);
+    expect(day).toBeGreaterThan(0);
+    expect(day).toBeLessThanOrEqual(30);
+    seen.add(day);
+  }
+  expect(seen.size).toBe(plans.length);
+});
+it('우주에서는 근처 행성과 이미 아는 낱말을 따르고 남은 도면만 순서대로 찾는다', () => {
+  const known = new Set(['수중/물']);
+  expect(driftingDrawing(known, [], 0)).toBe(train);
+  expect(driftingDrawing(known, [], 0, '풍')?.id).toBe('wind');
+  expect(discovered(train, [], 1)).toBe(true);
+  expect(discovered(plans[1], ['card:slide'], 0)).toBe(true);
+  const all: string[] = [];
+  for (const _p of plans) {
+    const p = driftingDrawing(known, all, 0)!;
+    expect(discovered(p, all, 0)).toBe(false);
+    all.push('found:' + p.id);
+    expect(discovered(p, all, 0)).toBe(true);
+  }
+  expect(driftingDrawing(known, all, 0)).toBeUndefined();
+  expect(trainAccess(known, all, 0).canStart).toBe(false);
+  expect(ready(train, days(30), all)).toBe(false);
+});
+it('동시에 주운 도면은 중복 없이 합치고 수집, 실험, 잔액은 그대로 유지한다', () => {
+  const before = readBook({ candies: 500, workshop: ['steel', depthKey, sealKey] });
+  const cards = plans.map((p) => 'card:' + p.id),
+    prints = plans.map((p) => 'found:' + p.id);
+  const a = readBook({
+    ...before,
+    workshop: [...before.workshop, ...cards, ...prints.slice(0, 8), 'found:no-such-plan'],
+  });
+  const b = readBook({ ...before, workshop: [...before.workshop, ...prints, 42, 'found:'] });
+  const result = readBook(writeBook(mergeBook(a, before, b), 'check'));
+  expect(result.workshop).toEqual([...before.workshop, ...cards, ...prints].sort());
+  expect(result.candies).toBe(500);
 });

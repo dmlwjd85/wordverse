@@ -213,7 +213,9 @@ export function readWorkshop(raw: unknown): string[] {
           raw.filter(
             (v): v is string =>
               typeof v === 'string' &&
-              (labKeys.includes(v) || v === 'steel' || plans.some((p) => v === 'card:' + p.id)),
+              (labKeys.includes(v) ||
+                v === 'steel' ||
+                plans.some((p) => v === 'card:' + p.id || v === 'found:' + p.id)),
           ),
         ),
       ]
@@ -233,4 +235,57 @@ export function trainAccess(learned: ReadonlySet<string>, saved: readonly string
     canUpgrade: stage === 4 && learned.has(railKey) && !saved.includes('steel'),
     steel: stage === 4 && saved.includes('steel'),
   };
+}
+
+// 처음 익히는 날이 서로 다르다. 한 수업에 한 번만, 뜻까지 맞는 낱말에서 펼친다.
+export const clues: Record<string, string> = {
+  train: '수중/물',
+  slide: '상하/위',
+  water: '상류/위',
+  spring: '온수/따뜻함',
+  sled: '지면/땅',
+  umbrella: '우산/비',
+  volcano: '화산/불',
+  ice: '빙산/얼음',
+  sub: '잠수/잠기다',
+  light: '등대/등불',
+  wind: '풍력/바람',
+  night: '전지/전기',
+  moon: '월식/달',
+  orbit: '공전/함께',
+  drop: '중력/무게',
+  pony: '목마/나무',
+  fossil: '지층/땅',
+  harp: '현악/줄',
+  paint: '수채/물',
+  clock: '시계/때',
+};
+export const lessonDrawing = (key: string) => plans.find((p) => clues[p.id] === key);
+
+export function discovered(p: Plan, saved: readonly string[], stage: number) {
+  return saved.includes('found:' + p.id) || saved.includes('card:' + p.id) || (p === train && stage > 0);
+}
+
+/** 아직 못 본 도면을 우선한다. 근처 행성, 도면의 단서, 모은 낱말의 비율 순으로 연결하고 동점이면 도감 순. */
+export function driftingDrawing(
+  learned: ReadonlySet<string>,
+  saved: readonly string[],
+  stage: number,
+  near?: string,
+) {
+  let best: Plan | undefined,
+    score = -1;
+  for (const p of plans) {
+    if (discovered(p, saved, stage)) continue;
+    const related = near && p.needs.some((k) => k.split('/')[0].includes(near));
+    const n =
+      (related ? 4 : 0) +
+      (learned.has(clues[p.id]) ? 2 : 0) +
+      p.needs.filter((k) => knows(k, learned, saved)).length / p.needs.length;
+    if (n > score) {
+      score = n;
+      best = p;
+    }
+  }
+  return best;
 }

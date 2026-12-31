@@ -1,0 +1,62 @@
+#malbit-home .voy button.voy-paper {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  width: 100px;
+  height: 94px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#malbit-home .voy .voy-paper[hidden],
+#malbit-home
+  .voy:is(.playing, .choosing, .traveling, .riding, .hauling, :has(dialog[open]), :has(.voy-card:not([hidden])))
+  button.voy-paper {
+  display: none;
+}
+#malbit-home .voy-paper i {
+  width: 84px;
+  height: 64px;
+  transform: scale(var(--paper-scale));
+  image-rendering: pixelated;
+  background: url('./paper.svg') center / contain no-repeat;
+  filter: drop-shadow(0 3px 0 #071338) drop-shadow(0 0 9px #4ae7ff);
+}
+#malbit-home .voy-paper span {
+  z-index: 1;
+  background: #091947;
+  color: #fff2b5;
+  font-size: 15px;
+  font-weight: 850;
+  white-space: nowrap;
+  border: 2px solid #ffe7a2;
+  border-radius: 6px;
+  line-height: 1.4;
+  padding: 1px 8px;
+  box-shadow: 0 3px #080e23;
+}
+#malbit-home .voy button.voy-paper:hover span {
+  color: #142c4f;
+  background: #ffe288;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #malbit-home:not(.still) .voy button.voy-paper i {
+    animation: wv-paper-float 2.3s ease-in-out infinite;
+  }
+  @keyframes wv-paper-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -6px;
+      filter: drop-shadow(0 3px 0 #071338) drop-shadow(0 0 13px #4ae7ff) brightness(1.18);
+    }
+  }
+}

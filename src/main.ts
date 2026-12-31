@@ -187,6 +187,7 @@ function receiveProgress() {
 }
 function switchBook(next: Journal, access: Access, preview = false) {
   otherDevice = undefined;
+  document.querySelector<HTMLDialogElement>('.wv-found-sheet[open]')?.close();
   document.querySelector<HTMLDialogElement>('.wv-keepsake[open]')?.close();
   q<HTMLDialogElement>('.hanja-sky')?.close();
   q<HTMLDialogElement>('.little-story')?.close();
