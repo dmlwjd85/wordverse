@@ -1,3 +1,5 @@
+import { dailyPaths, parkButton } from './fair';
+import { wheelPair, wheelReady } from './power';
 import { btn, make } from '../ui';
 import { pixelModel, runModel } from './pixelModel';
 import { playSound } from './sounds';
@@ -33,6 +35,7 @@ export function catalog(
   open: Open,
   mix: () => void,
   refresh: () => void,
+  fair: () => void,
 ) {
   const bag = saved(),
     stage = progress();
@@ -46,13 +49,15 @@ export function catalog(
     'bp-sub',
     `발견 ${plans.filter(found).length} / ${plans.length} · 수집 ${plans.filter(built).length} / ${plans.length}`,
   );
+  parkButton(pop, fair);
+  dailyPaths(pop, open);
   const row = make(pop, 'div', 'kit-switch');
   btn(
     row,
     'bp-main',
     '원리 조합실 열기',
     mix,
-    `✦ 원리 조합실 · 비밀 ${secrets.filter(found).length} / ${secrets.length}  ›`,
+    `✦ 원리 조합실 · 발견 ${secrets.filter(found).length} / ${secrets.length}  ›`,
   );
   const controls = make(row, 'div', 'kit-filters');
   for (const k of ['전체', '발견', '조립 가능', '완성']) {
@@ -106,7 +111,7 @@ export function catalog(
       () => open(p),
     );
     make(tile, 'small', '', serial(p));
-    if (known) make(tile, 'em', 'bp-found', p.kit?.parents.length ? '✦ 비밀' : '✦ 발견');
+    if (known) make(tile, 'em', 'bp-found', p.kit?.parents.length ? '✦ 발견' : '✦ 발견');
     const art = make(tile, 'div', hidden ? 'kit-thumb uncharted' : 'kit-thumb');
     if (p.kit) pixelModel(art, p.id, 98);
     else portrait(art, p.art, 62);
@@ -143,6 +148,7 @@ export function buildChallenge(
   commit: () => boolean,
   back: () => void,
   mix: () => void,
+  fair: () => void,
 ) {
   const kit = p.kit!;
   const panel = make(right, 'div', 'kit-turn');
@@ -164,6 +170,8 @@ export function buildChallenge(
       },
       kit.action + '  ↻',
     );
+    if (['dam', 'park'].includes(p.id)) parkButton(panel, fair);
+    if (p.id === 'ev') btn(panel, 'kit-next', '전기자동차 주행', fair, '충전소에서 출발하기 ›');
     if (canPair(p.id)) btn(panel, 'kit-next', '원리 조합실 열기', mix, '다른 발명품과 합쳐 보기  ›');
     btn(panel, 'bp-nav', '도면 다시 보기', back, '도면 다시 보기');
     runModel(canvas, p.id, first);
@@ -214,17 +222,17 @@ export function buildChallenge(
 }
 
 const hints: Record<string, string> = {
-  lily: '물에 뜨는 배를 연잎 틈에 숨길 수 있을까?',
+  lily: '물에 잘 뜨고, 위장과 반대로 멀리서도 잘 보여야 하는 구조 장비는?',
   lantern: '종이 인형과 작은 불빛을 한데 모아 볼까?',
   kite: '종이 날개에 바람을 읽는 꼬리를 달면?',
-  echo: '거울처럼 소리도 튕겨 돌아오게 할까?',
+  echo: '거울처럼 소리도 반사될까?',
   bells: '차례로 부딪치는 힘으로 소리를 내려면?',
   rain: '새싹에게 물방울이 다시 돌아가려면?',
-  beacon: '메아리가 가까워지면 불빛으로 알려 줄까?',
+  beacon: '주차할 때 자동차와 벽 사이 거리를 어떻게 알까?',
   biosphere: '작은 유리 정원을 지구 밖으로 데려가자!',
 };
 const lookup = (id: string) => plans.find((p) => p.id === id)!;
-export function combineBench(pop: HTMLElement, open: Open) {
+export function combineBench(pop: HTMLElement, open: Open, fair: () => void) {
   const stage = progress();
   let bag = saved();
   const won = (p: Plan) => assembled(p, bag, stage);
@@ -241,7 +249,7 @@ export function combineBench(pop: HTMLElement, open: Open) {
     list.replaceChildren();
     bag = saved();
     const left = secrets.filter((p) => !discovered(p, bag, stage));
-    make(board, 'strong', '', `비밀 설계도  ${secrets.length - left.length} / ${secrets.length}`);
+    make(board, 'strong', '', `생활 과학 설계도  ${secrets.length - left.length} / ${secrets.length}`);
     const pair = make(board, 'div', 'kit-pair');
     for (let i = 0; i < 2; i++) {
       if (i) make(pair, 'b', '', '＋');
@@ -266,12 +274,18 @@ export function combineBench(pop: HTMLElement, open: Open) {
     result.setAttribute('role', 'status');
     if (selected.length === 2) {
       const [a, b] = selected;
-      result.textContent = '두 원리가 만나면 뭐가 될까?';
+      result.textContent = wheelPair(a.id, b.id)
+        ? '발전소에서 관람차까지 전기를 보내 볼까?'
+        : '두 원리가 함께 쓰이는 곳은 어디일까?';
       btn(
         board,
         'bp-main',
         '두 원리 합치기',
         () => {
+          if (wheelPair(a.id, b.id) && wheelReady(saved())) {
+            fair();
+            return;
+          }
           const newPlan = fuse(a.id, b.id, saved());
           if (!newPlan) {
             selected.pop();
@@ -288,7 +302,7 @@ export function combineBench(pop: HTMLElement, open: Open) {
             'kit-won',
             fresh
               ? newPlan.kit!.parents.length
-                ? '✦ 새 비밀 설계도 발견!'
+                ? '✦ 새 생활 과학 설계도 발견!'
                 : '✦ 새 설계도 발견!'
               : '전에 발견한 설계도야!',
           );
@@ -303,7 +317,7 @@ export function combineBench(pop: HTMLElement, open: Open) {
           btn(
             board,
             'bp-main',
-            newPlan.kit!.parents.length ? '비밀 설계도 펼치기' : '새 설계도 펼치기',
+            newPlan.kit!.parents.length ? '생활 과학 설계도 펼치기' : '새 설계도 펼치기',
             () => open(newPlan),
             '설계도 펼치기  ›',
           ).focus({ preventScroll: true });
@@ -326,7 +340,7 @@ export function combineBench(pop: HTMLElement, open: Open) {
     } else if (selected.length) {
       const target = left.find((p) => p.kit!.parents.includes(selected[0].id));
       const first = selected[0];
-      const partners = pieces.filter((p) => pairInfo(first.id, p.id));
+      const partners = pieces.filter((p) => pairInfo(first.id, p.id) || wheelPair(first.id, p.id));
       const next = paths
         .filter(([a, b]) => a === first.id || b === first.id)
         .map(([a, b, id]) => ({ partner: lookup(first.id === a ? b : a), out: lookup(id) }))
@@ -336,13 +350,17 @@ export function combineBench(pop: HTMLElement, open: Open) {
             !discovered(out, bag, stage) &&
             (!partner.kit?.parents.length || discovered(partner, bag, stage)),
         );
-      const unseen = partners.some((p) => !discovered(pairInfo(selected[0].id, p.id)!.plan, bag, stage));
+      const unseen = partners.some(
+        (p) => wheelPair(first.id, p.id) || !discovered(pairInfo(first.id, p.id)!.plan, bag, stage),
+      );
       result.textContent =
         (noPair ? '아직 이 둘은 이어지지 않아. ' : '') +
         (target
           ? hints[target.id]
           : unseen
-            ? '아직 못 본 도면이 숨어 있어!'
+            ? partners.some((q) => wheelPair(first.id, q.id))
+              ? '수력으로 관람차를 돌릴 수 있어!'
+              : '아직 못 본 도면이 숨어 있어!'
             : partners.length
               ? '다른 완성품과 이어 봐.'
               : '짝이 될 발명품을 더 만들어 보자.');
@@ -368,7 +386,7 @@ export function combineBench(pop: HTMLElement, open: Open) {
       noPair = false;
     }
     redrawTools();
-    make(list, 'b', 'kit-clue-title', '비밀 도면 단서 · 궁금할 때만 열어 봐');
+    make(list, 'b', 'kit-clue-title', '생활 과학 도면 단서 · 궁금할 때만 열어 봐');
     const prioritized = [...secrets].sort((a, b) => {
       const priority = (p: Plan) =>
         Number(!discovered(p, bag, stage)) * 4 + p.kit!.parents.map(lookup).filter(won).length;
@@ -381,7 +399,7 @@ export function combineBench(pop: HTMLElement, open: Open) {
       if (known) btn(card, 'kit-next', '열기 ' + secret.title, () => open(secret), '다시 열기');
       for (const p of secret.kit!.parents.map(lookup)) {
         if (p.kit?.parents.length && !discovered(p, bag, stage)) {
-          make(card, 'span', '', '먼저 다른 비밀 도면이 필요해.');
+          make(card, 'span', '', '먼저 다른 생활 과학 도면이 필요해.');
           continue;
         }
         btn(card, 'bp-nav', p.title + ' 살펴보기', () => open(p), (won(p) ? '✓ ' : '') + p.title + ' ›');
@@ -403,7 +421,7 @@ export function combineBench(pop: HTMLElement, open: Open) {
         pop.scrollTop = 0;
       });
       button.setAttribute('aria-pressed', String(i >= 0));
-      if (help && selected.length === 1 && pairInfo(selected[0].id, p.id)) {
+      if (help && selected.length === 1 && (pairInfo(selected[0].id, p.id) || wheelPair(selected[0].id, p.id))) {
         button.classList.add('kit-glow');
         make(button, 'span', '', '✦ 짝 발견');
       }

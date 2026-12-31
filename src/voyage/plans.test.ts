@@ -124,8 +124,8 @@ it('동시에 주운 도면은 중복 없이 합치고 수집, 실험, 잔액은
 });
 
 it('40가지 새 조립품은 학습표의 실제 뜻과 일치하며 단계별 열 가지다', () => {
-  const made = plans.filter((p) => !!p.kit?.day);
-  expect(plans.length).toBe(68);
+  const made = plans.filter((p) => !!p.kit?.day && !['ev', 'fan'].includes(p.id));
+  expect(plans.length).toBe(70);
   expect(new Set(plans.map((p) => p.id)).size).toBe(plans.length);
   expect(new Set(plans.map((p) => p.title)).size).toBe(plans.length);
   expect(new Set(made.map((p) => p.kit!.day)).size).toBe(40);
@@ -181,10 +181,14 @@ it('비밀 도면은 두 완성품에서 순서에 관계없이 얻고, 비밀�
     expect(fuse(b, a, bag)).toBe(p);
     expect(canMake(p, full, bag, 365)).toBe(false);
     bag.push('found:' + p.id);
+    for (const k of p.needs.filter((k) => labKeys.includes(k))) {
+      expect(canMake(p, full, bag, 365)).toBe(false);
+      bag.push(k);
+    }
     expect(canMake(p, full, bag, 365)).toBe(true);
     bag.push('card:' + p.id);
   }
-  expect(readWorkshop([...bag, ...labKeys, 'steel'])).toHaveLength(139);
+  expect(readWorkshop([...bag, ...labKeys, 'steel'])).toHaveLength(plans.length * 2 + labKeys.length + 1);
   expect(readWorkshop(bag).includes('card:biosphere')).toBe(true);
 });
 
@@ -209,5 +213,5 @@ it('조합의 순서와 무관하게 도면이 하나로 정해지고, 조립 �
     expect(bag).toHaveLength(2);
     if (output.kit!.day) expect(canMake(output, all, [...labKeys, 'found:' + id], output.kit!.day - 1)).toBe(false);
   }
-  expect(pairs.size).toBe(32);
+  expect(pairs.size).toBe(33);
 });

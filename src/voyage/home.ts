@@ -3,7 +3,9 @@ import './voyage.css';
 import {Workshop} from './workshop';
 import { FloatingDrawing } from './floatingDrawing';
 import { Subsea, ports as harbors } from './subsea';
-import { progress as ferryStep } from './drawings';
+import { progress as ferryStep, word as showTerm } from './drawings';
+import { meet } from './power';
+import { plans } from './plans';
 import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
 import { entriesFor } from '../allMeanings';
@@ -56,6 +58,7 @@ export type Deps = {
   adult(): boolean;
   learnedWords(): ReadonlySet<string>;
   journeyDay(): number;
+  pilot():boolean;
   stars(): number;
   rank(): Promise<number>;
   sound(): boolean;
@@ -231,7 +234,7 @@ export class VoyageHome {
       leave: () => this.leaveWorkshop()
     });
     this.workshop=new Workshop(this.sea,{
-      learned:deps.learnedWords, day:deps.journeyDay,
+      learned:deps.learnedWords, day:deps.journeyDay, pilot:deps.pilot,
       study:()=>deps.explore(),
       portrait,
       start:steel=>this.dockyard.open(steel),
@@ -628,6 +631,19 @@ export class VoyageHome {
         if (item.meaning) make(b, 'span', '', item.meaning);
       });
     } else make(card, 'p', 'voy-quiet', '이 뜻의 낱말은 아직 준비하고 있어.');
+    const path=meet(char,spot.root,this.deps.learnedWords());
+    if (path&&!this.sea.auto){
+      const [key,id]=path;
+      const target=plans.find(p=>p.id===id)!;
+      const b=btn(card,'voy-button voy-life',key.split('/')[0]+' · '+target.title+' 원리로 이동',()=>{
+        if(this.workshop.active||this.sea.play)return;
+        this.close();
+        playSound('open');
+        this.workshop.open(target);
+      });
+      showTerm(make(b,'b'),key);
+      b.append('  →  '+target.title+'  ›');
+    }
     const row = make(card, 'div', 'voy-actions');
     if (tall) this.quizButton(row);
     btn(row, 'voy-button', spot.gloss + ' ' + char + ' 자세히 보기', () => (spot.sense ? this.deps.open(spot.sense) : this.deps.all(char)), '뜻과 낱말');

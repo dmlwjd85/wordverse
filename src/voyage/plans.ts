@@ -1,5 +1,6 @@
 // 설계도는 글자 단위가 아니라 수업에서 실제로 만난 뜻까지 일치해야 열린다.
-import { kits, type Kit } from './kits';
+import { parts } from './power';
+import { kits, electric, fan, type Kit } from './kits';
 export const depthKey = '수압/물',
   sealKey = '방수/막다',
   railKey = '철로/쇠';
@@ -73,7 +74,7 @@ export const originals = [
   ),
   design(
     'volcano',
-    '꼬마 화산',
+    '화산 모형',
     'a_mount',
     ['화산/불', '용암/녹다', '암석/바위'],
     '흐르던 용암이 식으면 어떻게 될까?',
@@ -82,12 +83,12 @@ export const originals = [
   ),
   design(
     'ice',
-    '빙산 보물섬',
+    '빙산의 부력',
     'a_ice',
     ['해수/바다', '빙산/얼음', '수면/물'],
     '물 위에 보이는 얼음이 전부일까?',
     '얼음 덩어리의 작은 부분만 수면 위로 나오게 맞춰. 바닷물보다 밀도가 작은 얼음은 물에 떠.',
-    '잠수창으로 얼음 아래 보물을 찾아봐!',
+    '빙산에서 수면 아래에 잠긴 부분을 관찰해 봐!',
   ),
   design(
     'sub',
@@ -136,7 +137,7 @@ export const originals = [
   ),
   design(
     'moon',
-    '월식 극장',
+    '월식 모형',
     'a_moon',
     ['태양/크다', '행성/다니다', '위성/지키다', '월식/달'],
     '달이 지구의 그림자에 들어가려면?',
@@ -154,7 +155,7 @@ export const originals = [
   ),
   design(
     'drop',
-    '중력 타워',
+    '자유 낙하 놀이 기구',
     'a_drop',
     ['고공/높다', '낙하/떨어지다', '중력/무게'],
     '떨어지는 의자를 어디서부터 멈출까?',
@@ -163,7 +164,7 @@ export const originals = [
   ),
   design(
     'pony',
-    '빙글 목마',
+    '회전목마',
     'a_carousel',
     ['목재/나무', '목공/나무', '목마/나무', '전력/전기'],
     '한쪽으로 기울지 않게 말을 놓으려면?',
@@ -181,7 +182,7 @@ export const originals = [
   ),
   design(
     'harp',
-    '무지개 현악기',
+    '현악기',
     'a_stage',
     ['진동/떨다', '음파/소리', '현악/줄', '악기/음악'],
     '어떤 줄이 더 높은 소리를 낼까?',
@@ -199,16 +200,16 @@ export const originals = [
   ),
   design(
     'clock',
-    '별 시계탑',
+    '시계탑',
     'r_clock',
     ['시계/때', '시침/때', '분침/분', '정오/바르다'],
     '긴바늘이 한 바퀴 돌 때 짧은바늘은 얼마나 갈까?',
     '분침이 한 바퀴 돌면 시침은 한 칸 가도록 톱니바퀴를 맞춰. 정오에는 두 바늘이 위를 향해.',
-    '열두 시를 맞춰 종탑의 별 축제를 열어 봐!',
+    '정오에 시침과 분침이 만나는 모습을 관찰해 봐!',
   ),
 ];
-export const plans: Plan[] = [...originals, ...kits];
-export const labKeys = [depthKey, sealKey];
+export const plans: Plan[] = [...originals, ...kits, electric, fan];
+export const labKeys = [depthKey, sealKey, ...Object.keys(parts)];
 export function readWorkshop(raw: unknown): string[] {
   return Array.isArray(raw)
     ? [
@@ -276,12 +277,12 @@ export function pairInfo(a: string, b: string) {
   const secret = secrets.find((p) => p.kit!.parents.includes(a) && p.kit!.parents.includes(b));
   if (secret) return { plan: secret, why: secretReasons[secret.id] };
   const path = paths.find(([x, y]) => (x === a && y === b) || (x === b && y === a));
-  if (path) return { plan: kits.find((p) => p.id === path[2])!, why: path[3] };
+  if (path) return { plan: plans.find((p) => p.id === path[2])!, why: path[3] };
 }
 const secretReasons: Record<string, string> = {
-  lily: '종이배는 물에 뜨고 나뭇잎 벌레는 잎처럼 숨어. 물에 뜨면서 잎처럼 숨는 배를 만들어 보자!',
+  lily: '종이배가 뜨는 원리는 부력이야. 구조할 때는 위장과 반대로 물 위에서 쉽게 보이는 색이 필요해.',
   lantern: '인형의 그림자와 독서등의 빛을 합쳐 등 둘레에 움직이는 그림자를 만들어.',
-  kite: '종이 날개로 바람을 받고 바람 물고기처럼 꼬리를 달아 흔들림을 줄여.',
+  kite: '종이 날개로 바람을 받고 풍향 자루처럼 꼬리를 달아 흔들림을 줄여.',
   echo: '거울에서 빛이 돌아오듯 소리도 벽에서 돌아와. 실 전화기에서 만난 떨림을 공기로 보내 보자.',
   bells: '도미노가 차례로 쓰러지듯 구슬이 종을 건드리면 오르골처럼 소리가 나.',
   rain: '잎에서 나온 수증기가 유리에 물방울로 맺혀. 식물에게 물이 돌아가게 해 보자.',
@@ -381,9 +382,15 @@ export const paths: [string, string, string, string][] = [
   ['lamp', 'camera', 'nightlight', '사진기처럼 빛을 받아들이는 눈을 등 위에 달자. 센서가 어둠을 느끼면 불이 켜져.'],
   ['bridge', 'chime', 'dam', '강에 튼튼한 벽을 세워 물을 모아. 흘러나오는 물로 오르골 대신 발전기 축을 돌려.'],
   ['garden', 'tube', 'dew', '온실 안의 습한 공기를 차가운 뚜껑에 닿게 해. 이슬이 맺히는 온도를 찾아봐.'],
-  ['dam', 'sock', 'park', '물 대신 바람으로 날개를 돌려 전기를 만들어. 그 힘으로 큰 바퀴를 돌려.'],
-  ['level', 'racer', 'iceway', '수평계로 기울기를 맞추고 바퀴 대신 미끄럼 날을 달아 얼음 위로 짐을 보내.'],
-  ['sonar', 'dome', 'library', '탐지선으로 깊이를 재고 수압을 견디는 둥근 방을 지어. 물속에서 별빛 책을 읽어 보자.'],
+  ['dam', 'sock', 'park', '수력과 풍력으로 만든 전기는 모두 전동기를 돌릴 수 있어. 이번에는 관람차를 돌려 보자.'],
+  ['racer', 'park', 'ev', '풍선 자동차의 차체에 관람차를 돌리던 전동기를 달아 보자. 전기로 바퀴를 돌릴 수 있어!'],
+  ['level', 'racer', 'iceway', '수평계로 기울기를 맞추고 바퀴 대신 미끄럼 날을 달아 얼음 위에서 썰매를 타자.'],
+  [
+    'sonar',
+    'dome',
+    'library',
+    '탐지선으로 깊이를 재고 수압을 견디는 둥근 방을 지어. 수족관에서는 이 원리로 투명한 터널을 만들 수 있어.',
+  ],
   [
     'chute',
     'plane',

@@ -1,0 +1,295 @@
+#malbit-home .wv-plans .fair-launch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: min(570px, 100%);
+  margin: 8px auto 14px;
+  background: #182b57;
+  border: 2px solid #ac91fe;
+  color: #efeaff;
+  padding: 5px 8px;
+  box-shadow:
+    inset 0 2px #4e458d,
+    0 3px #070b20;
+}
+#malbit-home .fair-launch-text {
+  display: grid;
+  text-align: left;
+  gap: 2px;
+  font-size: 17px;
+}
+#malbit-home .fair-launch-text small {
+  color: #aaddef;
+  font-size: 14px;
+}
+#malbit-home .voy dialog.wv-plans.fair-mode {
+  padding: 0 12px 14px;
+  width: min(1100px, 98vw);
+  background: #0b1531;
+  max-height: 98dvh;
+}
+#malbit-home .fair-mode .bp-head {
+  background: #0b1531;
+  margin-bottom: 6px;
+}
+#malbit-home .fair-display {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(275px, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+#malbit-home .fair-stage {
+  border: 2px solid #6379bc;
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+  height: clamp(218px, min(42vw, 76dvh), 530px);
+  background: #0c1840;
+}
+#malbit-home .fair-screen {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#malbit-home .fair-tag {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffecab;
+  font-size: 14px;
+  border: 1px solid #96abed80;
+  background: #0a1033db;
+  border-radius: 3px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+#malbit-home .fair-panel {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+#malbit-home .fair-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#malbit-home .fair-mode .fair-actions button {
+  font-size: 15px;
+  min-height: 42px;
+}
+#malbit-home .fair-mode .fair-actions .bp-main {
+  width: 100%;
+  font-size: 19px;
+  min-height: 48px;
+}
+#malbit-home .fair-path {
+  display: flex;
+  font-size: 14px;
+  justify-content: space-around;
+  position: relative;
+  padding: 4px 0;
+}
+#malbit-home .fair-path span {
+  color: #9badcc;
+  flex: 1;
+  white-space: nowrap;
+}
+#malbit-home .fair-path span:before {
+  content: '';
+  display: block;
+  margin: 0 1px 6px;
+  height: 5px;
+  background: #293e62;
+}
+#malbit-home .fair-path .active {
+  color: #ffe492;
+}
+#malbit-home .fair-path .active:before {
+  background: #ffd970;
+  box-shadow: 0 0 10px #ffbd434f;
+}
+#malbit-home .fair-path .passed:before {
+  background: #55e1c8;
+}
+#malbit-home .fair-sense {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#malbit-home .fair-mode .fair-term,
+#malbit-home .fair-mode .fair-root {
+  font-size: 19px;
+  color: #bdcef7;
+  border: 0;
+  box-shadow: none;
+  background: #101b3a;
+  padding: 5px 8px;
+}
+#malbit-home .fair-mode .fair-caption p {
+  color: #e5f2ff;
+  font-size: 17px;
+  line-height: 1.48;
+  min-height: 3em;
+  word-break: keep-all;
+  margin-top: 4px;
+}
+#malbit-home .fair-mode .fair-status {
+  color: #81ffe3;
+  padding: 14px;
+}
+#malbit-home .wv-plans .fair-panel [hidden] {
+  display: none;
+}
+#malbit-home .wv-plans .fair-paths {
+  width: min(580px, 100%);
+  margin: 8px auto 16px;
+  line-height: 1.45;
+  color: #b5caff;
+}
+#malbit-home .fair-paths summary {
+  color: #9fe5ff;
+  cursor: pointer;
+  text-align: center;
+  padding: 9px;
+}
+#malbit-home .wv-plans .fair-paths button {
+  margin: 4px auto;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  font-size: 15px;
+}
+#malbit-home .fair-paths b {
+  color: #ffe396;
+}
+#malbit-home .fair-paths small {
+  display: block;
+  color: #badaff;
+  font-size: 14px;
+}
+#malbit-home .fair-paths .kit-pixel {
+  margin: 0;
+}
+@media (max-width: 745px) and (orientation: portrait) {
+  #malbit-home .fair-display {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #malbit-home .fair-panel {
+    width: 100%;
+    gap: 8px;
+  }
+  #malbit-home .fair-stage {
+    height: clamp(212px, min(100vw, calc(95dvh - 323px)), 56dvh);
+    width: 100%;
+  }
+  #malbit-home .fair-mode .fair-caption p {
+    font-size: 16px;
+  }
+  #malbit-home .fair-launch-text {
+    font-size: 15px;
+  }
+  #malbit-home .wv-plans .fair-launch {
+    gap: 7px;
+  }
+  #malbit-home .fair-launch-text small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) {
+  #malbit-home .fair-display {
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(222px, 34%);
+  }
+  #malbit-home .fair-panel {
+    gap: 5px;
+  }
+  #malbit-home .fair-mode .fair-caption p,
+  #malbit-home .fair-mode .fair-actions button {
+    font-size: 14px;
+  }
+  #malbit-home .fair-mode .fair-actions button {
+    padding: 5px;
+    min-height: 34px;
+  }
+  #malbit-home .fair-mode .fair-stage {
+    height: calc(96dvh - 82px);
+  }
+  #malbit-home .fair-path {
+    font-size: 12px;
+  }
+  #malbit-home .fair-mode .fair-actions .bp-main {
+    min-height: 40px;
+    font-size: 16px;
+  }
+}
+
+#malbit-home .wv-plans .fair-link {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  gap: 5px;
+  margin: 7px 0;
+  font-size: 15px;
+  background: #0e2042;
+  border-color: #35537f;
+}
+#malbit-home .fair-link small {
+  font-size: 14px;
+  color: #c7e6ff;
+}
+#malbit-home .fair-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  font-size: 15px;
+  padding: 10px;
+  background: #081630;
+}
+#malbit-home .fair-switch .bulb {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #637696;
+  border: 3px solid #98afd2;
+  box-shadow: 0 9px 0 -5px #63acca;
+}
+#malbit-home .fair-switch .lit {
+  background: #fffcc4;
+  border-color: #ffde62;
+  box-shadow:
+    0 9px 0 -5px #63acca,
+    0 0 25px #ffbf44;
+}
+
+#malbit-home .voy-card .voy-life {
+  padding: 8px;
+  width: 100%;
+  margin: 9px 0 0;
+  font-size: 14px;
+  border-color: #61d3bd;
+  color: #bcf6ea;
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+#malbit-home .fair-mode .fair-actions button.bp-nav {
+  font-size: 14px;
+  padding: 6px;
+}
+@media (max-width: 400px) and (orientation: portrait) {
+  #malbit-home .fair-mode .fair-stage {
+    height: clamp(212px, min(94vw, calc(96dvh - 365px)), 56dvh);
+  }
+}

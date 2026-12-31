@@ -276,7 +276,6 @@ function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
   star(88, 46, ice, 2);
   switch (id) {
     case 'boat':
-    case 'lily':
     case 'sail': {
       water();
       const x = 43 + b,
@@ -304,41 +303,14 @@ function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
         x - 18,
         y + 13,
       );
-      poly(
-        id === 'lily' ? lime : w,
-        x - 27,
-        y - 4,
-        x - 10,
-        y + 2,
-        x,
-        y - 18,
-        x + 13,
-        y + 2,
-        x + 28,
-        y - 4,
-        x + 18,
-        y + 11,
-        x - 17,
-        y + 11,
-      );
-      poly(id === 'lily' ? jade : blue, x - 25, y - 3, x + 16, y + 11, x - 17, y + 11);
-      poly(id === 'lily' ? green : sky, x + 27, y - 3, x + 18, y + 11, x - 16, y + 11);
-      poly(id === 'lily' ? green : honey, x, y - 18, x + 13, y + 2, x, y + 4);
-      line(x - 19, y, x - 14, y + 8, id === 'lily' ? lime : sky);
-      line(x - 17, y + 10, x + 21, y - 1, id === 'lily' ? lime : ice);
-      line(x + 17, y + 9, x + 23, y, id === 'lily' ? jade : blue);
-      if (id === 'lily') {
-        for (const k of [14, 76]) {
-          oval(k, 56, 10, 3, green);
-          line(k, 56, k + 7, 54, jade);
-        }
-        for (let i = 0; i < 5; i++) {
-          const X = x + 6 * C((i * tau) / 5),
-            Y = y - 6 + 5 * S((i * tau) / 5);
-          oval(X, Y, 3, 4, i % 2 ? rose : '#ffd1e7');
-        }
-        ball(x, y - 6, 3, gold, wood);
-      } else {
+      poly(w, x - 27, y - 4, x - 10, y + 2, x, y - 18, x + 13, y + 2, x + 28, y - 4, x + 18, y + 11, x - 17, y + 11);
+      poly(blue, x - 25, y - 3, x + 16, y + 11, x - 17, y + 11);
+      poly(sky, x + 27, y - 3, x + 18, y + 11, x - 16, y + 11);
+      poly(honey, x, y - 18, x + 13, y + 2, x, y + 4);
+      line(x - 19, y, x - 14, y + 8, sky);
+      line(x - 17, y + 10, x + 21, y - 1, ice);
+      line(x + 17, y + 9, x + 23, y, blue);
+      {
         box(x - 1, y - 30, 2, 16, wood);
         poly(red, x + 1, y - 30, x + 15, y - 26, x + 1, y - 22);
         line(x + 2, y - 29, x + 11, y - 27, sand);
@@ -620,6 +592,61 @@ function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
       oval(48 + k * 2, yy, 5, 4, ice);
       box(45 + k * 2, yy - 2, 3, 1, w);
       for (let i = 0; i < 8; i++) box(18 + 8 * i, 50, 1, i % 2 ? 4 : 7, sky);
+      break;
+    }
+    case 'ev': {
+      const x = 39 + R(14 * t);
+      line(5, 59, 89, 59, steel, 3);
+      panel(x - 26, 30, 54, 19, mint, blue);
+      panel(x - 17, 15, 31, 16, mint, blue);
+      for (let i = 0; i < 12; i++) {
+        box(x - 14 - R(i / 2), 18 + i, 11 + R(i / 2), 1, ice);
+        box(x + 1, 18 + i, 10 + R(i / 2), 1, navy);
+      }
+      panel(x - 8, 34, 16, 9, jade);
+      for (let i = 0; i < 3; i++) box(x - 6 + 4 * i, 36, 3, 4, lime);
+      wheel(x - 16, 50);
+      wheel(x + 17, 50);
+      box(x + 22, 32, 6, 5, honey);
+      star(x + 26, 33, honey, 3);
+      for (let j = 0; j < 3; j++) box(x - 36 + b, 33 + j * 4, 8, 1, ice);
+      break;
+    }
+    case 'fan': {
+      panel(45, 34, 6, 25, steel);
+      panel(28, 57, 40, 6, sky);
+      ball(48, 30, 23, ice, blue);
+      for (let i = 0; i < 5; i++) {
+        const z = a * 2 + (i * tau) / 5;
+        const x = 48 + 13 * C(z),
+          y = 30 + 13 * S(z);
+        line(46, 29, x - 2, y - 2, blue, 5);
+        oval(x, y, 6, 6, sea);
+        oval(x - 1, y - 1, 5, 5, sky);
+      }
+      ball(48, 30, 5, gold);
+      for (let i = 0; i < 3; i++) box(73 + b, 20 + i * 7, 10 + i * 2, 1, ice);
+      break;
+    }
+    case 'lily': {
+      water();
+      const y = 34 + b;
+      for (let i = 0; i < 150; i++) {
+        const z = (i * tau) / 150;
+        const x = 48 + 22 * C(z);
+        const h = y + 16 * S(z);
+        oval(x, h + 4, 7, 7, navy);
+      }
+      for (let k = 0; k < 2; k++)
+        for (let i = 0; i < 150; i++) {
+          const z = (i * tau) / 150;
+          const x = 48 + 22 * C(z),
+            h = y + 16 * S(z);
+          const pale = Math.abs(C(2 * z)) < 0.34;
+          oval(x, h + 3 - 3 * k, 6, 6, k ? (pale ? w : red) : pale ? steel : wine);
+        }
+      line(43, y - 20, 51, y - 20, honey);
+      star(66, y - 10);
       break;
     }
     case 'racer':
@@ -968,9 +995,13 @@ function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
         panel(37, 48, 22, 7, blue);
         ball(48, 48, 6, gold);
       } else {
-        windows(27, 32, 5);
+        fish(39 + R(t * 18), 30 + b);
         for (let i = 0; i < 13; i++) box(22 + i * 4, 48, 3, 7, [gold, rose, mint, w][i % 4]);
-        book(48, 45 - b);
+        oval(48, 47, 20, 9, ink);
+        box(28, 47, 41, 10, navy);
+        line(43, 46, 32, 56, ice);
+        line(54, 46, 66, 56, ice);
+        star(48, 42, on ? honey : steel);
         for (const x of [9, 85]) {
           for (let j = 0; j < 14; j++) box(x + R(2 * S(j * 0.5 + a)), 47 + j, 2, 2, mint);
           oval(x, 60, 4, 2, jade);
@@ -991,8 +1022,9 @@ function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
       const p = t * 3,
         j = Math.floor(p);
       const x = 11 + R(69 * (j % 2 ? 1 - (p - j) : p - j));
-      panel(x - 4, 7 + 14 * p, 12, 11, sand, wood);
-      box(x + 1, 7 + 14 * p, 2, 10, red);
+      panel(x - 6, 11 + 14 * p, 16, 5, red, wine);
+      ball(x, 8 + 14 * p, 3, gold);
+      line(x - 6, 17 + 14 * p, x + 10, 17 + 14 * p, steel);
       star(74, 16);
       break;
     }

@@ -78,6 +78,7 @@ export function setWeekLog(book: typeof log, mode: Access = 'free', preview = fa
   previewing = preview;
 }
 export const progress = {
+  get master(){ return access==='master'; },
   get recordable() {
     return !previewing;
   },

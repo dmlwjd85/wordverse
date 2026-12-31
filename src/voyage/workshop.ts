@@ -1,5 +1,8 @@
 import './workshop.css';
 import './invent.css';
+import { Fair, parkButton, beyond } from './fair';
+import { demonstrate } from './fairArt';
+import { parts, clamp } from './power';
 import { pixelModel } from './pixelModel';
 import { combineBench, buildChallenge, catalog } from './invent';
 import { fieldOf, levels, level, canMake } from './plans';
@@ -38,6 +41,7 @@ const roles: Record<string, string> = {
 type Controls = {
   learned: () => ReadonlySet<string>;
   day: () => number;
+  pilot?: () => boolean;
   start: (steel: boolean) => void;
   study: () => void;
   portrait: (p: HTMLElement, id: string, width: number) => void;
@@ -55,6 +59,9 @@ export class Workshop {
   private hooks: Controls;
   private page: Plan | undefined = train;
   private bench = false;
+  private fair?: Fair;
+  private demo?: HTMLCanvasElement;
+  private shown = -1;
   private filters = { mode: '전체', tier: 0 };
   private scene: 'look' | 'craft' | 'built' = 'look';
   private selected = '';
@@ -106,6 +113,9 @@ export class Workshop {
   close(restore = true) {
     if (!this.active) return;
     cancelStudy(this.frame);
+    this.fair = undefined;
+    this.pop.classList.remove('fair-mode');
+    this.demo = undefined;
     this.pop.close();
     this.pop.replaceChildren();
     this.canvas = undefined;
@@ -115,9 +125,25 @@ export class Workshop {
     if (restore) this.hooks.leave();
   }
   refresh() {
-    if (this.active && !this.bench && this.scene === 'look') this.render();
+    if (this.active && !this.bench && !this.fair && this.scene === 'look' && !this.lab) this.render();
   }
+  private enterFair = (car = false) => {
+    const page = this.page,
+      bench = this.bench;
+    this.fair = new Fair(
+      this.pop,
+      this.sea,
+      this.hooks.pilot?.() ?? false,
+      (p) => this.go(p),
+      () => this.go(page, bench),
+      () => this.close(),
+      car === true,
+    );
+    this.pop.querySelector<HTMLButtonElement>('.fair-actions button')?.focus({ preventScroll: true });
+  };
   private go(p?: Plan, bench = false) {
+    this.fair = undefined;
+    this.pop.classList.remove('fair-mode');
     this.bench = bench;
     this.scene = 'look';
     this.page = p;
@@ -130,7 +156,20 @@ export class Workshop {
   }
   private animate = (now: number) => {
     if (!this.active) return;
-    if (now - this.stamp >= 40 && this.art && this.canvas?.isConnected) {
+    if (this.fair) this.fair.frame(now);
+    else if (this.demo?.isConnected && this.lab && now - this.stamp >= 40) {
+      this.stamp = now;
+      const f = this.step === 0 ? 0 : this.reduced.matches || this.step === 2 ? 1 : clamp((now - this.labAt) / 1700);
+      if (this.shown !== f) {
+        demonstrate(this.demo, this.lab, f);
+        this.shown = f;
+      }
+      if (f === 1 && this.step === 1) {
+        collect(this.lab);
+        this.step = 2;
+        this.render();
+      }
+    } else if (now - this.stamp >= 40 && this.art && this.canvas?.isConnected) {
       this.stamp = now;
       const time = this.reduced.matches ? 0 : now / 1000;
       const depth = this.step ? (this.reduced.matches ? 1 : Math.min(1, (now - this.labAt) / 550)) : 0;
@@ -165,7 +204,8 @@ export class Workshop {
             : '설계도 도감 · ' + plans.length,
     );
     btn(head, 'bp-nav', '도감 닫기', () => this.close(), '닫기');
-    if (this.bench) combineBench(this.pop, (p) => this.go(p));
+    if (this.page === train && !this.lab) parkButton(this.pop, this.enterFair);
+    if (this.bench) combineBench(this.pop, (p) => this.go(p), this.enterFair);
     else if (!this.page)
       catalog(
         this.pop,
@@ -176,6 +216,7 @@ export class Workshop {
         (p) => this.go(p),
         () => this.go(undefined, true),
         () => this.go(),
+        this.enterFair,
       );
     else {
       const layout = make(this.pop, 'div', 'bp-layout');
@@ -191,7 +232,14 @@ export class Workshop {
         word(title, train.needs[1]);
       } else namePlan(title, p);
       const drawing = make(left, 'div', 'bp-picture');
-      if (p === train || this.lab) {
+      if (parts[this.lab]) {
+        const c = (this.demo = document.createElement('canvas'));
+        c.width = 196;
+        c.height = 104;
+        this.shown = -1;
+        drawing.append(c);
+        demonstrate(c, this.lab, this.step === 2 ? 1 : 0);
+      } else if (p === train || this.lab) {
         drawing.append(this.canvas!);
         this.art!.steel = trainAccess(this.hooks.learned(), saved(), progress()).steel;
         make(
@@ -223,13 +271,15 @@ export class Workshop {
             c,
             this.scene === 'built',
             () => {
-              if (!canMake(p, this.hooks.learned(), saved(), this.hooks.day())) return false;
+              if (!saved().includes('card:' + p.id) && !canMake(p, this.hooks.learned(), saved(), this.hooks.day()))
+                return false;
               collect('card:' + p.id);
               this.scene = 'built';
               return true;
             },
             () => this.go(p),
             () => this.go(undefined, true),
+            () => this.enterFair(p.id === 'ev'),
           );
           this.pop.scrollTop = 0;
           return;
@@ -239,7 +289,8 @@ export class Workshop {
         make(drawing, 'small', 'bp-tag', saved().includes('card:' + p.id) ? '수집 완료' : '다음 놀이 설계도');
       }
       const right = make(layout, 'div', 'bp-panel');
-      if (this.lab) this.experiment(left, right);
+      if (parts[this.lab]) this.demonstration(left, right);
+      else if (this.lab) this.experiment(left, right);
       else this.details(p, left, right);
     }
     this.pop.scrollTop = before;
@@ -303,7 +354,11 @@ export class Workshop {
       if (!p.kit || done) make(note, 'p', '', p.build);
       if (!p.kit) make(right, 'p', 'bp-idea', '완성 후 놀이 구상 · ' + p.play);
     }
+    beyond(p, right, (other) => this.go(other));
     const actions = make(left, 'div', 'bp-actions');
+    if (['dam', 'park'].includes(p.id)) parkButton(actions, this.enterFair);
+    if (p.id === 'ev' && done)
+      btn(actions, 'bp-main', '전기자동차 주행', () => this.enterFair(true), '충전소에서 출발하기 ›');
     if (p.kit && (done || canMake(p, learned, got, this.hooks.day()))) {
       const text = done ? p.kit.action : '조립 시작하기';
       btn(
@@ -357,6 +412,17 @@ export class Workshop {
         text,
       );
     } else {
+      if (
+        p.kit?.parents.length &&
+        (!got.includes('found:' + p.id) || p.kit.parents.some((id) => !got.includes('card:' + id)))
+      ) {
+        const parents = p.kit.parents.map((id) => plans.find((q) => q.id === id)!);
+        make(actions, 'small', '', parents.map((v) => v.title).join(' + ') + '에서 배운 원리를 이어 봐!');
+        for (const parent of parents.filter((v) => !got.includes('card:' + v.id)))
+          btn(actions, 'bp-nav', parent.title + ' 조립', () => this.go(parent), parent.title + ' 살펴보기 ›');
+        btn(actions, 'bp-main', '원리 조합실 열기', () => this.go(undefined, true), '원리 조합실 ›');
+        return;
+      }
       const pending = p.needs.find((k) => labKeys.includes(k) && !got.includes(k));
       const missing = p.needs.find((k) => !labKeys.includes(k) && !learned.has(k));
       const text = pending ? pending.split('/')[0] + ' 실험하기' : '낱말 탐험으로';
@@ -433,6 +499,44 @@ export class Workshop {
     this.render();
     this.pop.scrollTop = 0;
   }
+  private demonstration(left: HTMLElement, right: HTMLElement) {
+    const k = this.lab,
+      [, meaning, act, see, question, answer] = parts[k];
+    const card = make(right, 'div', 'bp-test');
+    make(left, 'p', 'bp-question', this.step === 2 ? see : meaning);
+    if (!this.step) {
+      make(card, 'h3', '', question);
+      btn(
+        right,
+        'bp-main',
+        act,
+        () => {
+          this.step = 1;
+          this.labAt = activityNow();
+          this.render();
+          playSound('click');
+        },
+        act + '  ›',
+      );
+    } else if (this.step === 1) make(card, 'h3', '', '작동 중…');
+    else {
+      const h = make(card, 'h3', '', '★ ');
+      word(h, k);
+      h.append(' 발견!');
+      const more = make(card, 'details');
+      make(more, 'summary', '', question);
+      make(more, 'p', '', answer);
+      this.hanja(card, k);
+      this.nextLab(right);
+    }
+  }
+  private nextLab(right: HTMLElement) {
+    const more = this.page?.needs.find((k) => labKeys.includes(k) && !saved().includes(k));
+    if (more)
+      btn(right, 'bp-main', '다음 실험', () => this.beginExperiment(more), more.split('/')[0] + ' 실험으로 ›');
+    btn(right, more ? 'bp-nav' : 'bp-main', '설계도로 돌아가기', () => this.go(this.page), '설계도로 돌아가기');
+    btn(right, 'bp-link', '실험 다시 보기', () => this.beginExperiment(this.lab), '실험 다시 보기');
+  }
   private experiment(left: HTMLElement, right: HTMLElement) {
     const pressure = this.lab === depthKey;
     const won = this.step === 2;
@@ -464,7 +568,7 @@ export class Workshop {
       }
       make(card, 'p', '', roles[this.lab]);
       this.hanja(card, this.lab);
-      const more = labKeys.find((k) => !saved().includes(k));
+      const more = this.page?.needs.find((k) => labKeys.includes(k) && !saved().includes(k));
       if (more)
         btn(right, 'bp-main', '다음 실험', () => this.beginExperiment(more), more.split('/')[0] + ' 실험으로');
       btn(
