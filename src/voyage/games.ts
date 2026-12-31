@@ -13,7 +13,7 @@ import { zones } from './zones';
 
 export type Quiz = { word: string; meaning: string; ranks: number[] };
 export type GameId = 'race' | 'rail' | 'bubble' | 'echo';
-export type Result = import('./challenge').Outcome & { id: GameId; stars: number; text: string; learned: string[]; candies: number };
+export type Result = import('./challenge').Outcome & { id: GameId; stars: number; text: string; learned: (string | Quiz)[]; candies: number };
 export type Table = {
   sea: Voyage;
   words: Quiz[];
@@ -52,7 +52,8 @@ abstract class Base implements Play {
   protected title: HTMLElement;
   protected ask: HTMLElement;
   protected note: HTMLElement;
-  protected learned = new Set<string>();
+  // Keep the exact prompt and the colors seen during this round.
+  protected learned = new Set<string | Quiz>();
   protected time = 0;
   protected over = false;
   private ready = 3.2;
@@ -315,7 +316,7 @@ export class Switch extends Base {
     if (it && !it.done && cart > it.s) {
       it.done = true;
       const ok = it.choices[this.lane] === it.answer;
-      this.learned.add(it.q.word);
+      this.learned.add(it.q);
       this.show(true, ok);
       if (ok) {
         this.right++;
@@ -476,7 +477,7 @@ export class Bubbles extends Base {
     this.step++;
     this.spell();
     if (this.step < q.word.length) return;
-    this.learned.add(q.word);
+    this.learned.add(q);
     this.right++;
     this.seconds = -1;
     this.gap = 1.1;

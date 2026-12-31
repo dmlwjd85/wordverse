@@ -242,3 +242,42 @@
     max-height: 131px;
   }
 }
+
+/* Round results wrap between words, never between syllables. */
+#malbit-home .voy .voy-recap-note {
+  margin: 12px 0 7px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #9afae9;
+  word-break: keep-all;
+}
+#malbit-home .voy .voy-recap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px;
+  max-height: 144px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#malbit-home .voy .voy-recap > :is(button, span) {
+  display: inline-block;
+  text-align: center;
+  line-height: 32px;
+  white-space: nowrap;
+  font-size: 16px;
+  min-height: 40px;
+  min-width: 48px;
+  padding: 4px 10px;
+  background: #0c1239;
+  box-shadow: inset 0 0 0 2px #41518b;
+}
+#malbit-home .voy .voy-recap > button[aria-pressed='true'] {
+  background: #1c2856;
+  box-shadow: inset 0 0 0 2px #84faec;
+}
+@media (max-height: 680px) {
+  #malbit-home .voy .voy-recap {
+    max-height: 94px;
+  }
+}

@@ -1271,8 +1271,24 @@ export class VoyageHome {
     if (record && old !== undefined) make(card, 'p', 'voy-record', '새 기록이야!');
     make(card, 'p', 'voy-quiet', `비행선 꾸미기용 별사탕 ${r.candies}개를 받았어.`);
     if (r.learned.length) {
-      const row = make(card, 'div', 'voy-dots');
-      for (const text of r.learned.slice(0, 10)) make(row, 'span', 'voy-dot', text);
+      const review = r.learned.some(item => typeof item !== 'string');
+      const caption = make(card, 'div', 'voy-recap-note',
+        review ? '낱말을 누르면 뜻이 보여!' : '이번에 만난 글자');
+      caption.setAttribute('role', 'status');
+      const row = make(card, 'div', 'voy-recap');
+      for (const item of r.learned) {
+        if (typeof item === 'string') {
+          make(row, 'span', '', item);
+          continue;
+        }
+        const chip = btn(row, 'voy-recall', item.word + ' 뜻 보기', () => {
+          row.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+          chip.setAttribute('aria-pressed', 'true');
+          caption.textContent = item.word + ' · ' + item.meaning;
+        });
+        chip.setAttribute('aria-pressed', 'false');
+        colorWord(chip, item.word, item.ranks);
+      }
     }
     const actions = make(card, 'div', 'voy-actions');
     btn(actions, 'voy-button main', '한 번 더 연습', () => this.start(this.lastGame), '한 번 더 연습');
