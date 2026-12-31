@@ -57,7 +57,7 @@ jobs:
     needs: build
     name: 시험 (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:

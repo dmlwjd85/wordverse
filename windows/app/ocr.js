@@ -69,7 +69,7 @@ export function join(boxes,tone){
   return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
 }
 
-const lum=(px,p)=>(px[p]*3+px[p+1]*6+px[p+2])/10;
+const HAN=/[가-힣]/,lum=(px,p)=>(px[p]*3+px[p+1]*6+px[p+2])/10;
 
 /**
  * 바탕색의 밝기 = 네모 안에서 가장 흔한 밝기. 글자를 둘러싼 네모의 맨 위와 맨 아래는 바탕이므로 더 크게 친다.
@@ -82,6 +82,104 @@ export function ground(px,w,[l,t,r,b]){
   for(const y of [t,t+1,b-2,b-1])for(let x=l;x<r;x+=2)hist[(lum(px,(y*w+x)*4)/10)|0]+=rim;
   let top=0;for(let i=1;i<26;i++)if(hist[i]>hist[top])top=i;
   return top*10+5;
+}
+/**
+ * 줄 사이가 좁은 글은 찾기 모델이 위아래 줄을 한 덩어리로 보거나 몇 줄을 빠뜨린다. 가로줄마다 획의 양을 세어 글줄의 띠를 직접 찾고,
+ * 모델이 준 상자가 띠와 맞지 않는 곳만 띠로 바꾼다. 띠의 높이가 고르지 않으면(그림, 표, 나란한 다단) 손대지 않는다.
+ */
+export function rake(px,w,h,boxes){
+  const half=v=>{const s=v.slice().sort((a,b)=>a-b);return s[s.length>>1]},wide=b=>b[2]-b[0],tall=b=>b[3]-b[1];
+  // near: 옆으로 이만큼(글줄 높이의 배수) 떨어진 상자까지 한 덩어리로 본다
+  const gather=(boxes,near)=>{
+    const group=boxes.map((_,i)=>i),find=i=>{while(group[i]!==i)i=group[i];return i};
+    for(let i=0;i<boxes.length;i++)for(let j=0;j<i;j++){
+      const a=boxes[i],b=boxes[j],low=Math.min(tall(a),tall(b)),side=Math.min(a[2],b[2])-Math.max(a[0],b[0]);
+      if((near?side>-low*near:side>Math.min(wide(a),wide(b))*.3)&&Math.max(a[1],b[1])-Math.min(a[3],b[3])<low*.5){const x=find(i),y=find(j);if(x!==y)group[Math.max(x,y)]=Math.min(x,y)}
+    }
+    const blocks=new Map();boxes.forEach((b,i)=>{const k=find(i);if(!blocks.has(k))blocks.set(k,[]);blocks.get(k).push(b)});
+    const out=[...blocks.values()].flatMap(list=>near&&!bare(px,w,h,list,boxes)?list:comb(px,w,h,list,half,boxes,!!near));
+    if(!out.some(b=>b.made))return out;
+    // 옆 덩어리에서 온 조각이 새로 만든 글줄 안에 들어 있으면 뺀다
+    const kept=[];for(const b of out.sort((a,b)=>!!b.made-!!a.made||wide(b)-wide(a)))if(!kept.some(k=>k.made&&Math.max(0,Math.min(k[2],b[2])-Math.max(k[0],b[0]))*Math.max(0,Math.min(k[3],b[3])-Math.max(k[1],b[1]))>wide(b)*tall(b)*.45))kept.push(b);
+    return kept;
+  };
+  // 모델이 조각만 잡은 곳은, 찾은 띠를 발판으로 한 번 더 넓혀 본다
+  let out=gather(boxes,0);for(let turn=0;turn<3;turn++){const was=out;out=gather(was,1.2);if(out.length===was.length&&out.every(b=>was.includes(b)))break}
+  return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+/** 상자 바로 위나 아래에, 어느 상자도 덮지 않은 획이 넉넉히 있는지 */
+function bare(px,w,h,list,boxes){
+  return list.some(b=>{
+    const [l,t,r,e]=b.map(Math.round),bg=ground(px,w,b),n=Math.round((e-t)*.5),near=boxes.filter(q=>q!==b&&q[0]<r&&q[2]>l&&q[1]<e+n&&q[3]>t-n);let ink=0,all=0;
+    for(const [from,to] of [[Math.max(0,t-n),t],[e,Math.min(h,e+n)]])for(let y=from;y<to;y+=2)for(let x=l;x<r;x+=2){all++;if(Math.abs(lum(px,(y*w+x)*4)-bg)>40&&!near.some(q=>x>=q[0]&&x<q[2]&&y>=q[1]&&y<q[3]))ink++}
+    return ink>all*.06;
+  });
+}
+function comb(px,w,h,list,half,boxes,wider){
+  let x0=Math.floor(Math.min(...list.map(b=>b[0]))),x1=Math.ceil(Math.max(...list.map(b=>b[2])));
+  // 글줄의 한 조각만 잡혔으면, 그 높이에서 획이 이어지는 데까지 옆으로 넓혀 본다. 한 글자의 너비만으로는 줄의 띠가 고르게 보이지 않는다.
+  if(wider)for(const b of list){
+    const [l,t,r,e]=b.map(Math.round),reach=(e-t)*1.1,bg=ground(px,w,b),has=x=>{let n=0;for(let y=t;y<e;y+=2)if(Math.abs(lum(px,(y*w+x)*4)-bg)>40)n++;return n&&n*2<(e-t)*.98};
+    let a=l,z=r;for(let x=l-1;x>=0&&a-x<reach;x--)if(has(x))a=x;for(let x=r;x<w&&x-z<reach;x++)if(has(x))z=x+1;x0=Math.min(x0,a);x1=Math.max(x1,z);
+  }
+  const c0=Math.floor(Math.min(...list.map(b=>b[1]))),c1=Math.ceil(Math.max(...list.map(b=>b[3])));
+  const unit=half(list.map(b=>b[3]-b[1])),y0=Math.max(0,Math.floor(c0-unit*4)),y1=Math.min(h,Math.ceil(c1+unit*4)),n=x1-x0,bg=ground(px,w,[x0,c0,x1,c1]);
+  let far=0,flat=0,all=0;for(let y=c0;y<c1;y+=3)for(let x=x0;x<x1;x+=2){const d=Math.abs(lum(px,(y*w+x)*4)-bg);all++;if(d<=12)flat++;if(d>far)far=d}
+  if(far<=34||flat<all*.45)return list;
+  const cut=Math.max(26,far*.3),long=Math.max(40,unit*1.6),on=new Uint8Array(n*(y1-y0)),rows=new Uint32Array(y1-y0);
+  for(let y=y0;y<y1;y++)for(let x=0,p=(y*w+x0)*4,run=0,o=(y-y0)*n;x<=n;x++,p+=4){
+    if(x<n&&Math.abs(lum(px,p)-bg)>cut){run++;continue}
+    if(run&&run<=long){on.fill(1,o+x-run,o+x);rows[y-y0]+=run}
+    run=0;
+  }
+  const inner=rows.subarray(c0-y0,c1-y0),some=[...inner].filter(Boolean).sort((a,b)=>a-b);if(some.length<9)return list;
+  const peak=some[Math.floor(some.length*.8)];let bands=null,m=0;
+  // 한글은 네모꼴이다. 띠의 높이보다 글자가 훨씬 넓으면, 한 줄이 가운데의 성긴 자리에서 위아래로 갈라진 것이다.
+  const flatten=(q,part=.5)=>{const col=new Uint8Array(n),runs=[];for(let y=q[0];y<q[1];y++)for(let x=0,o=(y-y0)*n;x<n;x++)col[x]|=on[o+x];for(let x=0,from=-1;x<=n;x++){if(x<n&&col[x]){if(from<0)from=x}else if(from>=0){if(x-from>(q[1]-q[0])*.3)runs.push(x-from);from=-1}}return runs.length?runs.sort((a,b)=>a-b)[Math.floor(runs.length*part)]/(q[1]-q[0]):9};
+  for(const part of [.03,.08,.15,.24]){
+    const thr=Math.max(1,peak*part),all=[];let from=-1;
+    for(let y=0;y<=rows.length;y++){const ink=y<rows.length&&rows[y]>thr;if(ink&&from<0)from=y;if(!ink&&from>=0){all.push([from+y0,y+y0]);from=-1}}
+    const core=all.filter(b=>(b[0]+b[1])/2>c0&&(b[0]+b[1])/2<c1&&b[1]-b[0]>2);if(!core.length)continue;
+    const mid=half(core.map(b=>b[1]-b[0]));if(mid<8||core.some(b=>(b[1]-b[0]<mid*.68||b[1]-b[0]>mid*1.45)&&b[0]>0&&b[1]<h))continue;
+    if(core.length<3&&core.some(b=>flatten(b,.75)>1.3)||core.length<4&&part>.1&&core.some(b=>flatten(b)>1.4)||half(core.map(b=>flatten(b)))>1.7)continue;
+    // 밖으로 이어지는 띠는 높이가 비슷하고 가까울 때만 넣는다
+    let a=all.indexOf(core[0]),z=all.indexOf(core.at(-1));const like=(b,q)=>b&&b[1]-b[0]>mid*.8&&b[1]-b[0]<mid*1.25&&Math.max(b[0],q[0])-Math.min(b[1],q[1])<mid*.7;
+    while(like(all[a-1],all[a]))a--;while(like(all[z+1],all[z]))z++;
+    const some=all.slice(a,z+1).filter(b=>b[1]-b[0]>2);if(some.length<2)continue;
+    bands=some;m=mid;break;
+  }
+  // 줄 사이가 글자 높이의 절반보다 넓으면 모델이 잘 찾는다
+  if(!bands||half(bands.slice(1).map((q,i)=>q[0]-bands[i][1]))>m*.5)return list;
+  const over=(b,q)=>Math.max(0,Math.min(b[3],q[1])-Math.max(b[1],q[0]))/(q[1]-q[0]),keep=[],mine=bands.map(()=>[]);let torn=false;
+  for(const b of list){
+    const hits=bands.map((q,i)=>[over(b,q),i]).filter(v=>v[0]>.3).sort((a,b)=>b[0]-a[0]);
+    if(hits.length===1&&hits[0][0]>.7)mine[hits[0][1]].push(b);else if(!hits.length)keep.push(b);else torn=true;
+  }
+  // 옆 덩어리의 상자가 이미 덮고 있는 띠는 빠진 것이 아니다
+  for(const b of boxes)if(!list.includes(b)&&b[0]<x1&&b[2]>x0){const hits=bands.map((q,i)=>[over(b,q),i]).filter(v=>v[0]>.3);if(hits.length===1&&hits[0][0]>.7)mine[hits[0][1]].push(b)}
+  // 띠마다 획이 있는 가로 구간. 모델이 준 상자 밖으로도 글이 이어지면 따라가고, 한 글자 반보다 넓게 비면 나눈다. 띠 위아래로 곧게 뻗은 것은 표의 줄이므로 멈춘다.
+  const rows1=bands.map((q,i)=>{
+    const has=x=>{for(let y=q[0],p=(q[0]*w+x)*4;y<q[1];y++,p+=w*4)if(Math.abs(lum(px,p)-bg)>cut)return true;return false};
+    const wall=x=>{for(let y=Math.max(0,Math.round(q[0]-m*.25)),e=Math.min(h,Math.round(q[1]+m*.25));y<e;y++)if(Math.abs(lum(px,(y*w+x)*4)-bg)<=cut)return false;return true};
+    const col=new Uint8Array(n);for(let y=q[0];y<q[1];y++)for(let x=0,o=(y-y0)*n;x<n;x++)col[x]|=on[o+x];
+    const parts=[];for(let x=0;x<n;x++)if(col[x]){const p=parts.at(-1);if(p&&x+x0-p[1]<m*1.5)p[1]=x+x0+1;else parts.push([x+x0,x+x0+1])}
+    const first=parts[0],last=parts.at(-1);
+    if(first&&first[0]-x0<m*1.5)for(let x=first[0]-1;x>=0&&first[0]-x<m*1.5&&!wall(x);x--)if(has(x))first[0]=x;
+    if(last&&x1-last[1]<m*1.5)for(let x=last[1];x<w&&x-last[1]<m*1.5&&!wall(x);x++)if(has(x))last[1]=x+1;
+    // 모델이 준 상자가 덮지 못한 자리
+    const open=parts.some(([a,b])=>{let from=-1,miss=0;for(let x=a;x<=b;x++){const bare=x<b&&!mine[i].some(g=>x>=g[0]-m*.3&&x<g[2]+m*.3);if(bare){if(from<0)from=x}else if(from>=0){miss=Math.max(miss,x-from);from=-1}}return miss>m*.7});
+    return {q,parts,open};
+  });
+  if(!torn&&!rows1.some(r=>r.open))return list;          // 모델이 띠를 빠짐없이 찾았으면 그대로 쓴다
+  rows1.forEach(({q,parts,open},i)=>{
+    const up=Math.min(m*.17,i?(q[0]-bands[i-1][1])/2:m*.17),down=Math.min(m*.17,i+1<bands.length?(bands[i+1][0]-q[1])/2:m*.17),used=new Set();
+    for(const [a,b] of parts){
+      const old=mine[i].filter(g=>g[0]<b&&g[2]>a);for(const g of old)used.add(g);
+      if(b-a>m*.7||old.length)keep.push(Object.assign([Math.max(0,a-m*.12),Math.max(0,q[0]-up),Math.min(w,b+m*.12),Math.min(h,q[1]+down)],{made:true,raked:!old.length&&!list.some(g=>over(g,q)>.5&&g[0]<b&&g[2]>a)}));
+    }
+    keep.push(...mine[i].filter(g=>!used.has(g)&&list.includes(g)));
+  });
+  return keep;
 }
 /** 글줄의 바탕색 밝기와 세로줄마다의 획의 양 */
 export function columns(px,w,[l,t,r,b]){
@@ -115,7 +213,7 @@ function uneven(px,w,line){
     for(const v of ink)open+=v<=h*.04;
     // 글자를 둘러싼 네모의 맨 위와 맨 아래에는 획이 거의 없어야 한다. 거꾸로 세면 그 자리가 모두 획이 된다.
     const score=Math.min(.3,open/n)*far*(1-Math.min(.98,edge/n/4*1.6))**2;
-    if(far>40&&score>most){most=score;const g=under.slice().sort()[n>>1]*way;best={...line,ink,bg:g,dark:way<0}}
+    if(far>40&&score>most){most=score;const g=under.slice().sort()[n>>1]*way;best={...line,ink,bg:g,dark:way<0,rough:true}}
   }
   return best;
 }
@@ -184,20 +282,28 @@ export function strip(px,w,h,[l,t,r,b],height=48,most=960){
 
 /** 읽기 모델의 답 → 글자와 가운데 자리(0~1) */
 export function decode(scores,offset,steps,letters,used=1){
-  const size=letters.length,out=[];let last=0,run=0;
+  const size=letters.length,blank=letters.indexOf(' '),out=[];let last=0,run=0,air=0;      // air: 앞 글자와 이 글자 사이에 빈칸이 있을 확률. 빈칸으로 읽지는 않았어도 띄어쓰기를 정할 때 쓴다.
   for(let t=0;t<steps;t++){
     let best=0,top=-1;const o=offset+t*size;
     for(let i=0;i<size;i++)if(scores[o+i]>top){top=scores[o+i];best=i}
-    if(best&&best===last){const c=out.at(-1);run++;c.at+=((t+.5)/steps/used-c.at)/run;if(top>c.sure)c.sure=top}
-    else if(best){run=1;out.push({c:letters[best],at:(t+.5)/steps/used,sure:top})}
+    if(scores[o+blank]>air)air=scores[o+blank];
+    if(best&&best===last){const c=out.at(-1);run++;c.at+=((t+.5)/steps/used-c.at)/run;if(top>c.sure){c.sure=top;c.t=t}}
+    else if(best){run=1;out.push({c:letters[best],at:(t+.5)/steps/used,sure:top,air,t});if(best!==blank)air=0}
     last=best;
+  }
+  // 두 글자 사이에서 망설인 자리에는 둘째 글자도 적어 둔다 (놓사 → 농사: brain.js의 mend)
+  for(const g of out){
+    if(g.sure<.97&&HAN.test(g.c)){
+      let who=0,p=0;const o=offset+g.t*size;for(let i=1;i<size;i++){const v=scores[o+i];if(v>p&&letters[i]!==g.c){p=v;who=i}}
+      if(p>=g.sure*.1&&HAN.test(letters[who]))g.or=[letters[who],p];
+    }
+    delete g.t;
   }
   while(out.length&&out[0].c===' ')out.shift();
   while(out.length&&out.at(-1).c===' ')out.pop();
   return out;
 }
 
-const HAN=/[가-힣]/;
 /**
  * 글자마다 왼쪽·오른쪽 자리를 화소에 맞춘다. 모델이 알려 주는 가운데 자리는 글자마다 조금씩 흔들린다.
  * 이어진 한글을 한 묶음으로 보고, (1) 경계에서 잘리는 획이 적고 (2) 글자마다의 폭이 고르고 (3) 모델이 알려 준 자리에서 멀지 않은 경계들을 한꺼번에 고른다.
@@ -247,6 +353,9 @@ export function place(found,box,col){
     while(a<b&&!ink[a])a++;
     while(b>a&&!ink[b-1])b--;
     g.l=col.l+a;g.r=col.l+b;
+    // 말마디의 끝 글자는 고른 폭 밖으로 획이 나가기도 한다 (변화의 'ㅏ'). 띄어쓰기를 재는 폭(r)은 두고, 색칠할 때 더 담을 너비만 적어 둔다.
+    const next=found[i+1]&&found[i+1].c!==' '?mid[i+1]-mid[i]:1/0;
+    if(han[i]&&next>pitch*1.45){const far=Math.min(n,Math.round(b+pitch*.36),next<1/0?Math.round(mid[i+1]-pitch*.6):n);let last=b;for(let x=b;x<far;x++)if(ink[x])last=x+1;g.tail=last-b}
   });
   return found;
 }
@@ -265,12 +374,12 @@ export async function createReader({ort,find,read,letters,threads=2}){
     const W=Math.max(32,Math.ceil(w*scale/32)*32),H=Math.max(32,Math.ceil(h*scale/32)*32);
     const map=await run(finder,shrink(px,w,h,W,H),[1,3,H,W]);
     if(stop())return null;
-    const all=join(findRows(map.data,W,H,w,h),b=>ground(px,w,b)).filter(b=>!skip(b)).map(box=>columns(px,w,box)).filter(c=>c.far>34),done=[],rows=[],again=[];
+    const all=rake(px,w,h,join(findRows(map.data,W,H,w,h),b=>ground(px,w,b))).filter(b=>!skip(b)).map(box=>Object.assign(columns(px,w,box),{raked:!!box.raked})).filter(c=>c.far>34),done=[],rows=[],again=[];
     for(const col of all){
       const id=print(px,w,col),old=id&&book.get(id.key);col.id=id;
       if(!old){rows.push(col);continue}
       book.delete(id.key);book.set(id.key,old);
-      again.push({box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,letters:old.map(g=>({...g,l:g.l+id.left,r:g.r+id.left}))});
+      again.push({box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,rough:col.rough,letters:old.map(g=>({...g,l:g.l+id.left,r:g.r+id.left}))});
     }
     const known=again.filter(v=>v.letters.length);
     done.push(...known);if(part&&known.length)await part(known);
@@ -295,9 +404,9 @@ export async function createReader({ort,find,read,letters,threads=2}){
       const ready=some.map((col,i)=>{
         const list=parts[i].sort((a,b)=>a.box[0]-b.box[0]).filter(p=>p.letters.length),row=[];
         list.forEach((p,k)=>{if(k)row.push({c:' ',sure:1,l:p.box[0],r:p.box[0]});row.push(...place(p.letters,p.box,col))});
-        if(col.id){book.set(col.id.key,row.map(g=>({c:g.c,sure:g.sure,l:g.l-col.id.left,r:g.r-col.id.left})));if(book.size>900)book.delete(book.keys().next().value)}
-        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,letters:row};
-      }).filter(v=>v.letters.length);
+        if(col.id){book.set(col.id.key,row.map(g=>({...g,l:g.l-col.id.left,r:g.r-col.id.left})));if(book.size>900)book.delete(book.keys().next().value)}
+        return {box:[col.l,col.t,col.r,col.b],bg:col.bg,dark:col.dark,bars:col.bars,rough:col.rough,letters:row,raked:col.raked};
+      }).filter(v=>v.letters.length&&!(v.raked&&v.letters.reduce((n,g)=>n+g.sure,0)<v.letters.length*.85));      // 띠로 찾은 것은 글이 아닐 수도 있어 또렷이 읽힌 것만 믿는다
       done.push(...ready);
       if(part&&ready.length)await part(ready);
     }
