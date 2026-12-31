@@ -39,7 +39,7 @@ export default async t=>{
   const lit=async(word,box)=>{
     const r=await report(),off=new Set(await hiddenOf());if(!r)return false;
     const [l,t0,r0,b]=box.map(v=>v*ratio);
-    return r.lines.some(v=>!off.has(v.box[0]+'px,'+v.box[1]+'px')&&v.box[0]<r0&&v.box[2]>l&&v.box[1]<b&&v.box[3]>t0&&v.words.some(w=>w.split(':')[0]===word||w.split(':')[0].includes(word)||word.includes(w.split(':')[0])));
+    return r.lines.some(v=>!v.hidden&&!off.has(v.box[0]+'px,'+v.box[1]+'px')&&v.box[0]<r0&&v.box[2]>l&&v.box[1]<b&&v.box[3]>t0&&v.words.some(w=>w.split(':')[0]===word||w.split(':')[0].includes(word)||word.includes(w.split(':')[0])));
   };
   const catchIt=async(word,box,ms)=>{const t0=Date.now();while(Date.now()-t0<ms){if(await lit(word,box))return Date.now()-t0;await wait(40)}return null};
   const quietScreen=async()=>{await js('wipeAll();play(null)');mouse(W*ratio-6,H*ratio-6);await wait(700)};

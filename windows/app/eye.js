@@ -2,7 +2,7 @@
 // 화면은 여기에서 비교하고 버린다. 저장하거나 보내지 않는다.
 const CELL=8,SETTLE=170,TINY=9;                 // 칸의 크기(화소), 멈춘 것으로 보는 시간, 무시할 만큼 작은 차이 (밝기 3에 해당)
 const ports={};let conf,stream,feed,frame=null,W=0,H=0,cw=0,ch=0,timer,alive=0;
-let prev,base,tint,past,swap,rough,moved,calm,caret,heat,heatAt=0,hot=0,clock=0;
+let prev,base,tint,past,swap,rough,moved,calm,caret,heat,onset,heatAt=0,hot=0,clock=0;
 let stir,probing=false,checking=false,job=null,serial=0,margin=1,lastBig=0,arrow=[],drawn=true,waiting=null,era=0,losses=0,idle=false,blind=[];
 const lines=new Map();                          // 색칠한 글줄 번호 → {box 글줄, cores 색이 놓인 자리들, veiled 가렸는지}
 // 색이 화면 그림에 함께 잡히는 컴퓨터(conf.seen)에서만 쓴다: 칸마다 base는 색이 없는 모습, tint는 지금 올린 색만큼 달라질 값,
@@ -147,7 +147,7 @@ function resize(w,h){
   W=w;H=h;cw=Math.ceil(w/CELL);ch=Math.ceil(h/CELL);const n=cw*ch;
   prev=null;base=new Float32Array(n*3).fill(-999);tint=new Float32Array(n*3);past=new Float32Array(n*3);swap=new Float64Array(n);rough=new Uint8Array(n);
   moved=new Float64Array(n).fill(now());stir=new Float64Array(n);caret=new Float64Array(n);calm=new Float64Array(n);
-  hot=Math.ceil(cw/TILE);heat=new Float32Array(hot*Math.ceil(ch/TILE));heatAt=now();
+  hot=Math.ceil(cw/TILE);heat=new Float32Array(hot*Math.ceil(ch/TILE));onset=new Float64Array(heat.length);heatAt=now();
   wipe();ports.glass?.postMessage({size:[w,h,Math.abs(w-conf.width)<3]});
 }
 /** 칠한 것을 모두 지운다. 차례 번호(era)를 올려, 이미 읽고 있던 결과가 늦게 와도 그리지 않게 한다. */
@@ -272,7 +272,7 @@ function look(next,px){
   const fade=Math.exp((heatAt-t)/1800);heatAt=t;for(let i=0;i<heat.length;i++)heat[i]*=fade;
   const touched=new Set();
   for(const i of cells){moved[i]=t;if(!known(i))touched.add(tile(i))}      // 우리 색이 나타나고 사라진 것은 움직임으로 치지 않는다
-  for(const k of touched)heat[k]++;
+  for(const k of touched){if(heat[k]<1)onset[k]=t;heat[k]++}
   // 가만히 있는 화살표 바로 밑이 바뀐 것은 화살표 모양이 달라진 것일 수 있어 색을 가리지 않는다. 새 글이면 tick이 알아챈다.
   const real=cells.filter(i=>!known(i)&&!under(i));
   if(!real.length)return;
@@ -292,6 +292,8 @@ function look(next,px){
   if(big)lastBig=t;
   if(job&&!job.film)ports.mind?.postMessage({cancel:rects});
 }
+/** 되풀이해 움직이는 자리인지. 쪽을 넘기거나 글이 한 줄씩 나타나며 잠깐 여러 번 바뀐 것은 영상으로 치지 않는다. */
+const rolling=(k,t)=>heat[k]>BUSY&&t-onset[k]>700;
 const hottest=b=>{const [x0,y0,x1,y1]=span(b);let n=0;for(let y=Math.floor(y0/TILE);y<=Math.floor((y1-1)/TILE);y++)for(let x=Math.floor(x0/TILE);x<=Math.floor((x1-1)/TILE);x++)n=Math.max(n,heat[y*hot+x]||0);return n};
 /** 지금 화면 그림의 밝기 하나 */
 function grey(x,y){
@@ -400,9 +402,9 @@ function tick(){
   for(let y=zy0;y<zy1;y++)for(let x=zx0;x<zx1;x++){
     const i=y*cw+x;
     if(known(i))continue;
-    if(caret[i]>t||calm[i]>t||kept.has(i)){soon++;if(kept.has(i)&&t-moved[i]<1100&&heat[tile(i)]>BUSY)films.push(i);continue}
+    if(caret[i]>t||calm[i]>t||kept.has(i)){soon++;if(kept.has(i)&&t-moved[i]<1100&&rolling(tile(i),t))films.push(i);continue}
     const still=t-Math.max(moved[i],stir[i]),warm=heat[tile(i)];
-    if(warm>BUSY&&still<1100){soon++;films.push(i);if(still<SETTLE&&warm<=FILM)busy++;continue}
+    if(still<1100&&rolling(tile(i),t)){soon++;films.push(i);if(still<SETTLE&&warm<=FILM)busy++;continue}
     if(still<SETTLE){busy++;continue}
     (pointed(i)?near:cells).push(i);
   }
@@ -441,7 +443,7 @@ function tick(){
   // 같은 띠 안에 아직 움직이는 칸이 있으면 조금만 더 기다린다. 나누어 읽으면 색이 깜빡인다.
   if(t-waiting<BEAT-SETTLE)for(let y=Math.floor(y0/CELL);y<Math.min(ch,Math.ceil(y1/CELL));y++)for(let x=zx0;x<zx1;x++){
     const i=y*cw+x;
-    if(t-moved[i]<SETTLE&&!known(i)&&caret[i]<t&&heat[tile(i)]<=BUSY)return;
+    if(t-moved[i]<SETTLE&&!known(i)&&caret[i]<t&&!rolling(tile(i),t))return;
   }
   // 막 걷은 색이 화면 그림에서 사라진 것이 확실할 때까지 그 둘레는 읽지 않는다
   fading=fading.filter(f=>t-f.at<200||fresh<f.at+120&&t-f.at<700);
