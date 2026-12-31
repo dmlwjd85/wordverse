@@ -97,6 +97,15 @@ export function createAmbience(bed: Bed, store: SoundStore) {
       bed.resume();
       bed.ramp(DUCKED_LEVEL, 0.1);
       return {
+        // Game reactions already have a decoded buffer. Start on the same turn
+        // as the impact, with exactly the same ownership and mute rules as a lesson.
+        immediate(start: () => Clip) {
+          if (speech !== id) return;
+          part++;
+          voice?.stop();
+          voice = start();
+          return voice;
+        },
         async say(url: string) {
           if (speech !== id) return;
           const index = ++part;
@@ -339,6 +348,7 @@ function createBed() {
 
   return {
     context: () => ctx,
+    ensureContext,
     pause() {
       if (ctx && ctx.state !== 'closed') void ctx.suspend().catch(() => {});
       htmlBgm?.pause();
@@ -398,6 +408,7 @@ export function prepareReadings(urls: string[]) {
 
 export const beginReading = () => ambience.reading();
 export const soundOn = () => ambience.sound;
+export const readingContext = () => (ambience.sound && !isInactive() ? bed.ensureContext() : undefined);
 
 export function tone(rank = 0, win = false) {
   if (isInactive() || !ambience.sound || typeof window === 'undefined' || !window.AudioContext)

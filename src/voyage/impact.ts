@@ -160,6 +160,10 @@ export class ContactLog {
     this.hits.clear();
     this.next = 0;
   }
+  nextLine(char: string, face: Face | undefined) {
+    const id = char + (face?.root ?? face?.gloss ?? '');
+    return impactFor(char, face, this.hits.get(id) ?? 0).text;
+  }
   enter(char: string, face: Face | undefined, now: number) {
     if (this.touching.has(char)) return;
     this.touching.add(char);

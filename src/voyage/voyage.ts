@@ -1,5 +1,6 @@
 import { Wheels } from './wheels';
 import { ContactLog } from './impact';
+import { ImpactVoices } from './impactVoice';
 import { PlanetReply } from './impactArt';
 import { steady } from './comfort';
 // 도트 우주 여행. 별(글자) 사이를 콩별이의 돛단배로 날아다닌다.
@@ -109,6 +110,8 @@ export class Voyage {
   private labels: HTMLElement;
   private bubble: HTMLElement;
   private readonly contacts = new ContactLog();
+  private readonly impactVoices = new ImpactVoices();
+  private justHit = false;
   private readonly reply: PlanetReply;
   private contactPoint: Vec = [0, 0, 0];
   private stars = new Map<string, Star>();
@@ -135,7 +138,12 @@ export class Voyage {
   tank = 1;
   engine: Engine = engine(ships[0], noTune());
   ship: { front: string; back: string; hue: number; lamp: number[]; mascot?: string } = { front: 'boatF', back: 'boat', hue: 0, lamp: [1, 0.74, 0.36] };
-  parked = false;
+  private pausedForPanel = false;
+  get parked() { return this.pausedForPanel; }
+  set parked(on: boolean) {
+    this.pausedForPanel = on;
+    if (on) this.impactVoices.stop();
+  }
   // Route from the crane dock. Reserved fuel for just these three flights.
   freight?: number;
   carry(char: string, index: number, cargo: number) {
@@ -237,6 +245,8 @@ export class Voyage {
     this.parking.onclick = () => {
       const s = this.berth;
       if (!s || this.mode !== 'fly' || this.play || this.parked || size(minus(s.pos, this.craft.pos)) > 39) return;
+      this.impactVoices.stop();
+      this.reply.clear();
       this.berth = this.selectedBerth = undefined;
       this.parking.hidden = true;
       this.craft.vel = [0,0,0];
@@ -267,6 +277,7 @@ export class Voyage {
 
   // ───────── 별지도 ─────────
   chart(ports: Port[], lanes: Lane[]) {
+    this.impactVoices.stop();
     this.reply.clear();
     this.contacts.clear();
     const old = this.stars, words = new Map<string, number>();
@@ -360,6 +371,7 @@ export class Voyage {
     this.frameId = studyFrame(tick);
   }
   hide() {
+    this.impactVoices.reset();
     this.reply.clear();
     this.contacts.clear();
     this.running = false;
@@ -850,9 +862,17 @@ export class Voyage {
     this.blow(dt);
     this.moveBoat(dt);
     this.breathe(dt);
+    if (!this.auto && !this.play && this.mode !== 'ride') {
+      this.impactVoices.warm(this.time, this.list, this.here ?? this.berth, this.contacts);
+    }
     if (this.mode !== 'play') this.play?.frame(dt);
     if (this.auto && this.mode === 'dock' && this.time > this.autoAt) this.root.dispatchEvent(new Event('voyage-next'));
-    this.paint(dt);
+    // Keep the previous 3D frame for one beat on impact. Submit sound and
+    // pixel feedback before the GPU starts another full sky render.
+    if (this.justHit) {
+      this.justHit = false;
+      this.paintReply();
+    } else this.paint(dt);
     this.hooks.drift(
       dt,
       this.mode === 'fly' && !this.parked && !this.play && !this.auto && this.freight === undefined && this.tank > 0,
@@ -985,6 +1005,8 @@ export class Voyage {
     const face = s.meanings[Math.max(0, s.face)];
     const hit = this.contacts.enter(s.char, face, this.time);
     if (!hit) return;
+    this.impactVoices.say(hit);
+    this.justHit = true;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const strong = force > 14 || this.kick > 0;
     this.hush();
@@ -1355,9 +1377,14 @@ export class Voyage {
     this.pad.gauge(this.spark, this.kick > 0);
     this.spotlight();
     this.placeLabels();
+    this.paintReply();
+  }
+  private paintReply() {
     if (this.reply.active) {
-      if (this.mode !== 'fly' || this.auto || this.play) this.reply.clear();
-      else {
+      if (this.mode !== 'fly' || this.auto || this.play) {
+        this.reply.clear();
+        this.impactVoices.stop();
+      } else {
         const [x, y, z] = this.at(this.contactPoint);
         this.reply.draw(this.time, z > 0 ? x * this.dotSize : -500, y * this.dotSize);
       }
