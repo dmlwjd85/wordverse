@@ -56,6 +56,8 @@ export default async t=>{
     say('끄면 화면에서 색이 사라짐',gone&&after<=paper+20,{사진의색:after,켰을때:shared,켜기전:paper,창감춤:gone});
     const some=await page.webContents.executeJavaScript(`(()=>{const n=document.getElementById('t').firstChild,out=[];for(const w of ['수를','구하려고','주를']){const i=n.data.indexOf(w),r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect();out.push([b.left,b.top,b.right,b.bottom].map(v=>v*devicePixelRatio))}return out})()`);
     const bare=nativeImage.createFromPath(path.join(out,'끈뒤.png')).toBitmap(),ink=(px,[l,t,r,b])=>{const at=(x,y)=>(y*size.width+x)*4,p=at(Math.round(l*k)-1,Math.round(t*k)+2);let n=0;for(let y=Math.round(t*k);y<b*k;y++)for(let x=Math.round(l*k)-2;x<r*k+2;x++){const o=at(x,y);if(Math.abs(px[o]-px[p])+Math.abs(px[o+1]-px[p+1])+Math.abs(px[o+2]-px[p+2])>70)n++}return n};
+    // 글자 아래에 적은 뜻은 빼고 잰다
+    const spots=first.lines.flatMap(l=>l.spots);for(const b of some){const s=spots.find(s=>s[0]<b[2]&&s[2]>b[0]&&s[1]<b[3]&&s[3]>b[1]);if(s)b[3]=s[3]}
     const thick=some.map(b=>+(ink(bits,b)/ink(bare,b)).toFixed(2));
     say('원래 굵기 그대로',thick.every(v=>v>.75&&v<1.06),{원래의몇배:thick});
     // 우리가 그린 그림을 끈 뒤의 사진에 겹쳐 셈한 것과 켰을 때의 사진이 화소마다 같은지: 배율이 달라도 반 점도 밀리면 안 된다
@@ -75,6 +77,10 @@ export default async t=>{
     await page.webContents.executeJavaScript(`document.body.style.background='#2f8f5b';document.getElementById('t').style.color='#fff'`);
     {await wait(400);const r=await until(async()=>{const v=await report();return v?.lines.length>=3&&v},9000);say('색 바탕 위의 흰 글자',!!r&&r.lines.every(l=>l.fill>.05),{칠한양:r?.lines.map(l=>l.fill)})}
     await page.webContents.executeJavaScript(`document.body.style.background='';document.getElementById('t').style.color=''`);await wait(2500);
+    // 글자 아래의 뜻: 칠한 글자마다 있고, 끄면 사라진다
+    {const r=await report(),say1=r.lines.flatMap(l=>l.notes.map(n=>n.text)),low=r.lines.every(l=>l.notes.every(n=>l.spots.some(s=>n.box[1]>=s[1]+(s[3]-s[1])*.8&&n.box[0]<s[2]+30&&n.box[2]>s[0]-30)));
+    await shot('뜻적기');t.set('note',false);await wait(2500);const off=await report();t.set('note',true);await wait(2500);const on=await report();
+    say('글자 아래에 뜻을 적음',say1.length>=6&&low&&off.lines.length===r.lines.length&&off.lines.every(l=>!l.notes.length)&&on.lines.flatMap(l=>l.notes).length===say1.length,{뜻:say1,끄면:off.lines.flatMap(l=>l.notes).length,다시켜면:on.lines.flatMap(l=>l.notes).length})}
     // 네모로 고른 곳만
     const id=main().id,{width}=t.screen.getPrimaryDisplay().bounds;
     t.setArea(id,[0,0,width,Math.round(t.screen.getPrimaryDisplay().bounds.height*.3)]);

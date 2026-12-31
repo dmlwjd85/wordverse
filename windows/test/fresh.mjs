@@ -1,6 +1,6 @@
 // 새로 나타난 글자를 놓치지 않는지, 끈 뒤에 글자가 남지 않는지, 뜻풀이가 그대로 있는지 되풀이해 본다.
 //   BICHUM_TEST=이 파일 BICHUM_OUT=결과 폴더 (BICHUM_ONLY=이름,이름 BICHUM_GHOST=1: 우리 색이 화면 그림에 잡히지 않는 윈도우처럼)
-import {BrowserWindow} from 'electron';
+import {BrowserWindow,desktopCapturer} from 'electron';
 import {spawn,execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,13 +31,15 @@ export default async t=>{
   await page.loadFile(here('pages/fresh.html'));page.moveTop();
   const js=code=>page.webContents.executeJavaScript(code),d=t.screen.getPrimaryDisplay(),ratio=d.scaleFactor,W=d.size.width,H=d.size.height;
   const put=(id,text,o)=>js(`put(${JSON.stringify(id)},${JSON.stringify(text)},${JSON.stringify(o)})`);
+  /** 놓친 순간의 화면을 남긴다 */
+  const shoot=async name=>{const [s]=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.round(W*ratio),height:Math.round(H*ratio)}});if(s)fs.writeFileSync(path.join(out,name+'.png'),s.thumbnail.toPNG())};
   const report=async()=>{const from=events.length;t.send(view().glass,'report');for(let i=0;i<80;i++){await wait(12);const e=events.slice(from).find(e=>e.name==='report');if(e)return e.value}return null};
   const hiddenOf=()=>view().glass.webContents.executeJavaScript(`[...document.querySelectorAll('#ink canvas')].filter(c=>c.hidden).map(c=>c.style.left+','+c.style.top)`);
   /** 그 자리에 그 낱말이 칠해져 있는지 (box: 화면 배율 전의 자리) */
   const lit=async(word,box)=>{
     const r=await report(),off=new Set(await hiddenOf());if(!r)return false;
     const [l,t0,r0,b]=box.map(v=>v*ratio);
-    return r.lines.some(v=>!off.has(v.box[0]+'px,'+v.box[1]+'px')&&v.box[0]<r0&&v.box[2]>l&&v.box[1]<b&&v.box[3]>t0&&v.words.some(w=>w.split(':')[0]===word||w.split(':')[0].includes(word)||word.includes(w.split(':')[0])));
+    return r.lines.some(v=>!v.hidden&&!off.has(v.box[0]+'px,'+v.box[1]+'px')&&v.box[0]<r0&&v.box[2]>l&&v.box[1]<b&&v.box[3]>t0&&v.words.some(w=>w.split(':')[0]===word||w.split(':')[0].includes(word)||word.includes(w.split(':')[0])));
   };
   const catchIt=async(word,box,ms)=>{const t0=Date.now();while(Date.now()-t0<ms){if(await lit(word,box))return Date.now()-t0;await wait(40)}return null};
   const quietScreen=async()=>{await js('wipeAll();play(null)');mouse(W*ratio-6,H*ratio-6);await wait(700)};
@@ -92,6 +94,40 @@ export default async t=>{
         const box=await put('a',word,o);list.push({word,ms:await catchIt(word,box,5000)})}
       tally(name,list);
     });
+    await run('영상 위의 자막',async name=>{
+      // 바탕이 계속 움직이는 자리의 글. 새 자막을 잡고, 바뀌면 옛 색을 바로 걷고, 사라지면 남기지 않는다.
+      const list=[],stay=[],looks=['color:#fff;text-shadow:0 0 5px #000,0 0 3px #000,0 0 2px #000','color:#fff;background:#000c;padding:2px 14px','color:#ffeb3b;-webkit-text-stroke:3px #000;paint-order:stroke fill'];
+      for(let i=0;i<N;i++){await quietScreen();const w=Math.round(W*.6),h=Math.round(H*.74);await js(`play([40,60,${w},${h}])`);await wait(1500);
+        const size=[40,48,56][i%3],o={x:Math.round(60+w*.2+between(0,120)),y:Math.round(60+h-size*2.4),size,weight:700,css:looks[i%3]},a=pickWord(i*2),b=pickWord(i*2+9);
+        const one=await put('a',a,o);list.push({word:a,note:'처음 '+size,ms:await catchIt(a,one,3500)});await wait(1500);
+        // 그대로 있는 동안 색이 깜빡이지 않는지
+        let on=0,off=0;for(let k=0;k<20;k++){(await lit(a,one))?on++:off++;await wait(60)}stay.push(off);
+        await js(`made.get('a').textContent=${JSON.stringify(b)}`);const t0=Date.now();let gone=null;while(Date.now()-t0<2500){if(!await lit(a,one)){gone=Date.now()-t0;break}await wait(20)}
+        if(gone==null||gone>400){console.log('놓친 순간',b,gone,JSON.stringify(await js('spots()')));await shoot('자막-'+i)}
+        list.push({word:b,note:'바뀜',ms:gone==null||gone>400?null:await catchIt(b,one,3500)});
+        await js(`drop('a')`);await wait(900);if(await lit(b,one))list.push({word:b,note:'사라진 뒤에 남음',ms:null})}
+      tally(name,list,{깜빡임:stay});if(stay.some(v=>v>3))say(name+': 그대로 있는 자막은 깜빡이지 않음',false,{stay});
+    });
+    await run('화면을 밀어 올리다 멈춤',async name=>{
+      const list=[];for(let i=0;i<Math.ceil(N/2);i++){await quietScreen();const words=[];for(let k=0;k<9;k++){const v=pickWord(i*3+k*2);words.push(v);await put('p'+k,v+' 이야기',{x:120+(k%3)*Math.min(560,Math.round(W*.29)),y:H+60+k*90,size:[28,36,44][k%3]})}
+        await js(`(()=>{const all=[...made.values()],top=all.map(n=>parseFloat(n.style.top)),t0=performance.now();const f=()=>{const d=Math.min(1,(performance.now()-t0)/2200)*${H-60};all.forEach((n,i)=>n.style.top=top[i]-d+'px');if(d<${H-60})requestAnimationFrame(f)};f()})()`);await wait(2300);
+        const real=await js('spots()');for(let k=0;k<9;k++){const q=real.find(q=>q.id==='p'+k);if(q.box[1]>4&&q.box[3]<H-4)list.push({word:words[k],ms:await catchIt(words[k],q.box,1500)})}}
+      tally(name,list);
+    });
+    await run('뜻이 다른 글을 덮지 않음',async name=>{
+      // 줄 사이가 넉넉하면 뜻이 붙고, 좁으면 아래 글을 덮느니 비워 둔다
+      const over=[],few=[];let notes=0,cells=0;
+      for(const [size,line,want] of [[18,1.9,.9],[22,1.75,.9],[28,1.7,.95],[36,1.6,.95],[48,1.5,.9],[20,1.25,0],[30,1.15,0]]){
+        await quietScreen();for(let k=0;k<6;k++)await put('p'+k,Array.from({length:5},(_,j)=>WORDS[(k*5+j*3+size)%WORDS.length]).join('  '),{x:80,y:60+Math.round(k*size*line),size});
+        await wait(2600);const r=await report(),real=await js('spots()');r.lines=r.lines.filter(l=>!l.hidden);const n=r.lines.flatMap(l=>l.notes),c=r.lines.flatMap(l=>l.words).join('').replace(/[가-힣:~]/g,'').length;notes+=n.length;cells+=c;
+        for(const v of n)for(const q of real){const mid=(q.box[1]+q.box[3])/2*ratio,half=size*.3*ratio;if(v.box[0]<q.box[2]*ratio&&v.box[2]>q.box[0]*ratio&&v.box[3]>mid-half+1&&v.box[1]<mid+half-1)over.push(size+' '+v.text)}
+        if(over.some(v=>v.startsWith(size+' '))){console.log('덮은 뜻',size,JSON.stringify(r.lines.map(l=>[l.box,l.words.length,l.notes.map(v=>[v.text,...v.box])])),JSON.stringify(real.map(q=>q.box)));await shoot('뜻-'+size)}
+        // 줄 사이가 좁아도 낱말 서른 개를 거의 다 찾아야 한다
+        const found=r.lines.reduce((n,l)=>n+l.words.length,0);if(found<27){few.push(size+'/'+line+' 낱말 '+found+'/30');await shoot('좁은 줄-'+size)}
+        if(n.length<c*want)few.push(size+'/'+line+' '+n.length+'/'+c);
+      }
+      say(name,!over.length&&!few.length&&notes>60,{notes,cells,over:over.slice(0,6),few});
+    });
     await run('작은 영상 옆에 나타남',async name=>{
       const list=[];for(let i=0;i<N;i++){await quietScreen();await js(`play([60,200,420,300])`);await wait(1500);
         const word=pickWord(i+7),o={...place(sizes[i%5]),x:Math.round(between(560,W-420)),y:Math.round(between(200,440))};
@@ -109,7 +145,7 @@ export default async t=>{
       for(let i=0;i<N*4;i++){
         if(i%6===0)await quietScreen();const word=pickWord(i*5+3),k=i%6,o={x:90+(k%3)*((W-160)/3|0),y:120+(k>2?1:0)*(H*.45|0),size:sizes[(i+(i/6|0))%5],weight:i%2?700:400,how:['fade','fade','slide','pop'][i%4],...styles[(i+(i/6|0))%6]};
         const box=await put('a'+k,word,o);await wait(between(0,260));list.push({word,box,note:o.how+' '+o.size,ms:null});
-        if(k===5||i===N*4-1){await wait(3200);for(const v of list.slice(-(k+1)))v.ms=await catchIt(v.word,v.box,300)}
+        if(k===5||i===N*4-1){await wait(3200);for(const v of list.slice(-(k+1))){v.ms=await catchIt(v.word,v.box,300);if(v.ms===null)console.log('놓친 순간',v.word,v.note,v.box.map(Math.round).join())}}
       }
       tally(name,list);
     });
@@ -134,9 +170,9 @@ export default async t=>{
     });
     await run('긴 글을 읽는 사이 한 줄이 잠깐 바뀜',async name=>{
       const list=[];for(let i=0;i<Math.ceil(N/2);i++){await quietScreen();const size=[30,33,36][i%3],rows=[];
-        for(let k=0;k<13;k++)rows.push(['p'+k,Array.from({length:6},(_,j)=>WORDS[(i*5+k*7+j*(1+i%4))%WORDS.length]).join(' '),{x:60+i*9,y:36+k*78,size}]);
+        const most=Math.min(13,Math.floor((H-60)/78));for(let k=0;k<most;k++)rows.push(['p'+k,Array.from({length:6},(_,j)=>WORDS[(i*5+k*7+j*(1+i%4))%WORDS.length]).join(' '),{x:60+i*9,y:36+k*78,size}]);
         await js(rows.map(v=>`put(${JSON.stringify(v[0])},${JSON.stringify(v[1])},${JSON.stringify(v[2])})`).join(';'));
-        const hit=Math.floor(between(0,13));await wait(between(180,1000));await js(`flash('p${hit}',${Math.round(between(60,160))})`);await wait(4200);
+        const hit=Math.floor(between(0,most));await wait(between(180,1000));await js(`flash('p${hit}',${Math.round(between(60,160))})`);await wait(4200);
         const r=await report(),bad=rows.filter(v=>!r.lines.some(l=>!l.hidden&&l.box[1]<(v[2].y+size)*ratio&&l.box[3]>v[2].y*ratio&&l.words.length>3));list.push({word:'p'+hit,note:bad.map(v=>v[0]).join(),ms:bad.length?null:1})}
       tally(name,list);
     });

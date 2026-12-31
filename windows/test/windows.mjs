@@ -67,7 +67,7 @@ checks('기본',{},[]);
 checks('웹어셈블리',{BICHUM_WASM:'1'},[]);
 // 새로 나타난 글자, 끈 뒤에 남는 글자, 뜻풀이를 되풀이해 본다
 const again=(name,env={})=>{
-  const dir=path.join(out,name);fs.mkdirSync(dir,{recursive:true});const r=run('fresh.mjs',{BICHUM_OUT:dir,BICHUM_N:'8',BICHUM_OFF:'25',BICHUM_FUZZ:'20',...env},[],1100000);
+  const dir=path.join(out,name);fs.mkdirSync(dir,{recursive:true});const r=run('fresh.mjs',{BICHUM_OUT:dir,BICHUM_N:'8',BICHUM_OFF:'25',BICHUM_FUZZ:'20',...env},[],1600000);
   let v;try{v=JSON.parse(fs.readFileSync(path.join(dir,'fresh.json'),'utf8'))}catch{}
   if(!v)return say(name,false,'끝까지 돌지 못함 '+(r.error??r.status)+' '+String(r.stderr).slice(-300));
   for(const s of v.steps){const {name:n,ok,...more}=s;say(name+' · '+n,ok,more)}
@@ -75,7 +75,7 @@ const again=(name,env={})=>{
 again('새 글자');
 // 화면 배율을 진짜로 바꿔 본다 (설정 → 디스플레이 → 배율)
 const zoom=rel=>ps(`Add-Type 'using System;using System.Runtime.InteropServices;public class Dpi{[StructLayout(LayoutKind.Sequential)]public struct L{public uint a;public int b;}[StructLayout(LayoutKind.Sequential)]public struct H{public int type;public uint size;public L ad;public uint id;}[StructLayout(LayoutKind.Sequential)]public struct G{public H h;public int min;public int cur;public int max;}[StructLayout(LayoutKind.Sequential)]public struct S{public H h;public int rel;}[DllImport("user32.dll")]static extern int GetDisplayConfigBufferSizes(uint f,out uint p,out uint m);[DllImport("user32.dll")]static extern int QueryDisplayConfig(uint f,ref uint np,IntPtr p,ref uint nm,IntPtr m,IntPtr t);[DllImport("user32.dll")]static extern int DisplayConfigGetDeviceInfo(ref G g);[DllImport("user32.dll")]static extern int DisplayConfigSetDeviceInfo(ref S s);public static string Put(int rel){uint np,nm;GetDisplayConfigBufferSizes(2,out np,out nm);IntPtr p=Marshal.AllocHGlobal((int)np*72+72),m=Marshal.AllocHGlobal((int)nm*64+64);int r=QueryDisplayConfig(2,ref np,p,ref nm,m,IntPtr.Zero);L a;a.a=(uint)Marshal.ReadInt32(p,0);a.b=Marshal.ReadInt32(p,4);uint id=(uint)Marshal.ReadInt32(p,8);G g=new G();g.h.type=-3;g.h.size=32;g.h.ad=a;g.h.id=id;int q=DisplayConfigGetDeviceInfo(ref g);S s=new S();s.h.type=-4;s.h.size=24;s.h.ad=a;s.h.id=id;s.rel=rel;int w=DisplayConfigSetDeviceInfo(ref s);return "query "+r+" get "+q+" ("+g.min+","+g.cur+","+g.max+") set "+w;}}';[Dpi]::Put(${rel})`);
-for(const [rel,name] of [[1,'배율 125'],[2,'배율 150']]){console.log('  '+name,zoom(rel));await wait(2500);checks(name,{},[]);if(rel===2)again('새 글자 150',{BICHUM_ONLY:'마우스 밑에 나타남,영상 옆에 나타남,여러 바탕에서 깜빡이지 않음,마구 섞기,끄면 하나도 남지 않음,마우스가 지나가도 깜빡이지 않음,올려 둔 동안 뜻풀이 유지,작은 글자를 가리켜도 색과 뜻풀이가 남음'})}
+for(const [rel,name] of [[1,'배율 125'],[2,'배율 150']]){console.log('  '+name,zoom(rel));await wait(2500);checks(name,{},[]);if(rel===2)again('새 글자 150',{BICHUM_ONLY:'마우스 밑에 나타남,영상 옆에 나타남,영상 위의 자막,뜻이 다른 글을 덮지 않음,여러 바탕에서 깜빡이지 않음,마구 섞기,끄면 하나도 남지 않음,마우스가 지나가도 깜빡이지 않음,올려 둔 동안 뜻풀이 유지,작은 글자를 가리켜도 색과 뜻풀이가 남음'})}
 console.log('  배율 되돌리기',zoom(0));await wait(2500);
 
 // 다른 프로그램 위에서
@@ -101,6 +101,7 @@ if(edge){
   if(fs.existsSync(pdf)){const v=spawn(edge,[...me,'--start-maximized',pathToFileURL(pdf).href],{stdio:'ignore'});await wait(9000);look('엣지 PDF',words);v.kill();spawnSync('taskkill',['/IM','msedge.exe','/F','/T'],{stdio:'ignore'});await wait(1000)}
 }
 
+run('idle.mjs');{let v;try{v=JSON.parse(fs.readFileSync(path.join(out,'쉬는 동안.json'),'utf8'))}catch{}say('쉬는 동안 헛일을 하지 않음',!!v&&v.reads<4&&v.stale<2&&!v.lost,v??{})}
 // 처음 켰을 때처럼: 설정 창, 단축키, 함께 시작
 spawn(exe,[],{detached:true,stdio:'ignore'}).unref();await wait(12000);photo('처음 실행');
 say('처음 실행',running()>3&&conf().met===true,conf());

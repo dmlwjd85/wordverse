@@ -6,8 +6,8 @@ canvas{position:absolute}#blink{position:absolute;background:#ffd54a}</style>
 <script>
 // 시험이 불러 쓰는 손잡이들. 글자를 여러 모양으로 새로 나타나게 한다.
 const made=new Map();
-function put(id,text,{x,y,size=32,how='now',color='',weight=400,back=''}={}){
-  const n=document.createElement('div');n.className='w';n.style.cssText=`left:${x}px;top:${y}px;font-size:${size}px;color:${color};font-weight:${weight};background:${back}`;
+function put(id,text,{x,y,size=32,how='now',color='',weight=400,back='',css=''}={}){
+  const n=document.createElement('div');n.className='w';n.style.cssText=`left:${x}px;top:${y}px;font-size:${size}px;color:${color};font-weight:${weight};background:${back};${css}`;
   made.set(id,n);document.body.append(n);
   if(how==='type'){[...text].forEach((c,i)=>setTimeout(()=>{n.textContent=text.slice(0,i+1)},i*70))}
   else{n.textContent=text;if(how!=='now')n.style.animation=how+' '+({fade:.7,slide:.45,pop:.35}[how])+'s ease-out'}
