@@ -117,6 +117,29 @@ describe('계정에 저장하기', () => {
     vi.unstubAllGlobals();
   });
   const settle = () => vi.advanceTimersByTimeAsync(0);
+  it('아이별 실험 별을 따로 저장하고 같은 아이의 다른 기기로 이어 준다', async () => {
+    const older = new Shelf(),
+      younger = new Shelf(),
+      first = new Keep();
+    older.link('family:one');
+    first.open(() => {});
+    await settle();
+    first.set('workshop', JSON.stringify(['수압/물', '방수/막다']), true);
+    await vi.advanceTimersByTimeAsync(15500);
+    expect(older.book.workshop).toEqual(['방수/막다', '수압/물']);
+    younger.link('family:two');
+    await settle();
+    expect(first.json('workshop')).toEqual([]);
+    first.set('workshop', JSON.stringify(['수압/물']), true);
+    await vi.advanceTimersByTimeAsync(15500);
+    expect(younger.book.workshop).toEqual(['수압/물']);
+    vi.stubGlobal('localStorage', device());
+    const other = new Keep();
+    older.link('family:one');
+    other.open(() => {});
+    await settle();
+    expect(other.json('workshop')).toEqual(['방수/막다', '수압/물']);
+  });
   it('학교에서 놀고 집에서 이어 논다', async () => {
     const shelf = new Shelf(), school = new Keep();
     shelf.link('p:kid');

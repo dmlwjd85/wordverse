@@ -1,0 +1,502 @@
+import './workshop.css';
+import { activityNow, cancelStudy, studyFrame } from '../activity';
+import { learningDay, definitionFor } from '../expedition';
+import { btn, colorWord, make } from '../ui';
+import { wordRanks } from '../lexicon';
+import glossary from '../glossary.json';
+import { keep } from './keep';
+import { progress } from './subsea';
+import { DockArt } from './subseaArt';
+import { playSound } from './sounds';
+import type { Voyage } from './voyage';
+import {
+  depthKey,
+  sealKey,
+  railKey,
+  labKeys,
+  train,
+  plans,
+  readWorkshop,
+  ready,
+  knows,
+  trainAccess,
+  type Plan,
+} from './plans';
+
+const terms: Record<string, string[]> = {
+  ...glossary,
+  [depthKey]: ['水壓', '물이 일정한 넓이를 누르는 힘'],
+  [sealKey]: ['防水', '물이 스며들거나 새지 않도록 막는 일'],
+};
+function namePlan(box: HTMLElement, p: Plan) {
+  let title = p.title;
+  while (title) {
+    const key = p.needs.find((k) => title.startsWith(k.split('/')[0]));
+    if (key) {
+      word(box, key);
+      title = title.slice(key.split('/')[0].length);
+    } else {
+      box.append(title[0]);
+      title = title.slice(1);
+    }
+  }
+}
+function word(box: HTMLElement, key: string) {
+  colorWord(box, key.split('/')[0], wordRanks(key.split('/')[0], terms[key][0]));
+}
+const roles: Record<string, string> = {
+  '수중/물': '물속에 길을 내자. 바다 밑에 터널을 놓으면 안쪽은 마른 길이 돼.',
+  '열차/줄': '여러 칸의 차를 줄줄이 이어 사람을 태워. 다른 뜻의 ‘열’이나 ‘차’로는 만들 수 없어.',
+  '전력/전기': '전선에서 전기를 받아 모터를 돌려. 모터가 바퀴를 굴려 줘.',
+  '목재/나무': '가벼운 모형 열차가 달릴 나무 선로를 깔아. 실제 큰 열차는 튼튼한 쇠 길로 달려.',
+  [depthKey]: '깊어질수록 물이 더 세게 눌러. 터널의 튼튼한 벽으로 그 힘을 견뎌야 해.',
+  [sealKey]: '터널 조각 사이에 고무 띠를 꼭 끼워 물이 새는 걸 막아.',
+  [railKey]: '나무 선로 위에 튼튼한 쇠 레일을 나란히 달아. 나무는 아래에서 레일을 받쳐 줘.',
+};
+type Controls = {
+  learned: () => ReadonlySet<string>;
+  start: (steel: boolean) => void;
+  study: () => void;
+  portrait: (p: HTMLElement, id: string, width: number) => void;
+  leave: () => void;
+};
+const serial = (p: Plan) => String(plans.indexOf(p) + 1).padStart(2, '0');
+const saved = () => readWorkshop(keep.json('workshop'));
+function collect(id: string) {
+  const old = saved();
+  if (old.includes(id)) return;
+  keep.set('workshop', JSON.stringify(readWorkshop([...old, id])), true);
+  playSound('win');
+}
+export class Workshop {
+  private pop: HTMLDialogElement;
+  private sea: Voyage;
+  private hooks: Controls;
+  private page: Plan | undefined = train;
+  private selected = '';
+  private lab = '';
+  private step = 0;
+  private feedback = '';
+  private options: string[] = [];
+  private canvas?: HTMLCanvasElement;
+  private art?: DockArt;
+  private frame = 0;
+  private stamp = 0;
+  private upgradeAt = -Infinity;
+  private labAt = -Infinity;
+  private reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  constructor(sea: Voyage, hooks: Controls) {
+    this.sea = sea;
+    this.hooks = hooks;
+    this.pop = make(sea.root, 'dialog', 'wv-plans') as HTMLDialogElement;
+    this.pop.setAttribute('aria-label', '설계도 도감');
+    this.pop.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      this.close();
+    });
+    for (const name of ['pointerdown', 'pointerup', 'wheel', 'keydown'])
+      this.pop.addEventListener(name, (e) => e.stopPropagation());
+  }
+  get active() {
+    return this.pop.open;
+  }
+  open() {
+    if (this.active) return;
+    this.sea.parked = true;
+    this.upgradeAt = -Infinity;
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = 704;
+    this.canvas.height = 360;
+    this.art = new DockArt(this.canvas);
+    this.art.prepare(this.sea.ship);
+    this.go(train);
+    this.pop.showModal();
+    this.stamp = 0;
+    this.frame = studyFrame(this.animate);
+  }
+  close(restore = true) {
+    if (!this.active) return;
+    cancelStudy(this.frame);
+    this.pop.close();
+    this.pop.replaceChildren();
+    this.canvas = undefined;
+    this.art = undefined;
+    this.sea.parked = false;
+    this.sea.refit();
+    if (restore) this.hooks.leave();
+  }
+  refresh() {
+    if (this.active) this.render();
+  }
+  private go(p?: Plan) {
+    this.page = p;
+    this.lab = '';
+    this.feedback = '';
+    const got = saved();
+    this.selected = p?.needs.find((k) => !knows(k, this.hooks.learned(), got)) ?? p?.needs[0] ?? '';
+    this.render();
+    this.pop.scrollTop = 0;
+  }
+  private animate = (now: number) => {
+    if (!this.active) return;
+    if (now - this.stamp >= 40 && this.art && this.canvas?.isConnected) {
+      this.stamp = now;
+      const time = this.reduced.matches ? 0 : now / 1000;
+      const depth = this.step ? (this.reduced.matches ? 1 : Math.min(1, (now - this.labAt) / 550)) : 0;
+      this.art.diagram(
+        this.lab === depthKey ? 'depth' : this.lab === sealKey ? 'seal' : 'train',
+        time,
+        this.lab === depthKey ? depth : this.step ? 1 : 0,
+        progress() === 4,
+        this.reduced.matches ? 1 : Math.min(1, (now - this.upgradeAt) / 1300),
+      );
+    }
+    this.frame = studyFrame(this.animate);
+  };
+  private render() {
+    const before = this.pop.scrollTop;
+    const focus = this.pop.querySelector('button:focus')?.getAttribute('aria-label');
+    this.pop.replaceChildren();
+    const head = make(this.pop, 'div', 'bp-head');
+    if (this.lab) btn(head, 'bp-nav', '설계도로 돌아가기', () => this.go(train), '‹ 설계도');
+    else if (this.page) btn(head, 'bp-nav', '설계도 전체 보기', () => this.go(), '‹ 전체 도감');
+    else btn(head, 'bp-nav', '수중 열차 설계도', () => this.go(train), '수중 열차');
+    make(
+      head,
+      'strong',
+      '',
+      this.lab ? '과학 실험실' : this.page ? '설계도 ' + serial(this.page) : '설계도 도감 · ' + plans.length,
+    );
+    btn(head, 'bp-nav', '도감 닫기', () => this.close(), '닫기');
+    if (!this.page) this.gallery();
+    else {
+      const layout = make(this.pop, 'div', 'bp-layout');
+      const left = make(layout, 'div', 'bp-sketch');
+      const title = make(left, 'h2');
+      const p = this.page;
+      if (this.lab) {
+        word(title, this.lab);
+        title.append(' 실험');
+      } else if (p === train) {
+        word(title, train.needs[0]);
+        title.append(' ');
+        word(title, train.needs[1]);
+      } else namePlan(title, p);
+      const drawing = make(left, 'div', 'bp-picture');
+      if (p === train) {
+        drawing.append(this.canvas!);
+        this.art!.steel = trainAccess(this.hooks.learned(), saved(), progress()).steel;
+        make(
+          drawing,
+          'small',
+          'bp-tag',
+          this.lab
+            ? this.lab === depthKey
+              ? this.step
+                ? '깊은 곳'
+                : '얕은 곳'
+              : this.step
+                ? '이음새를 막았어'
+                : '물이 새고 있어'
+            : progress() === 4
+              ? this.art!.steel
+                ? '철로 · 완성'
+                : '나무 선로 · 완성'
+              : '모형 · 단면도',
+        );
+      } else {
+        this.hooks.portrait(drawing, p.art, 146);
+        make(drawing, 'small', 'bp-tag', saved().includes('card:' + p.id) ? '수집 완료' : '다음 놀이 설계도');
+      }
+      const right = make(layout, 'div', 'bp-panel');
+      if (this.lab) this.experiment(left, right);
+      else this.details(p, left, right);
+    }
+    this.pop.scrollTop = before;
+    if (this.pop.open) {
+      const buttons = Array.from(this.pop.querySelectorAll('button'));
+      (
+        buttons.find((b) => focus && b.getAttribute('aria-label') === focus) ??
+        this.pop.querySelector<HTMLButtonElement>('.bp-main:enabled') ??
+        buttons[0]
+      )?.focus({ preventScroll: true });
+    }
+  }
+  private gallery() {
+    const all = saved(),
+      learned = this.hooks.learned();
+    const count = plans.filter((p) => (p === train ? progress() === 4 : all.includes('card:' + p.id))).length;
+    make(this.pop, 'p', 'bp-sub', `수집 ${count} / ${plans.length} · 수중 열차는 조립하고 타기!`);
+    const grid = make(this.pop, 'div', 'bp-grid');
+    for (const p of plans) {
+      const n = p.needs.filter((k) => knows(k, learned, all)).length;
+      const done = p === train ? progress() === 4 : all.includes('card:' + p.id);
+      const tile = btn(grid, 'bp-tile' + (done ? ' done' : ''), p.title + ' 설계도 열기', () => this.go(p));
+      make(tile, 'small', '', serial(p));
+      this.hooks.portrait(tile, p.art, 56);
+      namePlan(make(tile, 'b'), p);
+      make(
+        tile,
+        'span',
+        '',
+        done
+          ? p === train
+            ? '탑승 가능'
+            : '수집 완료'
+          : n === p.needs.length
+            ? p === train
+              ? '조립 가능'
+              : '도감에 담기'
+            : `낱말 ${n} / ${p.needs.length}`,
+      );
+    }
+  }
+  private details(p: Plan, left: HTMLElement, right: HTMLElement) {
+    const got = saved(),
+      learned = this.hooks.learned(),
+      stage = progress();
+    const available = ready(p, learned, got);
+    const access = trainAccess(learned, got, stage);
+    const done = p === train ? stage === 4 : got.includes('card:' + p.id);
+    make(left, 'p', 'bp-question', done && p === train ? p.play : p.question);
+    const top = make(right, 'div', 'bp-row');
+    make(top, 'strong', '', '낱말 별');
+    make(top, 'b', '', p.needs.filter((k) => knows(k, learned, got)).length + ' / ' + p.needs.length);
+    const list = make(right, 'div', 'bp-needs');
+    for (const k of p.needs) {
+      const known = knows(k, learned, got),
+        lab = labKeys.includes(k);
+      const label = k.split('/')[0];
+      const button = btn(
+        list,
+        'bp-word' + (known ? ' got' : '') + (lab && !known ? ' try' : ''),
+        label + (lab ? ' 실험' : ' 뜻과 획득 경로'),
+        () => {
+          this.selected = k;
+          if (lab) this.beginExperiment(k);
+          else this.render();
+        },
+      );
+      button.setAttribute('aria-pressed', String(k === this.selected));
+      const line = make(button, 'b');
+      make(line, 'i', '', known ? '★' : '☆');
+      word(line, k);
+      make(button, 'small', '', known ? (lab ? '다시 실험' : '획득') : lab ? '실험하기' : learningDay(k) + '일차');
+    }
+    const note = make(right, 'div', 'bp-note');
+    if (p === train) {
+      const k = this.selected;
+      const name = make(note, 'b');
+      word(name, k);
+      name.append(' · ' + terms[k][1]);
+      make(note, 'p', '', roles[k]);
+      if (labKeys.includes(k))
+        btn(note, 'bp-link', k.split('/')[0] + ' 실험 열기', () => this.beginExperiment(k), '실험하기 ›');
+      else this.hanja(note, k);
+      this.track(right, access);
+    } else {
+      const label = make(note, 'b');
+      word(label, this.selected);
+      label.append(' · ' + definitionFor(this.selected));
+      this.hanja(note, this.selected);
+      make(note, 'p', '', p.build);
+      make(right, 'p', 'bp-idea', '완성 후 놀이 구상 · ' + p.play);
+    }
+    const actions = make(left, 'div', 'bp-actions');
+    if (p === train && access.canStart) {
+      const text = ['재료 실으러 가기', '재료 더 싣기', '조립장으로', '조립 시작하기', '완성한 열차 타기'][stage];
+      btn(
+        actions,
+        'bp-main',
+        text,
+        () => {
+          const now = trainAccess(this.hooks.learned(), saved(), progress());
+          if (!now.canStart) return this.refresh();
+          this.close(false);
+          this.hooks.start(now.steel);
+        },
+        text,
+      );
+    } else if (p !== train && (available || done)) {
+      const text = done ? '다른 설계도 보기' : '설계도 도감에 담기';
+      btn(
+        actions,
+        'bp-main',
+        text,
+        () => {
+          if (done) return this.go();
+          if (ready(p, this.hooks.learned(), saved())) collect('card:' + p.id);
+          this.render();
+        },
+        text,
+      );
+    } else {
+      const pending = p.needs.find((k) => labKeys.includes(k) && !got.includes(k));
+      const missing = p.needs.find((k) => !labKeys.includes(k) && !learned.has(k));
+      const text = pending ? pending.split('/')[0] + ' 실험하기' : '낱말 탐험으로';
+      btn(
+        actions,
+        'bp-main',
+        text,
+        () => {
+          if (pending) this.beginExperiment(pending);
+          else {
+            this.close(false);
+            this.hooks.study();
+          }
+        },
+        text,
+      );
+      const tip = make(actions, 'small');
+      if (!pending && missing) {
+        word(tip, missing);
+        tip.append(' 별은 ' + learningDay(missing) + '일차에서 만나!');
+      } else
+        tip.textContent = p === train ? '여섯 별을 모으면 조립이 열려!' : '낱말 별을 다 모으면 도감에 담을 수 있어.';
+    }
+  }
+  private hanja(parent: HTMLElement, key: string) {
+    const label = key.split('/')[0] + ' 한자 보기';
+    const b = btn(
+      parent,
+      'bp-link',
+      label,
+      () => {
+        b.textContent = b.textContent === '한자 보기' ? terms[key][0] : '한자 보기';
+        b.setAttribute('aria-label', b.textContent === '한자 보기' ? label : b.textContent + ' 닫기');
+      },
+      '한자 보기',
+    );
+  }
+  private track(parent: HTMLElement, a: ReturnType<typeof trainAccess>) {
+    const row = make(parent, 'div', 'bp-rail');
+    const label = make(row, 'span');
+    word(label, railKey);
+    label.append(
+      a.steel
+        ? ' · 쇠 레일 장착 완료'
+        : a.canUpgrade
+          ? ' · 나무 선로를 바꿔 볼까?'
+          : this.hooks.learned().has(railKey)
+            ? ' · 열차를 완성하면 쇠 레일을 달 수 있어!'
+            : ' · 28일차에 모아서 나무 선로를 바꿔 봐!',
+    );
+    if (a.canUpgrade)
+      btn(
+        row,
+        'bp-up',
+        '철로로 업그레이드',
+        () => {
+          if (!trainAccess(this.hooks.learned(), saved(), progress()).canUpgrade) return;
+          collect('steel');
+          this.upgradeAt = activityNow();
+          this.render();
+        },
+        '철로로 업그레이드',
+      );
+  }
+
+  private beginExperiment(key: string) {
+    this.lab = key;
+    this.step = 0;
+    this.feedback = '';
+    this.options = key === depthKey ? ['얕은 물', '깊은 물'] : ['틈을 막아', '수압을 없애'];
+    if (Math.random() < 0.5) this.options.reverse();
+    this.render();
+    this.pop.scrollTop = 0;
+  }
+  private experiment(left: HTMLElement, right: HTMLElement) {
+    const pressure = this.lab === depthKey;
+    const won = this.step === 2;
+    make(
+      left,
+      'p',
+      'bp-question',
+      pressure
+        ? this.step
+          ? '화살표가 길어졌어. 더 세게 눌러!'
+          : '화살표는 물이 누르는 힘을 보여 줘.'
+        : this.step
+          ? '물은 안 새도 누르는 힘은 그대로야!'
+          : '이음새로 물이 똑똑 떨어져.',
+    );
+    const card = make(right, 'div', 'bp-test');
+    make(card, 'small', '', won ? '실험 성공' : this.step ? '② 발견한 원리' : '① 직접 해 보기');
+    const title = make(card, 'h3');
+    if (won) {
+      make(title, 'span', 'bp-won', '★ ');
+      word(title, this.lab);
+      title.append(' 별 획득!');
+      const hint = make(card, 'p', 'bp-gloss');
+      const tones = wordRanks(this.lab.split('/')[0], terms[this.lab][0]);
+      const meanings = pressure ? ['물', '누를'] : ['막을', '물'];
+      for (const [i, ch] of [...this.lab.split('/')[0]].entries()) {
+        hint.append((i ? '　' : '') + meanings[i] + ' ');
+        colorWord(hint, ch, [tones[i]]);
+      }
+      make(card, 'p', '', roles[this.lab]);
+      this.hanja(card, this.lab);
+      const more = labKeys.find((k) => !saved().includes(k));
+      if (more)
+        btn(right, 'bp-main', '다음 실험', () => this.beginExperiment(more), more.split('/')[0] + ' 실험으로');
+      btn(right, more ? 'bp-nav' : 'bp-main', '열차 설계도로', () => this.go(train), '설계도로 돌아가기');
+      return;
+    }
+    const hints = make(card, 'p', 'bp-feedback', this.feedback);
+    hints.setAttribute('role', 'status');
+    const choices = make(right, 'div', 'bp-choices');
+    if (!this.step) {
+      title.textContent = pressure ? '잠수창을 더 깊이 내려 볼까?' : '고무 띠를 어디에 끼울까?';
+      const label = pressure ? '더 깊이 내리기' : '벽 사이 틈에';
+      if (!pressure)
+        btn(
+          choices,
+          'bp-nav',
+          '바닥에 놓기',
+          () => {
+            playSound('knock');
+            this.feedback = '바닥은 젖어도 괜찮아. 물이 처음 새는 곳을 찾아봐.';
+            this.render();
+          },
+          '바닥에 놓기',
+        );
+      btn(
+        choices,
+        pressure ? 'bp-main' : 'bp-nav',
+        label,
+        () => {
+          this.step = 1;
+          this.feedback = '';
+          this.labAt = activityNow();
+          playSound('zoom');
+          this.render();
+        },
+        label,
+      );
+    } else {
+      title.textContent = pressure ? '같은 크기의 창을 더 세게 누르는 곳은?' : '고무 띠가 물을 어떻게 막았지?';
+      this.options.forEach((answer) =>
+        btn(
+          choices,
+          'bp-nav',
+          answer,
+          () => {
+            if (answer !== (pressure ? '깊은 물' : '틈을 막아')) {
+              this.feedback = pressure
+                ? '더 깊이 내려갔을 때 화살표가 길어졌어.'
+                : '물은 아직 벽을 누르고 있어. 고무 띠가 있는 곳을 봐!';
+              playSound('knock');
+              this.render();
+              return;
+            }
+            collect(this.lab);
+            this.step = 2;
+            this.render();
+          },
+          answer,
+        ),
+      );
+      btn(right, 'bp-link', '실험 다시 보기', () => this.beginExperiment(this.lab), '실험 다시 보기');
+    }
+  }
+}

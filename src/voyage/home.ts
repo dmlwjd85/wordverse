@@ -1,5 +1,6 @@
 // "나의 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
 import './voyage.css';
+import {Workshop} from './workshop';
 import { Subsea, ports as harbors, progress as ferryStep } from './subsea';
 import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
@@ -51,6 +52,7 @@ export type Deps = {
   usable(row: Word): boolean;
   seen(sense: Sense): boolean;
   adult(): boolean;
+  learnedWords(): ReadonlySet<string>;
   stars(): number;
   rank(): Promise<number>;
   sound(): boolean;
@@ -140,11 +142,19 @@ export class VoyageHome {
   private drift: HTMLButtonElement;
   private dockyard: Subsea;
   private project: HTMLButtonElement;
+  private workshop:Workshop;
   private refreshPort() {
-    const ready = (this.now?.learned?.learned.has('수중/물') ?? true) && harbors.every(({char,root})=>this.spots.get(char)?.some(m=>m.root===root));
-    this.project.hidden = !ready;
-    this.project.classList.toggle('built', ferryStep() === 4);
-    this.project.setAttribute('aria-label', ferryStep()===4 ? '수중 열차 타기':'수중 열차 만들기');
+    this.project.classList.toggle('built',ferryStep()===4);
+    this.workshop.refresh();
+  }
+  private leaveWorkshop(){
+    this.refreshPort();
+    if (this.sea.docked) {
+      this.focus = this.sea.docked;
+      this.index = Math.max(0,this.sea.here?.face ?? 0);
+      this.showMeaning(this.index,true);
+    }
+    this.project.focus({preventScroll:true});
   }
   private arcade: HTMLButtonElement;
   private game?: Playing;
@@ -198,30 +208,29 @@ export class VoyageHome {
     const hud = make(root, 'div', 'voy-hud');
     this.purse = btn(hud, 'voy-purse', '우주 수첩 열기', () => this.notebook());
     this.dock = btn(hud, 'voy-dock', '차고 열기', () => this.park('fleet'));
-    this.project = btn(hud, 'voy-subsea', '수중 열차 만들기', () => {
+    this.project = btn(hud, 'voy-subsea', '설계도 도감 열기', () => {
       if (this.sea.play || this.garage.open || this.project.hidden || this.towing) return;
       this.setAuto(false);
       this.close();
       playSound('open');
-      this.dockyard.open();
+      this.workshop.open();
     });
-    portrait(this.project,'a_train',28);
-    make(this.project,'span','','수중 열차');
+    portrait(this.project,'a_book',28);
+    make(this.project,'span','','설계도');
     this.dockyard = new Subsea(this.sea,{
       meaning: i => {
         const {char,root} = harbors[i];
         const list = this.spots.get(char) ?? [], index = list.findIndex(m=>m.root===root);
         return {index, color: list[index]?.color ?? '#ffb852'};
       },
-      leave: () => {
-        this.refreshPort();
-        if (this.sea.docked) {
-          this.focus = this.sea.docked;
-          this.index = Math.max(0,this.sea.here?.face ?? 0);
-          this.showMeaning(this.index,true);
-        }
-        this.project.focus({preventScroll:true});
-      }
+      leave: () => this.leaveWorkshop()
+    });
+    this.workshop=new Workshop(this.sea,{
+      learned:deps.learnedWords,
+      study:()=>deps.explore(),
+      portrait,
+      start:steel=>this.dockyard.open(steel),
+      leave:()=>this.leaveWorkshop(),
     });
     this.fresh = btn(hud, 'voy-fresh', '아직 가 보지 않은 별로 가기', () => this.nearestFresh());
     this.drift = btn(hud, 'voy-drift', '별자리 열차 타기', () => this.setAuto(!this.sea.auto));
@@ -327,6 +336,7 @@ export class VoyageHome {
     const wanted = this.wanted;
     this.wanted = false;
     if (this.dockyard.active) return;
+    if (this.workshop.active) {this.workshop.refresh();return;}
     this.now = now;
     const stamp = now.learned ? [...now.learned.stars].map((s) => s.id).join() + '/' + now.learned.rows.size : 'all' + dictionaryEntries().length;
     if (stamp !== this.stamp) {
@@ -405,6 +415,7 @@ export class VoyageHome {
   hide() {
     this.exitGate?.();
     if (this.sea.root.classList.contains('choosing')) this.close();
+    this.workshop.close(false);
     this.dockyard.stop(false);
     this.game?.stop();
     this.game = undefined;
@@ -843,6 +854,7 @@ export class VoyageHome {
   /** 다른 기기에서 논 것이 오거나 아이가 바뀌면 그 기록으로 갈아입는다. */
   private adopt() {
     if (this.reader !== spaceCloud()?.id) {
+      this.workshop.close(false);
       this.reader = spaceCloud()?.id;
       this.exitGate?.();
       this.game?.stop();

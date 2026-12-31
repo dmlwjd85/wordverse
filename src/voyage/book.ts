@@ -1,7 +1,9 @@
 // 나의 우주의 놀이 기록 한 권. 두 기기에서 따로 논 것을 잃지 않고 합친다.
+import { readWorkshop } from './plans';
 import { newYard, noTune, readYard, spentOn, stats, type Yard } from './fleet';
 
 export type Book = {
+  workshop: string[];
   subsea: number; // 영구 진행도. 0 설계도 → 1, 2 화물 → 3 귀항 → 4 운행
   candies: number; // 지금까지 모은 별사탕
   tail: number;
@@ -13,7 +15,7 @@ export type Book = {
 };
 /** 낮을수록 좋은 기록. */
 export const lower = new Set(['race']);
-export const newBook = (): Book => ({ subsea: 0, candies: 0, tail: 0, finds: [], friends: [], best: {}, yard: newYard() });
+export const newBook = (): Book => ({ workshop: [], subsea: 0, candies: 0, tail: 0, finds: [], friends: [], best: {}, yard: newYard() });
 
 const whole = (v: unknown, max = 1e9) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0);
 const names = (v: unknown) =>
@@ -36,6 +38,7 @@ export function readBook(stored: unknown): Book {
   yard.miss = sorted(yard.miss);
   yard.fuel = Math.round(yard.fuel * 1000) / 1000;
   return {
+    workshop: readWorkshop(raw.workshop),
     subsea: typeof raw.subsea === 'number' && Number.isInteger(raw.subsea) && raw.subsea <= 4 ? whole(raw.subsea) : 0,
     candies: whole(raw.candies), tail: whole(raw.tail, 99), finds: names(raw.finds), friends: names(raw.friends), best: sorted(best), yard,
     ...(typeof raw.mark === 'string' ? { mark: raw.mark.slice(0, 40) } : {}),
@@ -81,6 +84,7 @@ export function mergeBook(mine: Book, base: Book, theirs: Book): Book {
     if (n > 0) yard.miss[k] = n;
   }
   return readBook({
+    workshop: both(mine.workshop, theirs.workshop),
     subsea: Math.max(mine.subsea, theirs.subsea, base.subsea),
     candies: more(mine.candies, base.candies, theirs.candies), tail: pick(mine.tail, base.tail, theirs.tail),
     finds: both(theirs.finds, mine.finds), friends: both(theirs.friends, mine.friends), best, yard,

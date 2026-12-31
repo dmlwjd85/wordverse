@@ -256,12 +256,7 @@ export class DockArt {
       const x = i * 55 - ox - mod(d * 27.5, 55);
       const y = 39 + random(idx) * 32;
       this.oval(x, y + 30, 53, 37, '#173f78');
-      this.sprite(
-        ['s_coral', 's_anemone', 's_kelp', 's_wreck', 's_shell'][mod(idx, 5)],
-        x,
-        y,
-        64 + random(idx) * 58,
-      );
+      this.sprite(['s_coral', 's_anemone', 's_kelp', 's_wreck', 's_shell'][mod(idx, 5)], x, y, 64 + random(idx) * 58);
     }
     if (d > 6 && d < 16)
       for (let i = 0; i < 8; i++) {
@@ -343,12 +338,20 @@ export class DockArt {
     this.band(x - 16, y - 14, 32, 30, '#273966', color, '#151835');
     this.rect(x - 13, y - 11, 26, 24, '#102d5e');
     if (i) {
-      this.sprite('a_chest', x, y, 24);
+      this.oval(x, y + 1, 11, 10, '#abc3db');
+      this.rect(x - 11, y + 1, 22, 9, '#859bbd');
+      this.oval(x, y + 1, 7, 6, '#223354');
+      this.rect(x - 7, y + 1, 14, 9, '#142348');
+      this.rect(x - 2, y - 9, 4, 4, glow);
+      this.rect(x - 9, y - 2, 2, 6, snow);
+      this.band(x - 11, y + 8, 22, 2, '#9fb2ce', snow, ink);
     } else {
-      this.polygon('#4c94ff', x, y - 11, x + 8, y - 2, x + 6, y + 5, x, y + 10, x - 7, y + 4, x - 8, y - 2);
-      this.polygon('#aafffc', x, y - 11, x, y + 10, x - 7, y + 4, x - 8, y - 2);
-      this.polygon('#00dcf1', x, y - 11, x + 8, y - 2, x, y + 2, x - 7, y - 2);
-      this.spark(x - 2, y - 5, 3, '#eefffd');
+      for (let y0 = 3; y0 >= -3; y0 -= 3) {
+        this.oval(x, y + y0, 11, 7, '#097476');
+        this.oval(x, y + y0 - 1, 11, 6, mint);
+        this.oval(x, y + y0 - 1, 7, 3, '#102d5e');
+      }
+      this.spark(x - 7, y - 7, 3, snow);
     }
     for (const a of [-1, 1]) this.rect(x + a * 15 - 1, y - 10, 3, 20, i ? '#cb7641' : '#2288a0');
   }
@@ -388,11 +391,173 @@ export class DockArt {
     if (scene === 'cargo') {
       c.save();
       c.globalAlpha = 0.8;
-      for (let j = 0; j < 5; j++)
-        this.spark(dest + sin(j * 1.8 + t) * 20, y - 24 + sin(j * 4 + t * 4) * 8, 2, glow);
+      for (let j = 0; j < 5; j++) this.spark(dest + sin(j * 1.8 + t) * 20, y - 24 + sin(j * 4 + t * 4) * 8, 2, glow);
       c.restore();
     }
   }
+  steel = false;
+  private tracing?: HTMLCanvasElement;
+  private superstructure() {
+    // Only trace the opaque body once. The blueprint uses the same axle positions as the ride.
+    if (!this.tracing) {
+      const sheet = document.createElement('canvas');
+      sheet.width = 704;
+      sheet.height = 360;
+      const out = sheet.getContext('2d')!,
+        original = this.c;
+      out.setTransform(2, 0, 0, 2, 352, 214);
+      out.imageSmoothingEnabled = false;
+      this.c = out;
+      try {
+        this.train(7.71, 0);
+      } finally {
+        this.c = original;
+      }
+      const image = out.getImageData(0, 0, 704, 360),
+        a = image.data,
+        ink = a.slice();
+      for (let y = 1; y < 359; y++)
+        for (let x = 1; x < 703; x++) {
+          const i = (y * 704 + x) * 4;
+          if (ink[i + 3] < 150) {
+            a[i + 3] = 0;
+            continue;
+          }
+          const edge = [-2816, 2816, -4, 4].some(
+            (j) => ink[i + j + 3] < 150 || Math.abs(ink[i + j + 1] - ink[i + 1]) > 50,
+          );
+          a.set(edge ? [150, 251, 255, 255] : (x + y) % 20 < 3 ? [44, 149, 201, 255] : [23, 82, 146, 255], i);
+        }
+      out.putImageData(image, 0, 0);
+      this.tracing = sheet;
+    }
+    return this.tracing;
+  }
+  private pressureArrow(x: number, y: number, len: number) {
+    this.rect(x - 1, y - len, 3, len - 3, gold);
+    this.polygon(glow, x - 5, y - 6, x + 6, y - 6, x, y + 1);
+  }
+  private overhead(d: number) {
+    for (let x = -this.ox - mod(d * 80, 75); x < this.ox; x += 75) this.rect(x, -72, 3, 10, '#597897');
+    this.rect(-this.ox, -64, this.w, 1.5, gold);
+    this.rect(26, -63, 22, 1.5, snow);
+    this.polygon('#88e6ff', 26, -62, 29, -62, 36, -56, 35, -54);
+    this.polygon('#88e6ff', 48, -62, 45, -62, 36, -56, 35, -54);
+    this.spark(38, -63, 3, glow);
+  }
+  // Fixed side view at twice the logical resolution. The soil and near wall are cut away.
+  diagram(mode: 'train' | 'depth' | 'seal', t: number, amount: number, built: boolean, upgrade: number) {
+    this.w = 352;
+    this.h = 180;
+    this.ox = 176;
+    this.oy = 107;
+    this.t = t;
+    const { c, ox, oy } = this;
+    c.setTransform(2, 0, 0, 2, 352, 214);
+    c.imageSmoothingEnabled = false;
+    const colors = ['#70f4eb', '#31cce2', '#1aafc5', '#0b85bb', '#1069a5', '#114887', '#152e62', '#131f4c'];
+    for (let y = -oy; y < 75; y += 2) this.rect(-ox, y, 352, 2, colors[minIndex(y + oy)]);
+    function minIndex(y: number) {
+      return Math.min(7, floor(y / (mode === 'train' ? 5 : 23)));
+    }
+    for (let j = -1; j <= 9; j++) {
+      const x = j * 43 - ox;
+      this.polygon('#b3fff722', x, -oy, x + 12, -oy, x - 21, 12, x - 58, 12);
+      this.fish(x + sin(t + j) * 8, -94 + sin(t * 2 + j) * 5, 9 + (j % 4), j % 4);
+    }
+    for (let i = 0; i < 32; i++)
+      this.rect(random(i) * 350 - 175, -oy + random(i + 8) * 6, 3 + random(i + 3) * 9, 1, '#bdffff');
+    if (mode === 'depth') {
+      for (let j = 0; j < 23; j++) this.rect(165 - j * 15, 68 - mod(11 * j + t * 9, 165), 2, 2, '#b2eeff');
+      for (let i = 0; i < 6; i++) {
+        this.rect(-142, -81 + i * 26, 14, 2, mint);
+        for (let j = 1; j < 5; j++) this.rect(-142, -81 + i * 26 + j * 5, 6, 1, mint);
+      }
+      this.rect(-142, -81, 2, 148, mint);
+      this.sprite('s_coral', -88, 56, 47);
+      this.sprite('s_kelp', 127, 50, 62);
+      const y = round(-60 + amount * 69);
+      this.oval(0, y, 27, 27, ink);
+      this.oval(0, y, 25, 25, gold);
+      this.oval(0, y, 21, 21, ink);
+      this.oval(0, y, 19, 19, '#1568a6');
+      this.driver(0, y);
+      for (let i = 0; i < 4; i++) {
+        c.save();
+        c.translate(0, y);
+        c.rotate((i * PI) / 2);
+        this.pressureArrow(0, -30, 11 + round(16 * amount));
+        c.restore();
+      }
+      for (let i = 0; i < 6; i++) this.fish(80 + 12 * i, -42 + sin(i + t) * 15, 10 + i, i % 4);
+      return;
+    }
+    if (mode === 'seal') {
+      this.rect(-ox, -32, 352, 108, '#0c2446');
+      for (let x = -ox; x < ox; x += 10) this.rect(x, 1, 1, 72, '#173662');
+      for (let y = 0; y < 73; y += 10) this.rect(-ox, y, 352, 1, '#173662');
+      for (const x of [-180, 8]) {
+        this.band(x, -32, 172, 32, '#657a9b', '#b2cbd9', '#354069');
+        for (let i = 0; i < 32; i++)
+          this.rect(x + 3 + mod(i * 17, 161), -29 + mod(i * 13, 25), 2 + (i % 4), 2, i % 2 ? '#7089a4' : '#465a81');
+      }
+      for (let i = -2; i <= 2; i++) this.pressureArrow(i * 57, -40, 24);
+      this.rect(-8, -32, 16, 33, '#1598cc');
+      if (amount === 1) {
+        this.rect(-8, -25, 16, 26, ink);
+        for (const y of [-27, -8]) this.band(-12, y, 24, 7, '#11ad99', mint, ink);
+        this.spark(15, -8, 4, glow);
+      } else {
+        this.oval(0, 56, 42 + sin(t * 4) * 2, 4, '#119fd3');
+        for (let i = 0; i < 3; i++) {
+          const x = -5 + i * 5,
+            y = 4 + mod(t * 58 + i * 17, 51);
+          this.rect(x, 0, 2, 9, mint);
+          this.oval(x, y, 2, 4, '#22dcfa');
+          this.rect(x - 1, y, 1, 2, snow);
+        }
+        this.rect(-18, 54, 26, 2, mint);
+      }
+      this.driver(-71, 41);
+      this.band(-ox, 60, 352, 16, '#263d5c', '#718fa9', ink);
+      return;
+    }
+    this.sprite('s_coral', -111, -87, 23);
+    this.sprite('turtle', 76, -94 + sin(t) * 2, 32);
+    this.rect(-ox, -79, 352, 154, '#112950');
+    for (let x = -ox; x < ox; x += 10) this.rect(x, -74, 1, 144, '#1b3b67');
+    for (let y = -74; y < 62; y += 10) this.rect(-ox, y, 352, 1, '#1b3b67');
+    this.band(-ox, -80, 352, 8, '#74869f', '#bfaa89', '#405283');
+    for (let x = -155; x < 176; x += 62) {
+      this.rect(x, -80, 4, 8, ink);
+      this.rect(x + 1, -80, 2, 8, mint);
+      this.rect(x - 7, -70, 18, 2, glow);
+      this.polygon('#5de8ff11', x - 5, -68, x + 10, -68, x + 32, 46, x - 26, 46);
+    }
+    if (upgrade < 1) {
+      this.steel = false;
+      this.rail(0, 5);
+      this.steel = true;
+      c.save();
+      c.beginPath();
+      c.rect(-ox, 24, 352 * upgrade, 48);
+      c.clip();
+      this.rail(0, 5);
+      c.restore();
+      this.spark(-ox + 352 * upgrade, 39, 7, glow);
+    } else this.rail(0, 5);
+    if (built) {
+      this.train(12, 0);
+      this.overhead(0);
+    } else {
+      c.drawImage(this.superstructure(), -ox, -oy, 352, 180);
+      for (const x of [-149, 149]) {
+        this.rect(x, -60, 1, 98, mint);
+        for (let y = -60; y <= 38; y += 10) this.rect(x - 2, y, 5, 1, mint);
+      }
+    }
+  }
+
   private rail(scroll: number, built: number) {
     const { ox, w, c } = this;
     for (let j = -1; j <= Math.ceil(w / 64) + 1; j++) {
@@ -414,8 +579,17 @@ export class DockArt {
       this.band(i, 38, 8, 12, '#9e5d45', '#e7a15b', '#553053');
       this.rect(i + 3, 44, 2, 2, glow);
     }
-    this.rect(-ox, 38, w, 2, snow);
-    this.rect(-ox, 51, w, 2, mint);
+    if (this.steel) {
+      this.band(-ox, 38, w, 4, '#9cbddd', snow, '#445683');
+      this.rect(-ox, 51, w, 2, mint);
+    } else {
+      this.band(-ox, 38, w, 6, '#b76830', '#ffd993', '#7f371d');
+      this.band(-ox, 49, w, 4, '#a5532f', '#f6ae5b', '#642c25');
+      for (let i = -ox - mod(scroll, 28); i < ox; i += 28) {
+        this.rect(i, 38, 2, 6, '#582d30');
+        this.rect(i + 6, 41, 13, 1, '#924831');
+      }
+    }
     c.restore();
     if (reveal && reveal < 1) for (const sign of [-1, 1]) this.spark(reveal * ox * sign, 40, 8, glow);
   }
@@ -554,7 +728,7 @@ export class DockArt {
           for (let a = -1; a <= 1; a++) this.window(a * 19, 5, 5, lit);
         }
       } else {
-        // Enamel engine, round brass nose and steam stack.
+        // Enamel cab and round brass nose.
         this.oval(33, -1, 22, 19, ink);
         this.oval(33, -1, 20, 17, '#ec4749');
         this.oval(35, -3, 16, 13, '#ff9067');
@@ -567,12 +741,6 @@ export class DockArt {
         this.polygon(ink, 43, 11, 55, 12, 69, 31, 43, 31);
         this.polygon('#d13c41', 46, 14, 54, 14, 65, 28, 46, 28);
         for (let b = 0; b < 3; b++) this.rect(48 + b * 5, 18 + b * 2, 2, 10 - b * 2, gold);
-        if (time > 6.1) {
-          const v = -round(100 * (1 - part(time, 6.1, 6.66)));
-          this.band(21, -34 + v, 13, 14, ink, '#414569', '#80513e');
-          this.band(17, -42 + v, 21, 9, red, glow, '#872037');
-          this.rect(20, -30 + v, 15, 3, gold);
-        }
         if (time > roof) {
           c.save();
           c.translate(0, -round(88 * (1 - part(time, roof, roof + 0.48))));
@@ -593,16 +761,6 @@ export class DockArt {
           this.polygon('#ffe78b49', 54, -8, 166, -34, 166, 18, 54, 0);
           this.light(55, -4, 35, '#ffdd7689');
           this.spark(52, -4, 5, snow);
-          for (let v = 0; v < 9; v++) {
-            const n = mod(t * 0.67 + v * 0.11, 1),
-              a = 28 - n * (28 + Math.min(d, 1) * 65) + sin(v * 3.3) * 4,
-              b = -45 - n * 61;
-            c.save();
-            c.globalAlpha *= 1 - n;
-            this.oval(a, b, 2 + n * 6, 2 + n * 6, '#baffffa3');
-            this.rect(a - 1, b - 2, 2, 2, snow);
-            c.restore();
-          }
         }
       }
       c.restore();
@@ -644,6 +802,12 @@ export class DockArt {
       for (let i = -80; i <= 75; i += 15) this.rect(-135, i, 270, 1, '#d1fafa26');
     }
     this.tunnel(d, preview ? 0 : tm);
+    if (!preview && tm > 4.4) {
+      for (let x = -ox - mod(scroll, 75); x < ox + 75; x += 75) {
+        this.rect(x - 3, -73, 7, 4, ink);
+        this.rect(x - 2, -73, 5, 3, mint);
+      }
+    }
     this.rail(scroll, tm);
     if (tm < 4.2) {
       const unload = part(tm, 0, 0.83);
@@ -680,6 +844,7 @@ export class DockArt {
     );
     c.scale(zoom, zoom);
     this.train(tm, d);
+    if (tm >= 7.72) this.overhead(d);
     c.restore();
     if (preview) {
       this.rect(-128, -73 + mod(t * 35, 128), 257, 1, '#a7ffea9d');
@@ -757,16 +922,16 @@ export class DockArt {
         const a = x + sign * r * 0.72,
           b = x1 + sign * r1 * 0.72;
         this.polygon('#133877', a - r * 0.07, y + 1, a + r * 0.07, y + 1, b + r1 * 0.07, y1, b - r1 * 0.07, y1);
-        const beam = j % 3 ? glow : '#75cbe3';
+        const beam = this.steel ? (j % 3 ? '#b8d5ee' : '#75cbe3') : '#be6934';
         const step = Math.max(1, round(r / 60));
         for (let row = floor(y1); row <= floor(y); row += step) {
-          const z = (row-y1)/Math.max(y-y1,1);
-          const width = Math.max(1,round((r1+(r-r1)*z)*.048));
-          const col = round((b+(a-b)*z)/step)*step;
-          this.rect(col-width,row,width*2,step,beam);
-          this.rect(col-width,row,step,step,'#f4feff');
+          const z = (row - y1) / Math.max(y - y1, 1);
+          const width = Math.max(1, round((r1 + (r - r1) * z) * 0.048));
+          const col = round((b + (a - b) * z) / step) * step;
+          this.rect(col - width, row, width * 2, step, beam);
+          this.rect(col - width, row, step, step, this.steel ? '#f4feff' : '#ffd689');
         }
-        if (j%3===0) this.rect(a-r*.066,y-dy*.42,r*.132,Math.max(1,dy*.32),'#20528e');
+        if (j % 3 === 0) this.rect(a - r * 0.066, y - dy * 0.42, r * 0.132, Math.max(1, dy * 0.32), '#20528e');
         this.rect(x + sign * r * 0.94, y - r * 0.06, r * 0.047, r * 0.04, mint);
       }
     }

@@ -1,6 +1,7 @@
 import './subsea.css';
 import { activityNow, cancelStudy, studyFrame } from '../activity';
-import { btn, make } from '../ui';
+import { btn, make, colorWord } from '../ui';
+import { wordRanks } from '../lexicon';
 import { keep } from './keep';
 import { Wheels } from './wheels';
 import { playSound } from './sounds';
@@ -8,8 +9,8 @@ import { DockArt, type Scene } from './subseaArt';
 import type { Voyage } from './voyage';
 
 export const ports = [
-  { char: '수', root: '水', title: '물 수', name: '물의 결정', dock: '분수 항구' },
-  { char: '중', root: '中', title: '속 중', name: '유리 터널', dock: '보물섬 항구' },
+  { char: '수', root: '水', title: '물 수', name: '방수 고무 띠', dock: '분수 항구' },
+  { char: '중', root: '中', title: '속 중', name: '튼튼한 터널 벽', dock: '보물섬 항구' },
 ] as const;
 
 export function progress() {
@@ -49,12 +50,12 @@ const cues: Partial<Record<Scene, [number, string][]>> = {
 const duration = { load: 3.35, build: 9.7 };
 const recipe = [
   [0, '두 재료를 열어 볼까?'],
-  [0.9, '물의 결정에서 바다가 펼쳐져!'],
-  [2.28, '철컥, 철컥! 선로를 잇고'],
-  [3.73, '유리 터널을 쏙!'],
+  [0.9, '수압을 견딜 터널 벽을 세워!'],
+  [2.28, '나무를 나란히 놓아 길을 만들고'],
+  [3.73, '이음새에 방수 고무 띠를 쏙!'],
   [4.7, '바퀴를 달고'],
   [5.62, '객차와 기관차를 연결해!'],
-  [7.26, '콩별이도 탑승!'],
+  [7.26, '전력 연결! 콩별이도 탑승!'],
   [7.94, '반짝! 수중 열차 완성!'],
 ] as const;
 
@@ -98,7 +99,8 @@ export class Subsea {
     this.manifest = ports.map(({ name }, i) => {
       const cargo = make(header, 'span', 'ss-item');
       make(cargo, 'b', '', ports[i].char);
-      make(cargo, 'span', '', name);
+      make(cargo, 'span', '', i ? '터널 벽' : '고무 띠');
+      cargo.setAttribute('aria-label', name);
       return cargo;
     });
     this.extra = btn(header, 'ss-view', '운전석', () => {
@@ -135,8 +137,9 @@ export class Subsea {
   get active() {
     return this.pop.open;
   }
-  open() {
+  open(steel: boolean) {
     if (this.active) return;
+    this.art.steel = steel;
     this.redo = false;
     this.stage = progress();
     const colors = ports.map((_, i) => this.hooks.meaning(i).color);
@@ -190,6 +193,12 @@ export class Subsea {
     return true;
   }
   private setTitle(title: string) {
+    if (title.startsWith('수중 열차')) {
+      this.title.replaceChildren();
+      colorWord(this.title, '수중 열차', wordRanks('수중 열차', '水中列車'));
+      this.title.append(title.slice('수중 열차'.length));
+      return;
+    }
     this.title.textContent = title;
     if (!/수중|물 수|속 중/.test(title)) return;
     this.title.replaceChildren();
@@ -239,8 +248,8 @@ export class Subsea {
         port.title + ' 행성',
         scene === 'port'
           ? i
-            ? '보물 상자 속에 유리 터널이 있어!'
-            : '분수에서 물의 결정을 찾았어!'
+            ? '보물 상자 속에 튼튼한 터널 벽이 있어!'
+            : '분수에서 방수 고무 띠를 찾았어!'
           : scene === 'load'
             ? '조심조심, 화물칸에 쏙!'
             : port.name + ' 싣기 완료!',
@@ -248,12 +257,12 @@ export class Subsea {
       if (scene === 'port') this.action(port.name + ' 싣기', () => this.change('load'));
       if (scene === 'cargo') this.nextFlight();
     } else if (scene === 'dock') {
-      copy('분수 항구  ·  조립장', '수중 열차 공방', '물의 결정과 유리 터널을 합쳐 보자!');
+      copy('분수 항구  ·  조립장', '수중 열차 공방', '터널을 잇고 고무 띠로 틈을 막자!');
       this.action('조립 시작', () => this.change('build'));
     } else if (scene === 'build') {
       copy('조립 중', '수중 열차', '두 재료를 열어 볼까?');
     } else if (scene === 'ready') {
-      copy('분수 항구  ·  1번 승강장', '수중 열차', '수중은 물속이야. 같이 타 볼까?');
+      copy('분수 항구  ·  1번 승강장', '수중 열차', '터널 안은 보송보송해! 같이 타 볼까?');
       this.action('조립 다시 보기', () => this.change('build'), false);
       this.action('열차 타기', () => this.change('ride'));
     } else if (scene === 'ride') {
@@ -290,9 +299,7 @@ export class Subsea {
       this.actions.querySelector<HTMLButtonElement>('.ss-go')?.focus({ preventScroll: true });
   }
   private nextFlight() {
-    this.action(this.stage === 2 ? '조립장으로 돌아가기' : ports[this.stage].title + ' 행성으로', () =>
-      this.fly(),
-    );
+    this.action(this.stage === 2 ? '조립장으로 돌아가기' : ports[this.stage].title + ' 행성으로', () => this.fly());
   }
   private loop = (time: number) => {
     if (!this.active) return;
@@ -307,7 +314,9 @@ export class Subsea {
       if (scene === 'load' || scene === 'build') {
         const t = this.clock;
         if (scene === 'build')
-          for (const [at, line] of recipe) if (prev < at && t >= at) this.tip.textContent = line;
+          for (const [at, line] of recipe)
+            if (prev < at && t >= at)
+              this.tip.textContent = this.art.steel && at === 2.28 ? '나무 받침 위에 쇠 레일을 놓고' : line;
         this.meter.style.width = Math.min(100, (100 * t) / duration[scene]) + '%';
         if (t >= duration[scene]) {
           if (scene === 'build') {
@@ -327,11 +336,7 @@ export class Subsea {
         if (this.title.textContent !== place) {
           this.title.textContent = place;
           this.tip.textContent =
-            at < 14
-              ? '터널 위로 해파리가 둥실둥실!'
-              : at < 21
-                ? '커다란 고래를 찾아봐!'
-                : '곧 분수 항구에 도착해.';
+            at < 14 ? '터널 위로 해파리가 둥실둥실!' : at < 21 ? '커다란 고래를 찾아봐!' : '곧 분수 항구에 도착해.';
           playSound(at < 14 ? 'plink' : at < 21 ? 'whale' : 'knock');
         }
         this.meter.style.width = Math.min(100, (at / 24) * 100) + '%';

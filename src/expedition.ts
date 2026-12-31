@@ -80,6 +80,7 @@ function meet(card: Card, day: number, step: number): Mission {
 }
 
 const course = __SCHEDULE__.targets;
+export const learningDay = (key: string) => course.findIndex((day) => day.includes(key)) + 1;
 export function targetsAt(index: number, log: Log) {
   const result = course[index].slice();
   if (index === 99 && log.day100Word === '귀가') result[2] = '귀가/돌아가다';

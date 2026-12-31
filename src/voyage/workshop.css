@@ -1,0 +1,490 @@
+#app:has(.wv-plans[open]) {
+  zoom: 1 !important;
+}
+#malbit-home .wvworld:has(.wv-plans[open]) {
+  height: 100dvh !important;
+}
+/* The catalog lives in the same fullscreen subtree as the ship and the garage. */
+#malbit-home .voy dialog.wv-plans {
+  --bp-mint: #88f4db;
+  --bp-gold: #ffe294;
+  position: fixed;
+  inset: 0;
+  width: min(950px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0 18px 21px;
+  border: 2px solid #607fb5;
+  border-radius: 9px;
+  background: #101e3d;
+  color: #edf6ff;
+  box-shadow:
+    inset 0 4px #38517c,
+    inset 0 -5px #0a1231,
+    0 7px #030a1f;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0;
+  line-height: 1.5;
+  cursor: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  text-align: left;
+  word-break: keep-all;
+}
+#malbit-home .wv-plans::backdrop {
+  background: #030921cc;
+}
+#malbit-home .wv-plans * {
+  box-sizing: border-box;
+}
+#malbit-home .wv-plans :is(h2, h3, p) {
+  margin: 0;
+  padding: 0;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+#malbit-home .wv-plans button {
+  margin: 0;
+  font: inherit;
+  letter-spacing: 0;
+  line-height: 1.35;
+  color: #eff6ff;
+  cursor: pointer;
+  padding: 8px;
+  border: 2px solid #3f5d88;
+  background: #1b335a;
+  box-shadow:
+    inset 0 2px #2e4e7a,
+    0 3px #050c22;
+  border-radius: 5px;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+#malbit-home .wv-plans button:hover {
+  filter: brightness(1.15);
+}
+#malbit-home .wv-plans button:active {
+  transform: translateY(2px);
+}
+#malbit-home .bp-head,
+#malbit-home .bp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+#malbit-home .bp-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #101e3d;
+  border-bottom: 2px solid #2f426d;
+  padding: 14px 0;
+  margin-bottom: 15px;
+  font-size: 19px;
+}
+#malbit-home .wv-plans .bp-nav {
+  padding: 8px 13px;
+  font-size: 15px;
+}
+#malbit-home .bp-head strong {
+  color: var(--bp-mint);
+}
+#malbit-home .bp-layout {
+  display: grid;
+  grid-template-columns: 1.38fr 1fr;
+  gap: 16px;
+}
+#malbit-home .bp-sketch {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  background: #142950;
+  border: 2px solid #385886;
+  border-radius: 6px;
+  padding: 12px;
+  min-width: 0;
+}
+#malbit-home .bp-sketch h2 {
+  text-align: center;
+  font-size: 26px;
+  text-shadow: 0 3px #0b1837;
+  margin-bottom: 12px;
+}
+#malbit-home .bp-picture {
+  box-shadow:
+    0 0 0 3px #050d25,
+    0 4px #526f9f;
+  aspect-ratio: 352/180;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(#27537b 1px, transparent 1px), linear-gradient(90deg, #27537b 1px, transparent 1px), #133258;
+  background-size: 20px 20px;
+}
+#malbit-home .bp-picture > canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  image-rendering: pixelated;
+}
+#malbit-home .bp-tag {
+  position: absolute;
+  bottom: 5px;
+  right: 6px;
+  padding: 2px 7px;
+  background: #081630eb;
+  border: 1px solid #416594;
+  color: var(--bp-mint);
+  font-size: 13px;
+}
+#malbit-home .bp-sketch .bp-question {
+  text-align: center;
+  font-size: 16px;
+  margin: 15px 0 4px;
+}
+#malbit-home .bp-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  justify-content: center;
+}
+#malbit-home .bp-row {
+  font-size: 19px;
+}
+#malbit-home .bp-row b,
+#malbit-home .bp-test h3 {
+  color: var(--bp-gold);
+}
+#malbit-home .bp-needs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#malbit-home .wv-plans .bp-word {
+  font-size: 18px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 9px 2px;
+}
+#malbit-home .bp-word i {
+  font-style: normal;
+  color: #96abcc;
+  font-size: 17px;
+  margin-right: 5px;
+}
+#malbit-home .bp-word.got i {
+  color: #ffda73;
+  text-shadow: 1px 2px #8a4733;
+}
+#malbit-home .bp-word small,
+#malbit-home .bp-actions small {
+  font-size: 13px;
+  color: #c5daf8;
+}
+#malbit-home .wv-plans .bp-word[aria-pressed='true'] {
+  border-color: var(--bp-mint);
+  background: #234563;
+}
+#malbit-home .wv-plans .bp-word.try {
+  border-color: #edbe66;
+  background: #38324b;
+}
+#malbit-home .bp-word.try small {
+  color: var(--bp-gold);
+}
+#malbit-home .bp-test,
+#malbit-home .bp-note {
+  font-size: 16px;
+  background: #091634;
+  border: 1px solid #344e77;
+  border-radius: 5px;
+  padding: 14px;
+}
+#malbit-home .bp-test small,
+#malbit-home .bp-rail,
+#malbit-home .bp-idea {
+  color: var(--bp-mint);
+  font-size: 14px;
+}
+#malbit-home .bp-test p,
+#malbit-home .bp-note p {
+  font-family: 'Pretendard', system-ui, sans-serif;
+  font-size: 16px;
+  color: #d1e1fa;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+#malbit-home .bp-test h3 {
+  font-size: 20px;
+  margin-top: 7px;
+}
+#malbit-home .bp-rail {
+  display: grid;
+  gap: 6px;
+  padding: 1px 0;
+}
+#malbit-home .wv-plans .bp-up {
+  color: var(--bp-gold);
+  border-color: #dca659;
+}
+#malbit-home .wv-plans .bp-link {
+  box-shadow: none;
+  background: transparent;
+  color: #add6fd;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+  padding: 4px 0 0;
+  min-height: 34px;
+}
+#malbit-home .bp-actions {
+  display: grid;
+  text-align: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+#malbit-home .bp-choices {
+  display: flex;
+  gap: 9px;
+}
+#malbit-home .bp-choices button {
+  flex: 1;
+  min-height: 50px;
+}
+#malbit-home .wv-plans .bp-main {
+  background: #ffda79;
+  box-shadow:
+    inset 3px 3px #fff4bd,
+    inset -3px -3px #e9a740,
+    0 4px #94531c,
+    0 6px #080c22;
+  color: #30243a;
+  border: none;
+  font-size: 18px;
+  padding: 12px 10px;
+}
+#malbit-home .bp-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+#malbit-home .wv-plans .bp-tile {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 4px;
+  font-size: 15px;
+}
+#malbit-home .bp-tile > small {
+  position: absolute;
+  top: 6px;
+  left: 7px;
+  font-size: 12px;
+  color: #9bb7dd;
+}
+#malbit-home .bp-tile > span,
+#malbit-home .wv-plans .bp-sub {
+  color: var(--bp-mint);
+  font-size: 13px;
+}
+#malbit-home .wv-plans .bp-sub {
+  text-align: center;
+  margin: 0 0 15px;
+  font-size: 15px;
+}
+#malbit-home .wv-plans .bp-tile.done {
+  border-color: #f3bf64;
+  color: var(--bp-gold);
+}
+@media (max-width: 810px) {
+  #malbit-home .bp-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #malbit-home .bp-layout {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  #malbit-home .wv-plans .bp-word {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 590px) {
+  #malbit-home .voy dialog.wv-plans {
+    width: min(480px, 96vw);
+    padding: 0 10px 16px;
+    max-height: 96dvh;
+  }
+  #malbit-home .bp-layout {
+    display: block;
+  }
+  #malbit-home .bp-head {
+    font-size: 16px;
+    margin-bottom: 8px;
+    padding: 7px 0;
+  }
+  #malbit-home .bp-head .bp-nav {
+    font-size: 13px;
+    padding: 6px 9px;
+    min-height: 36px;
+  }
+  #malbit-home .bp-sketch {
+    padding: 7px 9px 10px;
+  }
+  #malbit-home .bp-sketch h2 {
+    font-size: 21px;
+    margin-bottom: 8px;
+  }
+  #malbit-home .bp-sketch .bp-question {
+    font-size: 14px;
+    margin: 10px 0 1px;
+  }
+  #malbit-home .bp-panel {
+    margin-top: 10px;
+    gap: 9px;
+  }
+  #malbit-home .bp-row {
+    font-size: 16px;
+  }
+  #malbit-home .bp-needs {
+    gap: 6px;
+  }
+  #malbit-home .wv-plans .bp-word {
+    font-size: 16px;
+    padding: 5px 1px;
+    gap: 0;
+  }
+  #malbit-home .bp-word small,
+  #malbit-home .bp-actions small,
+  #malbit-home .bp-tag {
+    font-size: 12px;
+  }
+  #malbit-home .wv-plans .bp-main {
+    font-size: 16px;
+    padding: 10px;
+  }
+  #malbit-home .bp-note,
+  #malbit-home .bp-test {
+    padding: 9px 10px;
+    font-size: 14px;
+  }
+  #malbit-home .bp-note p,
+  #malbit-home .bp-test p,
+  #malbit-home .bp-rail {
+    font-size: 14px;
+  }
+  #malbit-home .bp-test h3 {
+    font-size: 17px;
+  }
+  #malbit-home .bp-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  #malbit-home .bp-picture .voy-portrait {
+    transform: scale(0.75);
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #malbit-home .voy dialog.wv-plans {
+    max-height: 97dvh;
+  }
+  #malbit-home .bp-head {
+    padding: 5px 0;
+    margin-bottom: 6px;
+  }
+  #malbit-home .bp-layout {
+    align-items: start;
+  }
+  #malbit-home .bp-sketch {
+    padding: 8px 10px;
+  }
+  #malbit-home .bp-sketch h2 {
+    font-size: 17px;
+    margin-bottom: 5px;
+  }
+  #malbit-home .bp-panel {
+    gap: 7px;
+  }
+  #malbit-home .bp-word {
+    padding: 3px 1px !important;
+  }
+  #malbit-home .bp-picture {
+    max-width: 290px;
+    width: 100%;
+    align-self: center;
+  }
+  #malbit-home .bp-sketch .bp-question {
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  #malbit-home .wv-plans .bp-main {
+    padding: 7px;
+  }
+}
+.wv-plans .bp-won {
+  display: inline-block;
+  color: #ffe26d;
+  text-shadow: 0 3px #9b462d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wv-plans .bp-won {
+    animation: bp-celebrate 0.64s steps(10) both;
+  }
+  @keyframes bp-celebrate {
+    0% {
+      transform: translateY(10px) scale(0.3);
+    }
+    55% {
+      transform: translateY(-10px) scale(1.8);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
+#malbit-home .bp-test .bp-gloss {
+  font-family: inherit;
+  color: white;
+}
+#malbit-home .bp-idea {
+  padding-bottom: 4px;
+}
+#malbit-home .bp-note .bp-link {
+  margin-left: 6px;
+}
+@media (max-height: 425px) and (orientation: landscape) {
+  #malbit-home .bp-rail {
+    font-size: 12px;
+  }
+  #malbit-home .bp-note {
+    padding: 6px 9px;
+    font-size: 14px;
+  }
+  #malbit-home .bp-note .bp-link {
+    min-height: 23px;
+  }
+  #malbit-home .bp-note p {
+    font-size: 14px;
+    margin-top: 3px;
+  }
+  #malbit-home .bp-row {
+    font-size: 16px;
+  }
+  #malbit-home .wv-plans .bp-word {
+    font-size: 16px;
+  }
+}
