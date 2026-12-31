@@ -301,8 +301,8 @@ export class VoyageHome {
     if (!learned) {
       const list = entriesFor(char);
       if (list.length)
-        return list.slice(0, 8).map((e) => {
-          const sense = meaningsFor(char).find((s) => s.root === e.root) ?? meaningsFor(char).find((s) => s.rank === e.grade - 1);
+        return (this.deps.pilot() ? list : list.slice(0, 8)).map((e) => {
+          const sense = meaningsFor(char).find((s) => s.root === e.root) ?? (this.deps.pilot() ? undefined : meaningsFor(char).find((s) => s.rank === e.grade - 1));
           return { id: char + e.root, gloss: e.hun, color: colors[e.grade - 1], theme: themeFor(e.hun), rank: e.grade - 1, root: e.root, sense, ride: rideOr(e.hun, char), spoken: (sense ? spokenGloss(sense) : e.hun) + ' ' + char };
         });
     }
@@ -351,7 +351,7 @@ export class VoyageHome {
     if (this.dockyard.active) return;
     if (this.workshop.active) {this.workshop.refresh();return;}
     this.now = now;
-    const stamp = now.learned ? [...now.learned.stars].map((s) => s.id).join() + '/' + now.learned.rows.size : 'all' + dictionaryEntries().length;
+    const stamp = now.learned ? [...now.learned.stars].map((s) => s.id).join() + '/' + now.learned.rows.size : (this.deps.pilot() ? 'master' : 'all') + dictionaryEntries().length;
     if (stamp !== this.stamp) {
       this.stamp = stamp;
       this.build(now);
@@ -411,7 +411,7 @@ export class VoyageHome {
       const awake = this.sea.ports().filter((p) => p.meanings.length).length;
       this.caption.replaceChildren();
       make(this.caption, 'b', 'voy-title', '나의 우주');
-      make(this.caption, 'span', '', `내가 깨운 글자별 ${awake}개`);
+      make(this.caption, 'span', '', this.deps.pilot() ? `마스터 · 전체 글자별 ${awake}개` : `내가 깨운 글자별 ${awake}개`);
       this.caption.hidden = false;
     }
     let scene;
@@ -592,6 +592,7 @@ export class VoyageHome {
     if (list.length > 1) {
       make(side, 'small', '', `빙글빙글 도는 별 · 뜻 ${list.length}개`);
       const dots = make(card, 'div', 'voy-dots');
+      if (list.length > 8) dots.classList.add('voy-many');
       list.forEach((m, k) => {
         const b = btn(dots, 'voy-dot', m.gloss + ' 뜻 보기', () => {
           if (m.sense && m.sense !== this.now?.focus) this.deps.visit(m.sense);
@@ -602,6 +603,9 @@ export class VoyageHome {
           }
         }, m.gloss);
         b.setAttribute('aria-pressed', String(k === i));
+        if (k === i && list.length > 8) {
+          dots.scrollLeft = b.offsetLeft - dots.offsetLeft - (dots.clientWidth - b.offsetWidth) / 2;
+        }
         b.style.setProperty('--spot', m.color);
       });
     } else make(side, 'small', '', '이 별의 뜻');

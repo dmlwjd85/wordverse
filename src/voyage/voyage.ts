@@ -1355,7 +1355,7 @@ export class Voyage {
     const lit = s === this.here ? 1 : s.seen ? 0.62 : 0.95;
     // 먼 별은 빛기둥을 세워 어디에 동네가 있는지 알려 준다.
     if (s.far > 70 && this.mode !== 'ride') {
-      const tall = 26 + s.meanings.length * 7, on = clamp((s.far - 70) / 50, 0, 1) * (0.32 + 0.3 * (1 - this.lush));
+      const tall = 26 + Math.min(8, s.meanings.length) * 7, on = clamp((s.far - 70) / 50, 0, 1) * (0.32 + 0.3 * (1 - this.lush));
       glow.add(...plus(p, [0, 1, 0], tall * 0.3), 0, 3.4, tall, 0, 1, color[0], color[1], color[2], on);
     }
     glow.add(...plus(p, e.forward, 1.5), 0, worldSize * 2.1, worldSize * 2.1, 0, 1, color[0], color[1], color[2], lit * (0.86 + 0.14 * Math.sin(t * 1.4 + s.seed * 30)) * fade);
@@ -1364,7 +1364,7 @@ export class Voyage {
       solid.add(...p, s.turn, d * (1 + q), d * (1 - q), frame('land'), 3, 1, 1, 1, fade, s.meanings.length, s.row);
       // 뜻마다 작은 집이나 나무가 서 있어 별과 함께 돌다가 뒤로 넘어간다.
       s.meanings.slice(0, 8).forEach((m, i) => {
-        const lon = (i / s.meanings.length) * tau - s.turn, lat = 0.96;
+        const lon = (i / Math.min(8, s.meanings.length)) * tau - s.turn, lat = 0.96;
         const y0 = Math.sin(lat), x0 = Math.sin(lon) * Math.cos(lat), z = Math.cos(lon) * Math.cos(lat);
         const x = Math.cos(0.2) * x0 + Math.sin(0.2) * y0, y = -Math.sin(0.2) * x0 + Math.cos(0.2) * y0;
         const name = m.ride.art in frames && this.library.has(m.ride.art) ? m.ride.art : worldFor(m.gloss, m.id).prop, box = frames[name];

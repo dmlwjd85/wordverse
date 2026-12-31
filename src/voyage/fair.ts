@@ -5,7 +5,8 @@ import { playSound } from './sounds';
 import { namePlan, saved, progress } from './drawings';
 import { plans, assembled, type Plan } from './plans';
 import { parts, techWords, clamp, fairSteps, phaseFor, litAt, rideAt, rideTime, wheelReady } from './power';
-import { ParkPicture } from './fairArt';
+import { ParkPicture, drawReservoir } from './fairArt';
+import { emptyLake, routeWater, waterActions, waterFrame, waterTime, type WaterMove, type Outlet } from './reservoir';
 import { pixelModel } from './pixelModel';
 import type { Voyage } from './voyage';
 import './fair.css';
@@ -18,6 +19,8 @@ const say = (p: HTMLElement, s: string) => {
 };
 const phases = ['수문', '발전', '송전', '점등', '회전'];
 const clues: Record<string, string> = {
+  관개: '논이나 밭에 물을 대는 일',
+  만수: '정해진 높이까지 물이 가득 찬 상태',
   발전: '다른 형태의 에너지를 전기 에너지로 바꾸는 일',
   수차: '물의 힘으로 돌아가는 바퀴',
   점등: '등에 불을 켜는 일',
@@ -38,11 +41,11 @@ export function parkButton(p: HTMLElement, go: () => void) {
   const icon = make(b, 'span', 'fair-icon');
   pixelModel(icon, 'park', 55);
   const text = make(b, 'span', 'fair-launch-text');
-  make(text, 'strong', '', '수력 발전 댐  →  관람차');
+  make(text, 'strong', '', '저수지 → 수력 발전 댐 → 관람차');
   make(text, 'small', '', ready ? '유원지 연결 · 탑승 가능' : '유원지 · 전기는 어디에서 올까?');
   make(b, 'b', '', '›');
 }
-type Mode = 'home' | 'flow' | 'dock' | 'ride' | 'stop' | 'charge' | 'driving' | 'brake' | 'parked';
+type Mode = 'lake' | 'home' | 'flow' | 'dock' | 'ride' | 'stop' | 'charge' | 'driving' | 'brake' | 'parked';
 export class Fair {
   private canvas: HTMLCanvasElement;
   private art: ParkPicture;
@@ -68,6 +71,9 @@ export class Fair {
   private ready: boolean;
   private master: boolean;
   private count: number;
+  private basin = emptyLake();
+  private pour?: WaterMove;
+  private flowing = false;
   private vehicle: boolean;
   private open: (p: Plan) => void;
 
@@ -81,6 +87,7 @@ export class Fair {
     back: () => void,
     close: () => void,
     car = false,
+    lake = false,
   ) {
     this.open = open;
     this.master = master;
@@ -112,7 +119,7 @@ export class Fair {
     this.text = make(this.panel, 'div', 'fair-caption');
     this.text.setAttribute('aria-live', 'polite');
     this.action = make(this.panel, 'div', 'fair-actions');
-    this.enter(car && this.vehicle ? 'charge' : 'home');
+    this.enter(lake ? 'lake' : car && this.vehicle ? 'charge' : 'home');
     this.frame(activityNow());
   }
   private enter(m: Mode) {
@@ -122,7 +129,9 @@ export class Fair {
     this.paused = false;
     this.elapsed = 0;
     this.last = activityNow();
-    if (m === 'home') {
+    this.flowing = false;
+    this.pour = undefined;
+    if (m === 'lake' || m === 'home') {
       this.power = 0;
       this.ride = -1;
       this.car = -1;
@@ -146,6 +155,18 @@ export class Fair {
     this.controls();
     this.display();
   }
+  private sendWater(action: Outlet) {
+    if (this.flowing || this.mode !== 'lake') return;
+    const change = (this.pour = routeWater(this.basin, action));
+    this.basin = change.to;
+    this.elapsed = 0;
+    this.last = activityNow();
+    this.phase = '';
+    this.flowing = change.moving;
+    if (this.flowing) playSound('splash');
+    this.controls();
+    this.display();
+  }
   private controls() {
     this.action.replaceChildren();
     const button = (s: string, act: () => void, main = false) =>
@@ -165,6 +186,17 @@ export class Fair {
       playSound('splash');
       this.enter('flow');
     };
+    this.action.classList.toggle('lake-controls', m === 'lake');
+    if (m === 'lake') {
+      for (const id of ['rain', 'field', 'plant'] as const) {
+        const b = button(waterActions[id], () => this.sendWater(id), id === 'rain');
+        b.disabled = this.flowing;
+        make(b, 'small', '', id === 'rain' ? '+2칸' : id === 'field' ? '−1칸' : '−2칸');
+      }
+      button('저수지 설계도', () => this.open(plan('reservoir')));
+      button('유원지로', () => this.enter('home'));
+    }
+    if (m === 'home' || m === 'dock') button('저수지로 가기', () => this.enter('lake'));
     if (m === 'home') {
       button(this.ready ? '수문 열기' : '수문 열기 · 시운전', start, true);
       if (this.ready)
@@ -307,6 +339,24 @@ export class Fair {
       path = phases,
       index = [0, 0, 1, 2, 3, 4, 4][i];
     const car = this.car >= 0;
+    if (m === 'lake') {
+      path = ['저수지', '수위', '관개', '방류'];
+      word = this.pour?.term || '저수지';
+      index = word === '만수' ? 1 : path.indexOf(word);
+      line =
+        this.pour?.note ||
+        (this.basin.level ? '논으로 보낼까, 발전소로 보낼까?' : '비를 내려서 둑 뒤에 물을 모아 보자!');
+    }
+    if (m === 'lake' && this.flowing && this.pour) {
+      line =
+        this.pour.action === 'field'
+          ? '수로를 따라 논으로 물이 흘러가고 있어.'
+          : this.pour.action === 'plant'
+            ? '수문이 열렸어. 아래쪽 수차를 봐!'
+            : this.pour.spill
+              ? '눈금이 끝나면 남은 물은 어디로 갈까?'
+              : '둑에 빗물이 모여. 빨간 찌가 어디까지 올라갈까?';
+    }
     if (m === 'home' && !this.ready)
       line = this.master
         ? '마스터 시승은 조립 기록을 바꾸지 않아.'
@@ -323,7 +373,7 @@ export class Fair {
         '창밖으로 내 우주를 찾아봐.',
         '객실이 높아질수록 멀리 보여!',
         this.count
-          ? '내가 깨운 글자 행성 ' + this.count + '개 중 몇 개가 보일까?'
+          ? (this.master ? '전체 글자 행성 ' : '내가 깨운 글자 행성 ') + this.count + '개 중 몇 개가 보일까?'
           : '글자 별을 모으면 여기에 행성이 나타나.',
         '객실 바닥은 수평을 유지하며 내려가.',
         '승차장에 도착했어. 이제 내려도 돼.',
@@ -341,12 +391,13 @@ export class Fair {
         '안전하게 멈췄어.',
       ][index];
     }
-    const current = m + word + index;
+    const current = m + word + index + (this.flowing ? '-moving' : '');
     if (this.phase !== current) {
       if (this.phase && m === 'flow') playSound(['click', 'splash', 'turn', 'plink', 'rise', 'win'][i] || 'bell');
       if (this.phase && m === 'ride' && index === 2) playSound('magic');
       this.phase = current;
-      this.badge.textContent = car ? '전기자동차' : this.ride >= 0 ? '관람차 · 나의 우주' : '야간 유원지';
+      this.badge.textContent =
+        m === 'lake' ? '산골 저수지' : car ? '전기자동차' : this.ride >= 0 ? '관람차 · 나의 우주' : '야간 유원지';
       this.canvas.setAttribute('aria-label', word + ' · ' + line);
       this.ribbon.replaceChildren();
       path.forEach((k, n) => make(this.ribbon, 'span', n === index ? 'active' : n < index ? 'passed' : '', k));
@@ -375,15 +426,18 @@ export class Fair {
       glyph.hidden = true;
       const explanation = make(this.text, 'p', '', line);
     }
-    const mark = car
-      ? m === 'charge'
-        ? '충전량 ' + Math.floor(this.charge * 100) + '%'
-        : '도로 · ' + word
-      : this.ride >= 0
-        ? '높이 ' + Math.round(100 * rideAt(this.ride).altitude) + '%'
-        : m === 'home'
-          ? '수력 발전소'
-          : word;
+    const fill = m === 'lake' ? waterFrame(this.basin, this.pour, this.elapsed) : undefined;
+    const mark = fill
+      ? '수위 ' + Math.round(fill.level * 10) / 10 + ' / 4칸  ·  논 ' + Math.floor(fill.plots) + ' / 3'
+      : car
+        ? m === 'charge'
+          ? '충전량 ' + Math.floor(this.charge * 100) + '%'
+          : '도로 · ' + word
+        : this.ride >= 0
+          ? '높이 ' + Math.round(100 * rideAt(this.ride).altitude) + '%'
+          : m === 'home'
+            ? '수력 발전소'
+            : word;
     if (this.tag.textContent !== mark) this.tag.textContent = mark;
   }
   frame(now: number) {
@@ -392,6 +446,15 @@ export class Fair {
     if (!this.paused) {
       this.elapsed += dt;
       this.clock += dt;
+    }
+    if (this.mode === 'lake' && this.flowing && (this.motion || this.elapsed >= waterTime)) {
+      this.flowing = false;
+      this.elapsed = waterTime;
+      if (this.pour?.action === 'plant') this.enter('flow');
+      else {
+        this.controls();
+        playSound('plink');
+      }
     }
     if (this.mode === 'flow' && !this.motion) {
       this.power = this.elapsed;
@@ -427,6 +490,18 @@ export class Fair {
     const w = this.canvas.clientWidth,
       h = this.canvas.clientHeight;
     if (w < 2 || h < 2) return;
+    if (this.mode === 'lake') {
+      const zoom = Math.min(w / 288, h / 201);
+      const cw = R(w / zoom),
+        ch = R(h / zoom);
+      if (this.canvas.width !== cw || this.canvas.height !== ch) {
+        this.canvas.width = cw;
+        this.canvas.height = ch;
+      }
+      this.display();
+      drawReservoir(this.canvas, this.motion ? 0 : this.clock, waterFrame(this.basin, this.pour, this.elapsed));
+      return;
+    }
     const scale = Math.max(w / 660, h / 362, Math.min(w / 314, h / 265));
     this.art.resize(R(w / scale), R(h / scale));
     this.display();
@@ -440,7 +515,7 @@ export function dailyPaths(pop: HTMLElement, open: (p: Plan) => void) {
   make(list, 'summary', '', '생활 속 원리 · 어디에서 또 쓰일까?  ▾');
   for (const [group, items] of [
     ['전기와 운동', ['night', 'fan', 'ev', 'dam', 'park']],
-    ['물의 힘', ['boat', 'lily', 'water', 'dam', 'lock', 'library']],
+    ['물의 힘', ['boat', 'lily', 'water', 'reservoir', 'dam', 'lock', 'library']],
     ['소리와 음악', ['phone', 'harp', 'chime', 'echo', 'beacon']],
     ['빛과 미술', ['shadow', 'paint', 'camera', 'cinema', 'dome']],
   ] as [string, string[]][]) {
@@ -460,6 +535,7 @@ const questions: Record<string, string> = {
   night: '손전등 스위치를 누르면 왜 불이 켜질까?',
   fan: '같은 전기인데 선풍기는 왜 빛 대신 바람이 나올까?',
   ev: '선풍기 날개 대신 바퀴를 돌릴 수 있을까?',
+  reservoir: '비가 오지 않는 날, 논에 댈 물을 어디서 가져올까?',
   dam: '반대로 회전하는 힘으로 전기를 만들 수 있을까?',
   park: '전동기로 커다란 관람차를 어떻게 천천히 돌릴까?',
   phone: '컵에 대고 말하면 실이 왜 떨릴까?',
@@ -487,6 +563,7 @@ const bridges: Record<string, [string, string, string, string][]> = {
   shadow: [['조명', '색채', 'paint', '빛과 물감으로 보이는 색을 비교해 봐.']],
   paint: [['색채', '사진', 'camera', '색을 칠하지 않고도 풍경을 담을 수 있을까?']],
   camera: [['사진', '영상', 'cinema', '사진을 빠르게 이어 보면?']],
+  reservoir: [['수위', '수력', 'dam', '높은 곳에 모아 둔 물로 수차를 돌릴 수 있을까?']],
   water: [['수력', '발전기', 'dam', '물레방아의 축에 발전기를 연결하면?']],
 };
 export function beyond(p: Plan, parent: HTMLElement, open: (p: Plan) => void) {

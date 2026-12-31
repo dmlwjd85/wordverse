@@ -372,7 +372,7 @@ export class ParkPicture {
     this.objects = objects;
   }
   resize(w: number, h: number) {
-    if (this.bg.width === w && this.bg.height === h) return;
+    if (this.bg.width === w && this.bg.height === h && this.view.width === w && this.view.height === h) return;
     for (const c of [this.view, this.scene, this.bg, this.rideBg, this.world]) {
       c.width = w;
       c.height = h;
@@ -587,6 +587,33 @@ export function demonstrate(c: HTMLCanvasElement, key: string, f: number) {
     for (let i = 0; i < 5; i++) d.box(x + 4 + i * 9, y + 4, 7, 21, i < 5 * v ? mint : blue);
   };
   switch (key.split('/')[0]) {
+    case '저수지':
+    case '수위':
+    case '방류': {
+      const release = key.startsWith('방류');
+      const high = release ? 3.8 - 3.4 * u : 0.25 + 3.6 * u,
+        top = 84 - R(13 * high);
+      for (let j = 0; j < 8; j++) d.tri(20 + j * 10, 12 + R(8 * S(j * 2.2)), 13, 36, j % 2 ? '#469c78' : '#295e62');
+      d.panel(10, 27, 97, 60, '#874e4c');
+      water(d, 11, top, 96, 85 - top, f);
+      d.panel(103, 20, 16, 73, steel);
+      d.panel(98, 18, 26, 6, gold);
+      d.panel(109, 58 - (release ? u * 18 : 0), 7, 25, red);
+      d.panel(33, 20, 9, 66, white);
+      for (let i = 0; i < 5; i++) d.box(33, 83 - 13 * i, 7, 2, red);
+      d.oval(48, top - 3, 6, 3, red);
+      d.box(43, top - 4, 11, 2, sun);
+      if (release) {
+        d.line(118, 82, 188, 93, deep, 8);
+        d.line(118, 82, 118 + 70 * u, 82 + 11 * u, teal, 6);
+        d.line(118, 82, 118 + 70 * u, 82 + 11 * u, ice);
+        for (let i = 0; i < 5; i++)
+          d.box(119 + ((i / 5 + f * 2) % 1) * 64 * u, 85 + ((i / 5 + f * 2) % 1) * 10 * u, 3, 1, white);
+      } else
+        for (let i = 0; i < 13; i++)
+          d.line(14 + 7 * i, 5 + ((i * 11 + f * 80) % 22), 13 + 7 * i, 10 + ((i * 11 + f * 80) % 22), ice);
+      break;
+    }
     case '부력':
       water(d, 0, 48, 196, 57, f);
       d.oval(98, 79 - 31 * u, 45, 11, red);
@@ -689,4 +716,205 @@ export function demonstrate(c: HTMLCanvasElement, key: string, f: number) {
       }
     }
   }
+}
+
+/** Cross-section of the basin. The marked scale and the floating buoy share the same waterline. */
+export function drawReservoir(
+  c: HTMLCanvasElement,
+  t: number,
+  f: ReturnType<typeof import('./reservoir').waterFrame>,
+) {
+  const d = new Dots(c),
+    w = c.width,
+    h = c.height;
+  const x0 = F((w - 288) / 2),
+    y0 = F((h - 191) * 0.57);
+  const { rain, flow, level, plant: power, plots, spill } = f;
+  const pine = (x: number, y: number, k: number) => {
+    d.box(x - 1, y - k, 3, k, '#593a53');
+    for (let i = 0; i < 3; i++) {
+      const Y = y - R(k * (1.1 + i * 0.36)),
+        r = R(k * 0.72 - i);
+      d.tri(x, Y, r, k, '#11455c');
+      d.tri(x - 1, Y, r - 1, k - 2, i === 2 ? '#57b969' : '#1e8561');
+      d.line(x, Y, x - r + 1, Y + k - 3, '#99dd73');
+    }
+  };
+  d.g.save();
+  d.g.translate(x0, y0);
+  const left = -x0,
+    top = -y0;
+  d.box(left, top, w, h, '#95644c');
+  // High valley and distant ridges.
+  for (let i = 0; i < 12; i++)
+    d.box(
+      left,
+      top + F((i * (104 + y0)) / 12),
+      w,
+      Math.ceil((104 + y0) / 12),
+      [
+        '#3260b1',
+        '#3972c1',
+        '#458bd8',
+        '#529ee2',
+        '#62b6ed',
+        '#7ecaf1',
+        '#9bdef5',
+        '#b4f1ec',
+        '#ffefba',
+        '#ffce87',
+        '#ffaa78',
+        '#ed9777',
+      ][i],
+    );
+  const sunX = 231,
+    sunY = 38 + R(top * 0.46);
+  d.oval(sunX, sunY, 16, 16, '#ffcb75');
+  d.oval(sunX, sunY, 13, 13, '#fff4b9');
+  for (let row = 0; row < 3; row++)
+    for (let x = left; x < left + w; x += 2) {
+      const y = F(60 + 18 * row + 14 * S(x * 0.037 + row * 2) + 4 * S(x * 0.11) + 3 * noise(x));
+      d.box(x, y, 2, 133 - y, ['#826cb5', '#40689a', '#247477'][row]);
+      d.box(x, y, 2, 2 + (x % 4 === 0 ? 1 : 0), ['#ffd6b5', '#97c4ca', '#61b782'][row]);
+    }
+  for (let i = 0; i < 6; i++) {
+    const x = left + ((i * 93 + t * 1.7) % (w + 65)) - 32,
+      y = top + (82 - top) * (0.22 + 0.46 * noise(33 + i));
+    d.oval(x, y, 20, 3, '#fff3ce');
+    d.oval(x + 6, y - 3, 9, 5, '#fff3ce');
+    d.oval(x - 4, y - 1, 8, 3, white);
+  }
+  for (let x = left; x < w + left; x += 5) {
+    const y = x < 145 ? 69 + R(6 * S(x * 0.1)) : 116 + R(8 * S(x * 0.057));
+    d.box(x, y, 5, 171 - y, '#186969');
+    if (x < 141 || x > 244) pine(x, y + 3, R(6 + noise(x) * 8));
+  }
+  // Far bank, farm buildings and delivery channel.
+  d.box(left, 127, w, 140 + y0, '#533551');
+  d.box(left, 127, w, 34, '#ba744e');
+  d.box(left, 126, w, 4, '#8cbf50');
+  d.box(left, 130, w, 3, '#40685b');
+  d.box(left, 161, w, 3, '#dd9560');
+  for (let i = 0; i < 90; i++)
+    d.box(
+      left + noise(i + 2) * w,
+      165 + noise(i + 10) * (h - y0 - 168),
+      2 + noise(i + 19) * 6,
+      2,
+      i % 2 ? '#744451' : '#3e324f',
+    );
+  for (const x of [210, 237]) {
+    d.panel(x, 111, 21, 16, '#fcb36a', white);
+    d.box(x + 4, 117, 6, 10, wine);
+    d.panel(x + 13, 115, 5, 5, ice);
+    d.box(x + 14, 116, 2, 4, blue);
+    d.box(x + 15, 101, 4, 9, coal);
+    for (let i = 0; i < 10; i++) d.box(x + 7 - i, 101 + i, 8 + 2 * i, 1, i < 6 ? red : wine);
+    d.box(x - 3, 110, 28, 2, ink);
+  }
+  // Exposed basin. Four equal steps are a model scale, not metres.
+  d.box(left, 75, 145 - left, 51, '#98605d');
+  d.box(left, 92, 145 - left, 34, '#714557');
+  d.box(left, 111, 145 - left, 15, '#523359');
+  d.box(left, 72, 145 - left, 3, '#9fcd49');
+  for (let i = 0; i < 50; i++) d.box(noise(i) * 136, 77 + noise(i + 91) * 46, 3, 1, '#d38c62');
+  const line = 126 - R(12 * level);
+  if (line < 126) {
+    water(d, 14, line, 127, 126 - line, t * 0.39);
+    if (line < 114) {
+      d.box(20, line + 6, 118, 119 - line, '#198cb8');
+      for (let i = 0; i < 18; i++)
+        d.box(
+          23 + ((noise(i) * 104 + t * 2) % 104),
+          line + 6 + noise(i + 20) * (119 - line),
+          3 + noise(i) * 6,
+          1,
+          '#3bd2de',
+        );
+    }
+    d.box(16, line, 124, 1, white);
+  }
+  for (let y = 60; y < 127; y++) {
+    const shore = R(7 + (y - 60) * 0.54 + S(y) * 1.5);
+    d.box(left, y, shore - left, 1, '#94583e');
+    d.box(shore - 4, y, 4, 1, '#e9ab67');
+  }
+  for (let i = 1; i < 5; i++) pine(i * 5, 70 + i * 4, 14 - i);
+  // Gauge with a bright bobber.
+  d.panel(49, 68, 7, 59, white, white);
+  for (let j = 0; j <= 4; j++) {
+    d.box(49, 125 - 12 * j, 6, 2, red);
+    d.box(49, 119 - 12 * j, 3, 1, blue);
+  }
+  d.oval(65, line - 2, 5, 3, red);
+  d.box(61, line - 3, 9, 2, white);
+  d.box(65, line - 10, 1, 7, ink);
+  d.box(66, line - 10, 7, 4, gold);
+  // Sluice, hoist and two outlets.
+  d.panel(136, 67, 16, 68, steel, ice);
+  d.panel(140, 76, 8, 46, deep);
+  d.panel(134, 64, 20, 5, '#e5844b', sun);
+  d.panel(139, 55, 10, 8, blue);
+  d.ring(144, 59, 4, sun);
+  d.line(144, 68, 144, 108 - 11 * (power + flow), ice, 2);
+  d.panel(139, 109 - 11 * (power + flow), 10, 15, '#d95745', gold);
+  d.box(146, 121, 11, 7, ink);
+  for (let j = 0; j < 3; j++) {
+    const x = 166 + 39 * j;
+    d.panel(x, 140, 36, 16, '#845b42', '#d59959');
+    const wet = clamp(plots - j);
+    if (wet > 0) d.box(x, 141, 36 * wet, 14, '#45b6c0');
+    for (let k = 0; k < 6; k++) {
+      const X = x + 4 + (k % 3) * 12,
+        Y = 146 + F(k / 3) * 7;
+      const green = wet > (k % 3) / 3;
+      d.line(X, Y, X - 3, Y - (green ? 5 : 2), green ? '#225b43' : '#cc8d3c', 2);
+      d.line(X, Y, X + 3, Y - (green ? 6 : 2), green ? '#b1f24d' : '#ffcc63');
+      if (green) d.line(X, Y, X, Y - 6, '#66ce40');
+    }
+  }
+  d.box(151, 133, 137 + x0, 5, deep);
+  d.line(151, 122, 163, 133, deep, 5);
+  d.line(149, 124, 174, 166, deep, 7);
+  const pour = (x: number, y: number, X: number, Y: number, r: number, z: number) => {
+    if (z <= 0) return;
+    const thickness = Math.max(1, R(z * r));
+    d.line(x, y, X, Y, '#209edf', thickness);
+    d.line(x, y, X, Y, ice);
+    for (let j = 0; j < 6; j++) {
+      const p = (j / 6 + t * 1.6) % 1;
+      d.box(x + (X - x) * p, y + (Y - y) * p + 1, 2, 2, white);
+    }
+  };
+  pour(152, 123, 163, 133, 4, flow);
+  pour(163, 133, 181 + 39 * F(Math.max(0, plots - 0.01)), 133, 4, flow);
+  if (flow > 0) d.box(181 + 39 * F(Math.max(0, plots - 0.01)), 136, 4, 8, ice);
+  pour(150, 124, 175, 167, 6, power);
+  if (spill > 0) {
+    pour(134, 78, 156, 78, 4, spill);
+    pour(156, 78, 170, 133, 4, spill);
+    pour(170, 133, w + left, 133, 4, spill);
+  }
+  // Turbine house at the foot of the dam.
+  d.panel(181, 159, 41, 22, blue);
+  d.box(178, 157, 47, 4, '#b85063');
+  d.rotor(185, 171, 12, power > 0 ? t * 4 : 0);
+  for (let i = 0; i < 3; i++) d.panel(200 + i * 7, 165, 4, 9, power > 0.12 ? sun : deep);
+  d.box(166, 183, 130 + x0, 5, '#214483');
+  pour(173, 183, 291 + x0, 183, 4, power);
+  if (power > 0.1) d.glow(209, 168, 17, '#ffc858');
+  const cy = R(28 + top * 0.53);
+  for (let i = 0; i < 5; i++) {
+    const x = 43 + i * 16;
+    d.oval(x, cy - 6 * S(i * 0.8), 18, 11, rain ? '#6174a2' : '#e6faff');
+    d.oval(x - 1, cy - 6 * S(i * 0.8) - 4, 15, 7, rain ? '#9bbce0' : white);
+  }
+  if (rain > 0)
+    for (let i = 0; i < 47; i++) {
+      const x = 33 + noise(i + 1) * 87,
+        y = cy + 8 + ((noise(i + 22) + t * 1.38) % 1) * (line - cy - 10);
+      d.line(x, y, x - 1, y + 3 * rain, ice);
+      if (y > line - 6) d.box(x - 2, line - 1, 5, 1, white);
+    }
+  d.g.restore();
 }

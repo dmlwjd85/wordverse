@@ -46,6 +46,7 @@ export function courseAccess(access: Access, log: Log) {
     completed: full ? days.filter((d, i) => log.steps[i] === d.count).length : frontier,
     canEnd: full || (finished && !boundary),
     // Existing accounts can revisit any day. Only an actual full run counts here.
+    skyOpen: access === 'master' || (finished && !boundary),
     generalUnlocked: finished && !boundary, // Full sound dictionary after the basic course.
     teenUnlocked: finished && !boundary,
     get adultUnlocked() {

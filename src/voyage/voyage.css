@@ -571,3 +571,6 @@
 }
 #malbit-home.activity-paused .voy *,
 #malbit-home.still .voy * { animation-play-state: paused; }
+
+#malbit-home .voy-dots.voy-many { position:relative; flex-wrap: nowrap; overflow-x:auto; max-width:100%; padding-bottom:4px; scrollbar-width:thin; }
+#malbit-home .voy-dots.voy-many .voy-dot { flex:none; white-space:nowrap; }

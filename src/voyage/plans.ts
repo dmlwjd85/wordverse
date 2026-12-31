@@ -1,6 +1,6 @@
 // 설계도는 글자 단위가 아니라 수업에서 실제로 만난 뜻까지 일치해야 열린다.
 import { parts } from './power';
-import { kits, electric, fan, type Kit } from './kits';
+import { kits, electric, fan, reservoir, type Kit } from './kits';
 export const depthKey = '수압/물',
   sealKey = '방수/막다',
   railKey = '철로/쇠';
@@ -208,7 +208,7 @@ export const originals = [
     '정오에 시침과 분침이 만나는 모습을 관찰해 봐!',
   ),
 ];
-export const plans: Plan[] = [...originals, ...kits, electric, fan];
+export const plans: Plan[] = [...originals, ...kits, electric, fan, reservoir];
 export const labKeys = [depthKey, sealKey, ...Object.keys(parts)];
 export function readWorkshop(raw: unknown): string[] {
   return Array.isArray(raw)
@@ -266,6 +266,7 @@ export const clues: Record<string, string> = {
 };
 export const secrets = plans.filter((p) => p.kit?.parents.length);
 export function lessonDrawing(key: string, day?: number): Plan | undefined {
+  if (day === reservoir.kit.day && key === reservoir.needs[0]) return reservoir;
   const later = day && kits.find((p) => p.kit.day === day && p.needs[0] === key);
   return later || originals.find((p) => clues[p.id] === key);
 }
@@ -376,6 +377,7 @@ export const paths: [string, string, string, string][] = [
   ['camera', 'domino', 'cinema', '도미노처럼 차례대로 조금씩 다른 사진을 빨리 보여 주면 움직이는 것처럼 보여.'],
   ['garden', 'sock', 'vent', '따뜻한 온실 위에 바람이 빠져나갈 길을 만들고 아래로 찬 공기를 들여보내.'],
   ['plane', 'lampcode', 'runway', '날아오던 비행기에게 어디에 내려야 할지 빛으로 길을 알려 줘.'],
+  ['reservoir', 'boat', 'lock', '저수지에서처럼 수문으로 물높이를 바꾸면 물에 뜬 배도 함께 오르내려. 이 원리로 배를 옮겨 보자.'],
   ['boat', 'dam', 'lock', '배가 뜬 곳의 물높이를 수문으로 바꾸면 배를 통째로 오르내리게 할 수 있어.'],
   ['racer', 'camera', 'rover', '바퀴 달린 차에 카메라를 달면 직접 가지 않고도 먼 행성의 땅을 볼 수 있어.'],
   ['lantern', 'cinema', 'dome', '어두운 방의 둥근 천장에 별 무늬를 비추면 밤하늘을 옮겨 놓을 수 있어.'],

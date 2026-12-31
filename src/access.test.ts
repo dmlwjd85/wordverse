@@ -13,6 +13,17 @@ describe('통합 계정과 비춤 탐험 권한', () => {
       expect(accountAccess(true, joined)).toBe('master');
     }
   });
+  it('마스터만 수집 전 글자 행성을 보되 수집과 과정 수료는 그대로 둔다', () => {
+    const log = readLog(null);
+    const snapshot = JSON.stringify(log);
+    const master = courseAccess('master', log);
+    expect(master).toMatchObject({ skyOpen:true, completed:0, finished:false, generalUnlocked:false, teenUnlocked:false, adultUnlocked:false });
+    for (const role of ['existing','sequential','free'] as const) expect(courseAccess(role,log).skyOpen).toBe(false);
+    expect(JSON.stringify(log)).toBe(snapshot);
+    log.steps = days.map(d=>d.count);
+    expect(courseAccess('sequential',log).skyOpen).toBe(true);
+    expect(courseAccess('free',log).skyOpen).toBe(false);
+  });
   it('마스터와 기존 계정은 진도 없이도 열두 장과 마지막 편지를 모두 열 수 있다', () => {
     const log = readLog(null);
     log.last = 320;

@@ -811,6 +811,31 @@ function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
       note(83, 16 + b, rose);
       break;
     }
+    case 'reservoir': {
+      const high = R(on ? 22 + 16 * t : 25);
+      poly(steel, 2, 43, 20, 12, 39, 32, 57, 16, 91, 55);
+      poly(ice, 13, 24, 20, 12, 30, 23, 21, 20, 19, 24);
+      for (const x of [8, 17, 43, 75, 82]) {
+        box(x, 29, 2, 17, wood);
+        poly(jade, x - 6, 37, x, 20, x + 7, 37);
+        poly(green, x - 4, 30, x, 20, x + 1, 31);
+      }
+      panel(6, high, 46, 57 - high, blue);
+      box(6, high, 46, 3, ice);
+      for (let j = 0; j < 4; j++) box(10 + ((j * 17) % 31), high + 4 + j * 3, 7, 1, sky);
+      panel(48, 20, 13, 42, steel);
+      panel(45, 17, 18, 5, w);
+      panel(51, 32, 7, 23, metal);
+      for (let i = 0; i < 5; i++) box(43, 25 + i * 6, 5, 2, w);
+      panel(52, 34 - R(8 * t), 5, 16, gold);
+      poly(jade, 60, 55, 91, 55, 93, 65, 52, 65);
+      poly(lime, 62, 55, 89, 55, 92, 60, 56, 60);
+      if (on) {
+        line(55, 48, 73, 58, sky, 4);
+        line(55, 47, 73, 57, w, 1);
+      }
+      break;
+    }
     case 'dam':
     case 'lock': {
       water();

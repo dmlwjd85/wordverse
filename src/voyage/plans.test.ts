@@ -124,8 +124,8 @@ it('동시에 주운 도면은 중복 없이 합치고 수집, 실험, 잔액은
 });
 
 it('40가지 새 조립품은 학습표의 실제 뜻과 일치하며 단계별 열 가지다', () => {
-  const made = plans.filter((p) => !!p.kit?.day && !['ev', 'fan'].includes(p.id));
-  expect(plans.length).toBe(70);
+  const made = plans.filter((p) => !!p.kit?.day && !['ev', 'fan', 'reservoir'].includes(p.id));
+  expect(plans.length).toBe(71);
   expect(new Set(plans.map((p) => p.id)).size).toBe(plans.length);
   expect(new Set(plans.map((p) => p.title)).size).toBe(plans.length);
   expect(new Set(made.map((p) => p.kit!.day)).size).toBe(40);
@@ -213,5 +213,5 @@ it('조합의 순서와 무관하게 도면이 하나로 정해지고, 조립 �
     expect(bag).toHaveLength(2);
     if (output.kit!.day) expect(canMake(output, all, [...labKeys, 'found:' + id], output.kit!.day - 1)).toBe(false);
   }
-  expect(pairs.size).toBe(33);
+  expect(pairs.size).toBe(34);
 });

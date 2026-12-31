@@ -483,7 +483,7 @@ export class Screen {
   }
   /** 별마다 한 줄, 뜻마다 한 칸의 빛깔(0..1). */
   colors(rows: number[][][]) {
-    const gl = this.gl, width = 8, data = new Uint8Array(Math.max(1, rows.length) * width * 4);
+    const gl = this.gl, width = Math.max(8, ...rows.map((r) => r.length)), data = new Uint8Array(Math.max(1, rows.length) * width * 4);
     rows.forEach((row, y) => row.slice(0, width).forEach((c, x) =>
       data.set([...c.map((v) => Math.round(v * 255)), 255], (y * width + x) * 4)));
     this.meanings ??= gl.createTexture();

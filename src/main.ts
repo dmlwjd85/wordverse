@@ -21,7 +21,7 @@ import { confirmAnswer, shuffled, recall, markRetry } from './answers';
 import { adultStatus } from './adultProgress';
 import { entriesFor, renderMeanings } from './allMeanings';
 import { connectionsFor, dictionary, lookup } from './dictionary';
-import { startFeed, subscribeFeed } from './malbitFeed';
+import { startFeed, subscribeFeed, dictionaryEntries } from './malbitFeed';
 import { followWord, keyOf, specialKeys } from './connections';
 import { guestNeedsLogin, type Access } from './access';
 import { setupFamily } from './family';
@@ -77,7 +77,7 @@ const field = q<HTMLInputElement>('.input'),
   pop = q('.floater');
 const sky = new Sky(q<HTMLCanvasElement>('.space'), (ch, route) => {
   if (route) return visit(route.to, route.word);
-  if (progress.general) return allMeanings(ch);
+  if (progress.skyOpen) return allMeanings(ch);
   const star = available(ch)[0];
   if (star) visit(star);
 });
@@ -104,16 +104,16 @@ const discovered = new Set(state.found);
 // the first-day route, are the source of truth for the growing map.
 let earned = earnedFrom(book.week);
 function available(ch: string) {
-  return meaningsFor(ch).filter((s) => progress.general || earned.stars.has(s));
+  return meaningsFor(ch).filter((s) => progress.skyOpen || earned.stars.has(s));
 }
 function usable(row: Word) {
-  return progress.general || earned.rows.has(row);
+  return progress.skyOpen || earned.rows.has(row);
 }
 function exampleFor(star: Sense) {
   return star.links.find(usable)?.[3] ?? '';
 }
 function alignFocus() {
-  if (progress.general || earned.stars.has(focus)) return;
+  if (progress.skyOpen || earned.stars.has(focus)) return;
   focus = [...earned.stars].at(-1) ?? first;
   trail.length = 0;
   lastWord = undefined;
@@ -142,7 +142,7 @@ function follow(row: Word) {
     refreshDictionary ? () => {} : collect,
     treasures,
     progress.canOpen,
-    progress.general ? undefined : earned.rows,
+    progress.skyOpen ? undefined : earned.rows,
   );
 }
 function save() {
@@ -209,7 +209,7 @@ function switchBook(next: Journal, access: Access, preview = false) {
   lastWord = undefined;
   mapPlace = undefined;
   q('.live').textContent = '';
-  setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
+  setLine(progress.skyOpen ? (focus === first ? examples[0] : exampleFor(focus)) : '');
   if (root.classList.contains('guest-locked')) {
     document.querySelector<HTMLDialogElement>('dialog.school-panel[open]')?.close();
     show('arrival');
@@ -399,7 +399,7 @@ function choices(rows: Word[], title: string, sense?: Sense) {
   refresh();
 }
 function allMeanings(sound: string, root?: string) {
-  if (!progress.general) return;
+  if (!progress.skyOpen) return;
   const card = sheet(sound + '의 모든 뜻');
   openSound = sound;
   stopMeanings = renderMeanings(
@@ -418,7 +418,7 @@ function allMeanings(sound: string, root?: string) {
 }
 const revealSky: Reveal = (anchor, ch, root, item) => {
   const words = constellationWords(root, item, earned.learned);
-  if (progress.general && words.length < 6) {
+  if (progress.skyOpen && words.length < 6) {
     for (const t of connectionsFor(ch, root, progress.adult)) {
       if (!words.some((w) => w.word === t.word)) words.push(t);
       if (words.length === 6) break;
@@ -428,7 +428,7 @@ const revealSky: Reveal = (anchor, ch, root, item) => {
   if (!trial && progress.recordable && rememberRoot(book.week, root)) save();
 };
 function meanings(s: Sense) {
-  if (progress.general) return allMeanings(s.char, s.root);
+  if (progress.skyOpen) return allMeanings(s.char, s.root);
   const card = sheet(s.char + '의 여러 뜻');
   card.classList.add('learned-list');
   make(card, 'div', 'lead', '비춤 어휘 · 뜻 고르기');
@@ -484,7 +484,7 @@ function meanings(s: Sense) {
   refresh();
 }
 function visit(s: Sense, w?: Word, text?: string, push = true) {
-  if (!progress.general && !earned.stars.has(s)) return;
+  if (!progress.skyOpen && !earned.stars.has(s)) return;
   if (s.id === '수나무' && !state.rare && !earned.stars.has(s)) {
     reveal();
     return;
@@ -594,7 +594,7 @@ function loadVoyage() {
     });
 }
 function openStar(star: Sense) {
-  const published = progress.general ? entriesFor(star.char) : [];
+  const published = progress.skyOpen ? entriesFor(star.char) : [];
   if (available(star.char).length > 1 || published.length || !star.links.some(usable)) meanings(star);
   else choices(star.links.filter(usable), star.displayGloss + ' ' + senseRef(star), star);
 }
@@ -606,7 +606,7 @@ function sail() {
   landscape(world, undefined);
   sky.backdrop = true;
   world.classList.add('sailing');
-  voyage.update({ focus, word: lastWord, learned: progress.general ? undefined : earned });
+  voyage.update({ focus, word: lastWord, learned: progress.skyOpen ? undefined : earned });
   return true;
 }
 root.addEventListener('motion-change', () => {
@@ -617,7 +617,7 @@ function draw() {
   layer.replaceChildren();
   alignFocus();
   const count = earned.stars.size;
-  const empty = !progress.general && !count;
+  const empty = !progress.skyOpen && !count;
   sky.backdrop = empty;
   q('footer').hidden = empty;
   q('.overview').hidden = empty;
@@ -671,12 +671,12 @@ function draw() {
   const { routes: list, next } = sky.arrange(
     focus,
     lastWord,
-    progress.general ? undefined : earned,
+    progress.skyOpen ? undefined : earned,
   );
   if (!sky.overview) {
     const center = sky.focus;
     const possible = available(focus.char);
-    const published = progress.general ? entriesFor(focus.char) : [];
+    const published = progress.skyOpen ? entriesFor(focus.char) : [];
     const main = marker(
       center,
       focus.char,
@@ -702,7 +702,7 @@ function draw() {
       }
     }
     if (possible.length > 1 || published.length) {
-      const bar = btn(layer, 'star dots', progress.general ? '모든 뜻 보기' : '배운 뜻 보기', () =>
+      const bar = btn(layer, 'star dots', progress.skyOpen ? '모든 뜻 보기' : '배운 뜻 보기', () =>
         meanings(focus),
       );
       position(bar, center.x, center.y + center.r + 24);
@@ -761,7 +761,7 @@ function draw() {
         rowRanks(n.word),
       );
     }
-    if (progress.general) {
+    if (progress.skyOpen) {
       const rare = marker(
         sky.mystery,
         state.rare ? '수' : '?',
@@ -792,17 +792,18 @@ function updateNote() {
       'sparkles',
     );
 }
-type Shelf = 'samples' | 'stars' | 'dictionary';
+type Shelf = 'samples' | 'stars' | 'dictionary' | 'sounds';
 let shelf: Shelf = 'samples';
 let refreshDictionary: (() => void) | undefined;
 function collection(tab: Shelf = 'samples', query = '수상') {
+  if (tab === 'sounds' && !progress.master) tab = 'samples';
   shelf = tab;
   refreshDictionary = undefined;
   panel.scrollTop = 0;
   panel.replaceChildren();
   const bar = make(panel, 'div', 'choices atlas-tabs');
   for (const [label, mode] of [
-    [progress.general ? '열 가지 수' : '배운 수', 'samples'],
+    [progress.skyOpen ? '열 가지 수' : '배운 수', 'samples'],
     ['발견한 별', 'stars'],
     ['비춤 사전', 'dictionary'],
   ] as const) {
@@ -810,12 +811,52 @@ function collection(tab: Shelf = 'samples', query = '수상') {
     b.setAttribute('aria-pressed', String(mode === tab));
   }
   btn(bar, 'chip', '비춤 사전에서 교과 어휘 열기', () => openSchool('', true), '교과 어휘');
+  if (progress.master) {
+    const all = btn(bar, 'chip', '전체 글자', () => collection('sounds'), '전체 글자');
+    all.setAttribute('aria-pressed', String(tab === 'sounds'));
+  }
+  if (tab === 'sounds') {
+    const counts = new Map<string, number>();
+    for (const [key] of dictionaryEntries()) counts.set(key[0], (counts.get(key[0]) ?? 0) + 1);
+    const letters = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'ko'));
+    const box = make(panel, 'section', 'dictionary sound-atlas');
+    const top = make(box, 'div', 'dict-search');
+    const field = make(top, 'input') as HTMLInputElement;
+    field.type = 'search';
+    field.placeholder = '글자나 초성으로 찾기';
+    field.setAttribute('aria-label', '전체 글자 검색');
+    field.autocomplete = 'off';
+    field.onkeydown = (e) => e.stopPropagation();
+    const summary = make(box, 'div', 'dict-summary');
+    summary.setAttribute('role', 'status');
+    const grid = make(box, 'div', 'dict-grid');
+    const paint = () => {
+      const query = field.value.trim();
+      grid.replaceChildren();
+      let count = 0;
+      for (const ch of letters) {
+        const initial = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((ch.charCodeAt(0) - 44032) / 588)];
+        if (query && !query.includes(ch) && query !== initial) continue;
+        const senses = counts.get(ch)!;
+        const tile = btn(grid, 'dict-chip', ch + ' 뜻 ' + senses + '개', () => allMeanings(ch));
+        make(tile, 'strong', '', ch);
+        make(tile, 'small', '', '뜻 ' + senses + '개');
+        count++;
+      }
+      summary.textContent = '마스터 · ' + count + ' / ' + letters.length + '글자 · 모은 별은 그대로예요';
+      if (!count) make(grid, 'p', 'subtext', '한글이나 초성을 입력해 봐.');
+      grid.scrollTop = 0;
+    };
+    field.oninput = paint;
+    paint();
+    return;
+  }
   if (tab === 'dictionary') {
     refreshDictionary = dictionary(
       panel,
       query,
       follow,
-      progress.general,
+      progress.skyOpen,
       progress.adult,
       revealSky,
     );
@@ -837,10 +878,10 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       '수목원',
     ];
     for (const [i, s] of [...waterSenses.entries()].sort(([, a], [, b]) => a.rank - b.rank)) {
-      if (!progress.general && !earned.stars.has(s)) continue;
+      if (!progress.skyOpen && !earned.stars.has(s)) continue;
       const row = s.links.find((w) => w[0] === samples[i] && usable(w)) ?? s.links.find(usable);
       const b = btn(grid, 'tile', (row?.[0] ?? s.char) + ' · ' + s.displayGloss, () =>
-        progress.general && s.id === '수나무' ? reveal() : visit(s, row),
+        progress.skyOpen && s.id === '수나무' ? reveal() : visit(s, row),
       );
       const orb = make(b, 'div', 'ball', '수');
       orb.style.setProperty('--shade', colors[s.rank]);
@@ -923,10 +964,10 @@ function collection(tab: Shelf = 'samples', query = '수상') {
       '✦ 숨은 낱말 ' + hidden.length + ' / ' + specialKeys.size,
     );
     peek.classList.add('treasure');
-    peek.hidden = !progress.general && !hidden.length;
+    peek.hidden = !progress.skyOpen && !hidden.length;
     if (
       state.loop &&
-      (progress.general ||
+      (progress.skyOpen ||
         ['수상/물', '상공/위', '공중/하늘', '수중/물'].every((key) => earned.learned.has(key)))
     )
       lesson(make(panel, 'div', 'lead'), '완성한 별자리 · [수상/물] → [상공] → [공중] → [수중]');
@@ -1181,7 +1222,7 @@ function show(
         save,
         allMeanings,
         follow,
-        explore: (star) => star && (earned.stars.has(star) || progress.general) ? visit(star) : show('home'),
+        explore: (star) => star && (earned.stars.has(star) || progress.skyOpen) ? visit(star) : show('home'),
         tone,
       },
       day,
@@ -1206,7 +1247,7 @@ function decoded() {
     note('배운 글자나 낱말을 써 봐');
     return;
   }
-  if (progress.general && /^[가-힣]$/.test(text) && entriesFor(text).length)
+  if (progress.skyOpen && /^[가-힣]$/.test(text) && entriesFor(text).length)
     return allMeanings(text);
   const options = available(text);
   if (options.length) {
@@ -1215,20 +1256,20 @@ function decoded() {
     return;
   }
   if (
-    progress.general &&
+    progress.skyOpen &&
     lookup(text, true, progress.adult).cards.some((card) => !card.row && !hits.some((h) => h.tree))
   ) {
     show('collection');
     collection('dictionary', text);
     return;
   }
-  const tree = hits.find((h) => h.tree && progress.general);
+  const tree = hits.find((h) => h.tree && progress.skyOpen);
   if (tree) {
     reveal(tree.word);
     return;
   }
   if (
-    progress.general &&
+    progress.skyOpen &&
     /\s/.test(text) &&
     schoolInk &&
     schoolInk.writingHits(text, hits).some((h) => !h.row && !h.tree && !h.ambiguous)
@@ -1247,7 +1288,7 @@ function decoded() {
     choices(rows, '어떤 뜻을 만나 볼까?');
     return;
   }
-  if (!progress.general) {
+  if (!progress.skyOpen) {
     note('아직 모으지 않은 별이에요. 별 도감의 비춤 사전에서 찾아보세요.');
     return;
   }
@@ -1257,13 +1298,13 @@ let schoolInk: typeof import('./schoolInk') | undefined;
 let loadingInk = false;
 function paintInput(hits: ReturnType<typeof analyze>) {
   const text = field.value;
-  spell(ink, text, progress.general && schoolInk ? schoolInk.writingHits(text, hits) : hits);
-  if (progress.general && text && !schoolInk && !loadingInk) {
+  spell(ink, text, progress.skyOpen && schoolInk ? schoolInk.writingHits(text, hits) : hits);
+  if (progress.skyOpen && text && !schoolInk && !loadingInk) {
     loadingInk = true;
     void import('./schoolInk')
       .then((data) => {
         schoolInk = data;
-        if (page === 'home' && progress.general) paintInput(analyze(field.value));
+        if (page === 'home' && progress.skyOpen) paintInput(analyze(field.value));
       })
       .catch(() => {
         loadingInk = false;
@@ -1276,7 +1317,7 @@ function handleInput() {
   sync();
   const { hit, place } = typedScene(
     field.value,
-    hits.filter((h) => progress.general || (h.row && usable(h.row))),
+    hits.filter((h) => progress.skyOpen || (h.row && usable(h.row))),
   );
   const row = hit?.row;
   if (page === 'home' && (row !== lastWord || mapPlace !== place)) {
@@ -1315,7 +1356,7 @@ field.onkeydown = (e) => {
 };
 q('.send').onclick = decoded;
 q('.shuffle').onclick = () => {
-  const pool = progress.general ? examples : [...earned.rows].map((w) => w[3]);
+  const pool = progress.skyOpen ? examples : [...earned.rows].map((w) => w[3]);
   if (!pool.length) return;
   sample = (sample + 1) % pool.length;
   setLine(pool[sample]);
@@ -1374,7 +1415,7 @@ window.addEventListener('bichum:parent-post',()=>{
   if(page==='arrival' || panel.querySelector('.camp') || day>=101)
     deliverFromHome(book.week,day-1);
 });
-setLine(progress.general ? (focus === first ? examples[0] : exampleFor(focus)) : '');
+setLine(progress.skyOpen ? (focus === first ? examples[0] : exampleFor(focus)) : '');
 sky.resize();
 function openRequested(preview = false) {
   if (trial) return show('week', false, 0, false);

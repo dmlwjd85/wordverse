@@ -79,6 +79,7 @@ export function setWeekLog(book: typeof log, mode: Access = 'free', preview = fa
 }
 export const progress = {
   get master(){ return access==='master'; },
+  get skyOpen() { return permissions().skyOpen; },
   get recordable() {
     return !previewing;
   },
@@ -533,7 +534,7 @@ export function mountWeek(
   function albumButton(parent:HTMLElement) {
     return btn(parent,'chip album-open','추억 앨범',()=>keepsake(),'추억 앨범');
   }
-  function finish(index: number, day: Day, drawingKey?: ReturnType<typeof lookForDrawing>) {
+  function finish(index: number, day: Day, drawings: NonNullable<ReturnType<typeof lookForDrawing>>[]) {
     region = days[index === days.length - 1 ? index : (progress.next ?? index)].region;
     const area = scene('camp', index);
     top(area, index, days[index].count);
@@ -551,7 +552,7 @@ export function mountWeek(
       const word = make(memory, 'span', 'souvenir');
       illuminate(word, m);
     }
-    if (drawingKey && !previewing && !actions.trial) showDrawing(recapArea, drawingKey, earned.learned, true);
+    if (!previewing && !actions.trial) for (const drawing of drawings) showDrawing(recapArea, drawing, earned.learned, true);
     // Travel to a star from this lesson. The map and the lake also work
     // when there is no current lesson or the child has not earned a star yet.
     const paths = make(area, 'div', 'travel-choices');
@@ -646,14 +647,21 @@ export function mountWeek(
       return;
     }
     if (!waiting.isConnected) return;
-    const drawingKey = !previewing && !actions.trial ? lookForDrawing(day.id, day.missions) : undefined;
+    // Different words can each reveal a drawing on the same day (e.g. 수로 and 교각).
+    const drawings: NonNullable<ReturnType<typeof lookForDrawing>>[] = [];
+    if (!previewing && !actions.trial) {
+      for (const mission of day.missions) {
+        const drawing = lookForDrawing(day.id, [mission]);
+        if (drawing && !drawings.some(d => d.plan.id === drawing.plan.id)) drawings.push(drawing);
+      }
+    }
     const ordered = orderMissions(day, below ?? log.below);
     const missions = actions.trial ? ordered.slice(0, trialLength) : ordered;
     const step = below !== undefined || complete(index) ? 0 : log.steps[index];
 
     function play(n: number, recalled = false) {
       if (n === missions.length) {
-        finish(index, day, drawingKey);
+        finish(index, day, drawings);
         return;
       }
       const originalMission = missions[n];
@@ -832,7 +840,8 @@ export function mountWeek(
           if (detective) lesson(make(action,'small','detective-link'),detective.solved);
           make(action, 'small', 'sky-invite', '궁금한 글자를 톡! 한자 별자리가 열려.');
           const example = title(action, mission.discovery);
-          if (drawingKey?.key === originalMission.target && !previewing && !actions.trial)
+          const drawingKey = drawings.find(d => d.key === originalMission.target);
+          if (drawingKey && !previewing && !actions.trial)
             showDrawing(action, drawingKey, earnedFrom(log).learned);
           invite(action, day, originalMission, log, previewing || actions.trial ? undefined : actions.save);
           const countScene = (index === 0 && n < 3) || mission.view === 'count';

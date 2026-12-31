@@ -171,6 +171,7 @@ export function buildChallenge(
       kit.action + '  ↻',
     );
     if (['dam', 'park'].includes(p.id)) parkButton(panel, fair);
+    if (p.id === 'reservoir') btn(panel, 'kit-next', '저수지로 가기', fair, '직접 물길 열기 ›');
     if (p.id === 'ev') btn(panel, 'kit-next', '전기자동차 주행', fair, '충전소에서 출발하기 ›');
     if (canPair(p.id)) btn(panel, 'kit-next', '원리 조합실 열기', mix, '다른 발명품과 합쳐 보기  ›');
     btn(panel, 'bp-nav', '도면 다시 보기', back, '도면 다시 보기');

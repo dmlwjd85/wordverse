@@ -127,7 +127,7 @@ export class Workshop {
   refresh() {
     if (this.active && !this.bench && !this.fair && this.scene === 'look' && !this.lab) this.render();
   }
-  private enterFair = (car = false) => {
+  private enterFair = (car = false, lake = false) => {
     const page = this.page,
       bench = this.bench;
     this.fair = new Fair(
@@ -138,6 +138,7 @@ export class Workshop {
       () => this.go(page, bench),
       () => this.close(),
       car === true,
+      lake,
     );
     this.pop.querySelector<HTMLButtonElement>('.fair-actions button')?.focus({ preventScroll: true });
   };
@@ -279,7 +280,7 @@ export class Workshop {
             },
             () => this.go(p),
             () => this.go(undefined, true),
-            () => this.enterFair(p.id === 'ev'),
+            () => this.enterFair(p.id === 'ev', p.id === 'reservoir'),
           );
           this.pop.scrollTop = 0;
           return;
@@ -357,6 +358,8 @@ export class Workshop {
     beyond(p, right, (other) => this.go(other));
     const actions = make(left, 'div', 'bp-actions');
     if (['dam', 'park'].includes(p.id)) parkButton(actions, this.enterFair);
+    if (p.id === 'reservoir' || p.id === 'dam')
+      btn(actions, 'bp-nav', '저수지로 가기', () => this.enterFair(false, true), '저수지로 가기 ›');
     if (p.id === 'ev' && done)
       btn(actions, 'bp-main', '전기자동차 주행', () => this.enterFair(true), '충전소에서 출발하기 ›');
     if (p.kit && (done || canMake(p, learned, got, this.hooks.day()))) {
