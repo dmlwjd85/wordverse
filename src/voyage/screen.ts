@@ -107,10 +107,10 @@ void main(){
   vec3 c=vPaint.rgb;
   if(vMore.y>.5){
     vec2 m=abs(fract(vPaint.xy*.5)*2.-1.);
-    // 멀고 비스듬한 땅은 큰 점으로 뭉쳐 어른거리지 않게 한다.
+    // 멀고 비스듬한 땅은 흙빛 쪽으로 눌러 준다. 무늬는 원본 점 하나에서 고른다.
     vec2 a=dFdx(vPaint.xy)*vec2(256.,128.)*.5,b=dFdy(vPaint.xy)*vec2(256.,128.)*.5;
     float lod=clamp(floor(log2(max(1.,max(length(a),length(b))))+.65),0.,3.);
-    vec3 t=textureLod(uArt,vec3(mix(uTile.xy,uTile.zw,clamp(m,.03,.97)),uTileLayer),lod).rgb;
+    vec3 t=textureLod(uArt,vec3(mix(uTile.xy,uTile.zw,clamp(m,.03,.97)),uTileLayer),0.).rgb;
     float light=floor(vPaint.z*6.+(th-.5)*.9)/6.;
     c=mix(t,uGround,.18+lod*.14)*uTint*(.62+.66*light);
   }
@@ -186,7 +186,16 @@ void main(){
     if(v<=0.)discard;
     o=vec4(vTint.rgb*v*.5,1.);return;
   }
-  vec4 t=texture(uAtlas,vec3(vUv,vLayer));
+  // Virtual Scale2x. Pick a single original texel for each quadrant.
+  // This keeps the 11-page atlas small on phones and keeps outlines sharp.
+  vec2 q=vUv*vec2(textureSize(uAtlas,0).xy);
+  ivec3 p=ivec3(floor(q),vLayer);
+  vec4 t=texelFetch(uAtlas,p,0);
+  if(max(length(dFdx(q)),length(dFdy(q)))<1.){
+    ivec3 dx=ivec3(fract(q.x)<.5?-1:1,0,0),dy=ivec3(0,fract(q.y)<.5?-1:1,0);
+    vec4 a=texelFetch(uAtlas,p+dx,0), b=texelFetch(uAtlas,p+dy,0);
+    if(a==b && a!=texelFetch(uAtlas,p-dx,0) && b!=texelFetch(uAtlas,p-dy,0))t=a;
+  }
   if(t.a<.5||vTint.a<=th)discard;
   vec3 c=vKind>5.5?repaint(t.rgb,vMix)*vTint.rgb:mix(t.rgb*vTint.rgb,vTint.rgb,vMix);
   o=vec4(mix(c,uMist,fogged()),1.);
@@ -328,6 +337,7 @@ export class Screen {
     });
     if (!gl) throw Error('webgl2');
     this.gl = gl;
+    gl.disable(gl.DITHER);
     this.sky = program(gl, BAKE_VS, SKY_FS);
     this.sprite = program(gl, SPRITE_VS, SPRITE_FS);
     this.land = program(gl, BAKE_VS, LAND_FS);
@@ -388,14 +398,14 @@ export class Screen {
     return array;
   }
   private bake() {
-    const gl = this.gl, size = 384;
+    const gl = this.gl, size = 768;
     const cube = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
     for (let i = 0; i < 6; i++)
       gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     for (const [k, v] of [
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+      [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
       [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
       [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
     ]) gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v);
@@ -429,8 +439,8 @@ export class Screen {
     const gl = this.gl;
     this.atlas = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlas);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 4, gl.RGBA8, page.width, page.height, layers);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, page.width, page.height, layers);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -450,7 +460,7 @@ export class Screen {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlas);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, page.width, height, 1, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+
   }
   /** 철길과 땅의 세모들. 꼭짓점마다 위치 3, 빛깔(또는 무늬 자리와 밝기) 4, 흩어짐, 종류. */
   lay(data?: Float32Array) {

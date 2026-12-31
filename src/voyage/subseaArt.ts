@@ -1,12 +1,12 @@
 // All positions are in the same side-view world. The couplers, crane, particles,
 // wheels and the ocean outside the windows move independently of the camera.
 import { frames } from './atlas';
+import { pixels } from './pixels';
 import { picture, repaint } from './garage';
 import type { Voyage } from './voyage';
 
 export type Scene = 'plan' | 'flight' | 'port' | 'load' | 'cargo' | 'dock' | 'build' | 'ready' | 'ride' | 'end';
 const { sin, cos, round, floor, PI } = Math;
-const tau = PI * 2;
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
 const ease = (v: number) => {
   const t = clamp(v);
@@ -42,18 +42,19 @@ export class DockArt {
   prepare(ship: Voyage['ship']) {
     this.custom = undefined;
     this.craft = ship.front;
-    const [sx, sy, sw, sh, key] = frames[ship.front];
+    const [, , sw, sh, key] = frames[ship.front];
     for (const layer of new Set([key, 0, 1, 2, 5])) {
       void picture(layer)
         .then((img) => {
           this.pages.set(layer, img);
           if (this.craft !== ship.front || key !== layer || !ship.hue) return;
           const buffer = document.createElement('canvas');
-          buffer.width = sw;
-          buffer.height = sh;
+          buffer.width = sw * 2;
+          buffer.height = sh * 2;
           const ctx = buffer.getContext('2d')!;
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-          const px = ctx.getImageData(0, 0, sw, sh);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(pixels(img, frames[ship.front]), 0, 0);
+          const px = ctx.getImageData(0, 0, sw * 2, sh * 2);
           repaint(px.data, ship.hue);
           ctx.putImageData(px, 0, 0);
           this.custom = buffer;
@@ -66,22 +67,42 @@ export class DockArt {
   private rect(x: number, y: number, w: number, h: number, color: string | CanvasGradient) {
     const c = this.c;
     c.fillStyle = color;
-    c.fillRect(round(x), round(y), round(w), round(h));
+    c.fillRect(round(x * 2) / 2, round(y * 2) / 2, round(w * 2) / 2, round(h * 2) / 2);
   }
   private polygon(color: string, ...pts: number[]) {
     const c = this.c;
-    c.beginPath();
-    for (let i = 0; i < pts.length; i += 2) c.lineTo(round(pts[i]), round(pts[i + 1]));
-    c.closePath();
+    // Even-odd scan conversion at the new half-unit pitch. Select an entire
+    // pixel row at a time, including the diagonals, without blended edges.
+    const ys = pts.filter((_, i) => i % 2);
+    const end = Math.ceil(Math.max(...ys) * 2);
     c.fillStyle = color;
-    c.fill();
+    const xs: number[] = [];
+    for (let py = floor(Math.min(...ys) * 2); py < end; py++) {
+      const y = (py + 0.5) / 2;
+      xs.length = 0;
+      for (let i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) {
+        const a = pts[i + 1],
+          b = pts[j + 1];
+        if (a > y === b > y) continue;
+        xs.push(round((pts[i] + ((y - a) * (pts[j] - pts[i])) / (b - a)) * 2));
+      }
+      if (xs.length === 2 && xs[0] > xs[1]) xs.reverse();
+      else if (xs.length > 2) xs.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < xs.length; i += 2) c.fillRect(xs[i] / 2, py / 2, (xs[i + 1] - xs[i]) / 2, 0.5);
+    }
   }
   private oval(x: number, y: number, w: number, h: number, color: string) {
     const c = this.c;
-    c.beginPath();
-    c.ellipse(round(x), round(y), w, h, 0, 0, tau);
+    if (h <= 0 || w <= 0) return;
     c.fillStyle = color;
-    c.fill();
+    const left = round(x * 2),
+      top = round(y * 2);
+    const hh = Math.max(1, round(2 * h));
+    for (let i = 0; i < hh; i++) {
+      const half = Math.max(1, round(2 * w * Math.sqrt(1 - ((i + 0.5) / hh) ** 2)));
+      c.fillRect((left - half) / 2, (top + i) / 2, half, 0.5);
+      c.fillRect((left - half) / 2, (top - i - 1) / 2, half, 0.5);
+    }
   }
   private light(x: number, y: number, r: number, color: string) {
     const g = this.c.createRadialGradient(x, y, 0, x, y, r);
@@ -97,7 +118,7 @@ export class DockArt {
   private sprite(name: string, x: number, y: number, size: number, flip = false, angle = 0) {
     const f = frames[name];
     if (!f) return;
-    const [sx, sy, sw, sh, k] = f,
+    const [, , sw, sh, k] = f,
       img = this.pages.get(k);
     if (!img) return;
     const c = this.c,
@@ -109,7 +130,7 @@ export class DockArt {
     if (angle) c.rotate(angle);
     if (flip) c.scale(-1, 1);
     if (this.custom && name === this.craft) c.drawImage(this.custom, -round(w / 2), -round(h / 2), w, h);
-    else c.drawImage(img, sx, sy, sw, sh, -round(w / 2), -round(h / 2), w, h);
+    else c.drawImage(pixels(img, f), -round(w / 2), -round(h / 2), w, h);
     c.restore();
   }
   private band(x: number, y: number, w: number, h: number, base: string, hi: string, lo: string) {
@@ -810,9 +831,9 @@ export class DockArt {
     const unit = Math.min(w / 342, h / 292, 2.6);
     const width = Math.ceil(w / unit),
       height = Math.ceil(h / unit);
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+    if (canvas.width !== width * 2 || canvas.height !== height * 2) {
+      canvas.width = width * 2;
+      canvas.height = height * 2;
     }
     this.w = width;
     this.h = height;
@@ -820,7 +841,7 @@ export class DockArt {
     this.oy = floor(height * 0.53);
     this.t = quiet ? 1 : performance.now() / 1000;
     c.imageSmoothingEnabled = false;
-    c.setTransform(1, 0, 0, 1, this.ox, this.oy);
+    c.setTransform(2, 0, 0, 2, this.ox * 2, this.oy * 2);
     if (scene === 'port' || scene === 'load' || scene === 'cargo') this.harbor(scene, time, i);
     else if (scene === 'ride' && cabin) this.windshield(distance, horn, quiet);
     else this.works(scene, time, stage, distance, horn, quiet);

@@ -1,0 +1,332 @@
+/* One moving aperture in screen coordinates, independent of camera or zoom. */
+#malbit-home .voy .voy-eclipse {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--hot, 50% 50%),
+    transparent 0 var(--r, 50px),
+    #85ecff36 calc(var(--r) * 1.15),
+    #4332936b calc(var(--r) * 1.38),
+    #0a0b32bd calc(var(--r) * 2.15),
+    #060820db 100%
+  );
+  transition: opacity 0.62s ease-out;
+}
+#malbit-home .voy.voy-focused .voy-eclipse {
+  opacity: 1;
+  visibility: visible;
+}
+#malbit-home .voy .voy-labels :is(.voy-star b, .voy-star span, .voy-tag) {
+  transition: opacity 0.45s;
+}
+#malbit-home .voy.voy-focused .voy-labels :is(.voy-star:not(.here) b, .voy-star:not(.here) span, .voy-tag) {
+  opacity: 0.12;
+}
+#malbit-home .voy.hauling.voy-focused .voy-labels {
+  visibility: visible;
+}
+#malbit-home .voy.hauling.voy-focused .voy-labels :not(.here):is(.voy-star, .voy-tag) {
+  visibility: hidden;
+}
+#malbit-home .subsea.ss-arrived .ss-hint {
+  opacity: 0;
+}
+#malbit-home .subsea[data-scene='port'] .ss-art {
+  animation: voy-space-in 0.5s steps(12);
+}
+@keyframes voy-space-in {
+  from {
+    opacity: 0;
+  }
+}
+#malbit-home .voy dialog.voy-gate {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  cursor: wait;
+  touch-action: none;
+  outline: 0;
+}
+#malbit-home .voy .voy-gate::backdrop {
+  background: none;
+}
+#malbit-home .voy-gate canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+#app:has(.voy-gate[open]) {
+  zoom: 1 !important;
+}
+
+/* Pixel keycaps have discrete highlight and shadow bands, plus travel on touch. */
+#malbit-home
+  .voy.voy
+  :is(
+    .voy-hud button,
+    .voy-pad button,
+    .voy-game-pick,
+    .voy-button,
+    button.voy-dot,
+    button.voy-word,
+    button.vg-card,
+    button.vg-pet,
+    .subsea button,
+    .voy-game-quit,
+    .voy-level
+  ) {
+  --rim: #767edf;
+  --base: #31357d;
+  --foot: #090c31;
+  --lip: #c9dfff6b;
+  box-shadow:
+    inset 0 3px var(--lip),
+    inset 2px 0 #ffffff2e,
+    inset -2px -3px #110d492e,
+    0 -2px var(--rim),
+    -2px 0 var(--rim),
+    2px 0 var(--base),
+    0 4px var(--base),
+    -2px 4px var(--foot),
+    2px 4px var(--foot),
+    0 6px var(--foot);
+  transition:
+    translate 0.07s steps(2),
+    filter 0.12s;
+}
+#malbit-home .voy.voy :is(.voy-button.main, button.ss-go, .voy-level[aria-pressed='true'], .voy-pad button.on) {
+  --rim: #fff2a3;
+  --base: #c47734;
+  --lip: #fff9c6;
+}
+#malbit-home
+  .voy.voy
+  :is(.vg-card.mine, .voy-hud button.built, .voy-dot[aria-pressed='true'], button.vg-pet[aria-pressed='true']) {
+  --rim: #88ffdf;
+  --base: #247c8a;
+  --lip: #9dfff871;
+}
+#malbit-home .voy.voy button:is(.locked, :disabled) {
+  --lip: #aabaf731;
+  --rim: #575c97;
+  --base: #202052;
+}
+#malbit-home .voy.voy button:focus-visible {
+  outline: 3px solid #fff6a4;
+  outline-offset: 5px;
+}
+#malbit-home
+  .voy.voy
+  :is(
+    .voy-hud button,
+    .voy-pad button,
+    .voy-game-pick,
+    .voy-button,
+    button.voy-dot,
+    button.voy-word,
+    button.vg-card,
+    button.vg-pet,
+    .subsea button,
+    .voy-game-quit,
+    .voy-level
+  ):active:not(:disabled) {
+  translate: 0 3px;
+  filter: brightness(1.12);
+  box-shadow:
+    inset 2px 3px #18133944,
+    0 -2px var(--base),
+    -2px 0 var(--base),
+    2px 0 var(--base),
+    0 2px var(--foot);
+}
+#malbit-home .voy.voy .voy-card:is(.arcade, .finale, .challenge) {
+  padding: 18px;
+  scroll-padding: 10px;
+  max-height: calc(100% - 147px);
+}
+#malbit-home .voy .voy-card:is(.arcade, .challenge, .finale) .voy-actions {
+  gap: 12px 10px;
+  margin-top: 15px;
+}
+#malbit-home .voy .voy-card.arcade .voy-game-pick {
+  margin-top: 14px;
+  background-color: #222860;
+  padding: 9px 10px;
+  gap: 7px;
+}
+#malbit-home .voy .voy-bank {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #89ffe3;
+  margin: 10px 0 4px;
+  word-break: keep-all;
+}
+#malbit-home .voy .voy-bank strong {
+  color: #ffe092;
+}
+#malbit-home .voy-card.challenge .voy-portrait {
+  margin: 0 auto 9px;
+}
+#malbit-home .voy-card.challenge {
+  text-align: center;
+}
+#malbit-home .voy .challenge > strong {
+  font-size: 20px;
+  color: #fff;
+}
+#malbit-home .voy .voy-level {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-top: 12px;
+  background: #303779;
+  color: #fff;
+  gap: 5px;
+  padding: 10px 14px;
+  text-align: left;
+  line-height: 1.25;
+  font-size: 16px;
+}
+#malbit-home .voy .voy-level small {
+  grid-row: 2;
+  grid-column: 1/3;
+  font-size: 13px;
+  opacity: 0.9;
+}
+#malbit-home .voy .voy-level b {
+  color: #ffdd80;
+}
+#malbit-home .voy .voy-level[aria-pressed='true'] {
+  background: #ffdb7d;
+  color: #251c51;
+}
+#malbit-home .voy .voy-level[aria-pressed='true'] b {
+  color: #733410;
+}
+#malbit-home .voy-card.challenge .voy-quiet {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #d6dcff;
+  margin: 13px 0 0;
+}
+#malbit-home .voy .voy-card.challenge .voy-button.main {
+  flex-basis: 100%;
+  justify-content: center;
+}
+#malbit-home .voy.voy .voy-card.challenge .voy-actions {
+  justify-content: center;
+}
+#malbit-home .voy .voy-game small[data-quest]::before {
+  content: attr(data-quest);
+  color: #ffda75;
+  display: block;
+  margin-bottom: 4px;
+}
+#malbit-home .voy.tall .voy-game small[data-quest] {
+  max-width: calc(100% - 80px);
+  text-align: left;
+  line-height: 1.3;
+}
+#malbit-home .voy .voy-star-win {
+  color: #ffe794;
+  animation: voy-bank-in 0.48s steps(7);
+}
+@keyframes voy-bank-in {
+  from {
+    translate: 0 8px;
+    opacity: 0.2;
+  }
+}
+@media (max-height: 520px) {
+  #malbit-home .voy.voy .voy-card:is(.arcade, .finale, .challenge) {
+    max-height: calc(100% - 99px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #malbit-home .voy .voy-eclipse,
+  #malbit-home .voy .voy-labels * {
+    transition: none;
+  }
+  #malbit-home .subsea[data-scene='port'] .ss-art,
+  #malbit-home .voy .voy-star-win {
+    animation: none;
+  }
+}
+
+#malbit-home
+  .wvworld:has(.voy-card:is(.challenge, .arcade, .finale):not([hidden]))
+  :is(footer, .crumbs, .sky-count, .bottomnote, .voy-hud, .voy-stick, .voy-pad, .voy-say) {
+  visibility: hidden;
+}
+#malbit-home .voy:has(.voy-card:is(.challenge, .arcade, .finale):not([hidden]))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #060a2c80;
+  z-index: 2;
+  cursor: default;
+}
+#malbit-home .voy.voy .voy-card:is(.challenge, .arcade, .finale) {
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  top: calc(50% + 53px);
+  translate: -50% -50%;
+  width: min(390px, 100% - 30px);
+  max-height: calc(100% - 145px);
+  z-index: 4;
+}
+#malbit-home .voy.voy .voy-card:is(.challenge, .arcade, .finale) .voy-button[hidden] {
+  display: none;
+}
+@media (max-height: 520px) {
+  #malbit-home .voy.voy .voy-card:is(.challenge, .arcade, .finale) {
+    max-height: calc(100% - 97px);
+    top: calc(50% + 38px);
+  }
+}
+
+#malbit-home .voy-portrait canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#malbit-home .voy.voy-focused.tall .voy-say {
+  max-width: min(88cqw, 410px);
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  z-index: 2;
+}
+#malbit-home .voy.voy-focused.tall .voy-say.beside:after {
+  left: 18%;
+  top: -12px;
+  bottom: auto;
+  transform: rotate(90deg);
+}
+#malbit-home .voy.voy-focused.tall .voy-hud {
+  z-index: 1;
+}
+#malbit-home .voy.voy-focused.tall .voy-star.here {
+  z-index: 1;
+}
+@media (max-height: 700px) {
+  #malbit-home .voy.voy-focused.tall .voy-say {
+    font-size: 12px;
+    line-height: 1.25;
+    padding: 5px 9px;
+  }
+}

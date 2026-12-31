@@ -177,13 +177,28 @@ export class Subsea {
     this.change('flight');
     this.sea.carry(ports[i].char, mark.index, this.stage);
   }
+  private revealAt = 0;
   landed(char: string) {
     if (!this.active || this.scene !== 'flight' || char !== (this.station === 1 ? '중' : '수')) return false;
     if (this.station === 2) this.save(3);
-    this.change(this.station === 2 ? 'dock' : 'port');
+    this.revealAt = activityNow() + (this.compact.matches ? 1 : 1650);
+    this.pop.classList.add('ss-arrived');
+    this.step.textContent = '목적지 도착';
+    this.setTitle(this.station === 2 ? '분수 항구' : ports[this.station].title + ' 행성');
     return true;
   }
+  private setTitle(title: string) {
+    this.title.textContent = title;
+    if (!/수중|물 수|속 중/.test(title)) return;
+    this.title.replaceChildren();
+    for (const c of title) {
+      const el = make(this.title, 'span', '', c);
+      if (c === '수' || c === '중') el.style.color = c === '수' ? 'var(--water)' : 'var(--inside)';
+    }
+  }
   private change(scene: Scene) {
+    this.revealAt = 0;
+    this.pop.classList.remove('ss-arrived');
     this.scene = scene;
     this.extra.hidden = scene !== 'ride' && scene !== 'ready';
     this.extra.textContent = scene === 'ride' ? '운전석' : '운반부터 다시';
@@ -200,15 +215,8 @@ export class Subsea {
       port = ports[i];
     const copy = (step: string, title: string, tip: string) => {
       this.step.textContent = step;
-      this.title.textContent = title;
+      this.setTitle(title);
       this.tip.textContent = tip;
-      if (/수중|물 수|속 중/.test(title)) {
-        this.title.replaceChildren();
-        for (const c of title) {
-          const el = make(this.title, 'span', '', c);
-          if (c === '수' || c === '중') el.style.color = c === '수' ? 'var(--water)' : 'var(--inside)';
-        }
-      }
     };
     if (scene === 'plan') {
       copy(
@@ -288,6 +296,7 @@ export class Subsea {
     if (!this.active) return;
     const dt = Math.min(0.1, Math.max(0, (time - this.last) / 1000));
     this.last = time;
+    if (this.revealAt && time >= this.revealAt) this.change(this.station === 2 ? 'dock' : 'port');
     const scene = this.scene;
     if (scene !== 'flight') {
       const prev = this.clock;

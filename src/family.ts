@@ -193,6 +193,12 @@ export function setupFamily(
     } : undefined);
     setSpaceCloud(parent && child && !previewing ? {
       id: parent + ':' + child.id,
+      challenge: async command => {
+        const active = () => uid === parent && current?.id === child.id && !previewing;
+        const result = await svc.arcadeWallet(parent, child.id, active, command);
+        if (active() && current) current.balance = result.balance;
+        return result;
+      },
       sync: async (merge) => {
         if (uid!==parent || current?.id!==child.id || previewing) throw Error('session');
         await svc.spaceBook(parent, child.id, merge);

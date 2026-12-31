@@ -1,6 +1,7 @@
 // 배운 글자와 낱말로 노는 네 가지 놀이. 틀려도 끝나지 않고, 맞는 답을 보여 주고 이어 간다.
 import { colorWord, make } from '../ui';
-import { cutout, frame, frames } from './atlas';
+import { cutout, frame, frames, sheetFile } from './atlas';
+import { pixels } from './pixels';
 import { draw, pick, play as act, type Prop } from './props';
 import { Leg, ahead0, laneGap } from './ride';
 import { railAt, railFrame } from './rail';
@@ -11,7 +12,7 @@ import { zones } from './zones';
 
 export type Quiz = { word: string; meaning: string; ranks: number[] };
 export type GameId = 'race' | 'rail' | 'bubble' | 'echo';
-export type Result = { id: GameId; stars: number; score: number; text: string; learned: string[]; candies: number };
+export type Result = import('./challenge').Outcome & { id: GameId; stars: number; text: string; learned: string[]; candies: number };
 export type Table = {
   sea: Voyage;
   words: Quiz[];
@@ -218,7 +219,7 @@ export class Race extends Base {
     this.i++;
     if (this.i < this.goals.length) return this.show();
     const first = this.rival.i < this.goals.length, secs = Math.round(this.time);
-    this.finish({ stars: first ? 3 : secs < 90 ? 2 : 1, score: secs, candies: first ? 20 : 10, text: first ? `펭귄보다 먼저 ${secs}초 만에 도착!` : `${secs}초! 다섯 글자를 모두 찾았어!` });
+    this.finish({ first, stars: first ? 3 : secs <= 90 ? 2 : 1, score: secs, candies: first ? 20 : 10, text: first ? `펭귄보다 먼저 ${secs}초 만에 도착!` : `${secs}초! 다섯 글자를 모두 찾았어!` });
   }
   protected home() {
     return undefined; // 경주가 끝난 자리에서 이어 난다.
@@ -339,7 +340,7 @@ export class Switch extends Base {
     }
     if (done || this.i >= this.list.length) {
       const n = this.list.length;
-      this.finish({ stars: this.right === n ? 3 : this.right >= n * 0.6 ? 2 : 1, score: this.right, candies: 6 + this.right * 2, text: `${n}개 가운데 ${this.right}개 선로를 한 번에 맞혔어!` });
+      this.finish({ total: n, stars: this.right === n ? 3 : this.right >= n * 0.6 ? 2 : 1, score: this.right, candies: 6 + this.right * 2, text: `${n}개 가운데 ${this.right}개 선로를 한 번에 맞혔어!` });
     }
   }
   private wait = 0;
@@ -386,6 +387,12 @@ export class Bubbles extends Base {
     this.list = shuffle(t.words.filter((w) => w.word.length <= 3));
     this.letters = [...new Set(t.letters.map((l) => l.char))];
     this.pool = make(t.sea.root, 'div', 'voy-bubbles');
+    const box = frames.bubble4, img = new Image();
+    img.src = sheetFile(box[4]);
+    void img.decode().then(() => {
+      if (this.pool.isConnected) this.pool.style.setProperty('--bubble-pixels',
+        `url(${pixels(img, box).toDataURL()}) center/84px auto no-repeat`);
+    }).catch(() => {});
     t.sea.enter(this);
     this.show();
   }

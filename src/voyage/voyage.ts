@@ -207,6 +207,8 @@ export class Voyage {
       '<canvas class="voy-space" aria-hidden="true"></canvas><div class="voy-labels"></div>' +
       '<div class="voy-say" aria-hidden="true" hidden></div><div class="voy-live" role="status"></div>';
     this.canvas = this.root.querySelector('canvas')!;
+    this.canvas.after(this.eclipse);
+    this.eclipse.className = 'voy-eclipse';
     this.labels = this.root.querySelector('.voy-labels')!;
     this.bubble = this.root.querySelector('.voy-say')!;
     this.screen = new Screen(this.canvas);
@@ -554,7 +556,7 @@ export class Voyage {
       if (this.mode === 'ride') this.peekWish = clamp((x - w / 2) / (w * 0.4), -1, 1);
     };
     root.addEventListener('pointerdown', (e) => {
-      if (e.button || !(e.target instanceof Element) || e.target.closest('button:not(.voy-star), .voy-card, .voy-stick, a')) return;
+      if (this.parked || e.button || !(e.target instanceof Element) || e.target.closest('button:not(.voy-star), .voy-card, .voy-stick, a')) return;
       const s = spot(e);
       this.fingers.set(e.pointerId, s);
       root.setPointerCapture(e.pointerId);
@@ -598,7 +600,7 @@ export class Voyage {
     root.addEventListener('pointerup', up);
     root.addEventListener('pointercancel', up);
     root.addEventListener('wheel', (e) => {
-      if (e.target instanceof Element && e.target.closest('.voy-card')) return;
+      if (this.parked || e.target instanceof Element && e.target.closest('.voy-card')) return;
       e.preventDefault();
       this.push(clamp(-e.deltaY, -90, 90) * 0.12);
     }, { passive: false });
@@ -750,7 +752,7 @@ export class Voyage {
     this.wide = w > h * 1.05 && w >= 720;
     // 점 하나의 크기. 큰 화면에서는 점도 함께 커져 같은 도트 느낌을 지킨다.
     // Twice the samples in each dimension. Input and labels stay in CSS pixels.
-    const dotSize = Math.max(2, Math.round(Math.min(h, w * 1.1) / 420)) / 2;
+    const dotSize = Math.max(2, Math.round(Math.min(h, w * 1.1) / 420)) / 4;
     this.dotSize = dotSize;
     this.baseFov = this.wide ? 0.98 : 1.2;
     this.screen.resize(Math.ceil(w / dotSize), Math.ceil(h / dotSize));
@@ -1196,6 +1198,17 @@ export class Voyage {
   }
 
   // ───────── 그리기 ─────────
+  private eclipse = document.createElement('div');
+  private spotlight() {
+    const focus = this.mode === 'dock' && !this.play && this.here;
+    this.root.classList.toggle('voy-focused', !!focus);
+    if (!focus) return;
+    const [x, y, z] = this.at(this.place(focus)), k = this.dotSize;
+    if (z <= 0) return;
+    const r = Math.round(this.scale(z) * radius * k);
+    this.eclipse.style.setProperty('--hot', Math.round(x * k) + 'px ' + Math.round(y * k) + 'px');
+    this.eclipse.style.setProperty('--r', r + 'px');
+  }
   private paint(dt: number) {
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
     solid.reset();
@@ -1232,6 +1245,7 @@ export class Voyage {
     this.paintBoat();
     this.screen.render(e, t, this.scenery, plus([0, 0, 0], this.craft.vel, clamp(size(this.craft.vel) / 420, 0, 0.1) * (1 + this.wind * 1.4)));
     this.pad.gauge(this.spark, this.kick > 0);
+    this.spotlight();
     this.placeLabels();
   }
   private paintStar(s: Star, dt: number, front: Vec) {
@@ -1539,6 +1553,12 @@ export class Voyage {
       const p = this.at(plus(this.boat.pos, this.eye.up, beside ? 0 : 1.7));
       if (beside) {
         const [wide, tall] = this.bubbleSize;
+        if (dock && !this.wide && this.here) {
+          const [,cy,depth] = this.at(this.place(this.here));
+          const y = (cy + this.scale(depth) * radius * 1.21)*k + 18;
+          this.bubble.style.transform = `translate3d(${Math.round((w*k-wide)/2)}px,${Math.round(y)}px,0)`;
+          return;
+        }
         const x = clamp(p[0] * k + this.scale(p[2]) * (dock ? 1.9 : 1.15) * k + 16, 16, Math.max(16, w * k - wide - 16));
         const y = clamp(p[1] * k - tall / 2, 130, h * k - 126 - tall);
         this.bubble.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;

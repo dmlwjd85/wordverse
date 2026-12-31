@@ -1,5 +1,6 @@
 // 콩별이의 차고. 비행선을 모으고, 튜닝하고, 꾸미고, 퀴즈로 연료를 채운다.
 import './garage.css';
+import { pixels, pixelBackground } from './pixels';
 import { btn, make } from '../ui';
 import { frames, sheetFile } from './atlas';
 import {
@@ -58,22 +59,23 @@ export function repaint(d: Uint8ClampedArray, hue: number) {
     }
   }
 }
-async function paintShip(canvas: HTMLCanvasElement, art: string, look?: Look, dark = false) {
+export async function paintShip(canvas: HTMLCanvasElement, art: string, look?: Look, dark = false) {
   const mark = (canvas.dataset.mark = art + JSON.stringify(look ?? '') + dark);
   const put = async (name: string, x: number, y: number, long: number, hue: number) => {
     const box = frames[name];
     if (!box) return;
     const image = await picture(box[4]).catch(() => undefined);
     if (!image || canvas.dataset.mark !== mark) return;
-    const c = canvas.getContext('2d', { willReadFrequently: true })!, k = Math.min(long / box[2], long / box[3], 1);
+    const c = canvas.getContext('2d', { willReadFrequently: true })!, k = Math.min(long / box[2], long / box[3], 2);
     const small = document.createElement('canvas'), w = (small.width = Math.max(1, Math.round(box[2] * k))), h = (small.height = Math.max(1, Math.round(box[3] * k)));
     const s = small.getContext('2d', { willReadFrequently: true })!;
     s.imageSmoothingEnabled = false;
-    s.drawImage(image, box[0], box[1], box[2], box[3], 0, 0, w, h);
+    s.drawImage(pixels(image, box), 0, 0, w, h);
     const dots = s.getImageData(0, 0, w, h);
     repaint(dots.data, hue);
     if (dark) for (let i = 0; i < dots.data.length; i += 4) dots.data.set([44, 48, 104], i);
     s.putImageData(dots, 0, 0);
+    c.imageSmoothingEnabled = false;
     c.drawImage(small, Math.round(x - w / 2), Math.round(y - h / 2));
   };
   const first = frames[art];
@@ -83,7 +85,7 @@ async function paintShip(canvas: HTMLCanvasElement, art: string, look?: Look, da
   canvas.getContext('2d')!.clearRect(0, 0, canvas.width, canvas.height);
   const { width: w, height: h } = canvas;
   await put(art, w / 2, h / 2, Math.min(w, h) - 2, paints[look?.paint ?? 0].hue);
-  if (look?.mascot && !dark && w > 90) await put(look.mascot, w * 0.84, h * 0.76, 34, 0);
+  if (look?.mascot && !dark && w > 180) await put(look.mascot, w * 0.84, h * 0.76, 68, 0);
 }
 
 export class Garage {
@@ -130,6 +132,7 @@ export class Garage {
   show(tab: Tab = 'fleet') {
     this.tab = tab;
     this.el.hidden = false;
+    if (!this.el.style.getPropertyValue('--garage-art')) pixelBackground(this.el, 'garage.webp', '--garage-art');
     this.shop.root.classList.add('parked');
     this.streak = 0;
     this.asked = [];
@@ -167,8 +170,8 @@ export class Garage {
     const look = this.lookOf(s), wrap = make(el, 'div', 'vg-ship');
     wrap.style.setProperty('--lamp', lamps[look.lamp].color);
     const canvas = make(wrap, 'canvas', '') as HTMLCanvasElement;
-    canvas.width = 150;
-    canvas.height = 116;
+    canvas.width = 300;
+    canvas.height = 232;
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', s.name);
     void paintShip(canvas, artOf(s).front, look);
@@ -246,8 +249,8 @@ export class Garage {
       if (fresh) this.celebrate(s);
     });
     const canvas = make(b, 'canvas', '') as HTMLCanvasElement;
-    canvas.width = 72;
-    canvas.height = 60;
+    canvas.width = 144;
+    canvas.height = 120;
     void paintShip(canvas, artOf(s).front, yard.look[s.id], !open);
     make(b, 'b', '', open ? s.name : '???');
     make(b, 'small', '', mine ? '타는 중' : fresh ? (s.fleet === 'star' ? '해금하기!' : '새로 열렸어!') : open ? '타기' : s.fleet === 'hunter' ? rankNames[s.need - 1] : '★ ' + s.need);
@@ -338,7 +341,7 @@ export class Garage {
     for (const m of list) {
       const b = btn(grid, 'vg-pet', m.name + ' 태우기', () => set({ mascot: m.art }));
       const c = make(b, 'canvas', '') as HTMLCanvasElement;
-      c.width = c.height = 44;
+      c.width = c.height = 88;
       void paintShip(c, m.art);
       b.title = m.name;
       b.setAttribute('aria-pressed', String(look.mascot === m.art));
@@ -400,8 +403,8 @@ export class Garage {
     const stars = this.shop.stars(), next = ships.find((s) => s.fleet === 'star' && s.need > stars);
     if (!next) return;
     const card = make(box, 'div', 'vg-next'), canvas = make(card, 'canvas', '') as HTMLCanvasElement;
-    canvas.width = 72;
-    canvas.height = 60;
+    canvas.width = 144;
+    canvas.height = 120;
     void paintShip(canvas, artOf(next).front, undefined, true);
     const text = make(card, 'div', '');
     make(text, 'b', '', `별 ${next.need - stars}개만 더 모으면 새 비행선!`);

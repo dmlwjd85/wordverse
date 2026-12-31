@@ -178,7 +178,7 @@
 #malbit-home .voy-ship {
   width: 22px;
   height: 22px;
-  background: url(/voyage/ship.png) center/contain no-repeat;
+  background: var(--ship-art,url(/voyage/ship.png)) center/contain no-repeat;
   image-rendering: pixelated;
   animation: voy-bob 1.2s steps(3) infinite alternate;
 }
@@ -246,8 +246,8 @@
   box-shadow: 2px 0 #4a51b8, -2px 0 #4a51b8, 0 2px #4a51b8, 0 -2px #4a51b8;
 }
 #malbit-home .voy-candy,
-#malbit-home .voy-gift { width: 22px; height: 22px; background: url(/voyage/candy.png) center/contain no-repeat; image-rendering: pixelated; }
-#malbit-home .voy-gift { background-image: url(/voyage/gift.png); }
+#malbit-home .voy-gift { width: 22px; height: 22px; background: var(--candy-art,url(/voyage/candy.png)) center/contain no-repeat; image-rendering: pixelated; }
+#malbit-home .voy-gift { background-image: var(--gift-art,url(/voyage/gift.png)); }
 #malbit-home .voy-purse.bounce .voy-candy { animation: voy-pop 0.24s steps(4); }
 @keyframes voy-pop {
   40% { transform: translateY(-7px) scale(1.25); }
@@ -469,7 +469,7 @@
 #malbit-home .voy-lane.on { color: #ffe08a; }
 #malbit-home .voy-lane[hidden] { display: none; }
 #malbit-home .voy-bubbles { position: absolute; inset: 210px 0 24px; z-index: 2; overflow: hidden; pointer-events: none; }
-#malbit-home .voy .voy-drop { position: absolute; left: 0; top: 0; width: 88px; height: 88px; padding: 0; border: 0; font: inherit; font-size: 36px; color: #fff; background: var(--art); background-color: transparent; image-rendering: pixelated; pointer-events: auto; touch-action: none; text-shadow: 3px 0 #150f38, -3px 0 #150f38, 0 3px #150f38, 0 -3px #150f38; }
+#malbit-home .voy .voy-drop { position: absolute; left: 0; top: 0; width: 88px; height: 88px; padding: 0; border: 0; font: inherit; font-size: 36px; color: #fff; background: var(--bubble-pixels,var(--art)); background-color: transparent; image-rendering: pixelated; pointer-events: auto; touch-action: none; text-shadow: 3px 0 #150f38, -3px 0 #150f38, 0 3px #150f38, 0 -3px #150f38; }
 #malbit-home .voy-drop.pop { visibility: hidden; pointer-events: none !important; }
 #malbit-home .voy-drop.no { color: #ff9fb4; }
 #malbit-home .voy.playing .voy-tag.voy-echo { font-size: 16px; padding: 8px 12px; z-index: 2; pointer-events: none; }

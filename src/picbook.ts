@@ -5,7 +5,7 @@ import { readCoupon, voucherId } from './couponClock';
 import { inCohort, resetDelay, resetMarker } from './memberReset';
 import { accountAccess } from './access';
 import { retention } from './retention';
-import { creditVisit, watchVisits } from './dailyStars';
+import { creditVisit, watchVisits, hostingDay } from './dailyStars';
 import { appendCoin, logField } from './coinLog';
 import { coinField, rewardedLessons, coinsGot, coinsLeft } from './coins';
 import { googleAvailable } from './lib/googleAvailability';
@@ -478,5 +478,46 @@ export async function hunter(uid:string, id:string, attempt?:import('./hunter').
     const {proof,summary}=read((await tx.get(ref)).data()??{});
     tx.update(ref,new FieldPath('wordverseV1',id,'hunterV1'),proof);
     return summary;
+  });
+}
+
+/** 별 도전은 기기별 우주 기록을 합치는 경로와 분리한다. 시작권과 입금 모두 같은 아이의 문서로 직렬화한다. */
+export async function arcadeWallet(
+  uid: string,
+  id: string,
+  active: () => boolean,
+  command?: import('./voyage/challenge').Command,
+) {
+  if (!validId(id) || !active() || auth.currentUser?.isAnonymous) throw Error('session');
+  const ref = owner(uid);
+  const path = (...keys: string[]) => new FieldPath('wordverseV1', id, ...keys);
+  const [{ challengeStep }, clock] = await Promise.all([import('./voyage/challenge'), hostingDay()]);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    owner(uid);
+    if (!active() || !snap.get(path('name'))) throw Error('session');
+    const step = challengeStep(snap.get(path('voyageStarsV1')) ?? {}, clock(), command);
+    const wallet = snap.get(path(coinField));
+    const got = coinsGot(wallet) + step.delta;
+    const balance = coinsLeft({ ...wallet, got });
+    if (step.write) {
+      const { game } = step.write;
+      const fields: unknown[] = [];
+      if (step.delta) {
+        const log = appendCoin(
+          snap.get(path(logField)),
+          {
+            kind: 'gift',
+            ref: 'voyage/' + game,
+            delta: step.delta,
+            left: balance,
+          },
+          serverTimestamp(),
+        );
+        fields.push(path(coinField, 'got'), got, path(logField), log);
+      }
+      tx.update(ref, path('voyageStarsV1', game), step.write, ...fields);
+    }
+    return { today: step.today, balance, entry: step.entry };
   });
 }

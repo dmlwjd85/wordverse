@@ -9,7 +9,7 @@
   grid-template-columns: minmax(300px, 40%) 1fr;
   gap: 22px;
   padding: 104px 34px 30px;
-  background: #0b0e33 url(/voyage/garage.webp) center/cover no-repeat;
+  background: #0b0e33 var(--garage-art,url(/voyage/garage.webp)) center/cover no-repeat;
   image-rendering: pixelated;
   color: #f4f5ff;
   cursor: default;
@@ -24,7 +24,7 @@
 #malbit-home .vg-head strong { font-size: 24px; text-shadow: 3px 3px #0b0e33; }
 #malbit-home .vg-wallet { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 16px; background: #0f1240e6; box-shadow: 2px 0 #4a51b8, -2px 0 #4a51b8, 0 2px #4a51b8, 0 -2px #4a51b8; }
 #malbit-home .vg-wallet:before,
-#malbit-home .voy-button.candy:before { content: ''; width: 20px; height: 20px; background: url(/voyage/candy.png) center/contain no-repeat; image-rendering: pixelated; }
+#malbit-home .voy-button.candy:before { content: ''; width: 20px; height: 20px; background: var(--candy-art,url(/voyage/candy.png)) center/contain no-repeat; image-rendering: pixelated; }
 #malbit-home .vg-ship { position: relative; width: min(100%, 420px); display: grid; place-items: center; animation: vg-float 2.4s steps(6) infinite alternate; }
 #malbit-home .vg-ship:before { content: ''; position: absolute; width: 60%; aspect-ratio: 1; background: radial-gradient(circle, var(--lamp), transparent 66%); opacity: 0.38; }
 #malbit-home .vg-ship canvas { position: relative; width: 100%; height: auto; max-height: 38cqh; object-fit: contain; image-rendering: pixelated; }

@@ -19,7 +19,12 @@ import { cutout, frames } from './atlas';
 import { rideArts, rideOr } from './attractions';
 import { begin, games, type GameId, type Playing, type Quiz, type Result, type Table } from './games';
 import { engine, lamps, newYard, paints, readYard, type Yard } from './fleet';
-import { artOf, Garage } from './garage';
+import './polish.css';
+import { transfer } from './portal';
+import { spaceCloud } from '../spaceCloud';
+import { levels, targets, rehearsal, reviewWallet, type Attempt, type Challenge, type Level, type Receipt } from './challenge';
+import { pixelBackground, pixels } from './pixels';
+import { artOf, Garage, paintShip, picture } from './garage';
 import { keep } from './keep';
 import { sights } from './zones';
 import { askStar, Lights, lightsPer, remember, sip } from './quiz';
@@ -65,11 +70,11 @@ const savedTail = () => {
 /** 기존 낱말 그림을 성긴 격자와 적은 색으로 다시 찍어 도트 사진으로 만든다. */
 function photo(parent: HTMLElement, frame: number) {
   const canvas = make(parent, 'canvas', 'voy-photo') as HTMLCanvasElement;
-  const w = (canvas.width = 296), h = (canvas.height = 144);
+  const w = (canvas.width = 592), h = (canvas.height = 288);
   const image = new Image();
   image.onload = () => {
     const c = canvas.getContext('2d', { willReadFrequently: true })!;
-    c.imageSmoothingQuality = 'high';
+    c.imageSmoothingEnabled = false;
     c.drawImage(image, 0, 0, w, h);
     const dots = c.getImageData(0, 0, w, h), d = dots.data;
     const grain = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -87,7 +92,17 @@ function photo(parent: HTMLElement, frame: number) {
 /** 큰 그림판에서 한 조각만 잘라 보여 준다. */
 function portrait(parent: HTMLElement, name: string, width: number) {
   const el = make(parent, 'i', 'voy-portrait');
-  el.style.cssText = cutout(frames[name] ? name : 'r_shroom', width);
+  const art = frames[name] ? name : 'r_shroom', box = frames[art];
+  el.style.cssText = cutout(art, width);
+  void picture(box[4]).then(img => {
+    if (!el.isConnected) return;
+    const tile = pixels(img,box);
+    const canvas = make(el,'canvas','') as HTMLCanvasElement;
+    canvas.width = tile.width;
+    canvas.height = tile.height;
+    canvas.getContext('2d')!.drawImage(tile,0,0);
+    el.style.background = 'none';
+  }).catch(()=>{});
   return el;
 }
 const hasFinal = (word: string) => {
@@ -169,6 +184,7 @@ export class VoyageHome {
       dry: () => this.dry(),
     });
     const root = this.sea.root;
+    for (const art of ['gift', 'ship', 'candy']) pixelBackground(root, art + '.png', '--' + art + '-art');
     this.caption = make(root, 'div', 'voy-caption');
     this.caption.hidden = true;
     this.card = make(root, 'section', 'voy-card');
@@ -381,6 +397,8 @@ export class VoyageHome {
     if (this.sea.docked === char) this.arrived(char, false);
   }
   hide() {
+    this.exitGate?.();
+    if (this.sea.root.classList.contains('choosing')) this.close();
     this.dockyard.stop(false);
     this.game?.stop();
     this.game = undefined;
@@ -463,7 +481,7 @@ export class VoyageHome {
     if (this.sea.auto && this.stops.at(-1)?.char !== char) this.stops.push({ char, spot: list[this.index] });
     if (!this.welcomed) {
       this.welcomed = true;
-      this.speak('안녕, 나는 콩별이! 꾹 누르면 그쪽으로 날아가고, 별을 톡 누르면 데려다줄게!', 5.5);
+      this.speak('안녕, 나는 콩별이! 가고 싶은 별을 톡 눌러 봐.', 3.6);
       this.told = -1;
       this.introduce(7200);
     } else if (first) {
@@ -669,6 +687,11 @@ export class VoyageHome {
     if (item.photo !== undefined) photo(box, item.photo);
   }
   private close() {
+    if (this.sea.root.classList.contains('choosing')) {
+      this.sea.root.classList.remove('choosing');
+      this.card.setAttribute('aria-label', '별 소개');
+      this.sea.parked = false;
+    }
     window.clearTimeout(this.timer);
     this.endQuiz();
     window.clearTimeout(this.voiceAt);
@@ -785,6 +808,14 @@ export class VoyageHome {
   }
   /** 다른 기기에서 논 것이 오거나 아이가 바뀌면 그 기록으로 갈아입는다. */
   private adopt() {
+    if (this.reader !== spaceCloud()?.id) {
+      this.reader = spaceCloud()?.id;
+      this.exitGate?.();
+      this.game?.stop();
+      this.game = undefined;
+      this.attempt = undefined;
+      this.close();
+    }
     if (this.dockyard.active) this.dockyard.stop(false);
     this.refreshPort();
     this.sea.candies = saved();
@@ -812,14 +843,27 @@ export class VoyageHome {
     this.dock.setAttribute('aria-label', `차고 열기, 연료 ${n * 5}%` + (fresh ? `, 새 비행선 ${fresh}대` : ''));
     if (more && !this.sea.root.hidden) this.toast('새 비행선이 열렸어! 차고로 가 보자!');
   }
+  private exitGate?: () => void;
   private park(tab: 'fleet' | 'fuel') {
-    if (this.sea.play) return;
+    if (this.sea.play || this.exitGate || this.garage.open) return;
     this.setAuto(false);
     this.close();
     this.sea.parked = true;
     void this.sea.library.group('fleet').catch(() => {});
-    playSound('open');
-    this.garage.show(tab);
+    const arrive = () => {
+      playSound('open');
+      this.garage.show(tab);
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return arrive();
+    const ship = document.createElement('canvas');
+    ship.width = 300;
+    ship.height = 232;
+    const s = this.garage.ship;
+    void paintShip(ship, artOf(s).back, this.yard.look[s.id]);
+    this.exitGate = transfer(this.sea.root, ship, arrive, () => {
+      this.exitGate = undefined;
+      this.sea.parked = this.garage.open;
+    });
   }
   private leaveDock() {
     this.garage.hide();
@@ -874,6 +918,145 @@ export class VoyageHome {
       done: (r) => this.scored(r),
     };
   }
+  private attempt?: { wallet: Challenge; cmd: Attempt };
+  private reader = spaceCloud()?.id;
+  private get challengeWallet() {
+    return reviewWallet ? rehearsal : spaceCloud()?.challenge;
+  }
+  private bankline(el: HTMLElement, receipt: Receipt, id?: GameId) {
+    const earned = Object.values(receipt.today).reduce((sum, entry) => sum + (entry?.paid || 0), 0);
+    el.replaceChildren();
+    const prefix = reviewWallet ? '체험 통장' : '별 통장';
+    make(el, 'strong', '', `${prefix} ★ ${receipt.balance}`);
+    el.append('  ·  오늘 +' + earned);
+    if (id && receipt.today[id]) {
+      const paid = receipt.today[id]?.paid;
+      make(
+        el,
+        'div',
+        '',
+        paid ? `오늘 ${paid}별 받았어! 내일 또 도전하자.` : '오늘 도전은 끝! 연습은 계속할 수 있어.',
+      );
+    }
+  }
+  private choose() {
+    this.sea.parked = true;
+    this.sea.root.classList.add('choosing');
+    this.card.setAttribute('aria-label', '글자별 놀이동산');
+    this.card.hidden = false;
+    this.card.scrollTop = 0;
+  }
+  private challenge(id: GameId) {
+    this.close();
+    const g = games.find((g) => g.id === id)!;
+    const card = this.card;
+    card.className = 'voy-card challenge';
+    card.replaceChildren();
+    portrait(card, g.art, 68);
+    make(card, 'strong', '', g.name);
+    const bank = make(card, 'div', 'voy-bank');
+    bank.setAttribute('role', 'status');
+    const levelsBox = make(card, 'div', 'voy-levels');
+    const msg = make(card, 'p', 'voy-quiet');
+    const actions = make(card, 'div', 'voy-actions');
+    const wallet = this.challengeWallet;
+    let level: Level = 1;
+    const alive = () =>
+      bank.isConnected && !card.hidden && !this.sea.root.hidden && this.reader === spaceCloud()?.id;
+    let pending: Attempt | undefined;
+    const go = btn(
+      actions,
+      'voy-button main voy-challenge-go',
+      '오늘의 별 도전',
+      async () => {
+        if (!wallet || go.disabled || !alive()) return;
+        pending ??= { game: id, level, ticket: crypto.randomUUID() };
+        const cmd = pending;
+        for (const b of card.querySelectorAll('button')) b.disabled = true;
+        go.textContent = '준비 중…';
+        try {
+          const receipt = await wallet(cmd);
+          if (!alive()) return;
+          if (receipt.entry?.ticket !== cmd.ticket || receipt.entry.paid !== undefined) return this.challenge(id);
+          this.start(id, { wallet, cmd });
+        } catch {
+          if (!alive()) return;
+          msg.textContent = '연결을 확인하고 다시 눌러 줘. 같은 도전으로 이어져.';
+          go.textContent = '다시 연결';
+          go.disabled = false;
+          back.disabled = practice.disabled = false;
+        }
+      },
+      '오늘의 별 도전',
+    );
+    go.hidden = true;
+    const practice = btn(actions, 'voy-button', '연습하기', () => this.start(id), '연습하기');
+    const back = btn(actions, 'voy-button', '다른 놀이', () => this.playground(), '다른 놀이');
+    this.choose();
+    if (!wallet) {
+      bank.textContent = '로그인하면 별 통장에 별을 모을 수 있어.';
+      msg.textContent = '지금은 마음껏 연습해 봐!';
+      return;
+    }
+    bank.textContent = '별 통장 확인 중…';
+    void wallet()
+      .then((receipt) => {
+        if (!alive()) return;
+        this.bankline(bank, receipt, id);
+        if (receipt.today[id]) {
+          msg.textContent = '이 놀이의 다음 별 도전은 한국 시간 밤 12시에 열려.';
+          return;
+        }
+        const buttons = levels.map((label, i) => {
+          const l = (i + 1) as Level;
+          const goal = targets[id][i];
+          const b = btn(
+            levelsBox,
+            'voy-level',
+            `${label} · ${goal} · ${l}별`,
+            () => {
+              level = l;
+              buttons.forEach((other, j) => other.setAttribute('aria-pressed', String(j === i)));
+              go.textContent = `${l}별 도전하기`;
+              go.setAttribute('aria-label', go.textContent);
+            },
+            label,
+          );
+          make(b, 'b', '', `+${l} ★`);
+          make(b, 'small', '', goal);
+          b.setAttribute('aria-pressed', String(i === 0));
+          return b;
+        });
+        msg.textContent = '놀이마다 하루 한 번! 시작하면 기회를 써. 연습은 몇 번이든 할 수 있어.';
+        go.textContent = '1별 도전하기';
+        go.setAttribute('aria-label', go.textContent);
+        go.hidden = false;
+      })
+      .catch(() => {
+        if (!alive()) return;
+        bank.textContent = '통장 연결이 잠시 끊겼어. 연습은 할 수 있어!';
+        btn(actions, 'voy-button', '통장 다시 확인', () => this.challenge(id), '다시 확인');
+      });
+  }
+  private async pay(r: Result, attempt: NonNullable<VoyageHome['attempt']>, line: HTMLElement) {
+    const { wallet, cmd } = attempt;
+    line.replaceChildren('별 통장 확인 중…');
+    try {
+      const receipt = await wallet({ ...cmd, result: { score: r.score, total: r.total, first: r.first } });
+      if (!line.isConnected || this.card.hidden) return;
+      const paid = receipt.entry?.paid;
+      if (paid) {
+        line.classList.add('voy-star-win');
+        line.textContent = `★ +${paid}  ·  ${reviewWallet ? '체험 통장' : '별 통장'} ${receipt.balance}별`;
+        playSound('plink');
+      } else line.textContent = '아깝다! 오늘은 연습하고 내일 다시 도전하자.';
+    } catch {
+      if (!line.isConnected || this.card.hidden) return;
+      line.textContent = '통장에 담겼는지 확인하지 못했어. ';
+      btn(line, 'voy-button', '입금 다시 확인', () => void this.pay(r, attempt, line), '다시 확인');
+    }
+  }
+
   private playground() {
     if (this.game && this.sea.play) {
       this.game.stop();
@@ -883,37 +1066,73 @@ export class VoyageHome {
     this.setAuto(false);
     this.close();
     this.sea.read();
-    const card = this.card, t = this.table(), best = records();
+    const card = this.card,
+      t = this.table(),
+      best = records();
     const chars = new Set(t.letters.map((l) => l.char)).size;
     card.className = 'voy-card arcade';
     card.replaceChildren();
     make(card, 'strong', '', '글자별 놀이동산');
+    const wallet = this.challengeWallet,
+      bank = make(card, 'div', 'voy-bank', wallet ? '놀이마다 하루 한 번 별 도전' : '로그인하면 별 도전이 열려!');
+    const badges = new Map<GameId, HTMLElement>();
+    if (wallet)
+      void wallet()
+        .then((receipt) => {
+          if (!bank.isConnected) return;
+          this.bankline(bank, receipt);
+          for (const [id, b] of badges) {
+            const entry = receipt.today[id];
+            b.textContent = entry
+              ? entry.paid
+                ? '오늘 +' + entry.paid + '별 · 연습 가능'
+                : '오늘 도전 끝 · 연습 가능'
+              : '★ 별 도전 가능';
+          }
+        })
+        .catch(() => {
+          bank.textContent = '통장 연결 대기 · 연습 가능';
+        });
     for (const g of games) {
       const open = chars >= g.letters && t.words.length >= g.words;
       const b = btn(card, 'voy-game-pick' + (open ? '' : ' locked'), g.name, () => {
         if (!open) return this.speak('별을 조금만 더 깨우면 할 수 있어!', 2.2);
-        this.start(g.id);
+        this.challenge(g.id);
       });
       portrait(b, g.art, 56);
       const side = make(b, 'span', 'voy-game-text');
       make(side, 'b', '', g.name);
-      make(side, 'span', '', open ? g.about : `글자별 ${g.letters}개와 낱말 ${Math.max(g.words, 1)}개를 배우면 열려.`);
+      make(
+        side,
+        'span',
+        '',
+        open ? g.about : `글자별 ${g.letters}개와 낱말 ${Math.max(g.words, 1)}개를 배우면 열려.`,
+      );
+      if (wallet && open) badges.set(g.id, make(side, 'small', '', ''));
       if (best[g.id] !== undefined) make(side, 'small', '', `최고 기록 ${best[g.id]}${g.unit}`);
     }
     const actions = make(card, 'div', 'voy-actions');
     btn(actions, 'voy-button', '닫기', () => this.close(), '닫기');
-    card.hidden = false;
+    this.choose();
   }
-  private start(id: GameId) {
+  private start(id: GameId, attempt?: VoyageHome['attempt']) {
+    this.attempt = attempt;
     this.close();
     hush();
     this.lastGame = id;
     this.game = begin[id](this.table());
+    const bar = this.sea.root.querySelector<HTMLElement>('.voy-game small');
+    if (bar)
+      bar.dataset.quest = attempt ? '★ ' + attempt.cmd.level + '  ' + targets[id][attempt.cmd.level - 1] : '연습';
   }
   private lastGame: GameId = 'race';
   private scored(r: Result) {
     this.game = undefined;
-    const g = games.find((x) => x.id === r.id)!, best = records(), old = best[r.id];
+    const attempt = this.attempt;
+    this.attempt = undefined;
+    const g = games.find((x) => x.id === r.id)!,
+      best = records(),
+      old = best[r.id];
     const record = old === undefined || (g.less ? r.score < old : r.score > old);
     if (record) {
       best[r.id] = r.score;
@@ -923,7 +1142,10 @@ export class VoyageHome {
     card.className = 'voy-card finale';
     card.replaceChildren();
     make(card, 'strong', '', g.name);
-    make(card, 'div', 'voy-stars', '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars)).setAttribute('aria-label', `별 ${r.stars}개`);
+    const bank = make(card, 'div', 'voy-bank');
+    bank.setAttribute('role', 'status');
+    if (attempt && attempt.cmd.game === r.id) void this.pay(r, attempt, bank);
+    else bank.textContent = '연습 완료 · 별사탕을 모았어!';
     make(card, 'p', '', r.text);
     if (record && old !== undefined) make(card, 'p', 'voy-record', '새 기록이야!');
     make(card, 'p', 'voy-quiet', `별사탕 ${r.candies}개를 받았어.`);
@@ -932,10 +1154,12 @@ export class VoyageHome {
       for (const text of r.learned.slice(0, 10)) make(row, 'span', 'voy-dot', text);
     }
     const actions = make(card, 'div', 'voy-actions');
-    btn(actions, 'voy-button main', '한 판 더', () => this.start(this.lastGame), '한 판 더');
+    btn(actions, 'voy-button main', '한 번 더 연습', () => this.start(this.lastGame), '한 번 더 연습');
+    if (!attempt && this.challengeWallet)
+      btn(actions, 'voy-button', '별 도전 확인', () => this.challenge(this.lastGame), '별 도전 확인');
     btn(actions, 'voy-button', '다른 놀이 고르기', () => this.playground(), '다른 놀이');
     btn(actions, 'voy-button', '둘러보기', () => this.close(), '둘러보기');
-    card.hidden = false;
+    this.choose();
   }
   private toastAt = 0;
   private toast(text: string, seconds = 2.6) {
