@@ -193,9 +193,12 @@ export function setupFamily(
     } : undefined);
     setSpaceCloud(parent && child && !previewing ? {
       id: parent + ':' + child.id,
+      get name() { return child.name; },
       challenge: async command => {
         const active = () => uid === parent && current?.id === child.id && !previewing;
-        const result = await svc.arcadeWallet(parent, child.id, active, command);
+        const { withSettlement } = await import('./voyage/settlement');
+        const result = await withSettlement(parent + ':' + child.id,
+          cmd => svc.arcadeWallet(parent, child.id, active, cmd), command);
         if (active() && current) current.balance = result.balance;
         return result;
       },
@@ -737,7 +740,7 @@ export function setupFamily(
     }
     const purse = make(dialog, 'p', 'family-foot coin-purse');
     make(purse, 'b', '', '나만의 놀이터 별');
-    purse.append(' 매일 첫 접속에 2별, 새 수업을 마칠 때마다 1별을 받아요. 놀이터 1별은 통장의 1코인이에요. ');
+    purse.append(' 매일 첫 접속에 2별, 새 수업을 마치면 1별을 받아요. 나의 우주에서는 놀이마다 하루 한 번, 목표를 이루면 1~3별을 받아요. 놀이터 1별은 통장의 1코인이에요. ');
     if (data.sharedCoins)
       purse.append('가족 코인 ' + data.sharedCoins + '개는 놀이터에서 나눌 수 있어요. ');
     const play = make(purse, 'a', '', '놀이터 가기') as HTMLAnchorElement;

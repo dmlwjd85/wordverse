@@ -330,3 +330,14 @@
     padding: 5px 9px;
   }
 }
+
+#malbit-home .voy .voy-bank .voy-passbook {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: 10px;
+  color: #9af6e1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#malbit-home .voy .voy-bank { overflow-wrap: anywhere; }

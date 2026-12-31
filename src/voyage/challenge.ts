@@ -54,31 +54,14 @@ export function challengeStep(book: Ledger, day: number, cmd?: Command) {
   let write: Entry | undefined, entry: Entry | undefined;
   if (result) {
     if (!old || !same || old.day > day || old.day < day - 1) throw Error('expired');
-    entry = old.paid === undefined ? (write = { ...old, paid: won(game, level, result) ? level : 0 }) : old;
+    entry = old;
+    if (old.paid === undefined) {
+      write = { ...old, paid: won(game, level, result) ? level : 0 };
+      entry = write;
+    }
   } else if (!today[game] && !same) {
     entry = write = { game, ticket, level, day };
   } else if (same) entry = old;
   if (entry?.day === day) today[game] = entry;
   return { today, entry, write, delta: write?.paid ?? 0 };
 }
-
-// Only compiled into the isolated review build. No Firebase session or family data.
-export const reviewWallet = import.meta.env.VITE_VOYAGE_REVIEW === '1';
-export const rehearsal: Challenge = async (cmd) => {
-  if (!reviewWallet) throw Error('private');
-  const key = 'voyage-test-purse-v1';
-  const run = () => {
-    const data: { games: Ledger; balance: number } = JSON.parse(
-      localStorage.getItem(key) || '{"games":{},"balance":0}',
-    );
-    const day = Math.floor((Date.now() + 32400000) / 86400000);
-    const step = challengeStep(data.games, day, cmd);
-    if (step.write) {
-      data.games[step.write.game] = step.write;
-      data.balance += step.delta;
-      localStorage.setItem(key, JSON.stringify(data));
-    }
-    return { today: step.today, entry: step.entry, balance: data.balance };
-  };
-  return navigator.locks ? navigator.locks.request(key, run) : run();
-};

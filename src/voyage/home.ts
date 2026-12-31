@@ -22,7 +22,7 @@ import { engine, lamps, newYard, paints, readYard, type Yard } from './fleet';
 import './polish.css';
 import { transfer } from './portal';
 import { spaceCloud } from '../spaceCloud';
-import { levels, targets, rehearsal, reviewWallet, type Attempt, type Challenge, type Level, type Receipt } from './challenge';
+import { levels, targets, type Attempt, type Challenge, type Level, type Receipt } from './challenge';
 import { pixelBackground, pixels } from './pixels';
 import { artOf, Garage, paintShip, picture } from './garage';
 import { keep } from './keep';
@@ -921,14 +921,15 @@ export class VoyageHome {
   private attempt?: { wallet: Challenge; cmd: Attempt };
   private reader = spaceCloud()?.id;
   private get challengeWallet() {
-    return reviewWallet ? rehearsal : spaceCloud()?.challenge;
+    return spaceCloud()?.challenge;
   }
   private bankline(el: HTMLElement, receipt: Receipt, id?: GameId) {
     const earned = Object.values(receipt.today).reduce((sum, entry) => sum + (entry?.paid || 0), 0);
     el.replaceChildren();
-    const prefix = reviewWallet ? '체험 통장' : '별 통장';
+    const name = spaceCloud()?.name;
+    const prefix = name ? name + '의 별 통장' : '별 통장';
     make(el, 'strong', '', `${prefix} ★ ${receipt.balance}`);
-    el.append('  ·  오늘 +' + earned);
+    el.append('  ·  오늘 도전 +' + earned);
     if (id && receipt.today[id]) {
       const paid = receipt.today[id]?.paid;
       make(
@@ -1047,7 +1048,12 @@ export class VoyageHome {
       const paid = receipt.entry?.paid;
       if (paid) {
         line.classList.add('voy-star-win');
-        line.textContent = `★ +${paid}  ·  ${reviewWallet ? '체험 통장' : '별 통장'} ${receipt.balance}별`;
+        const name = spaceCloud()?.name;
+        line.textContent = `★ +${paid}  ·  ${name ? name + '의 ' : ''}별 통장 ${receipt.balance}별`;
+        if (location.pathname.startsWith('/wordverse/')) {
+          const link = make(line, 'a', 'voy-passbook', '통장 보기 ›') as HTMLAnchorElement;
+          link.href = '/playground/?coins=1';
+        }
         playSound('plink');
       } else line.textContent = '아깝다! 오늘은 연습하고 내일 다시 도전하자.';
     } catch {
@@ -1145,10 +1151,10 @@ export class VoyageHome {
     const bank = make(card, 'div', 'voy-bank');
     bank.setAttribute('role', 'status');
     if (attempt && attempt.cmd.game === r.id) void this.pay(r, attempt, bank);
-    else bank.textContent = '연습 완료 · 별사탕을 모았어!';
+    else bank.textContent = '연습 완료 · 별 도전 기록은 그대로야!';
     make(card, 'p', '', r.text);
     if (record && old !== undefined) make(card, 'p', 'voy-record', '새 기록이야!');
-    make(card, 'p', 'voy-quiet', `별사탕 ${r.candies}개를 받았어.`);
+    make(card, 'p', 'voy-quiet', `비행선 꾸미기용 별사탕 ${r.candies}개를 받았어.`);
     if (r.learned.length) {
       const row = make(card, 'div', 'voy-dots');
       for (const text of r.learned.slice(0, 10)) make(row, 'span', 'voy-dot', text);
