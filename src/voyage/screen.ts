@@ -1,4 +1,5 @@
 // 도트 우주를 그리는 붓. 낮은 해상도 화면에 그림 조각을 세우고, 하늘은 색 계단과 점묘로 칠한다.
+import { rasterSize } from './flightPace';
 import type { Vec } from './steer';
 
 /** 그림 한 장: 위치, 크기, 조각 번호, 물들임, 투명도(점으로 흩어짐), 기울기. */
@@ -10,9 +11,9 @@ precision highp float;
 // 4x4 점묘. 색 계단 사이와 옅어지는 그림을 반투명 대신 점으로 표현한다.
 const BAYER = `
 float bayer(vec2 p){
-  int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));
-  int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
-  return (float(m[y*4+x])+.5)/16.;
+  int y=int(p.y),xy=int(p.x)^y;
+  int rank=((xy&1)<<3)|((y&1)<<2)|(xy&2)|((y&2)>>1);
+  return (float(rank)+.5)/16.;
 }`;
 const NOISE = `
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -48,14 +49,18 @@ void main(){
   vec4 s=texture(uSky,d);
   float th=bayer(gl_FragCoord.xy);
   float body=s.r,cool=s.g,lit=s.a;
-  float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z);
+  float el=0.,az=0.;
+  if(uLush>0.||uRays>.01||uDance>.01)el=asin(clamp(d.y,-1.,1.));
+  if(uRays>.01||uDance>.01)az=atan(d.x,-d.z);
   // 넓은 밤하늘은 어둡고 고요하게, 구름 마루만 환하게 남긴다.
   body*=body*(1.6-.6*body);cool*=cool;
   float v=.35+body*(1.7+3.3*lit)+cool*(1.05+1.7*lit)+s.b*.7;
   v*=mix(.34,1.,uGlow);
   // 글자별 동네에서는 지평선에서 빛이 번져 올라온다.
-  float dusk=exp(-pow((el-.03)*2.2,2.));
-  v+=uLush*(dusk*2.1+.35);
+  if(uLush>0.){
+    float dy=(el-.03)*2.2;
+    v+=uLush*(exp(-dy*dy)*2.1+.35);
+  }
   float shift=0.;
   if(uRays>.01){
     float w=az*7.+sin(az*3.+uTime*.13)*1.7;
@@ -136,7 +141,7 @@ layout(location=3) in vec2 aMore;  // 섞을 정도, 늘임
 uniform mat4 uVP;uniform vec3 uRight,uUp,uEye;uniform vec2 uRes;uniform sampler2D uFrames;
 out vec2 vUv;flat out float vLayer;out vec2 vIn;out vec4 vTint;flat out float vKind;flat out vec3 vBall;out float vMix;out float vFar;flat out vec4 vBox;
 void main(){
-  vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);
+  vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1);
   vec4 f=texelFetch(uFrames,ivec2(int(aSize.z),0),0);vLayer=texelFetch(uFrames,ivec2(int(aSize.z),1),0).x;
   float kind=mod(aSize.w,10.);
   bool ball=kind>2.5&&kind<3.5;
@@ -214,13 +219,14 @@ void main(){
 const STAR_VS = `${HEAD}
 layout(location=0) in vec4 aDir;   // 방향, 씨앗
 layout(location=1) in vec2 aLook;  // 크기, 색
-uniform mat4 uVP;uniform vec3 uEye;uniform float uTime,uDim;out float vC;flat out float vS;out float vB;
+uniform mat4 uVP;uniform vec3 uEye;uniform float uTime,uDim,uPixel;out float vC;flat out float vS;out float vB;
 void main(){
   gl_Position=uVP*vec4(uEye+aDir.xyz*900.,1.);
   gl_Position.z=gl_Position.w*.99999;
   float tw=sin(uTime*(.6+fract(aDir.w*7.1)*1.6)+aDir.w*50.);
   vS=aLook.x;vC=aLook.y;vB=(.72+.28*tw)*uDim;
   if(vS>2.&&tw<-.2)vS=3.;
+  vS=max(1.,floor(vS*uPixel+.5));
   gl_PointSize=vS;
 }`;
 const STAR_FS = `${HEAD}${BAYER}
@@ -293,8 +299,16 @@ export class Batch {
     this.cap = cap;
     this.data = new Float32Array(cap * FIELDS);
   }
-  reset() {
+  private eye?: Eye;
+  private halfWidth = 0;
+  private halfHeight = 0;
+  reset(eye?: Eye, aspect = 1) {
     this.count = 0;
+    this.eye = eye;
+    if (eye) {
+      this.halfHeight = Math.tan(eye.fov / 2);
+      this.halfWidth = this.halfHeight * aspect;
+    }
   }
   // 위치, 기울기 / 너비, 높이, 조각, 종류(+10 좌우 뒤집기) / 물들임 rgba / 흰빛 섞기
   // 자전하는 별은 기울기 자리에 돌린 각도, 마지막 둘에 뜻의 수와 빛깔 줄 번호를 쓴다.
@@ -303,7 +317,19 @@ export class Batch {
     w: number, h: number, frame: number, kind: number,
     r = 1, g = 1, b = 1, a = 1, mix = 0, more = 0,
   ) {
-    if (this.count >= this.cap) return;
+    if (this.count >= this.cap || a <= 0) return;
+    // Billboards have constant camera depth. A conservative rotated bound
+    // keeps partially visible objects and leaves picking and physics intact.
+    const eye = this.eye;
+    if (eye) {
+      const dx = x - eye.pos[0], dy = y - eye.pos[1], dz = z - eye.pos[2];
+      const f = eye.forward, r = eye.right, u = eye.up;
+      const zEye = dx*f[0] + dy*f[1] + dz*f[2];
+      if (zEye < 0.39) return;
+      const pad = (Math.abs(w) + Math.abs(h)) * 0.5;
+      if (Math.abs(dx*r[0] + dy*r[1] + dz*r[2]) > this.halfWidth*zEye + pad ||
+          Math.abs(dx*u[0] + dy*u[1] + dz*u[2]) > this.halfHeight*zEye + pad) return;
+    }
     const d = this.data, i = this.count++ * FIELDS;
     d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = turn;
     d[i + 4] = w; d[i + 5] = h; d[i + 6] = frame; d[i + 7] = kind;
@@ -332,13 +358,16 @@ export class Screen {
   private meanings = null as WebGLTexture | null;
   private buffer: WebGLBuffer;
   private spriteArray: WebGLVertexArrayObject;
+  private packed?: Float32Array;
+  private packedArray?: WebGLVertexArrayObject;
+  private packedBuffer?: WebGLBuffer;
   private starArray: WebGLVertexArrayObject;
   private dustArray: WebGLVertexArrayObject;
   private starCount = 1500;
   private dustCount = 240;
 
   private canvas: HTMLCanvasElement;
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, touch = false) {
     this.canvas = canvas;
     const gl = canvas.getContext('webgl2', {
       alpha: false,
@@ -355,7 +384,7 @@ export class Screen {
     this.mesh = program(gl, MESH_VS, MESH_FS);
     this.star = program(gl, STAR_VS, STAR_FS);
     this.dust = program(gl, DUST_VS, DUST_FS);
-    this.cube = this.bake();
+    this.cube = this.bake(touch ? 384 : 768);
     this.buffer = gl.createBuffer()!;
     this.spriteArray = gl.createVertexArray()!;
     gl.bindVertexArray(this.spriteArray);
@@ -408,8 +437,8 @@ export class Screen {
     }
     return array;
   }
-  private bake() {
-    const gl = this.gl, size = 768;
+  private bake(size: number) {
+    const gl = this.gl;
     const cube = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
     for (let i = 0; i < 6; i++)
@@ -441,6 +470,7 @@ export class Screen {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteVertexArray(empty);
     gl.deleteFramebuffer(target);
     gl.deleteProgram(brush.p);
     return cube;
@@ -492,11 +522,14 @@ export class Screen {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   }
-  resize(w: number, h: number) {
-    if (this.dots[0] === w && this.dots[1] === h) return;
+  private scale = 1;
+  resize(w: number, h: number, scale = this.scale) {
+    if (this.dots[0] === w && this.dots[1] === h && this.scale === scale) return;
     this.dots = [w, h];
-    this.canvas.width = w;
-    this.canvas.height = h;
+    this.scale = scale;
+    const [width, height] = rasterSize(w, h, scale);
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
   }
   matrix = new Float32Array(16);
   /** 화면 좌표(점 단위)와 거리. 뒤에 있으면 거리가 음수다. */
@@ -509,9 +542,9 @@ export class Screen {
     return [this.dots[0] / 2 + (x / z) * f, this.dots[1] / 2 - (y / z) * f, z];
   }
   render(eye: Eye, time: number, scene: Scene, flow: Vec) {
-    const gl = this.gl, [w, h] = this.dots;
+    const gl = this.gl, w = this.canvas.width, h = this.canvas.height;
     const { right: r, up: u, forward: f, pos: e } = eye;
-    const top = Math.tan(eye.fov / 2), side = (top * w) / h;
+    const top = Math.tan(eye.fov / 2), side = (top * this.dots[0]) / this.dots[1];
     const near = 0.4, far = 1200;
     const a = 1 / side, b = 1 / top, c = -(far + near) / (far - near), d = (-2 * far * near) / (far - near);
     const dot = (m: Vec) => -(m[0] * e[0] + m[1] * e[1] + m[2] * e[2]);
@@ -555,6 +588,7 @@ export class Screen {
     gl.uniformMatrix4fv(this.star.u('uVP'), false, m);
     gl.uniform3fv(this.star.u('uEye'), e);
     gl.uniform1f(this.star.u('uTime'), time);
+    gl.uniform1f(this.star.u('uPixel'), Math.max(.6, this.scale));
     gl.uniform1f(this.star.u('uDim'), 1 - scene.lush * 0.45);
     gl.drawArrays(gl.POINTS, 0, this.starCount);
 
@@ -617,19 +651,57 @@ export class Screen {
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, this.meanings);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindVertexArray(this.spriteArray);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    this.flush(this.solid);
+    if (this.scale <= 0.375 && !this.packedArray) this.setupQuads();
+    const indexed = this.scale <= 0.375;
+    gl.bindVertexArray(indexed ? this.packedArray! : this.spriteArray);
+    gl.bindBuffer(gl.ARRAY_BUFFER, indexed ? this.packedBuffer! : this.buffer);
+    this.flush(this.solid, indexed);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.depthMask(false);
-    this.flush(this.glow);
+    this.flush(this.glow, indexed);
     gl.depthMask(true);
     gl.bindVertexArray(null);
   }
-  private flush(batch: Batch) {
+  // Some low-power renderers execute each instance separately. Use one
+  // indexed draw on those tiers, keeping the same shaders and depth ordering.
+  private setupQuads() {
+    const gl = this.gl;
+    this.packed = new Float32Array(this.solid.data.length * 4);
+    this.packedArray = gl.createVertexArray()!;
+    this.packedBuffer = gl.createBuffer()!;
+    gl.bindVertexArray(this.packedArray);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.packedBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, this.packed.byteLength, gl.STREAM_DRAW);
+    for (const [i, n, at] of [[0, 4, 0], [1, 4, 4], [2, 4, 8], [3, 2, 12]]) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, n, gl.FLOAT, false, FIELDS * 4, at * 4);
+    }
+    const indices = new Uint16Array(this.solid.data.length / FIELDS * 6);
+    for (let i = 0, j = 0; i < indices.length; i += 6, j += 4) {
+      indices[i] = j;
+      indices[i+1] = indices[i+3] = j+1;
+      indices[i+2] = indices[i+4] = j+2;
+      indices[i+5] = j+3;
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+  }
+  private flush(batch: Batch, indexed: boolean) {
     if (!batch.count) return;
     const gl = this.gl;
+    if (indexed) {
+      const d = this.packed!;
+      for (let i = 0; i < batch.count * FIELDS; i += FIELDS) {
+        for (let k = 0; k < FIELDS; k++) {
+          const j = 4*i + k;
+          d[j] = d[j+FIELDS] = d[j+2*FIELDS] = d[j+3*FIELDS] = batch.data[i+k];
+        }
+      }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, batch.count * FIELDS * 4);
+      gl.drawElements(gl.TRIANGLES, 6 * batch.count, gl.UNSIGNED_SHORT, 0);
+      return;
+    }
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.data, 0, batch.count * FIELDS);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, batch.count);
   }

@@ -145,3 +145,16 @@ export function bend(from: Vec, to: Vec, heading: Vec, landing: Vec, seed: numbe
 /** 여행에 걸리는 초. 흘러가기는 두 배쯤 느긋하다. */
 export const tripTime = (span: number, slow = false) =>
   clamp(1.7 + span * 0.021, 2.6, 5) * (slow ? 2.1 : 1);
+
+/** First point where this frame's flight segment touches a planet.
+ * A boosted ship can cross the surface even if both endpoints are outside. */
+export function contactFraction(gap: Vec, delta: Vec, radius: number) {
+  const outside = dot(gap, gap) - radius * radius;
+  if (outside <= 0) return 0;
+  const inward = -dot(gap, delta);
+  if (inward <= 0) return;
+  const disc = inward * inward - dot(delta, delta) * outside;
+  if (disc < 0) return;
+  const hit = outside / (inward + Math.sqrt(disc));
+  return hit <= 1 ? hit : undefined;
+}

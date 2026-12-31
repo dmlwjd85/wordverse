@@ -835,14 +835,15 @@ export class VoyageHome {
   }
   private count() {
     keep.set('candies', String(this.sea.candies));
+    const balance = this.wallet;
+    // A new candy starts the pop animation without forcing a layout read
+    // for every pickup (several paths can cross on one flight frame).
+    this.purse.classList.add('bounce');
     this.purse.replaceChildren();
     make(this.purse, 'i', 'voy-candy');
-    make(this.purse, 'span', '', String(this.wallet));
-    this.purse.classList.toggle('exchangeable', this.wallet >= goldCost && keep.linked);
-    this.purse.setAttribute('aria-label', '별사탕 ' + this.wallet + '개 · 우주 수첩과 금별 교환');
-    this.purse.classList.remove('bounce');
-    void this.purse.offsetWidth;
-    this.purse.classList.add('bounce');
+    make(this.purse, 'span', '', String(balance));
+    this.purse.classList.toggle('exchangeable', balance >= goldCost && keep.linked);
+    this.purse.setAttribute('aria-label', '별사탕 ' + balance + '개 · 우주 수첩과 금별 교환');
   }
   /** 여덟 역을 지나면 종착역. 만난 글자를 돌아보고 쉬어 간다. */
   private terminal() {

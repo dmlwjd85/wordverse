@@ -6,6 +6,8 @@
   user-select: none;
 }
 #malbit-home .voy-impact {
+  left: 0;
+  top: 0;
   translate: -50% -50%;
   width: min(224px, 49vw, 51vh);
   height: auto;

@@ -92,9 +92,9 @@ export class FloatingDrawing {
     }
     this.missed = 0;
     if (this.button.hidden) this.button.hidden = false;
-    this.button.style.left = `clamp(58px, ${((100 * x) / w).toFixed(2)}%, 100% - 58px)`;
-    this.button.style.top = ((100 * y) / h).toFixed(2) + '%';
-    this.button.style.setProperty('--paper-scale', String(Math.min(1.24, Math.max(0.88, Math.sqrt(48 / z)))));
+    const k = this.sea.grain, px = Math.round(Math.min(w*k - 58, Math.max(58, x*k)));
+    this.button.style.transform = `translate3d(${px}px,${Math.round(y*k)}px,0) translate(-50%,-50%)`;
+    this.button.style.setProperty('--paper-scale', Math.min(1.24, Math.max(0.88, Math.sqrt(48 / z))).toFixed(2));
     // Keep the drawing in its world position. Yield only while it covers a reaction or its parking button.
     const covered = !this.reaction.hidden && this.overlapsReply();
     this.button.style.visibility = covered ? 'hidden' : '';

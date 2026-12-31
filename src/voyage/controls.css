@@ -14,6 +14,7 @@
   margin: 0; background-size: 100% 100%; clip-path: none;
   image-rendering: pixelated; filter: drop-shadow(0 3px 0 #05052075);
   transition: none;
+  will-change: transform;
 }
 #malbit-home .voy.voy .voy-stick.on .voy-knob { filter: brightness(1.12); }
 #malbit-home .voy.voy .voy-hud { --unit: 136px; justify-items: stretch; grid-template-columns: var(--unit); }
@@ -98,3 +99,21 @@
 #malbit-home .voy.voy.tall.riding .voy-say { max-width:calc(100% - 112px); }
 #malbit-home .voy.voy .voy-hud .voy-fresh i { flex-shrink:0; }
 #malbit-home .voy.voy:not(.tall) .voy-hud .voy-fresh { font-size:12px; gap:4px; }
+
+/* Local frame diagnostics only when explicitly requested with ?perf=1. */
+#malbit-home .voy .voy-perf {
+  position: absolute; z-index: 12; top: 114px; left: 50%; transform: translateX(-50%);
+  pointer-events: none; white-space: nowrap; border-radius: 6px; padding: 3px 10px;
+  background: #090c29ef; color: #a6ffe8; font: bold 12px/15px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#malbit-home .voy.parked .voy-perf { display: none; }
+@media (max-height: 520px) and (orientation: landscape) {
+  #malbit-home .voy .voy-perf { top: auto; bottom: 5px; }
+}
+
+/* Avoid re-blurring the moving sky behind each toolbar control. */
+#malbit-home .wvworld.sailing .tools .only {
+  backdrop-filter: none;
+  background-color: #111937eb;
+}

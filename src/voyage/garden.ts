@@ -144,9 +144,11 @@ export class Garden {
     this.drawn = [];
     this.tags = [];
     const [sw, sh] = sea.dots, f = sh / 2 / Math.tan(e.fov / 2);
+    const range = sea.detailRange;
     for (const { star, rides, sights } of this.towns.values()) {
       if (star.far > 168) continue;
       const mine = star === here && (dock || sea.landing);
+      if (!mine && star.far > range + 22) continue;
       const n = rides.length;
       for (const o of rides) {
         let goal = plus(star.pos, o.base), wish = 0;
@@ -167,15 +169,15 @@ export class Garden {
         for (let i = 0; i < 3; i++) o.p[i] = damp(o.p[i], goal[i], rate, dt);
         o.near = damp(o.near, wish, 4, dt);
         const { d, z } = ahead(sea, o.p);
-        if (z < 3 || d > 150 || (!mine && sea.leg?.hides(e.pos, o.p))) continue;
+        if (z < 3 || d > 150 || (!mine && d > range) || (!mine && sea.leg?.hides(e.pos, o.p))) continue;
         const small = sea.wide ? 1 : 0.62;
-        draw(sea, o, solid, glow, clamp((150 - d) / 40, 0, 1) * clamp((d - 4) / 5, 0, 1), 1 + o.near * (mine ? 1.4 * small - 1 : 0));
+        draw(sea, o, solid, glow, (mine || range >= 150 ? 1 : clamp((range - d) / 16, 0, 1)) * clamp((150 - d) / 40, 0, 1) * clamp((d - 4) / 5, 0, 1), 1 + o.near * (mine ? 1.4 * small - 1 : 0));
         if (o.dream) continue;
         this.drawn.push(o);
         if ((mine && wish) || (!dock && d < 40)) this.tags.push({ p: o, star, meaning: o.meaning });
       }
       for (const o of sights) {
-        const { d, z } = ahead(sea, o.p), reach = o.big ? 168 : 128;
+        const { d, z } = ahead(sea, o.p), reach = Math.min(range, o.big ? 168 : 128);
         if (z < (o.big ? 9 : 3) || d > reach) continue;
         // 머무는 별과 소개판을 가리는 볼거리는 잠깐 흩어진다.
         const block = mine && z < star.far + 5 ? 0 : 1;

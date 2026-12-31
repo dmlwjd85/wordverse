@@ -24,6 +24,7 @@ export class Pad {
   private host: HTMLElement;
   private input: Input;
   private wake: () => void;
+  private stickId = -1;
   private lean = { x: 0, y: 0 };
   constructor(host: HTMLElement, input: Input, wake: () => void, blast: () => void) {
     this.host = host;
@@ -99,6 +100,7 @@ export class Pad {
     });
     window.addEventListener('keyup', (e) => this.release(e.code));
     window.addEventListener('blur', () => this.clear());
+    window.addEventListener('resize', () => { if (this.stickId >= 0) this.center(); });
     document.addEventListener('visibilitychange', () => document.hidden && this.clear());
   }
   /** 엄지로 미는 조종 막대. 위로 밀면 앞으로, 옆으로 밀면 그쪽으로 돈다. */
@@ -109,10 +111,11 @@ export class Pad {
     stick.innerHTML = '<i class="voy-knob"></i>';
     const knob = stick.firstElementChild as HTMLElement;
     joystickArt(stick, knob);
-    let id = -1;
+    // Read geometry once before changing any styles. Pointer moves can arrive
+    // several times within one screen refresh.
+    let cx = 0, cy = 0, reach = 1, cell = 1, lastX = 0, lastY = 0;
     const move = (e: PointerEvent) => {
-      const b = stick.getBoundingClientRect(), r = b.width / 2;
-      let x = (e.clientX - b.left - r) / (r * 0.72), y = (b.top + r - e.clientY) / (r * 0.72);
+      let x = (e.clientX - cx) / reach, y = (cy - e.clientY) / reach;
       const far = Math.hypot(x, y);
       if (far > 1) {
         x /= far;
@@ -121,33 +124,42 @@ export class Pad {
       // 가운데 조금은 쉬는 자리다. 손이 떨려도 배가 흔들리지 않는다.
       const soft = (v: number) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
       this.lean = { x: soft(x), y: soft(y) };
-      const cell = stick.offsetWidth / 41;
-      knob.style.transform = `translate(${Math.round(x * 8) * cell}px,${Math.round(-y * 8) * cell}px)`;
+      const dx = Math.round(x * 8) * cell, dy = Math.round(-y * 8) * cell;
+      if (dx !== lastX || dy !== lastY) {
+        knob.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+        lastX = dx;
+        lastY = dy;
+      }
       if (this.lean.x || this.lean.y) this.wake();
       this.sum();
     };
     const off = (e: PointerEvent) => {
-      if (e.pointerId !== id) return;
-      this.center();
-      id = -1;
+      if (e.pointerId === this.stickId) this.center();
     };
     stick.addEventListener('pointerdown', (e) => {
-      if (e.button || id >= 0) return;
+      if (e.button || this.stickId >= 0) return;
       e.preventDefault();
       e.stopPropagation();
-      id = e.pointerId;
-      stick.setPointerCapture(id);
+      const b = stick.getBoundingClientRect();
+      cx = b.left + b.width / 2;
+      cy = b.top + b.height / 2;
+      reach = Math.max(1, b.width * 0.36);
+      cell = stick.offsetWidth / 41;
+      lastX = lastY = 0;
+      this.stickId = e.pointerId;
+      stick.setPointerCapture(this.stickId);
       stick.classList.add('on');
       move(e);
     });
     stick.addEventListener('pointermove', (e) => {
-      if (e.pointerId === id) move(e);
+      if (e.pointerId === this.stickId) move(e);
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) stick.addEventListener(type, off);
     stick.addEventListener('contextmenu', (e) => e.preventDefault());
     return stick;
   }
   private center() {
+    this.stickId = -1;
     this.lean = { x: 0, y: 0 };
     this.stick.classList.remove('on');
     (this.stick.firstElementChild as HTMLElement).style.transform = '';

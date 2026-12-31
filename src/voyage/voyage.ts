@@ -1,3 +1,5 @@
+import { FlightMeter } from './flightMeter';
+import { FlightPace } from './flightPace';
 import { Wheels } from './wheels';
 import { ContactLog } from './impact';
 import { ImpactVoices } from './impactVoice';
@@ -17,7 +19,7 @@ import { homes, worldFor, type Theme } from './theme';
 import { Friends, wrap } from './friends';
 import { Pad } from './pad';
 import {
-  along, angles, at, bend, clamp, cross, damp, dot, facing, minus, nearAngle, newCraft, plus,
+  along, angles, at, bend, clamp, contactFraction, cross, damp, dot, facing, minus, nearAngle, newCraft, plus,
   size, smooth, step, still, tripTime, unit, type Craft, type Route, type Vec,
 } from './steer';
 
@@ -116,7 +118,7 @@ export class Voyage {
   private contactPoint: Vec = [0, 0, 0];
   private stars = new Map<string, Star>();
   private list: Star[] = [];
-  private lanes: { from: Star; to: Star; known: boolean; sweet: boolean; eaten: Float64Array }[] = [];
+  private lanes: { from: Star; to: Star; known: boolean; sweet: boolean; points: Float32Array; eaten: Float64Array }[] = [];
   private bits: Bit[] = [];
   private clouds: { base: Vec; w: number; frame: number; hit: number }[] = [];
   friends: Friends;
@@ -142,6 +144,7 @@ export class Voyage {
   get parked() { return this.pausedForPanel; }
   set parked(on: boolean) {
     this.pausedForPanel = on;
+    if (on) this.meter?.reset();
     if (on) this.impactVoices.stop();
   }
   // Route from the crane dock. Reserved fuel for just these three flights.
@@ -197,8 +200,13 @@ export class Voyage {
   private running = false;
   private dotSize = 1;
   private scene = 0;
-  private sparse = false; // 느린 기기에서는 먼 장식과 입자를 줄이고 해상도는 유지한다.
-  private slowFor = 0;
+  private readonly touch = matchMedia('(pointer: coarse)').matches;
+  private readonly meter?: FlightMeter;
+  private readonly pace = new FlightPace(this.touch);
+  private get sparse() { return this.pace.sparse; }
+  // Far decoration fades before it becomes subpixel noise. This only limits
+  // dressing; planets, selectable words and near-field rewards remain active.
+  get detailRange() { return this.pace.scale <= .25 ? 56 : this.sparse ? 92 : 168; }
   private glowing = 0;
   private hold?: { id: number; x: number; y: number; at: number; fly: boolean };
   private pinch?: number;
@@ -233,11 +241,12 @@ export class Voyage {
     this.labels = this.root.querySelector('.voy-labels')!;
     this.bubble = this.root.querySelector('.voy-say')!;
     this.reply = new PlanetReply(this.root);
-    this.screen = new Screen(this.canvas);
+    this.screen = new Screen(this.canvas, this.touch);
     this.library = new Library(this.screen);
     this.garden = new Garden(this);
     host.insertBefore(this.root, before);
     this.pad = new Pad(this.root, this.input, () => this.wake(), () => this.blast());
+    if (new URLSearchParams(location.search).get('perf') === '1') this.meter = new FlightMeter(this.root);
     this.friends = new Friends(this);
     this.parking.type = 'button';
     this.parking.className = 'voy-button voy-park main cursor-interaction';
@@ -299,9 +308,17 @@ export class Voyage {
     this.lanes = lanes.flatMap(({ a, b, known }) => {
       const from = this.stars.get(a), to = this.stars.get(b);
       if (!from || !to || from === to) return [];
-      const n = Math.max(0, Math.floor((size(minus(to.pos, from.pos)) - 13) / 4.6));
+      const line = minus(to.pos, from.pos), d = size(line);
+      const n = Math.max(0, Math.floor((d - 13) / 4.6));
+      // The path stays fixed until the map changes. Animate the treats only.
+      const flat = unit(cross(line, [0, 1, 0])), points = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const u = (6.5 + (i + 0.5) * ((d - 13) / n)) / d;
+        const bow = Math.sin(u * Math.PI) * d * 0.06;
+        for (let j = 0; j < 3; j++) points[i * 3 + j] = from.pos[j] + line[j] * u + flat[j] * bow;
+      }
       const eaten = kept.get(a + b);
-      return [{ from, to, known, sweet: known, eaten: eaten?.length === n ? eaten : new Float64Array(n).fill(-1e9) }];
+      return [{ from, to, known, points, sweet: known, eaten: eaten?.length === n ? eaten : new Float64Array(n).fill(-1e9) }];
     });
     this.screen.colors(this.list.map((s) => s.meanings.map((m) => hex(m.color))));
     const awake = this.list.filter((s) => s.meanings.length);
@@ -371,6 +388,7 @@ export class Voyage {
     this.frameId = studyFrame(tick);
   }
   hide() {
+    this.meter?.reset();
     this.impactVoices.reset();
     this.reply.clear();
     this.contacts.clear();
@@ -609,12 +627,21 @@ export class Voyage {
   // ───────── 손가락 ─────────
   private listen() {
     const root = this.root;
+    let box: DOMRect | undefined;
     const spot = (e: PointerEvent) => {
-      const b = root.getBoundingClientRect();
+      const b = box ??= root.getBoundingClientRect();
       return { x: e.clientX - b.left, y: e.clientY - b.top, w: b.width, h: b.height };
     };
-    const aim = (e: PointerEvent) => {
-      const { x, y, w, h } = spot(e);
+    const release = () => {
+      this.fingers.clear();
+      this.pinch = this.hold = box = undefined;
+      this.input.hold = false;
+      this.peekWish = 0;
+    };
+    window.addEventListener('resize', release);
+    window.addEventListener('blur', release);
+    document.addEventListener('visibilitychange', () => document.hidden && release());
+    const aim = ({ x, y, w, h }: ReturnType<typeof spot>) => {
       const reach = Math.min(w, h) * 0.46;
       this.input.x = clamp((x - w / 2) / reach, -1, 1);
       this.input.y = clamp((h * 0.48 - y) / reach, -1, 1);
@@ -622,6 +649,7 @@ export class Voyage {
     };
     root.addEventListener('pointerdown', (e) => {
       if (this.parked || e.button || !(e.target instanceof Element) || e.target.closest('button:not(.voy-star), .voy-card, .voy-stick, a')) return;
+      if (!this.fingers.size) box = undefined;
       const s = spot(e);
       this.fingers.set(e.pointerId, s);
       root.setPointerCapture(e.pointerId);
@@ -634,7 +662,7 @@ export class Voyage {
       }
       if (this.fingers.size > 2) return;
       this.hold = { id: e.pointerId, x: s.x, y: s.y, at: this.time, fly: false };
-      aim(e);
+      aim(s);
     });
     root.addEventListener('pointermove', (e) => {
       if (!this.fingers.has(e.pointerId)) return;
@@ -648,8 +676,8 @@ export class Voyage {
         return;
       }
       if (this.hold?.id === e.pointerId) {
-        aim(e);
-        if (!this.hold.fly && Math.hypot(s.x - this.hold.x, s.y - this.hold.y) > 16) this.startFlying();
+        aim(s);
+        if (!this.hold.fly && Math.hypot(s.x - this.hold.x, s.y - this.hold.y) > 8) this.startFlying();
       }
     });
     const up = (e: PointerEvent) => {
@@ -664,6 +692,7 @@ export class Voyage {
     };
     root.addEventListener('pointerup', up);
     root.addEventListener('pointercancel', up);
+    root.addEventListener('lostpointercapture', up);
     root.addEventListener('wheel', (e) => {
       if (this.parked || e.target instanceof Element && e.target.closest('.voy-card')) return;
       e.preventDefault();
@@ -821,7 +850,7 @@ export class Voyage {
     const dotSize = Math.max(2, Math.round(Math.min(h, w * 1.1) / 420)) / 4;
     this.dotSize = dotSize;
     this.baseFov = this.wide ? 0.98 : 1.2;
-    this.screen.resize(Math.ceil(w / dotSize), Math.ceil(h / dotSize));
+    this.screen.resize(Math.ceil(w / dotSize), Math.ceil(h / dotSize), this.pace.scale);
     this.canvas.style.width = this.screen.dots[0] * dotSize + 'px';
     this.canvas.style.height = this.screen.dots[1] * dotSize + 'px';
     this.root.classList.toggle('tall', !this.wide);
@@ -836,14 +865,17 @@ export class Voyage {
     }
   }
   private frame(now: number) {
-    const dt = clamp((now - this.last) / 1000, 0, 0.05);
+    const interval = now - this.last;
+    const dt = clamp(interval / 1000, 0, 0.05);
     this.last = now;
     this.time += dt;
     if (this.scene++ % 30 === 0) this.resize();
-    this.pace(dt, now);
+    this.meter?.startFrame(interval);
+    this.pace.sample(interval);
     if (this.hold && !this.hold.fly && this.time - this.hold.at > 0.22) this.startFlying();
     const c = this.craft;
     if (this.tank <= 0 && !this.play && this.mode === 'fly') this.stall();
+    const start = this.mode === 'fly' && !this.play ? this.boat.pos : undefined;
     if (this.mode === 'fly') this.fly(dt);
     else if (this.mode === 'play') this.play?.frame(dt);
     else if (this.mode === 'ride') this.run(dt);
@@ -857,10 +889,11 @@ export class Voyage {
     this.eye.right = plus(plus([0, 0, 0], flat, k), over, s);
     this.eye.up = plus(plus([0, 0, 0], over, k), flat, -s);
     this.eye.pos = c.pos;
-    this.offerParking();
-    this.burn();
     this.blow(dt);
     this.moveBoat(dt);
+    if (start) this.collide(start, minus(this.boat.pos, start));
+    this.offerParking();
+    this.burn();
     this.breathe(dt);
     if (!this.auto && !this.play && this.mode !== 'ride') {
       this.impactVoices.warm(this.time, this.list, this.here ?? this.berth, this.contacts);
@@ -878,18 +911,6 @@ export class Voyage {
       this.mode === 'fly' && !this.parked && !this.play && !this.auto && this.freight === undefined && this.tank > 0,
       this.berth?.char,
     );
-  }
-  /** 오래된 기기에서 계속 끊기면 먼 곳의 장식을 줄여 가볍게 한다. */
-  private lastPace = 0;
-  private pace(dt: number, now: number) {
-    const real = now - this.lastPace;
-    this.lastPace = now;
-    if (real > 400 || this.sparse || !dt) return;
-    this.slowFor = real > 42 ? this.slowFor + real : Math.max(0, this.slowFor - real * 2);
-    if (this.slowFor > 5000) {
-      this.sparse = true;
-      this.refit();
-    }
   }
   /** 간 만큼 연료를 쓴다. 미니게임은 놀이동산이 내 준 연료로 달린다. */
   private burn() {
@@ -967,23 +988,34 @@ export class Voyage {
       this.edgeAt = this.time;
       this.hooks.edge();
     }
-    // A free-flight impact is playful, but landing still requires the parking button.
+    if (this.play) this.collide(this.boat.pos, [0, 0, 0]);
+  }
+  // Test the ship's actual path, including a turn or boost, before presenting
+  // this frame. A mini-game keeps its own point-based touch and bounce rules.
+  private collide(start: Vec, delta: Vec) {
     for (const s of this.list) {
       if (s.far > 30) {
         if (this.contacts.active) this.contacts.leave(s.char);
         continue;
       }
-      const d = minus(this.boat.pos, this.place(s)), r = size(d);
-      if (r > radius + 2.4) this.contacts.leave(s.char);
-      if (r > radius + 1.5 || r < 1e-3) continue;
+      const gap = minus(start, this.place(s));
+      if (dot(gap, gap) > (radius + 2.4) ** 2) this.contacts.leave(s.char);
+      const hit = contactFraction(gap, delta, radius + 1.5);
+      if (hit === undefined) continue;
+      const d = plus(gap, delta, hit);
+      if (dot(d, d) < 1e-6) continue;
       const out = unit(d), speed = dot(this.craft.vel, out);
       if (speed >= 0 || (this.play && speed > -2)) continue;
       if (!this.play) {
         const force = -speed;
         this.craft.vel = plus(this.craft.vel, out, force + 1.2);
-        // Cancel just the inward part of this step so holding forward can't tunnel into the planet.
-        const push = dot(minus(this.craft.pos, before), out);
-        if (push < 0) this.craft.pos = plus(this.craft.pos, out, -push);
+        // Leave tangential movement intact. Correct camera and ship together.
+        const push = Math.max(0, -dot(delta, out)) * (1 - hit);
+        if (push) {
+          this.craft.pos = this.eye.pos = plus(this.craft.pos, out, push);
+          this.boat.pos = plus(this.boat.pos, out, push);
+          delta = minus(this.boat.pos, start);
+        }
         this.berth = s;
         if (force >= 2 && !this.auto && !this.aiming) this.react(s, out, force);
         continue;
@@ -1005,6 +1037,7 @@ export class Voyage {
     const face = s.meanings[Math.max(0, s.face)];
     const hit = this.contacts.enter(s.char, face, this.time);
     if (!hit) return;
+    this.meter?.impact();
     this.impactVoices.say(hit);
     this.justHit = true;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1339,10 +1372,15 @@ export class Voyage {
     this.eclipse.style.setProperty('--hot', Math.round(x * k) + 'px ' + Math.round(y * k) + 'px');
     this.eclipse.style.setProperty('--r', r + 'px');
   }
+  private halfX = 0;
+  private halfY = 0;
   private paint(dt: number) {
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
-    solid.reset();
-    glow.reset();
+    const aspect = this.screen.dots[0] / this.screen.dots[1];
+    this.halfY = Math.tan(e.fov / 2);
+    this.halfX = this.halfY * aspect;
+    solid.reset(e, aspect);
+    glow.reset(e, aspect);
     const front = plus([0, 0, 0], e.forward, -1);
     const alone = !!this.play?.solo;
     if (!alone) {
@@ -1373,6 +1411,7 @@ export class Voyage {
     if (this.mode === 'trip') this.paintRings();
     this.paintBits(dt);
     this.paintBoat();
+    this.screen.resize(this.screen.dots[0], this.screen.dots[1], this.pace.scale);
     this.screen.render(e, t, this.scenery, plus([0, 0, 0], this.craft.vel, clamp(size(this.craft.vel) / 420, 0, 0.1) * (1 + this.wind * 1.4)));
     this.pad.gauge(this.spark, this.kick > 0);
     this.spotlight();
@@ -1403,6 +1442,9 @@ export class Voyage {
     const many = s.meanings.length > 1;
     if (many) this.rotate(s, dt);
     if (s.far > (this.sparse ? 230 : 340) || dot(gap, e.forward) < -8) return;
+    const depth = Math.max(0, dot(gap, e.forward));
+    if (s !== this.here && (Math.abs(dot(gap, e.right)) > depth * this.halfX + 14 ||
+        Math.abs(dot(gap, e.up)) > depth * this.halfY + (s.far > 70 && !this.sparse ? 68 : 14))) return;
     const p = this.place(s);
     const q = Math.sin(s.jelly * 17) * s.jelly * 0.16;
     const fade = s === this.here ? 1 : clamp((s.far - 5) / 5, 0, 1);
@@ -1423,15 +1465,17 @@ export class Voyage {
     const face = Math.max(0, s.face), color = hex(s.meanings[Math.min(face, s.meanings.length - 1)].color);
     const lit = s === this.here ? 1 : s.seen ? 0.62 : 0.95;
     // 먼 별은 빛기둥을 세워 어디에 동네가 있는지 알려 준다.
-    if (s.far > 70 && this.mode !== 'ride') {
+    const detail = this.sparse && s !== this.here ? clamp((this.detailRange + 12 - s.far) / 24, 0, 1) : 1;
+    if (s.far > 70 && this.mode !== 'ride' && !this.sparse) {
       const tall = 26 + Math.min(8, s.meanings.length) * 7, on = clamp((s.far - 70) / 50, 0, 1) * (0.32 + 0.3 * (1 - this.lush));
       glow.add(...plus(p, [0, 1, 0], tall * 0.3), 0, 3.4, tall, 0, 1, color[0], color[1], color[2], on);
     }
-    glow.add(...plus(p, e.forward, 1.5), 0, worldSize * 2.1, worldSize * 2.1, 0, 1, color[0], color[1], color[2], lit * (0.86 + 0.14 * Math.sin(t * 1.4 + s.seed * 30)) * fade);
+    if (detail) glow.add(...plus(p, e.forward, 1.5), 0, worldSize * 2.1, worldSize * 2.1, 0, 1, color[0], color[1], color[2], lit * (0.86 + 0.14 * Math.sin(t * 1.4 + s.seed * 30)) * fade * detail);
     if (many) {
       const d = radius * 2;
       solid.add(...p, s.turn, d * (1 + q), d * (1 - q), frame('land'), 3, 1, 1, 1, fade, s.meanings.length, s.row);
       // 뜻마다 작은 집이나 나무가 서 있어 별과 함께 돌다가 뒤로 넘어간다.
+      if (!detail) return;
       s.meanings.slice(0, 8).forEach((m, i) => {
         const lon = (i / Math.min(8, s.meanings.length)) * tau - s.turn, lat = 0.96;
         const y0 = Math.sin(lat), x0 = Math.sin(lon) * Math.cos(lat), z = Math.cos(lon) * Math.cos(lat);
@@ -1441,7 +1485,7 @@ export class Voyage {
         // 별을 건드리면 집과 나무도 깜짝 놀라 폴짝 뛴다.
         const jump = Math.abs(Math.sin(s.jelly * 11 + i)) * s.jelly * 1.1;
         const base = plus(plus(plus(p, e.right, x * radius * (1 + q)), e.up, y * radius * (1 - q) + h * 0.43 + jump), front, z * radius + 0.05);
-        solid.add(...base, -x * 0.42, w, h, frame(name), 0, 1, 1, 1, fade);
+        solid.add(...base, -x * 0.42, w, h, frame(name), 0, 1, 1, 1, fade * detail);
       });
     } else {
       const name = worldFor(s.meanings[0].gloss, s.meanings[0].id).planet, box = frames[name];
@@ -1452,11 +1496,12 @@ export class Voyage {
       const lean = Math.sin(t * 0.45 + s.seed * 12) * 0.05 + s.spin * Math.sin(t * 22) * 0.12;
       solid.add(...plus(plus(p, e.right, x), e.up, up), lean, w, h, frame(name), 0, 1, 1, 1, fade);
     }
+    if (!detail) return;
     const crown = plus(p, e.up, radius + (many ? 3.4 : 3.6) + Math.sin(t * 2.2 + s.seed * 9) * 0.25);
     if (!s.seen && s.far < 230 && s !== this.here) {
       const box = frames.gift;
-      solid.add(...crown, Math.sin(t * 3 + s.seed * 5) * 0.12, 2.3, (2.3 * box[3]) / box[2], frame('gift'), 0, 1, 1, 1, fade);
-      glow.add(...crown, 0, 4.6, 4.6, 0, 1, 1, 0.86, 0.45, 0.7 * fade);
+      solid.add(...crown, Math.sin(t * 3 + s.seed * 5) * 0.12, 2.3, (2.3 * box[3]) / box[2], frame('gift'), 0, 1, 1, 1, fade * detail);
+      glow.add(...crown, 0, 4.6, 4.6, 0, 1, 1, 0.86, 0.45, 0.7 * fade * detail);
     }
     if (s === this.here && this.mode === 'dock') this.orbit(p, color);
   }
@@ -1501,31 +1546,29 @@ export class Voyage {
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
     const sweets = ['#ffd1e3', '#ffe9a8', '#c6f2ff', '#d9ccff', '#c9f7cf'].map(hex);
     const candy = frame('candy'), dim = frame('dot');
+    const reach = Math.min(130, this.detailRange), limit = reach * reach;
     for (const lane of this.lanes) {
-      const { from, to, eaten, sweet } = lane, n = eaten.length;
+      const { from, to, eaten, sweet, points } = lane, n = eaten.length;
       if (from.far > 230 && to.far > 230) continue;
-      const line = minus(to.pos, from.pos), d = size(line);
-      const flat = unit(cross(line, [0, 1, 0]));
       const mine = this.here && (from === this.here || to === this.here);
-      for (let i = 0; i < n; i++) {
-        const u = (6.5 + (i + 0.5) * ((d - 13) / n)) / d;
-        // 거의 직선이라 먼저 직선 위에서 멀거나 등 뒤인 것을 거른다.
-        const gx = from.pos[0] + line[0] * u - e.pos[0], gy = from.pos[1] + line[1] * u - e.pos[1], gz = from.pos[2] + line[2] * u - e.pos[2];
-        if (gx * gx + gy * gy + gz * gz > 18000 || gx * e.forward[0] + gy * e.forward[1] + gz * e.forward[2] < -3) continue;
-        const bow = Math.sin(u * Math.PI) * d * 0.06;
-        const p = plus(plus(from.pos, line, u), flat, bow);
-        const far = size(minus(p, e.pos));
-        if (far > 130 || far < 4) continue;
+      const stride = sweet && mine ? 1 : 2;
+      for (let i = 0; i < n; i += stride) {
+        if (sweet && t - eaten[i] < 24) continue;
+        const x = points[3*i], y = points[3*i+1], z = points[3*i+2];
+        const gx = x - e.pos[0], gy = y - e.pos[1], gz = z - e.pos[2];
+        const dist2 = gx * gx + gy * gy + gz * gz;
+        if (dist2 > limit || dist2 < 16 || gx * e.forward[0] + gy * e.forward[1] + gz * e.forward[2] < -3) continue;
+        const far = Math.sqrt(dist2);
+        const detail = this.sparse ? clamp((reach - far) / 20, 0, 1) : 1;
         if (!sweet) {
-          if (i % 2 === 0) solid.add(...p, 0, 0.3, 0.3, dim, 0, 0.36, 0.42, 0.78, clamp((150 - far) / 90, 0, 0.7));
+          solid.add(x, y, z, 0, 0.3, 0.3, dim, 0, 0.36, 0.42, 0.78, clamp((150 - far) / 90, 0, 0.7) * detail);
           continue;
         }
-        if (t - eaten[i] < 24 || (!mine && i % 2)) continue;
-        p[1] += Math.sin(t * 1.7 + i * 0.8) * 0.16;
+        const p: Vec = [x, y + Math.sin(t * 1.7 + i * 0.8) * 0.16, z];
         const c = sweets[(i + from.row) % 5];
         const w = mine ? 0.72 : 0.58;
-        solid.add(...p, Math.sin(t + i) * 0.3, w, w, candy, 0, c[0], c[1], c[2], clamp((130 - far) / 60, 0, 1) * clamp((far - 4) / 5, 0, 1));
-        if (mine && far < 70 && (Math.floor(t * 5) + i) % 7 === 0) glow.add(...p, 0, 2.2, 2.2, 0, 1, c[0], c[1], c[2], 0.75);
+        solid.add(...p, Math.sin(t + i) * 0.3, w, w, candy, 0, c[0], c[1], c[2], clamp((130 - far) / 60, 0, 1) * clamp((far - 4) / 5, 0, 1) * detail);
+        if (mine && detail === 1 && far < 70 && (Math.floor(t * 5) + i) % 7 === 0) glow.add(...p, 0, 2.2, 2.2, 0, 1, c[0], c[1], c[2], 0.75);
         if (size(minus(p, this.boat.pos)) < 2.1 && this.mode !== 'dock') {
           eaten[i] = t;
           this.nibble(p);
@@ -1650,7 +1693,7 @@ export class Voyage {
     if (front) covers.push({ x: front.x, y: front.y, z: front.z, w: front.w * 0.95, h: front.h * 0.95 });
     const live = new Set<Star>();
     if (!this.play?.solo) for (const { s, p } of shown) {
-      if (live.size >= 26) break;
+      if (live.size >= (this.sparse ? 12 : 26)) break;
       const r = (this.scale(p[2]) * radius) | 0;
       const here = s === this.here && this.mode === 'dock';
       if (r * k < 12 && !here) continue;
@@ -1745,10 +1788,18 @@ export class Voyage {
   }
   /** 가까운 별이 화면 밖에 있으면 가장자리에서 방향을 알려 준다. 아이가 길을 잃지 않게 한다. */
   private guide(live: Set<Star>, k: number, w: number, h: number) {
-    const rest = this.list.filter((s) => s.meanings.length && !live.has(s)).sort((a, b) => a.far - b.far);
+    const near: Star[] = [], count = live.size > 4 ? 1 : 3;
+    for (const s of this.list) {
+      if (!s.meanings.length || live.has(s) || (live.size && s.far >= 150)) continue;
+      let i = near.length;
+      while (i && s.far < near[i - 1].far) i--;
+      if (i >= count) continue;
+      near.splice(i, 0, s);
+      if (near.length > count) near.pop();
+    }
     // 아무리 멀리 나와도 가장 가까운 글자별 하나는 늘 가리킨다.
-    const near = rest.filter((s, i) => s.far < 150 || (!i && !live.size));
-    for (const s of near.slice(0, live.size > 4 ? 1 : 3)) {
+    for (const s of near) {
+      if (s.far >= 150 && live.size) break;
       const el = s.label ?? this.makeLabel(s);
       live.add(s);
       el.hidden = false;

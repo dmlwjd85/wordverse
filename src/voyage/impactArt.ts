@@ -35,14 +35,28 @@ function dot(g: G, x: number, y: number, w: number, h: number, c: string) {
   g.fillStyle = c;
   g.fillRect(r(x), r(y), w, h);
 }
+// Reuse each 9×9 pixel stamp across the portrait and the moving spray.
+const stamps = new Map<string, HTMLCanvasElement>();
 function mark(g: G, x: number, y: number, style: Style, color: string, i: number) {
-  const rows = style === 'count' ? digits[i % 3] : motif[style];
+  const variant = style === 'count' ? i % 3 : 0;
+  const key = style + variant + color;
+  let stamp = stamps.get(key);
+  if (!stamp) {
+    stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 9;
+    stampShape(stamp.getContext('2d')!, style === 'count' ? digits[variant] : motif[style], color);
+    if (stamps.size >= 32) stamps.delete(stamps.keys().next().value!);
+    stamps.set(key, stamp);
+  }
+  g.drawImage(stamp, r(x) - 4, r(y) - 4);
+}
+function stampShape(g: G, rows: number[], color: string) {
   for (const pass of [0, 1])
     for (let y0 = 0; y0 < 7; y0++)
       for (let x0 = 0; x0 < 7; x0++) {
         if (!(rows[y0] & (64 >> x0))) continue;
-        if (pass === 0) dot(g, x + x0 - 4, y + y0 - 4, 3, 3, dark);
-        else dot(g, x + x0 - 3, y + y0 - 3, 1, 1, x0 + y0 < 4 ? white : color);
+        if (pass === 0) dot(g, x0, y0, 3, 3, dark);
+        else dot(g, x0 + 1, y0 + 1, 1, 1, x0 + y0 < 4 ? white : color);
       }
 }
 function disk(g: G, x: number, y: number, rx: number, ry: number, color: string) {
@@ -211,8 +225,7 @@ export class PlanetReply {
     if (!this.reduced || fresh) portrait(this.portrait, this.reduced ? 0.84 : age, this.hit);
     if (age > 1.05) this.spray.canvas.hidden = true;
     if (!this.spray.canvas.hidden) {
-      this.spray.canvas.style.left = r(x) + 'px';
-      this.spray.canvas.style.top = r(y) + 'px';
+      this.spray.canvas.style.transform = `translate3d(${r(x)}px,${r(y)}px,0)`;
       spray(this.spray, age, this.hit, this.strong);
     }
   }
