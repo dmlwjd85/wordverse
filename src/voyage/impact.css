@@ -1,0 +1,140 @@
+#malbit-home .voy-impact,
+#malbit-home .voy-ouch {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  user-select: none;
+}
+#malbit-home .voy-impact {
+  translate: -50% -50%;
+  width: min(224px, 49vw, 51vh);
+  height: auto;
+  image-rendering: pixelated;
+}
+#malbit-home .voy-impact.hard {
+  width: min(336px, 69vw, 65vh);
+}
+#malbit-home .voy-ouch {
+  z-index: 7;
+  --impact: #ffcf66;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  left: 50%;
+  top: clamp(125px, 22%, 216px);
+  translate: -50% 0;
+  width: max-content;
+  box-sizing: border-box;
+  max-width: min(380px, calc(100% - 32px));
+  padding: 7px 17px 9px 9px;
+  background: #171c44;
+  color: #fff8e5;
+  font-size: 18px;
+  line-height: 1.38;
+  text-align: left;
+  border-radius: 6px;
+  box-shadow:
+    0 -3px var(--impact),
+    0 3px var(--impact),
+    -3px 0 var(--impact),
+    3px 0 var(--impact),
+    0 7px #07091e,
+    0 8px 16px #01051dbb,
+    inset 0 -5px #0e1030;
+  animation: voy-impact-pop 0.24s steps(5) both;
+}
+#malbit-home .voy-ouch::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  background: var(--impact);
+  width: 14px;
+  height: 6px;
+  box-shadow:
+    0 4px #080c27,
+    0 7px 0 -3px var(--impact);
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 75% 50%, 75% 100%, 25% 100%, 25% 50%, 0 50%);
+}
+#malbit-home .voy-ouch .ouch-face {
+  flex: none;
+  image-rendering: pixelated;
+  width: 84px;
+  height: 84px;
+}
+#malbit-home .ouch-name {
+  color: #dce5ff;
+  font-size: 0.85em;
+  line-height: 1.35;
+  margin-bottom: 3px;
+}
+#malbit-home .ouch-name b {
+  font-size: 1.27em;
+}
+#malbit-home .ouch-name b:only-child {
+  font-weight: 800;
+}
+#malbit-home .ouch-line {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#malbit-home .voy:has(> .voy-ouch:not([hidden])) > :is(.voy-say, .voy-caption) {
+  visibility: hidden;
+}
+#malbit-home .voy:is(.parked, .choosing, .playing, .traveling, .riding) > :is(.voy-ouch, .voy-impact),
+#malbit-home .voy-ouch[hidden],
+#malbit-home .voy-impact[hidden] {
+  display: none;
+}
+#malbit-home .voy.tall .voy-ouch {
+  top: clamp(181px, 24%, 250px);
+  left: calc(50% + 43px);
+  max-width: min(335px, calc(100% - 116px));
+  padding: 6px 10px 9px 5px;
+  gap: 6px;
+  font-size: 16px;
+}
+#malbit-home .voy.tall .ouch-face {
+  width: 65px;
+  height: 65px;
+}
+@media (max-width: 360px), (max-height: 570px) {
+  #malbit-home .voy.voy .voy-ouch {
+    font-size: 14px;
+    gap: 5px;
+    padding: 5px 9px 8px 5px;
+  }
+  #malbit-home .voy.voy .ouch-face {
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #malbit-home .voy.voy .voy-ouch {
+    top: 146px;
+    max-width: min(370px, calc(100% - 260px));
+    font-size: 17px;
+  }
+}
+/* The floating paper can otherwise cover both the ship and the parking control. */
+@media (max-height: 650px) {
+  #malbit-home .voy.tall:has(> .voy-ouch:not([hidden])) > .voy-paper {
+    visibility: hidden;
+  }
+}
+@keyframes voy-impact-pop {
+  from {
+    transform: scale(0.76);
+  }
+  65% {
+    transform: scale(1.045);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #malbit-home .voy.voy .voy-ouch {
+    animation: none;
+  }
+}

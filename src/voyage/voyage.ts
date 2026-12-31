@@ -1,4 +1,6 @@
 import { Wheels } from './wheels';
+import { ContactLog } from './impact';
+import { PlanetReply } from './impactArt';
 import { steady } from './comfort';
 // 도트 우주 여행. 별(글자) 사이를 콩별이의 돛단배로 날아다닌다.
 import { activityNow, cancelStudy, studyFrame } from '../activity';
@@ -18,7 +20,7 @@ import {
   size, smooth, step, still, tripTime, unit, type Craft, type Route, type Vec,
 } from './steer';
 
-export type Meaning = { id: string; gloss: string; color: string; theme: Theme; ride: Ride };
+export type Meaning = { id: string; root?: string; rank?: number; gloss: string; color: string; theme: Theme; ride: Ride };
 export type Port = {
   char: string;
   pos: Vec;
@@ -106,6 +108,9 @@ export class Voyage {
   private screen: Screen;
   private labels: HTMLElement;
   private bubble: HTMLElement;
+  private readonly contacts = new ContactLog();
+  private readonly reply: PlanetReply;
+  private contactPoint: Vec = [0, 0, 0];
   private stars = new Map<string, Star>();
   private list: Star[] = [];
   private lanes: { from: Star; to: Star; known: boolean; sweet: boolean; eaten: Float64Array }[] = [];
@@ -219,6 +224,7 @@ export class Voyage {
     this.eclipse.className = 'voy-eclipse';
     this.labels = this.root.querySelector('.voy-labels')!;
     this.bubble = this.root.querySelector('.voy-say')!;
+    this.reply = new PlanetReply(this.root);
     this.screen = new Screen(this.canvas);
     this.library = new Library(this.screen);
     this.garden = new Garden(this);
@@ -261,6 +267,8 @@ export class Voyage {
 
   // ───────── 별지도 ─────────
   chart(ports: Port[], lanes: Lane[]) {
+    this.reply.clear();
+    this.contacts.clear();
     const old = this.stars, words = new Map<string, number>();
     for (const { a, b, known } of lanes) if (known) for (const c of [a, b]) words.set(c, (words.get(c) ?? 0) + 1);
     this.stars = new Map();
@@ -352,6 +360,8 @@ export class Voyage {
     this.frameId = studyFrame(tick);
   }
   hide() {
+    this.reply.clear();
+    this.contacts.clear();
     this.running = false;
     this.root.hidden = true;
     this.pad.clear();
@@ -937,16 +947,25 @@ export class Voyage {
       this.edgeAt = this.time;
       this.hooks.edge();
     }
-    // 별에 부딪히면 아프지 않게 통 튕긴다.
+    // A free-flight impact is playful, but landing still requires the parking button.
     for (const s of this.list) {
-      if (s.far > 30) continue;
+      if (s.far > 30) {
+        if (this.contacts.active) this.contacts.leave(s.char);
+        continue;
+      }
       const d = minus(this.boat.pos, this.place(s)), r = size(d);
+      if (r > radius + 2.4) this.contacts.leave(s.char);
       if (r > radius + 1.5 || r < 1e-3) continue;
       const out = unit(d), speed = dot(this.craft.vel, out);
-      if (speed > -2) continue;
+      if (speed >= 0 || (this.play && speed > -2)) continue;
       if (!this.play) {
-        this.craft.vel = plus(this.craft.vel, out, -speed + 1.2);
+        const force = -speed;
+        this.craft.vel = plus(this.craft.vel, out, force + 1.2);
+        // Cancel just the inward part of this step so holding forward can't tunnel into the planet.
+        const push = dot(minus(this.craft.pos, before), out);
+        if (push < 0) this.craft.pos = plus(this.craft.pos, out, -push);
         this.berth = s;
+        if (force >= 2 && !this.auto && !this.aiming) this.react(s, out, force);
         continue;
       }
       this.craft.vel = plus(plus(this.craft.vel, out, -speed * 1.75), out, 9);
@@ -960,6 +979,22 @@ export class Voyage {
       this.hooks.sound(s.meanings.length ? 'boing' : 'snore');
       this.burst(plus(this.place(s), out, radius), 'star', 14, 6);
       this.friends.chat(s.meanings.length ? 'bump' : 'bumpSleep');
+    }
+  }
+  private react(s: Star, out: Vec, force: number) {
+    const face = s.meanings[Math.max(0, s.face)];
+    const hit = this.contacts.enter(s.char, face, this.time);
+    if (!hit) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const strong = force > 14 || this.kick > 0;
+    this.hush();
+    this.contactPoint = plus(this.place(s), out, radius + 0.22);
+    this.reply.show(s.char, face, hit, this.time, strong, reduced);
+    this.hooks.sound(hit.sound, hit.seed % 5);
+    if (!reduced) {
+      s.jelly = strong ? 1 : 0.65;
+      this.boat.hop = Math.max(this.boat.hop, strong ? 0.54 : 0.3);
+      this.burst(this.contactPoint, hit.theme, strong ? 17 : 9, strong ? 6 : 3.7);
     }
   }
   private travel(dt: number) {
@@ -1320,6 +1355,13 @@ export class Voyage {
     this.pad.gauge(this.spark, this.kick > 0);
     this.spotlight();
     this.placeLabels();
+    if (this.reply.active) {
+      if (this.mode !== 'fly' || this.auto || this.play) this.reply.clear();
+      else {
+        const [x, y, z] = this.at(this.contactPoint);
+        this.reply.draw(this.time, z > 0 ? x * this.dotSize : -500, y * this.dotSize);
+      }
+    }
   }
   private paintStar(s: Star, dt: number, front: Vec) {
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
