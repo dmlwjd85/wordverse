@@ -55,6 +55,7 @@ export type Deps = {
   seen(sense: Sense): boolean;
   adult(): boolean;
   learnedWords(): ReadonlySet<string>;
+  journeyDay(): number;
   stars(): number;
   rank(): Promise<number>;
   sound(): boolean;
@@ -230,13 +231,13 @@ export class VoyageHome {
       leave: () => this.leaveWorkshop()
     });
     this.workshop=new Workshop(this.sea,{
-      learned:deps.learnedWords,
+      learned:deps.learnedWords, day:deps.journeyDay,
       study:()=>deps.explore(),
       portrait,
       start:steel=>this.dockyard.open(steel),
       leave:()=>this.leaveWorkshop(),
     });
-    this.paper = new FloatingDrawing(this.sea, deps.learnedWords, plan => {
+    this.paper = new FloatingDrawing(this.sea, deps.learnedWords, deps.journeyDay, plan => {
       this.close();
       playSound('win');
       this.workshop.open(plan, true);

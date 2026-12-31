@@ -3,14 +3,28 @@ import { learningDay, earnedFrom, readLog } from '../expedition';
 import { frames } from './atlas';
 import { mergeBook, newBook, readBook, writeBook } from './book';
 import { depthKey, sealKey, railKey, labKeys, train, trainAccess, plans, ready, readWorkshop } from './plans';
-import { clues, discovered, driftingDrawing, lessonDrawing } from './plans';
+import {
+  originals,
+  paths,
+  pairInfo,
+  canPair,
+  clues,
+  discovered,
+  driftingDrawing,
+  lessonDrawing,
+  canMake,
+  fuse,
+  secrets,
+  level,
+  fieldOf,
+} from './plans';
 import glossary from '../glossary.json';
 const days = (n: number) => earnedFrom({ ...readLog(null), steps: Array(n).fill(6) }).learned;
 
 it('첫 달의 20가지 설계도에 다른 재료와 온전한 뜻이 있다', () => {
-  expect(new Set(plans.map((p) => p.id)).size).toBe(20);
-  expect(new Set(plans.map((p) => p.title)).size).toBe(20);
-  for (const plan of plans) {
+  expect(new Set(originals.map((p) => p.id)).size).toBe(20);
+  expect(new Set(originals.map((p) => p.title)).size).toBe(20);
+  for (const plan of originals) {
     expect(frames[plan.art], plan.art).toBeTruthy();
     expect(new Set(plan.needs).size).toBe(plan.needs.length);
     for (const key of plan.needs) {
@@ -66,7 +80,7 @@ it('실험·업그레이드·도감의 저장은 기기별 합집합이며, 이�
 
 it('첫 달에 20개 도면이 하루에 하나씩만 해당 낱말에서 나온다', () => {
   const seen = new Set<number>();
-  for (const p of plans) {
+  for (const p of originals) {
     const key = clues[p.id];
     expect(p.needs).toContain(key);
     expect(lessonDrawing(key)).toBe(p);
@@ -76,7 +90,7 @@ it('첫 달에 20개 도면이 하루에 하나씩만 해당 낱말에서 나온
     expect(day).toBeLessThanOrEqual(30);
     seen.add(day);
   }
-  expect(seen.size).toBe(plans.length);
+  expect(seen.size).toBe(originals.length);
 });
 it('우주에서는 근처 행성과 이미 아는 낱말을 따르고 남은 도면만 순서대로 찾는다', () => {
   const known = new Set(['수중/물']);
@@ -85,7 +99,7 @@ it('우주에서는 근처 행성과 이미 아는 낱말을 따르고 남은 �
   expect(discovered(train, [], 1)).toBe(true);
   expect(discovered(plans[1], ['card:slide'], 0)).toBe(true);
   const all: string[] = [];
-  for (const _p of plans) {
+  for (const _p of originals) {
     const p = driftingDrawing(known, all, 0)!;
     expect(discovered(p, all, 0)).toBe(false);
     all.push('found:' + p.id);
@@ -107,4 +121,93 @@ it('동시에 주운 도면은 중복 없이 합치고 수집, 실험, 잔액은
   const result = readBook(writeBook(mergeBook(a, before, b), 'check'));
   expect(result.workshop).toEqual([...before.workshop, ...cards, ...prints].sort());
   expect(result.candies).toBe(500);
+});
+
+it('40가지 새 조립품은 학습표의 실제 뜻과 일치하며 단계별 열 가지다', () => {
+  const made = plans.filter((p) => !!p.kit?.day);
+  expect(plans.length).toBe(68);
+  expect(new Set(plans.map((p) => p.id)).size).toBe(plans.length);
+  expect(new Set(plans.map((p) => p.title)).size).toBe(plans.length);
+  expect(new Set(made.map((p) => p.kit!.day)).size).toBe(40);
+  const seen = new Set(originals.map((p) => learningDay(clues[p.id])));
+  for (const p of made) {
+    const day = p.kit!.day;
+    expect(seen.has(day)).toBe(false);
+    seen.add(day);
+    expect(lessonDrawing(p.needs[0], day)).toBe(p);
+    expect(lessonDrawing(p.needs[0] + '/다른뜻', day)).toBeUndefined();
+    expect(canMake(p, days(day), labKeys, day)).toBe(true);
+    expect(canMake(p, days(365), labKeys, day - 1)).toBe(false);
+    expect(canMake(p, new Set(), ['found:' + p.id], day)).toBe(false);
+  }
+  for (const n of [1, 2, 3, 4]) expect(made.filter((p) => level(p) === n)).toHaveLength(10);
+  expect(lessonDrawing('수중/물', 1)).toBe(train);
+  expect(lessonDrawing('수중/물', 365)?.id).toBe('library');
+  expect(lessonDrawing('수면/자다', 5)).toBeUndefined();
+});
+it('각 조립에는 고유한 낱말 재료, 작동 방식, 서로 다른 두 보기와 이유가 있다', () => {
+  for (const p of plans) {
+    expect(fieldOf(p)).toBeTruthy();
+    expect(new Set(p.needs).size).toBe(p.needs.length);
+    for (const k of p.needs) if (!labKeys.includes(k)) expect(glossary).toHaveProperty(k);
+    if (!p.kit) continue;
+    expect(p.kit.steps.length).toBeGreaterThan(0);
+    expect(p.kit.action).toBeTruthy();
+    for (const [q, a, b, why] of p.kit.steps) {
+      expect(q).toContain('?');
+      expect(a).not.toBe(b);
+      expect(why.length).toBeGreaterThan(15);
+    }
+  }
+});
+it('비밀 도면은 두 완성품에서 순서에 관계없이 얻고, 비밀끼리도 이어진다', () => {
+  const common = plans.filter((p) => !p.kit?.parents.length);
+  const full = days(365),
+    bag = common.flatMap((p) => ['found:' + p.id, 'card:' + p.id]);
+  expect(secrets.length).toBe(8);
+  expect(driftingDrawing(full, bag, 4, undefined, 365)).toBeUndefined();
+  for (const p of secrets) {
+    const [a, b] = p.kit!.parents;
+    expect(a).not.toBe(b);
+    expect(fuse(a, a, bag)).toBeUndefined();
+    expect(
+      fuse(
+        a,
+        b,
+        bag.filter((k) => k !== 'card:' + b),
+      ),
+    ).toBeUndefined();
+    expect(fuse(a, b, bag)).toBe(p);
+    expect(fuse(b, a, bag)).toBe(p);
+    expect(canMake(p, full, bag, 365)).toBe(false);
+    bag.push('found:' + p.id);
+    expect(canMake(p, full, bag, 365)).toBe(true);
+    bag.push('card:' + p.id);
+  }
+  expect(readWorkshop([...bag, ...labKeys, 'steel'])).toHaveLength(139);
+  expect(readWorkshop(bag).includes('card:biosphere')).toBe(true);
+});
+
+it('조합의 순서와 무관하게 도면이 하나로 정해지고, 조립 전에는 진도와 재료를 확인한다', () => {
+  const pairs = new Set<string>();
+  const all = days(365);
+  for (const [a, b, id] of [...paths, ...secrets.map((p) => [...p.kit!.parents, p.id])]) {
+    const key = [a, b].sort().join('+');
+    expect(pairs.has(key)).toBe(false);
+    pairs.add(key);
+    const output = plans.find((p) => p.id === id)!;
+    for (const x of [a, b]) {
+      expect(plans.find((p) => p.id === x)?.kit).toBeTruthy();
+      expect(canPair(x)).toBe(true);
+      expect(x).not.toBe(id);
+    }
+    const bag = ['card:' + a, 'card:' + b];
+    expect(pairInfo(a, b)?.why.length).toBeGreaterThan(15);
+    expect(fuse(a, b, bag)).toBe(output);
+    expect(fuse(b, a, bag)).toBe(output);
+    expect(fuse(a, b, ['found:' + a, 'card:' + b])).toBeUndefined();
+    expect(bag).toHaveLength(2);
+    if (output.kit!.day) expect(canMake(output, all, [...labKeys, 'found:' + id], output.kit!.day - 1)).toBe(false);
+  }
+  expect(pairs.size).toBe(32);
 });

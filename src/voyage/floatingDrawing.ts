@@ -10,6 +10,7 @@ export class FloatingDrawing {
   private button: HTMLButtonElement;
   private sea: Voyage;
   private learned: () => ReadonlySet<string>;
+  private day: () => number;
   private plan?: Plan;
   private pos?: Vec;
   private last?: Vec;
@@ -18,9 +19,10 @@ export class FloatingDrawing {
   private missed = 0;
   private exhausted = false;
 
-  constructor(sea: Voyage, learned: () => ReadonlySet<string>, open: (plan: Plan) => void) {
+  constructor(sea: Voyage, learned: () => ReadonlySet<string>, day: () => number, open: (plan: Plan) => void) {
     this.sea = sea;
     this.learned = learned;
+    this.day = day;
     this.button = btn(sea.root, 'voy-paper', '떠 있는 설계도 줍기', () => {
       const plan = this.plan;
       if (!plan || this.button.hidden || sea.parked || sea.play || sea.auto || sea.traveling || sea.docked) return;
@@ -58,7 +60,7 @@ export class FloatingDrawing {
     if (!this.pos) {
       this.elapsed += dt;
       if (this.elapsed < 0.45 || !w || !h) return;
-      this.plan = driftingDrawing(this.learned(), saved(), progress(), near);
+      this.plan = driftingDrawing(this.learned(), saved(), progress(), near, this.day());
       if (!this.plan) {
         this.exhausted = true;
         return;

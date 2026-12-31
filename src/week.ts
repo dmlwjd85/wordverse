@@ -532,7 +532,7 @@ export function mountWeek(
   function albumButton(parent:HTMLElement) {
     return btn(parent,'chip album-open','추억 앨범',()=>keepsake(),'추억 앨범');
   }
-  function finish(index: number, day: Day, drawingKey?: string) {
+  function finish(index: number, day: Day, drawingKey?: ReturnType<typeof lookForDrawing>) {
     region = days[index === days.length - 1 ? index : (progress.next ?? index)].region;
     const area = scene('camp', index);
     top(area, index, days[index].count);
@@ -831,7 +831,7 @@ export function mountWeek(
           if (detective) lesson(make(action,'small','detective-link'),detective.solved);
           make(action, 'small', 'sky-invite', '궁금한 글자를 톡! 한자 별자리가 열려.');
           const example = title(action, mission.discovery);
-          if (drawingKey === originalMission.target && !previewing && !actions.trial)
+          if (drawingKey?.key === originalMission.target && !previewing && !actions.trial)
             showDrawing(action, drawingKey, earnedFrom(log).learned);
           invite(action, day, originalMission, log, previewing || actions.trial ? undefined : actions.save);
           const countScene = (index === 0 && n < 3) || mission.view === 'count';

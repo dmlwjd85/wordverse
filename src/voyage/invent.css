@@ -1,0 +1,258 @@
+#malbit-home .wv-plans .kit-switch,
+#malbit-home .wv-plans .kit-filters {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#malbit-home .wv-plans .kit-switch {
+  margin: 0 auto 20px;
+  gap: 14px;
+}
+#malbit-home .wv-plans .kit-level {
+  font: inherit;
+  color: #bceaff;
+  background: #192c51;
+  border: 2px solid #3f5d88;
+  min-height: 42px;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+#malbit-home .wv-plans .kit-switch .bp-main {
+  font-size: 16px;
+  padding: 9px 16px;
+}
+#malbit-home .wv-plans :is(.kit-tab, .kit-piece)[aria-pressed='true'] {
+  background: #184760;
+  border-color: #6deada;
+  color: #a2fff2;
+}
+#malbit-home .wv-plans .kit-empty {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 20px;
+}
+#malbit-home .wv-plans .kit-thumb {
+  height: 74px;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+#malbit-home .wv-plans .bp-tile.kit-tile {
+  padding-top: 16px;
+  gap: 3px;
+  justify-content: start;
+}
+#malbit-home .wv-plans .kit-tile b {
+  font-size: 16px;
+}
+#malbit-home .wv-plans .kit-rank {
+  font-size: 13px;
+  color: #bed4ff;
+  line-height: 1.4;
+}
+#malbit-home .wv-plans .kit-tile > span {
+  margin-top: auto;
+}
+#malbit-home .kit-pixel {
+  display: block;
+  margin: auto;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+}
+#malbit-home .print-preview:has(.kit-pixel) {
+  gap: 2px;
+  padding: 11px;
+}
+#malbit-home .print-preview:has(.kit-pixel) h2 {
+  font-size: 21px;
+}
+#malbit-home .wv-plans .bp-picture > .kit-pixel {
+  height: 100%;
+  width: 100% !important;
+  position: absolute;
+  object-fit: contain;
+}
+#malbit-home .kit-progress {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #8ef4e4;
+}
+#malbit-home .kit-progress i {
+  background: #283e6c;
+  flex: 1;
+  height: 10px;
+  border-radius: 2px;
+}
+#malbit-home .kit-progress i.on {
+  background: #78ebd3;
+}
+#malbit-home .kit-turn {
+  display: grid;
+  gap: 12px;
+  min-height: 230px;
+  align-content: center;
+}
+#malbit-home .wv-plans .kit-answer {
+  min-height: 56px;
+  padding: 12px 16px;
+  font-size: 18px;
+  border-color: #5a92c8;
+}
+#malbit-home .wv-plans .kit-answer:disabled {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+#malbit-home .wv-plans :is(.kit-why, .kit-hint, .kit-message) {
+  color: #cee3ff;
+  line-height: 1.65;
+  font-size: 16px;
+}
+#malbit-home .wv-plans .kit-won {
+  color: #ffe48e;
+  font-size: 22px;
+}
+#malbit-home .wv-plans .kit-next {
+  background: #194067;
+  border-color: #73e3dc;
+  color: #94ffec;
+  padding: 11px;
+}
+#malbit-home .kit-bench {
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  margin: auto;
+  padding: 16px 8px;
+  border: 2px solid #5274a8;
+  background:
+    linear-gradient(#5d9bc416 1px, transparent 1px), linear-gradient(90deg, #5d9bc416 1px, transparent 1px), #102f55;
+  background-size: 18px 18px;
+  border-radius: 8px;
+}
+#malbit-home .kit-bench strong {
+  font-size: 21px;
+  color: #ffe588;
+}
+#malbit-home .kit-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#malbit-home .kit-pair > b {
+  color: #8af5eb;
+  font-size: 22px;
+}
+#malbit-home .wv-plans .kit-slot {
+  width: min(155px, 33vw);
+  height: 104px;
+  border: 2px dashed #588fc8;
+  background: #0b2140;
+  border-radius: 8px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  font-size: 23px;
+  color: #96b9ed;
+}
+#malbit-home .wv-plans button.kit-slot {
+  font-size: 14px;
+  border-style: solid;
+  color: #ffffff;
+  padding: 4px;
+}
+#malbit-home .kit-tools {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  margin-top: 13px;
+}
+#malbit-home .wv-plans .kit-tools button {
+  font-size: 15px;
+}
+#malbit-home .kit-hints {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+#malbit-home .kit-tip {
+  padding: 12px 14px;
+  background: #172e56;
+  border-radius: 6px;
+  font-size: 15px;
+}
+#malbit-home .kit-tip summary {
+  cursor: pointer;
+  color: #b3e8ff;
+  line-height: 1.6;
+}
+#malbit-home .wv-plans .kit-tip button {
+  margin: 8px 6px 0 0;
+}
+@media (max-width: 700px) {
+  #malbit-home .kit-hints {
+    grid-template-columns: 1fr;
+  }
+  #malbit-home .wv-plans .kit-filters {
+    gap: 4px;
+  }
+  #malbit-home .wv-plans .kit-tab,
+  #malbit-home .wv-plans .kit-level {
+    font-size: 13px;
+    padding: 5px 6px;
+    min-height: 37px;
+  }
+  #malbit-home .wv-plans .kit-turn {
+    min-height: 0;
+    padding: 4px 0;
+    gap: 10px;
+  }
+  #malbit-home .wv-plans .kit-answer {
+    font-size: 17px;
+    min-height: 50px;
+  }
+  #malbit-home .kit-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #malbit-home .wv-plans .kit-tools button {
+    padding: 4px;
+    font-size: 13px;
+  }
+  #malbit-home .wv-plans .kit-tile b {
+    font-size: 14px;
+  }
+}
+
+#malbit-home .wv-plans .kit-glow {
+  border-color: #ffe690;
+  background: #42396e;
+  color: #fff19c;
+}
+
+#malbit-home .wv-plans .kit-thumb.uncharted canvas {
+  filter: brightness(0) invert(65%) sepia(0.5) hue-rotate(168deg) saturate(185%);
+  opacity: 0.66;
+}
+#malbit-home .wv-plans .kit-clue-title {
+  grid-column: 1/-1;
+  color: #ffe789;
+  padding: 10px 0;
+}
+#malbit-home .kit-formula {
+  color: #def2ff;
+  font-size: 16px;
+  line-height: 1.55;
+}
+#malbit-home .kit-formula span {
+  color: #6deada;
+}
+#malbit-home .wv-plans .kit-won + .kit-formula + canvas {
+  max-width: 100%;
+  max-height: 150px;
+}

@@ -569,6 +569,7 @@ function loadVoyage() {
         seen: (star) => discovered.has(star.id),
         adult: () => progress.adult,
         learnedWords: () => earned.learned,
+        journeyDay: () => book.week.steps.reduce((n,step,i) => step ? i+1 : n, 1),
         stars: () => earned.stars.size,
         rank: hunterTier,
         sound: soundOn,

@@ -1,6 +1,10 @@
 import './workshop.css';
+import './invent.css';
+import { pixelModel } from './pixelModel';
+import { combineBench, buildChallenge, catalog } from './invent';
+import { fieldOf, levels, level, canMake } from './plans';
 import { activityNow, cancelStudy, studyFrame } from '../activity';
-import { learningDay, definitionFor } from '../expedition';
+import { learningDay } from '../expedition';
 import { btn, colorWord, make } from '../ui';
 import { wordRanks } from '../lexicon';
 import { saved, terms, namePlan, word, serial, progress } from './drawings';
@@ -19,7 +23,6 @@ import {
   ready,
   knows,
   trainAccess,
-  discovered,
   type Plan,
 } from './plans';
 
@@ -34,6 +37,7 @@ const roles: Record<string, string> = {
 };
 type Controls = {
   learned: () => ReadonlySet<string>;
+  day: () => number;
   start: (steel: boolean) => void;
   study: () => void;
   portrait: (p: HTMLElement, id: string, width: number) => void;
@@ -50,6 +54,9 @@ export class Workshop {
   private sea: Voyage;
   private hooks: Controls;
   private page: Plan | undefined = train;
+  private bench = false;
+  private filters = { mode: '전체', tier: 0 };
+  private scene: 'look' | 'craft' | 'built' = 'look';
   private selected = '';
   private lab = '';
   private step = 0;
@@ -108,9 +115,11 @@ export class Workshop {
     if (restore) this.hooks.leave();
   }
   refresh() {
-    if (this.active) this.render();
+    if (this.active && !this.bench && this.scene === 'look') this.render();
   }
-  private go(p?: Plan) {
+  private go(p?: Plan, bench = false) {
+    this.bench = bench;
+    this.scene = 'look';
     this.page = p;
     this.lab = '';
     this.feedback = '';
@@ -140,17 +149,34 @@ export class Workshop {
     const focus = this.pop.querySelector('button:focus')?.getAttribute('aria-label');
     this.pop.replaceChildren();
     const head = make(this.pop, 'div', 'bp-head');
-    if (this.lab) btn(head, 'bp-nav', '설계도로 돌아가기', () => this.go(train), '‹ 설계도');
-    else if (this.page) btn(head, 'bp-nav', '설계도 전체 보기', () => this.go(), '‹ 전체 도감');
+    if (this.lab) btn(head, 'bp-nav', '설계도로 돌아가기', () => this.go(this.page), '‹ 설계도');
+    else if (this.page || this.bench) btn(head, 'bp-nav', '설계도 전체 보기', () => this.go(), '‹ 전체 도감');
     else btn(head, 'bp-nav', '수중 열차 설계도', () => this.go(train), '수중 열차');
     make(
       head,
       'strong',
       '',
-      this.lab ? '과학 실험실' : this.page ? '설계도 ' + serial(this.page) : '설계도 도감 · ' + plans.length,
+      this.lab
+        ? '과학 실험실'
+        : this.bench
+          ? '원리 조합실'
+          : this.page
+            ? '설계도 ' + serial(this.page)
+            : '설계도 도감 · ' + plans.length,
     );
     btn(head, 'bp-nav', '도감 닫기', () => this.close(), '닫기');
-    if (!this.page) this.gallery();
+    if (this.bench) combineBench(this.pop, (p) => this.go(p));
+    else if (!this.page)
+      catalog(
+        this.pop,
+        this.filters,
+        this.hooks.learned(),
+        this.hooks.day(),
+        this.hooks.portrait,
+        (p) => this.go(p),
+        () => this.go(undefined, true),
+        () => this.go(),
+      );
     else {
       const layout = make(this.pop, 'div', 'bp-layout');
       const left = make(layout, 'div', 'bp-sketch');
@@ -165,7 +191,7 @@ export class Workshop {
         word(title, train.needs[1]);
       } else namePlan(title, p);
       const drawing = make(left, 'div', 'bp-picture');
-      if (p === train) {
+      if (p === train || this.lab) {
         drawing.append(this.canvas!);
         this.art!.steel = trainAccess(this.hooks.learned(), saved(), progress()).steel;
         make(
@@ -186,6 +212,28 @@ export class Workshop {
                 : '나무 선로 · 완성'
               : '모형 · 단면도',
         );
+      } else if (p.kit) {
+        const c = pixelModel(drawing, p.id, 258);
+        make(drawing, 'small', 'bp-tag', fieldOf(p) + ' · ' + levels[level(p)] + ' ' + level(p) + '단계');
+        if (this.scene !== 'look') {
+          buildChallenge(
+            p,
+            left,
+            make(layout, 'div', 'bp-panel'),
+            c,
+            this.scene === 'built',
+            () => {
+              if (!canMake(p, this.hooks.learned(), saved(), this.hooks.day())) return false;
+              collect('card:' + p.id);
+              this.scene = 'built';
+              return true;
+            },
+            () => this.go(p),
+            () => this.go(undefined, true),
+          );
+          this.pop.scrollTop = 0;
+          return;
+        }
       } else {
         this.hooks.portrait(drawing, p.art, 146);
         make(drawing, 'small', 'bp-tag', saved().includes('card:' + p.id) ? '수집 완료' : '다음 놀이 설계도');
@@ -202,45 +250,6 @@ export class Workshop {
         this.pop.querySelector<HTMLButtonElement>('.bp-main:enabled') ??
         buttons[0]
       )?.focus({ preventScroll: true });
-    }
-  }
-  private gallery() {
-    const all = saved(),
-      learned = this.hooks.learned();
-    const count = plans.filter((p) => (p === train ? progress() === 4 : all.includes('card:' + p.id))).length;
-    const stage = progress();
-    const found = plans.filter((p) => discovered(p, all, stage)).length;
-    make(this.pop, 'p', 'bp-sub', `발견 ${found} / ${plans.length}  ·  수집 ${count} / ${plans.length}`);
-    if (found < plans.length) make(this.pop, 'p', 'bp-tip', '낱말을 맞히거나 자유 탐험에서 반짝이는 도면을 주워 봐!');
-    const grid = make(this.pop, 'div', 'bp-grid');
-    // 찾은 도면을 앞에 모으되 원래 도면 번호와 기존 모든 열람 경로는 유지한다.
-    const order = [...plans].sort((a, b) => Number(discovered(b, all, stage)) - Number(discovered(a, all, stage)));
-    for (const p of order) {
-      const n = p.needs.filter((k) => knows(k, learned, all)).length;
-      const done = p === train ? progress() === 4 : all.includes('card:' + p.id);
-      const tile = btn(grid, 'bp-tile' + (done ? ' done' : ''), p.title + ' 설계도 열기', () => this.go(p));
-      make(tile, 'small', '', serial(p));
-      if (discovered(p, all, stage)) {
-        tile.classList.add('found-print');
-        make(tile, 'em', 'bp-found', '✦ 발견');
-        tile.setAttribute('aria-label', p.title + ' 설계도 열기 · 발견');
-      }
-      this.hooks.portrait(tile, p.art, 56);
-      namePlan(make(tile, 'b'), p);
-      make(
-        tile,
-        'span',
-        '',
-        done
-          ? p === train
-            ? '탑승 가능'
-            : '수집 완료'
-          : n === p.needs.length
-            ? p === train
-              ? '조립 가능'
-              : '도감에 담기'
-            : `낱말 ${n} / ${p.needs.length}`,
-      );
     }
   }
   private details(p: Plan, left: HTMLElement, right: HTMLElement) {
@@ -289,13 +298,38 @@ export class Workshop {
     } else {
       const label = make(note, 'b');
       word(label, this.selected);
-      label.append(' · ' + definitionFor(this.selected));
+      label.append(' · ' + terms[this.selected][1]);
       this.hanja(note, this.selected);
-      make(note, 'p', '', p.build);
-      make(right, 'p', 'bp-idea', '완성 후 놀이 구상 · ' + p.play);
+      if (!p.kit || done) make(note, 'p', '', p.build);
+      if (!p.kit) make(right, 'p', 'bp-idea', '완성 후 놀이 구상 · ' + p.play);
     }
     const actions = make(left, 'div', 'bp-actions');
-    if (p === train && access.canStart) {
+    if (p.kit && (done || canMake(p, learned, got, this.hooks.day()))) {
+      const text = done ? p.kit.action : '조립 시작하기';
+      btn(
+        actions,
+        'bp-main',
+        text,
+        () => {
+          this.scene = done ? 'built' : 'craft';
+          this.render();
+        },
+        text + '  ›',
+      );
+      if (done) {
+        btn(
+          actions,
+          'bp-nav',
+          '다시 조립하기',
+          () => {
+            this.scene = 'craft';
+            this.render();
+          },
+          '다시 조립하기',
+        );
+        btn(actions, 'bp-nav', '원리 조합실 열기', () => this.go(undefined, true), '원리 조합실  ›');
+      } else make(actions, 'small', '', '조립은 모두 ' + level(p) + '단계야!');
+    } else if (p === train && access.canStart) {
       const text = ['재료 실으러 가기', '재료 더 싣기', '조립장으로', '조립 시작하기', '완성한 열차 타기'][stage];
       btn(
         actions,
@@ -309,7 +343,7 @@ export class Workshop {
         },
         text,
       );
-    } else if (p !== train && (available || done)) {
+    } else if (!p.kit && p !== train && (available || done)) {
       const text = done ? '다른 설계도 보기' : '설계도 도감에 담기';
       btn(
         actions,
@@ -340,7 +374,9 @@ export class Workshop {
         text,
       );
       const tip = make(actions, 'small');
-      if (!pending && missing) {
+      if (p.kit && p.kit.day > this.hooks.day() && !pending)
+        tip.textContent = p.kit.day + '일 차부터 조립할 수 있어!';
+      else if (!pending && missing) {
         word(tip, missing);
         tip.append(' 별은 ' + learningDay(missing) + '일차에서 만나!');
       } else
@@ -431,7 +467,13 @@ export class Workshop {
       const more = labKeys.find((k) => !saved().includes(k));
       if (more)
         btn(right, 'bp-main', '다음 실험', () => this.beginExperiment(more), more.split('/')[0] + ' 실험으로');
-      btn(right, more ? 'bp-nav' : 'bp-main', '열차 설계도로', () => this.go(train), '설계도로 돌아가기');
+      btn(
+        right,
+        more ? 'bp-nav' : 'bp-main',
+        this.page === train ? '열차 설계도로' : '설계도로 돌아가기',
+        () => this.go(this.page),
+        '설계도로 돌아가기',
+      );
       return;
     }
     const hints = make(card, 'p', 'bp-feedback', this.feedback);

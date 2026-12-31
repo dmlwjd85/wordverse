@@ -1,4 +1,5 @@
 // 설계도는 글자 단위가 아니라 수업에서 실제로 만난 뜻까지 일치해야 열린다.
+import { kits, type Kit } from './kits';
 export const depthKey = '수압/물',
   sealKey = '방수/막다',
   railKey = '철로/쇠';
@@ -10,6 +11,7 @@ export type Plan = {
   question: string;
   build: string;
   play: string;
+  kit?: Kit;
 };
 function design(
   id: string,
@@ -31,7 +33,7 @@ export const train = design(
   '물의 힘을 견디는 터널을 만들고 틈을 막아. 그 안에 나무 선로를 깔아 모형 열차를 달리게 하자.',
   '기관사가 되어 기적을 울리고 고래를 찾아봐!',
 );
-export const plans = [
+export const originals = [
   train,
   design(
     'slide',
@@ -205,6 +207,7 @@ export const plans = [
     '열두 시를 맞춰 종탑의 별 축제를 열어 봐!',
   ),
 ];
+export const plans: Plan[] = [...originals, ...kits];
 export const labKeys = [depthKey, sealKey];
 export function readWorkshop(raw: unknown): string[] {
   return Array.isArray(raw)
@@ -220,7 +223,7 @@ export function readWorkshop(raw: unknown): string[] {
         ),
       ]
         .sort()
-        .slice(0, 64)
+        .slice(0, plans.length * 2 + labKeys.length + 1)
     : [];
 }
 export function knows(key: string, learned: ReadonlySet<string>, saved: readonly string[]) {
@@ -260,7 +263,73 @@ export const clues: Record<string, string> = {
   paint: '수채/물',
   clock: '시계/때',
 };
-export const lessonDrawing = (key: string) => plans.find((p) => clues[p.id] === key);
+export const secrets = plans.filter((p) => p.kit?.parents.length);
+export function lessonDrawing(key: string, day?: number): Plan | undefined {
+  const later = day && kits.find((p) => p.kit.day === day && p.needs[0] === key);
+  return later || originals.find((p) => clues[p.id] === key);
+}
+export function assembled(p: Plan, saved: readonly string[], stage: number) {
+  return p === train ? stage === 4 : saved.includes('card:' + p.id);
+}
+export function pairInfo(a: string, b: string) {
+  if (a === b) return;
+  const secret = secrets.find((p) => p.kit!.parents.includes(a) && p.kit!.parents.includes(b));
+  if (secret) return { plan: secret, why: secretReasons[secret.id] };
+  const path = paths.find(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  if (path) return { plan: kits.find((p) => p.id === path[2])!, why: path[3] };
+}
+const secretReasons: Record<string, string> = {
+  lily: '종이배는 물에 뜨고 나뭇잎 벌레는 잎처럼 숨어. 물에 뜨면서 잎처럼 숨는 배를 만들어 보자!',
+  lantern: '인형의 그림자와 독서등의 빛을 합쳐 등 둘레에 움직이는 그림자를 만들어.',
+  kite: '종이 날개로 바람을 받고 바람 물고기처럼 꼬리를 달아 흔들림을 줄여.',
+  echo: '거울에서 빛이 돌아오듯 소리도 벽에서 돌아와. 실 전화기에서 만난 떨림을 공기로 보내 보자.',
+  bells: '도미노가 차례로 쓰러지듯 구슬이 종을 건드리면 오르골처럼 소리가 나.',
+  rain: '잎에서 나온 수증기가 유리에 물방울로 맺혀. 식물에게 물이 돌아가게 해 보자.',
+  beacon: '메아리가 돌아오는 시간에 맞춰 신호등이 깜박여. 빛으로 거리를 볼 수 있겠어!',
+  biosphere: '정거장 안에서 식물에게 빛을 주고, 유리 정원처럼 물을 모아 다시 쓰자.',
+};
+export const canPair = (id: string) =>
+  secrets.some((p) => p.kit!.parents.includes(id)) || paths.some(([a, b]) => id === a || id === b);
+export function fuse(a: string, b: string, saved: readonly string[]) {
+  if (a === b || ![a, b].every((id) => saved.includes('card:' + id))) return;
+  return pairInfo(a, b)?.plan;
+}
+export function canMake(p: Plan, learned: ReadonlySet<string>, saved: readonly string[], day: number) {
+  if (!p.kit || !ready(p, learned, saved)) return false;
+  if (p.kit.parents.length)
+    return discovered(p, saved, 0) && p.kit.parents.every((id) => saved.includes('card:' + id));
+  return day >= p.kit.day;
+}
+export function level(p: Plan) {
+  return p.kit?.steps.length ?? (p === train ? 4 : Math.min(3, p.needs.length - 2));
+}
+export const levels = ['', '새싹', '탐구', '발명', '도전'];
+export const fieldOf = (p: Plan) =>
+  p.kit?.field ??
+  (
+    {
+      train: '물',
+      slide: '물',
+      spring: '물',
+      umbrella: '자연',
+      sled: '기계',
+      volcano: '자연',
+      ice: '자연',
+      sub: '물',
+      light: '빛',
+      wind: '기계',
+      water: '물',
+      night: '빛',
+      moon: '하늘',
+      orbit: '하늘',
+      drop: '놀이',
+      pony: '놀이',
+      fossil: '자연',
+      harp: '소리',
+      paint: '놀이',
+      clock: '기계',
+    } as Record<string, string>
+  )[p.id];
 
 export function discovered(p: Plan, saved: readonly string[], stage: number) {
   return saved.includes('found:' + p.id) || saved.includes('card:' + p.id) || (p === train && stage > 0);
@@ -272,15 +341,16 @@ export function driftingDrawing(
   saved: readonly string[],
   stage: number,
   near?: string,
+  day = 1,
 ) {
   let best: Plan | undefined,
     score = -1;
   for (const p of plans) {
-    if (discovered(p, saved, stage)) continue;
+    if (discovered(p, saved, stage) || (p.kit && (!p.kit.day || p.kit.day > day))) continue;
     const related = near && p.needs.some((k) => k.split('/')[0].includes(near));
     const n =
       (related ? 4 : 0) +
-      (learned.has(clues[p.id]) ? 2 : 0) +
+      (learned.has(p.kit ? p.needs[0] : clues[p.id]) ? 2 : 0) +
       p.needs.filter((k) => knows(k, learned, saved)).length / p.needs.length;
     if (n > score) {
       score = n;
@@ -289,3 +359,36 @@ export function driftingDrawing(
   }
   return best;
 }
+// 배운 장치에서 원리를 하나씩 빌려 다음 도면을 미리 발견한다.
+// 낱말과 실험은 조립할 때 확인한다. 조합해도 완성품을 잃지 않는다.
+export const paths: [string, string, string, string][] = [
+  ['tube', 'bubble', 'level', '가는 관에 작은 공기 방울을 가두면 방울이 높은 쪽으로 움직여.'],
+  ['boat', 'sock', 'sail', '물에 뜨는 배에 바람을 받는 천을 달면 바람이 배를 밀어 줘.'],
+  ['bridge', 'seesaw', 'crane', '삼각형으로 팔을 튼튼히 하고, 짐 반대쪽에 무게추를 달아 균형을 잡아.'],
+  ['kite', 'sock', 'chute', '날개처럼 넓게 편 천이 공기를 밀어내며 천천히 떨어져.'],
+  ['sprout', 'tube', 'garden', '햇빛이 드는 식물 집에서 온도를 재면 언제 난방이 필요한지 알 수 있어.'],
+  ['seesaw', 'level', 'compass', '받침 위에서 자유롭게 도는 자석 바늘을 수평으로 놓으면 방향을 알 수 있어.'],
+  ['chute', 'tube', 'balloon', '천으로 공기를 감싸고 안을 따뜻하게 해. 공기의 밀도가 낮아지면 떠오를 수 있어.'],
+  ['lamp', 'domino', 'lampcode', '전등을 차례로 켜 보자. 빛이 켜지는 시간을 다르게 하면 신호를 보낼 수 있어.'],
+  ['phone', 'domino', 'chime', '차례차례 튀어나온 돌기가 얇은 쇳조각을 떨리게 하면 다른 소리가 나.'],
+  ['boat', 'echo', 'sonar', '배에서 물속으로 소리를 보내고 되돌아오는 시간을 재면 바닥까지 거리를 알 수 있어.'],
+  ['camera', 'domino', 'cinema', '도미노처럼 차례대로 조금씩 다른 사진을 빨리 보여 주면 움직이는 것처럼 보여.'],
+  ['garden', 'sock', 'vent', '따뜻한 온실 위에 바람이 빠져나갈 길을 만들고 아래로 찬 공기를 들여보내.'],
+  ['plane', 'lampcode', 'runway', '날아오던 비행기에게 어디에 내려야 할지 빛으로 길을 알려 줘.'],
+  ['boat', 'dam', 'lock', '배가 뜬 곳의 물높이를 수문으로 바꾸면 배를 통째로 오르내리게 할 수 있어.'],
+  ['racer', 'camera', 'rover', '바퀴 달린 차에 카메라를 달면 직접 가지 않고도 먼 행성의 땅을 볼 수 있어.'],
+  ['lantern', 'cinema', 'dome', '어두운 방의 둥근 천장에 별 무늬를 비추면 밤하늘을 옮겨 놓을 수 있어.'],
+  ['lamp', 'camera', 'nightlight', '사진기처럼 빛을 받아들이는 눈을 등 위에 달자. 센서가 어둠을 느끼면 불이 켜져.'],
+  ['bridge', 'chime', 'dam', '강에 튼튼한 벽을 세워 물을 모아. 흘러나오는 물로 오르골 대신 발전기 축을 돌려.'],
+  ['garden', 'tube', 'dew', '온실 안의 습한 공기를 차가운 뚜껑에 닿게 해. 이슬이 맺히는 온도를 찾아봐.'],
+  ['dam', 'sock', 'park', '물 대신 바람으로 날개를 돌려 전기를 만들어. 그 힘으로 큰 바퀴를 돌려.'],
+  ['level', 'racer', 'iceway', '수평계로 기울기를 맞추고 바퀴 대신 미끄럼 날을 달아 얼음 위로 짐을 보내.'],
+  ['sonar', 'dome', 'library', '탐지선으로 깊이를 재고 수압을 견디는 둥근 방을 지어. 물속에서 별빛 책을 읽어 보자.'],
+  [
+    'chute',
+    'plane',
+    'station',
+    '계속 떨어지면서도 앞으로 아주 빨리 날아가면 둥근 지구를 빙빙 돌 수 있어. 우주에는 공기가 거의 없어 날개와 낙하산은 접어 둬.',
+  ],
+  ['pop', 'shadow', 'camera', '빛이 곧게 가는 성질과 접어서 세운 종이로 바깥 풍경을 담을 어두운 상자를 만들어.'],
+];
