@@ -1,3 +1,6 @@
+import { malbitKey } from '../malbitKeys';
+import { containsSense, senseExample } from '../senseExample';
+import { nextPort, readTour, visit } from './tour';
 import { roadLevel, roadTitles } from './roads';
 // "비춤 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
 import './voyage.css';
@@ -12,7 +15,7 @@ import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
 import { connectionsFor } from '../dictionary';
 import { dictionaryEntries } from '../malbitFeed';
-import { colors, meaningsFor, neighbors, parts, rowRanks, wordRanks, type Sense } from '../lexicon';
+import { colors, meaningsFor, neighbors, parts, rowRanks, wordKey, wordRanks, type Sense } from '../lexicon';
 import { constellationWords, skyWord } from '../constellation';
 import { wakingDay, type Earned } from '../expedition';
 import { starMap } from '../skyMap';
@@ -75,7 +78,7 @@ export type Deps = {
 };
 export type Now = { focus: Sense; word?: Word; learned?: Earned };
 type Spot = Meaning & { rank: number; root: string; sense?: Sense; spoken: string };
-type Item = { text: string; ranks: number[]; meaning: string; photo?: number; target?: { char: string; index: number }; go?: { to: Sense; row: Word } };
+type Item = { text: string; ranks: number[]; meaning: string; sample?: boolean; photo?: number; target?: { char: string; index: number }; go?: { to: Sense; row: Word } };
 
 const scale = 235;
 const saved = () => {
@@ -534,7 +537,11 @@ export class VoyageHome {
     this.index = Math.min(this.index, list.length - 1);
     this.showMeaning(this.index, true);
     this.readOut(this.index, 350);
-    if (this.sea.auto && this.stops.at(-1)?.char !== char) this.stops.push({ char, spot: list[this.index] });
+    if (this.sea.auto) {
+      const tour = readTour(keep.json('tour'));
+      if (!tour.seen.includes(char)) keep.set('tour', JSON.stringify(visit(tour, char)), true);
+      if (!this.stops.some(stop => stop.char === char)) this.stops.push({ char, spot: list[this.index] });
+    }
     if (!this.welcomed) {
       this.welcomed = true;
       this.speak('안녕, 나는 콩별이! 가고 싶은 별을 톡 눌러 봐.', 3.6);
@@ -574,18 +581,27 @@ export class VoyageHome {
     // 기본편을 모두 마친 뒤에는 사전의 낱말도 함께 소개한다.
     const more = learned ? [] : connectionsFor(this.focus!, spot.root, this.deps.adult());
     for (const w of [...constellationWords(spot.root, undefined, learned?.learned), ...more]) {
-      if (!w.word.includes(this.focus!) || items.some((i) => i.text === w.word)) continue;
+      if (!containsSense(w.word, w.roots, this.focus!, spot.root) || items.some((i) => i.text === w.word)) continue;
       items.push({ text: w.word, ranks: wordRanks(w.word, w.roots), meaning: w.meaning });
     }
     for (const item of items) {
       if (item.go) continue;
+      const matches = (c: string, k: number) => {
+        const key = wordKey(item.ranks, k);
+        return key && key.length > 1 ? this.spots.get(c)?.findIndex(m =>
+          malbitKey(c, m.root) === malbitKey(c, key.slice(1))) ?? -1 : -1;
+      };
       const linked = [...item.text].findIndex((c, k) => c !== this.focus && this.sea.has(c) &&
-        this.spots.get(c)?.some(m => m.rank === item.ranks[k]));
+        matches(c,k) >= 0);
       if (linked >= 0) {
         const char = [...item.text][linked];
-        const index = this.spots.get(char)!.findIndex(m => m.rank === item.ranks[linked]);
+        const index = matches(char,linked);
         item.target = { char, index };
       }
+    }
+    if (!items.length) {
+      const eg = senseExample(this.focus!, spot.root);
+      if (eg) items.push({ text: eg.word, ranks: wordRanks(eg.word, eg.roots), meaning: '', sample: true });
     }
     // Put usable connections first. Preserve the previous station as a way back.
     const priority = (i: Item) => {
@@ -744,7 +760,7 @@ export class VoyageHome {
     this.items.slice(offset, offset + 2).forEach((item, i) => {
       const dest = item.go?.to.char ?? item.target?.char;
       const back = dest && dest === this.previousPort;
-      const label = dest ? (back ? '돌아가기 · ' : '') + dest + ' 행성으로' : '뜻 보기';
+      const label = dest ? (back ? '돌아가기 · ' : '') + dest + ' 행성으로' : item.sample ? '예시 낱말' : '뜻 보기';
       const b = btn(box, 'voy-word' + (dest ? ' go' : ' explain'), item.text + ' · ' + label, () => {
         window.clearTimeout(this.timer);
         if (item.go) this.deps.visit(item.go.to, item.go.row);
@@ -756,7 +772,7 @@ export class VoyageHome {
         } else this.tellWord(offset + i);
       });
       colorWord(make(b, 'b'), item.text, item.ranks);
-      make(b, 'small', 'voy-destination', dest ? (back ? '← ' : '→ ') + dest + ' 행성' : '뜻 보기');
+      make(b, 'small', 'voy-destination', dest ? (back ? '← ' : '→ ') + dest + ' 행성' : label);
       if (item.meaning) make(b, 'span', '', item.meaning);
       if (dest) this.roadMeter(b,item.text);
     });
@@ -847,7 +863,10 @@ export class VoyageHome {
     if (k < this.offset || k >= this.offset + 2) this.wordPage(k - k % 2);
     this.card.querySelectorAll('.voy-word').forEach((b, i) => b.classList.toggle('now', this.offset + i === k));
     this.frame(item);
-    if (item.meaning) {
+    if (item.sample) {
+      this.speak(this.spots.get(this.focus!)![this.index].spoken + ' · ' + item.text, 2.6);
+      this.telling = true;
+    } else if (item.meaning) {
       this.speak(tell(item.text, item.meaning), 2.6);
       this.telling = true;
     }
@@ -898,7 +917,16 @@ export class VoyageHome {
   private setAuto(on: boolean) {
     if (on && this.sea.play) return;
     if (!on && this.sea.auto) this.sea.getOff();
-    if (on && !this.sea.auto) this.stops = [];
+    if (on && !this.sea.auto) {
+      const origin = this.sea.docked;
+      const awake = this.sea.ports().filter(p => p.meanings.length);
+      if (!awake.some(p => p.char !== origin)) return this.speak('글자별을 하나 더 깨우면 출발할 수 있어!');
+      this.stops = [];
+      let tour = readTour(keep.json('tour'));
+      if (awake.every(p => p.char === origin || tour.seen.includes(p.char)))
+        tour = { round: tour.round + 1, seen: '' };
+      keep.set('tour', JSON.stringify(origin ? visit(tour, origin) : tour), true);
+    }
     this.sea.auto = on;
     this.sea.root.classList.toggle('auto', on);
     this.drift.replaceChildren();
@@ -919,7 +947,8 @@ export class VoyageHome {
   }
   private nearestAny() {
     const from = this.sea.view.pos;
-    const near = this.sea.ports().filter((p) => p.meanings.length)
+    const tour = readTour(keep.json('tour'));
+    const near = this.sea.ports().filter((p) => p.meanings.length && !tour.seen.includes(p.char))
       .sort((a, b) => Math.hypot(...a.pos.map((v, i) => v - from[i])) - Math.hypot(...b.pos.map((v, i) => v - from[i])))[0];
     if (near && !this.sea.approach(near.char)) this.go(near.char);
   }
@@ -928,18 +957,14 @@ export class VoyageHome {
     this.land(char);
     this.sea.auto = auto;
   }
-  private past: string[] = [];
   private next() {
-    if (this.sea.auto && this.stops.length >= lastStop) return this.terminal();
+    if (!this.sea.auto || !this.sea.docked) return;
+    if (this.stops.length >= lastStop) return this.terminal();
     const here = this.spots.get(this.focus ?? '')?.[this.index]?.sense;
-    const learned = this.now?.learned?.rows;
-    const all = this.sea.ports().filter((p) => p.meanings.length && p.char !== this.focus);
-    if (!all.length) return this.setAuto(false);
-    const routes = here ? neighbors(here, learned).map((r) => r.to.char).filter((c) => this.sea.has(c) && c !== this.focus) : [];
-    const pool = routes.filter((c) => !this.past.includes(c));
-    const pick = pool[Math.floor(Math.random() * pool.length)] ?? all.filter((p) => !this.past.includes(p.char))
-      .sort((a, b) => a.far - b.far)[0]?.char ?? all[0].char;
-    this.past = [...this.past.slice(-7), pick];
+    const links = here ? neighbors(here, this.now?.learned?.rows).map(r => r.to.char) : [];
+    const awake = this.sea.ports().filter(p => p.meanings.length);
+    const pick = nextPort(readTour(keep.json('tour')), awake, this.sea.docked, links);
+    if (!pick) return this.terminal();
     this.go(pick);
   }
   private count() {
@@ -954,7 +979,7 @@ export class VoyageHome {
     this.purse.classList.toggle('exchangeable', balance >= goldCost && keep.linked);
     this.purse.setAttribute('aria-label', '별사탕 ' + balance + '개 · 우주 수첩과 금별 교환');
   }
-  /** 여덟 역을 지나면 종착역. 만난 글자를 돌아보고 쉬어 간다. */
+  /** 여덟 역 또는 남은 역을 모두 방문한 뒤 쉬어 간다. */
   private terminal() {
     const list = this.stops;
     this.setAuto(false);
@@ -964,7 +989,9 @@ export class VoyageHome {
     card.className = 'voy-card finale';
     card.replaceChildren();
     make(card, 'strong', '', '종착역에 도착!');
-    make(card, 'p', '', `이번 자율주행에서 글자별 ${list.length}개를 만났어.`);
+    const tour = readTour(keep.json('tour'));
+    const left = this.sea.ports().filter(p => p.meanings.length && !tour.seen.includes(p.char)).length;
+    make(card, 'p', '', `글자별 ${list.length}개를 만났어. ` + (left ? `다음에 만날 별이 ${left}개 남았어!` : '깨어난 별을 모두 돌아봤어!'));
     const row = make(card, 'div', 'voy-dots');
     for (const { char, spot } of list) {
       const b = btn(row, 'voy-dot', spot.spoken + ' 듣기', () => read(spot.spoken), spot.gloss + ' ' + char);

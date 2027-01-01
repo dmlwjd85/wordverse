@@ -268,3 +268,26 @@
     display: none;
   }
 }
+
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo {
+  touch-action:none; overflow:visible; user-select:none; -webkit-user-select:none;
+}
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo::before {
+  content:''; position:absolute; left:0; right:0; bottom:100%; height:var(--echo-hit, 82px);
+}
+#malbit-home .voy.voy.playing button.voy-tag.voy-echo[aria-disabled=true]:not(.lit) {
+  background:#191c40; color:#cbd6f8; box-shadow:inset 0 2px #515c95,0 2px #0e1335;
+}
+#malbit-home .voy .voy-game .voy-echo-repeat {
+  position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%);
+  min-height:38px; padding:4px 14px; font:inherit; font-size:14px; touch-action:manipulation;
+  border:2px solid #90c7ff; box-shadow:0 3px #10133b; background:#202c65; color:#fff;
+  pointer-events:auto; z-index:5;
+}
+#malbit-home .voy .voy-game .voy-echo-repeat[hidden] { display:none }
+@media(orientation:landscape) {
+  #malbit-home .voy .voy-game .voy-echo-repeat {top:6px; left:6px; transform:none; font-size:12px; min-height:32px; padding-inline:7px}
+}
+@media (orientation:landscape) and (max-height:600px) {
+  #malbit-home .voy.voy.playing:has(.voy-echo) .voy-game {top:92px}
+}

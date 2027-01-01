@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { railAt } from './rail';
 import { ahead0, Leg } from './ride';
-import { chase, Skyways } from './skyway';
+import { chase, Skyways, RailView } from './skyway';
 import { cross, dot, facing, minus, newCraft, plus, size, step, still, unit, type Vec } from './steer';
 import { zones } from './zones';
 
@@ -16,6 +16,20 @@ describe('자율주행모드', () => {
         zone, stars: [[-34, 22, -15]], seed, rich: 0.6,
       });
       expect(leg.rail.len).toBeGreaterThan(leg.len + ahead0 + 2);
+      const view = new RailView(leg.rail, leg.len, ahead0, { yaw:0, pitch:0 }, { yaw:Math.PI/2, pitch:.2 });
+      let s = 0, maxYaw = 0, maxPitch = 0;
+      for (let frame = 0; s < leg.len && frame < 4000; frame++) {
+        const h = view.at(s);
+        s = view.advance(s, 42, 1/30);
+        const next = view.at(s);
+        maxYaw = Math.max(maxYaw, Math.abs(next.yaw-h.yaw)*30);
+        maxPitch = Math.max(maxPitch, Math.abs(next.pitch-h.pitch)*30);
+      }
+      expect(maxYaw).toBeLessThan(.631);
+      expect(maxPitch).toBeLessThan(.341);
+      expect(s).toEqual(leg.len);
+      expect(Math.sin(view.at(s).yaw)).toBeCloseTo(1, 6);
+      expect(view.at(s).pitch).toBeCloseTo(.2, 6);
       const start = chase(leg.rail, 0, ahead0, 0, 0, 2.9);
       expect(size(minus(start.camera, origin))).toBeLessThan(1e-7);
       for (let i = 0; i <= 120; i++) {

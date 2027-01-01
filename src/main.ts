@@ -1,3 +1,4 @@
+import { senseExample } from './senseExample';
 import { treeRoots } from './malbitKeys';
 import { BICHUM_HOME } from './lib/cutover';
 import { reach } from './guestStudy';
@@ -470,6 +471,13 @@ function meanings(s: Sense) {
         pulse,
         item.displayGloss + ' ' + senseRef(item) + (sample ? ' · ' + wordRef(sample) : ''),
       );
+      if (!sample) {
+        const eg = senseExample(item.char, item.root);
+        if (eg) {
+          pulse.append(' · ');
+          colorWord(pulse, eg.word, wordRanks(eg.word, eg.roots));
+        }
+      }
       tone(item.rank);
       if (index < list.length) shineTimer = studyDelay(hop, 1550);
     }
@@ -480,7 +488,10 @@ function meanings(s: Sense) {
     const b = btn(grid, list.length > 4 ? 'tile' : 'pickitem', m.displayGloss + ' ' + m.char, () =>
       visit(m, row),
     );
-    lesson(make(b, 'b'), row ? wordRef(row) : senseRef(m));
+    const label = make(b, 'b');
+    const eg = !row && senseExample(m.char, m.root);
+    if (eg) colorWord(label, eg.word, wordRanks(eg.word, eg.roots));
+    else lesson(label, row ? wordRef(row) : senseRef(m));
     make(b, 'small', '', m.displayGloss);
   }
   refresh();

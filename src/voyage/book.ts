@@ -1,3 +1,4 @@
+import { readTour, combineTours, type Tour } from './tour';
 import { mergeRoads, readRoads, type Roads } from './roads';
 // 비춤 우주의 놀이 기록 한 권. 두 기기에서 따로 논 것을 잃지 않고 합친다.
 import { readCourses, type Courses } from './course';
@@ -5,6 +6,7 @@ import { readWorkshop } from './plans';
 import { newYard, noTune, readYard, spentOn, stats, type Yard } from './fleet';
 
 export type Book = {
+  tour: Tour;
   roads: Roads;
   courses: Courses;
   workshop: string[];
@@ -19,7 +21,7 @@ export type Book = {
 };
 /** 낮을수록 좋은 기록. */
 export const lower = new Set(['race']);
-export const newBook = (): Book => ({ roads: {}, courses: readCourses(null), workshop: [], subsea: 0, candies: 0, tail: 0, finds: [], friends: [], best: {}, yard: newYard() });
+export const newBook = (): Book => ({ tour: readTour(null), roads: {}, courses: readCourses(null), workshop: [], subsea: 0, candies: 0, tail: 0, finds: [], friends: [], best: {}, yard: newYard() });
 
 const whole = (v: unknown, max = 1e9) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0);
 const names = (v: unknown) =>
@@ -42,6 +44,7 @@ export function readBook(stored: unknown): Book {
   yard.miss = sorted(yard.miss);
   yard.fuel = Math.round(yard.fuel * 1000) / 1000;
   return {
+    tour: readTour(raw.tour),
     roads: readRoads(raw.roads),
     courses: readCourses(raw.courses),
     workshop: readWorkshop(raw.workshop),
@@ -90,6 +93,7 @@ export function mergeBook(mine: Book, base: Book, theirs: Book): Book {
     if (n > 0) yard.miss[k] = n;
   }
   return readBook({
+    tour: combineTours(mine.tour, theirs.tour),
     roads: mergeRoads(mine.roads, base.roads, theirs.roads),
     courses: mine.courses.map((course,i) => pick(course,base.courses[i],theirs.courses[i])),
     workshop: both(mine.workshop, theirs.workshop),

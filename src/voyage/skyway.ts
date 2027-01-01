@@ -1,4 +1,4 @@
-import { clamp, cross, damp, facing, plus, smooth, unit, type Vec } from './steer';
+import { angles, clamp, cross, damp, facing, minus, nearAngle, plus, smooth, unit, type Vec } from './steer';
 import { railAt, type Rail } from './rail';
 
 // Ship contact and camera share a single rail sample. Looking to the side
@@ -70,4 +70,53 @@ export class Skyways {
     return this.multiplier;
   }
   reset(){this.multiplier=1;this.near=-1}
+}
+
+type Heading = { yaw: number; pitch: number };
+
+// Follow the centreline at the wheels, rather than looking sideways at the
+// destination. Budget the bend in seconds so a tight turn slows the vehicle
+// instead of leaving the camera looking across, or even back along, the track.
+export class RailView {
+  private headings: Heading[] = [];
+  private gap: number;
+  private length: number;
+  constructor(rail: Rail, length: number, ahead: number, start: Heading, end: Heading) {
+    const steps = Math.ceil(length / 1.5);
+    this.length = length;
+    this.gap = length / steps;
+    this.headings.push({ yaw: start.yaw, pitch: start.pitch });
+    for (let i = 1; i <= steps; i++) {
+      const s = i * this.gap, wheel = s + ahead;
+      const tangent = angles(minus(railAt(rail, wheel + 5), railAt(rail, wheel - 5)));
+      const launch = smooth(s / 13), arrive = smooth(1 - (length - s) / 19);
+      const yaw = nearAngle(this.headings[i - 1].yaw, tangent.yaw);
+      const first = nearAngle(yaw, start.yaw);
+      const pitch = start.pitch + (clamp(tangent.pitch - .11, -.42, .38) - start.pitch) * launch;
+      this.headings.push({
+        yaw: first + (yaw - first) * launch + (nearAngle(yaw, end.yaw) - yaw) * arrive,
+        pitch: pitch + (end.pitch - pitch) * arrive,
+      });
+    }
+  }
+  private index(s: number) {
+    return clamp(Math.floor(s / this.gap + 1e-8), 0, this.headings.length - 2);
+  }
+  at(s: number) {
+    const i = this.index(s), a = this.headings[i], b = this.headings[i + 1];
+    const t = clamp(s / this.gap - i, 0, 1);
+    return { yaw: a.yaw + (b.yaw - a.yaw)*t, pitch: a.pitch + (b.pitch - a.pitch)*t };
+  }
+  advance(s: number, speed: number, dt: number) {
+    const limit = this.length;
+    while (dt > 0 && s < limit && speed > 0) {
+      const i = this.index(s), a = this.headings[i], b = this.headings[i+1];
+      const rate = Math.max(1 / speed, Math.abs(b.yaw-a.yaw)/(.63*this.gap), Math.abs(b.pitch-a.pitch)/(.34*this.gap));
+      const next = i === this.headings.length - 2 ? limit : (i+1) * this.gap, time = (next-s) * rate;
+      if (dt < time) return s + dt / rate;
+      dt -= time;
+      s = next;
+    }
+    return s;
+  }
 }

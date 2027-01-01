@@ -1,3 +1,4 @@
+import { containsSense, senseExample } from './senseExample';
 import { compounds } from './compounds';
 import { colors, wordRanks, rankFor } from './lexicon';
 import { malbitKey, treeRoots } from './malbitKeys';
@@ -69,6 +70,9 @@ const positions = [
 ];
 const shapes = [[], [0], [5, 2], [0, 2, 4], [5, 1, 2, 4], [0, 1, 2, 4, 5], [0, 1, 2, 3, 4, 5]];
 export function showSky(anchor: HTMLElement, sound: string, root: string, items: SkyWord[]) {
+  const sample = senseExample(sound, root);
+  if (sample && !items.some(t => containsSense(t.word, t.roots, sound, root)))
+    items = [sample, ...items.filter(t => t.word !== sample.word)].slice(0, 6);
   const home = anchor.closest<HTMLElement>('#malbit-home')!;
   const dlg = make(home, 'dialog', 'hanja-sky') as HTMLDialogElement;
   dlg.setAttribute('aria-label', sound + ' 한자 별자리');

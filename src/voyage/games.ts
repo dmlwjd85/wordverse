@@ -656,7 +656,10 @@ export class Echo extends Base {
   private pads: (Prop & { m: Meaning; char: string; spoken: string; el: HTMLElement })[] = [];
   private song: number[] = [];
   private at = 0;
-  private turn: 'show' | 'mine' | 'rest' = 'rest';
+  private turn: 'show' | 'count' | 'mine' | 'rest' = 'rest';
+  private countdown = 0;
+  private pending?: number;
+  private repeat: HTMLButtonElement;
   private wait = 0.08;
   private best = 0;
   private lives = 3;
@@ -666,14 +669,29 @@ export class Echo extends Base {
     const four: Table['letters'] = [];
     for (const l of shuffle(t.letters))
       if (four.length < 4 && !four.some((o) => o.char === l.char || o.meaning.ride.art === l.meaning.ride.art)) four.push(l);
+    // Children can have four letters with fewer than four distinct rides.
+    for (const l of shuffle(t.letters))
+      if (four.length < 4 && !four.some(o => o.char === l.char)) four.push(l);
     this.title.textContent = '놀이기구 합주';
+    this.ask.setAttribute('role', 'status');
+    this.repeat = make(this.bar, 'button', 'voy-echo-repeat', '다시 보기') as HTMLButtonElement;
+    this.repeat.type = 'button';
+    this.repeat.hidden = true;
+    this.repeat.onclick = () => {
+      if (this.turn !== 'mine' || this.over) return;
+      this.replay();
+    };
     for (const l of four) {
       const el = make(t.sea.root, 'button', 'voy-tag voy-echo cursor-interaction') as HTMLButtonElement;
       const pad = this.pads.length;
       el.type = 'button';
       t.paint(el, l.char, l.meaning);
       el.setAttribute('aria-label', l.spoken + ' 연주');
+      el.setAttribute('aria-disabled','true');
+      // One native activation for a touch, mouse, or keyboard. The fixed
+      // target extends up to the art, even while that art is jumping.
       el.onclick = () => this.press(pad);
+      el.onkeydown = e => { if (e.repeat) e.preventDefault(); };
       this.pads.push({
         art: l.meaning.ride.art,
         act: l.meaning.ride.act,
@@ -693,7 +711,31 @@ export class Echo extends Base {
     }
     t.sea.enter(this);
     this.ask.textContent = '잘 보고 기억해!';
-    this.note.textContent = t.level === 1 ? '불빛을 따라 해 봐!' : '♥'.repeat(this.lives);
+    this.note.textContent = t.level === 1 ? '불빛 순서를 기억해!' : '♥'.repeat(this.lives);
+  }
+  private change(turn: Echo['turn']) {
+    this.turn = turn;
+    this.repeat.hidden = turn !== 'mine';
+    for (const { el } of this.pads) {
+      el.setAttribute('aria-disabled', String(turn !== 'mine'));
+      el.classList.toggle('playable',turn === 'mine');
+    }
+  }
+  private replay() {
+    this.pending = undefined;
+    this.at = 0;
+    this.change('show');
+    this.ask.textContent = '한 번 더 잘 봐!';
+    this.wait = .65;
+  }
+  private prompt() {
+    this.ask.textContent = `이제 네 차례! · ${this.at + 1}/${this.song.length}`;
+    if (this.t.level === 1) this.note.textContent = '불빛이 켜진 곳을 눌러 봐!';
+  }
+  private count() {
+    this.ask.textContent = `준비  ${this.countdown}`;
+    if (this.t.level === 1) this.note.textContent = '곧 네 차례야!';
+    this.wait = .36;
   }
   private hit(k: number) {
     const p = this.pads[k];
@@ -703,24 +745,36 @@ export class Echo extends Base {
   }
   protected tick(dt: number) {
     this.sea.hover(dt);
+    if (this.turn === 'mine') return;
     this.wait -= dt;
-    if (this.turn === 'mine' || this.wait > 0) return;
+    if (this.wait > 0) return;
+    if (this.turn === 'count') {
+      if (--this.countdown) return this.count();
+      this.at = 0;
+      this.change('mine');
+      this.prompt();
+      const early = this.pending;
+      this.pending = undefined;
+      if (early !== undefined && this.song[0] === early) this.press(early);
+      return;
+    }
     if (this.turn === 'rest') {
       this.song.push(Math.floor(Math.random() * this.pads.length));
       this.at = 0;
-      this.turn = 'show';
+      this.change('show');
       this.ask.textContent = '잘 보고 기억해!';
+      if (this.t.level === 1) this.note.textContent = '불빛 순서를 기억해!';
       this.title.textContent = `놀이기구 합주 · ${this.song.length}박자`;
       this.wait = 0.3;
       return;
     }
     if (this.at < this.song.length) {
       this.hit(this.song[this.at++]);
-      this.wait = this.t.level === 1 ? 1.12 : this.t.level === 2 ? 0.88 : Math.max(0.54, 0.94 - this.song.length * 0.04);
+      this.wait = this.at === this.song.length ? .48 : this.t.level === 1 ? 1.12 : this.t.level === 2 ? 0.88 : Math.max(0.54, 0.94 - this.song.length * 0.04);
     } else {
-      this.turn = 'mine';
-      this.at = 0;
-      this.ask.textContent = '이제 네 차례!';
+      this.change('count');
+      this.countdown = 3;
+      this.count();
     }
   }
   tap(x: number, y: number) {
@@ -729,7 +783,12 @@ export class Echo extends Base {
     return true;
   }
   private press(k: number) {
-    if (this.turn !== 'mine' || this.over) return;
+    if (this.over) return;
+    // A correct tap straddling the last animation frame of '1' is held
+    // until input opens. No accidental penalties during the demonstration.
+    if (this.turn === 'count' && this.countdown === 1 && this.wait <= .15 && this.pending === undefined)
+      this.pending = k;
+    if (this.turn !== 'mine') return;
     this.hit(k);
     if (this.song[this.at] !== k) {
       if (this.t.level !== 1) {
@@ -737,21 +796,21 @@ export class Echo extends Base {
         this.note.textContent = '♥'.repeat(this.lives) + '♡'.repeat(this.pace.hearts - this.lives);
       }
       this.sea.sounds.sound('boing');
-      this.ask.textContent = '한 번 더 들어 봐!';
+
       if (this.lives <= 0) return this.end();
       this.t.say('괜찮아! 한 번 더 들려줄게.', 1.1);
-      this.at = 0;
-      this.turn = 'show';
-      this.wait = 0.92;
+      this.replay();
       return;
     }
-    if (++this.at < this.song.length) return;
+    if (++this.at < this.song.length) return this.prompt();
     this.best = this.song.length;
     this.sea.cheer(1);
     this.sea.sounds.sound('right');
     read(this.pads[k].spoken);
     if (this.best >= this.pace.pattern) return this.end();
-    this.turn = 'rest';
+    this.change('rest');
+    this.ask.textContent = `${this.best}박자 성공!`;
+    if (this.t.level === 1) this.note.textContent = '다음은 한 박자 더!';
     this.wait = 0.82;
   }
   private end() {
@@ -794,8 +853,10 @@ export class Echo extends Base {
       if (lit) glow.add(...o.p, 0, 17, 17, 0, 1, ...(padTones[i] as [number, number, number]), 1);
       o.el.classList.toggle('lit', lit);
       o.el.classList.toggle('follow', this.t.level === 1 && this.turn === 'mine' && i === this.song[this.at]);
-      o.el.classList.toggle('playable', this.turn === 'mine');
+
       const yButton = Math.min(height - 34, (0.5 - y) * height + Math.min(height * 0.116, 105));
+      const hit = Math.min(Math.round(height * .19), 144);
+      if (o.el.style.getPropertyValue('--echo-hit') !== hit+'px') o.el.style.setProperty('--echo-hit', hit+'px');
       o.el.style.transform = `translate3d(${Math.round((0.5 + x) * w * k)}px,${Math.round(yButton)}px,0) translate(-50%,-50%)`;
     });
   }

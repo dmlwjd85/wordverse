@@ -19,8 +19,8 @@ export type Ship = {
 };
 // Tracks change the camera angle, never the vehicle selected in the garage.
 export function shipView(art: {front: string; back: string}, dock: boolean, onTrack: boolean, joy: number, turn: number) {
-  if (dock) return art.front;
   if (onTrack) return art.back;
+  if (dock) return art.front;
   if (joy > 0.3) return art.front;
   return art.back === 'boat' && Math.abs(turn) > 0.34 ? 'boatL' : art.back;
 }
