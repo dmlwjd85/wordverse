@@ -1,3 +1,4 @@
+import { senseExample } from './senseExample';
 import { constellationWords, showSky, type Reveal } from './constellation';
 import { cultureCalendar } from './culture';
 import { teenDays } from './teenSchedule';
@@ -40,11 +41,25 @@ const extended = [...secondary];
 for (const term of [...adultCalendar, ...cultureCalendar])
   if (!extended.some((t) => t.word === term.word && t.roots === term.roots)) extended.push(term);
 
+// Build once per curriculum, never scan the full dictionary at every stop.
+function indexTerms(list: Term[]) {
+  const index = new Map<string, Term[]>();
+  for (const t of list) {
+    const signs = Array.from(t.roots.replaceAll(' ', ''));
+    Array.from(t.word.replaceAll(' ', '')).forEach((c,i) => {
+      if (!signs[i]) return;
+      const key = malbitKey(c, signs[i]);
+      const terms = index.get(key) ?? [];
+      if (terms.at(-1) !== t) terms.push(t);
+      index.set(key, terms);
+    });
+  }
+  return index;
+}
+let ordinaryIndex: Map<string, Term[]> | undefined, fullIndex: Map<string, Term[]> | undefined;
 export function connectionsFor(sound: string, root: string, adult = true) {
-  const key = malbitKey(sound, root);
-  return (adult ? extended : secondary).filter((t) =>
-    [...t.word].some((ch, i) => malbitKey(ch, t.roots[i]) === key),
-  );
+  const index = adult ? fullIndex ??= indexTerms(extended) : ordinaryIndex ??= indexTerms(secondary);
+  return index.get(malbitKey(sound, root))?.slice() ?? [];
 }
 
 export function lookup(input: string, general = false, adult = general) {
@@ -163,16 +178,21 @@ export function dictionary(
         const sense: Sense | undefined = byLetter
           .get(sound)
           ?.find((s) => malbitKey(sound, s.root) === key);
-        if (general) {
-          const sample = connectionsFor(sound, root, adult)[0];
-          if (sample) {
-            const link = btn(card, 'dict-chip', sample.word + ' 찾기', () => select(sample.word));
-            colorWord(link, sample.word, wordRanks(sample.word, sample.roots));
-          }
-        } else if (sense) {
+        const sample = general ? connectionsFor(sound, root, adult)[0] : undefined;
+        if (sample) {
+          const link = btn(card, 'dict-chip', sample.word + ' 찾기', () => select(sample.word));
+          colorWord(link, sample.word, wordRanks(sample.word, sample.roots));
+        } else if (!general && sense?.links.length) {
           const word = sense.links[0][0];
           const link = btn(card, 'dict-chip', word + ' 찾기', () => select(word));
           lesson(link, wordRef(sense.links[0]));
+        } else {
+          const eg = senseExample(sound, root);
+          if (eg) {
+            const hint = make(card, 'span', 'dict-chip');
+            hint.setAttribute('aria-label', '예시 낱말 ' + eg.word);
+            colorWord(hint, eg.word, wordRanks(eg.word, eg.roots));
+          }
         }
       }
     } else {

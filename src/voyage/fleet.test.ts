@@ -11,7 +11,8 @@ it('keeps each saved garage vehicle when boarding, on bends and at the station',
     const selected = artOf(ships.find(s => s.id === yard.ship)!);
     expect(shipView(selected, false, true, 0, 0)).toBe(artOf(ship).back);
     expect(shipView(selected, false, true, 1, 0.9)).toBe(artOf(ship).back);
-    expect(shipView(selected, true, true, 0, -1)).toBe(artOf(ship).front);
+    expect(shipView(selected, true, true, 0, -1)).toBe(artOf(ship).back);
+    expect(shipView(selected, true, false, 0, -1)).toBe(artOf(ship).front);
   }
 });
 

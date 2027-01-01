@@ -1,3 +1,4 @@
+import type { RailView } from './skyway';
 import { WayArt } from './wayArt';
 // 별에서 별로 달리는 놀이공원 열차. 철길과 땅을 놓고 양옆에 그 구역의 풍경을 세운다.
 import { floors, frame, frames } from './atlas';
@@ -198,10 +199,12 @@ export class Leg {
       }
   }
   /** 한 장면만큼 달린다. 역에 다 오면 참을 돌려준다. */
-  roll(sea: Voyage, dt: number, wish: number) {
+  roll(sea: Voyage, dt: number, wish: number, view?: RailView) {
     const f = railFrame(this.rail, this.s + 5);
     this.v = rollOn(this.v, f.way[1], this.len - this.s, dt, wish);
-    this.s = Math.min(this.len, this.s + this.v * dt);
+    const was = this.s;
+    this.s = view ? view.advance(was, this.v, dt) : Math.min(this.len, was + this.v * dt);
+    if (view && dt > 0) this.v = (this.s - was) / dt;
     const cart = this.s + ahead0;
     for (const g of this.gates)
       if (!g.done && cart > g.s) {

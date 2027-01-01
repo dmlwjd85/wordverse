@@ -1,3 +1,4 @@
+import { senseExample } from './senseExample';
 import type { Reveal } from './constellation';
 import { studyDelay, cancelStudy } from './activity';
 import { connectionsFor, lookup } from './dictionary';
@@ -114,7 +115,12 @@ export function renderMeanings(
     }
     const terms = connectionsFor(sound, entry.root, adult);
     if (!terms.length) {
-      make(detail, 'small', '', entry.grade + '단계 · 연결된 학습 낱말이 없습니다.');
+      const eg = senseExample(sound, entry.root);
+      if (eg) {
+        const sample = make(detail, 'div', 'meaning-example');
+        colorWord(make(sample, 'strong'), eg.word, wordRanks(eg.word, eg.roots));
+        make(sample, 'span', '', '예시 낱말');
+      }
     }
     for (const { word, roots, row, meaning } of terms) {
       const example = row
