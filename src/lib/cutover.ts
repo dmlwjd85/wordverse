@@ -1,5 +1,7 @@
 // Both GitHub Pages projects share the former origin, its storage, and one rollback switch.
 const HOME = 'https://bichum.net'
+// Global navigation leaves the product router, even on a preview or Pages host.
+export const BICHUM_HOME = HOME + '/'
 const MIGRATE = '/picbook/migrate/'
 export type CutoverFlag = { enabled: boolean; redirect: boolean; origin: string }
 

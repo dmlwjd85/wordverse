@@ -1,4 +1,5 @@
 import { treeRoots } from './malbitKeys';
+import { BICHUM_HOME } from './lib/cutover';
 import { reach } from './guestStudy';
 import { carrySample } from './guestLink';
 import { constellationWords, showSky, type Reveal } from './constellation';
@@ -1246,7 +1247,7 @@ function show(
         home: () => show('arrival'),
         trial: trial ? {
           carry: school ? undefined : () => carrySample(book),
-          exit: () => location.assign(school ? '/picbook/school/' : '/picbook/together/'),
+          exit: () => location.assign(BICHUM_HOME),
           next: () => location.assign(school ? '/picbook/school/trial/' : '/picbook/trial/'),
         } : undefined,
         track: trackJourney,

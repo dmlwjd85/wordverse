@@ -1,4 +1,5 @@
 import { setHunterReader } from './hunterDesk';
+import { BICHUM_HOME } from './lib/cutover';
 import { setSpaceCloud } from './spaceCloud';
 import { parentPost, setParentPost, type ParentPost } from './parentLetter';
 import { clearSample, linkedStudy, pendingStudy, sameStudy, type PendingStudy } from './guestLink';
@@ -236,7 +237,7 @@ export function setupFamily(
   let requestedParents = !school && !requestedStats && query.get('parents') === '1';
   const mergeFrom = !school && new URLSearchParams(location.search).get('merge');
   const returnHome = () =>
-    location.replace(mergeFrom === 'bookshelf' ? '/picbook/bookshelf' : '/picbook/together/');
+    location.replace(mergeFrom === 'bookshelf' ? '/picbook/bookshelf' : BICHUM_HOME);
   let deferImport = false;
   function defer(value: boolean) {
     deferImport = value;
@@ -410,10 +411,10 @@ export function setupFamily(
       });
     }
     if (locked) {
-      action(dialog, 'quiet-family', '통합 홈으로', () => location.assign('/picbook/together/'));
+      action(dialog, 'quiet-family', '통합 홈으로', () => location.assign(BICHUM_HOME));
       return;
     }
-    action(dialog, 'quiet-family', '통합 홈으로', () => location.assign('/picbook/together/'));
+    action(dialog, 'quiet-family', '통합 홈으로', () => location.assign(BICHUM_HOME));
     action(dialog, 'quiet-family', '학교 코드 등록', () => location.assign('/picbook/school/'));
     action(dialog, 'quiet-family', '로그인 없이 계속하기', () => dialog.close());
     make(
@@ -577,7 +578,7 @@ export function setupFamily(
     action(bar, 'quiet-family', '내 아이디 · Google 연결', () => location.assign('/picbook/mypage'));
     action(bar, 'quiet-family', '이용권 안내 · 쿠폰 등록', () => location.assign('/picbook/passes/'));
     action(bar, 'quiet-family', '학교 코드 등록', () => location.assign('/picbook/school/'));
-    action(bar, 'quiet-family', '통합 홈', () => location.assign('/picbook/together/'));
+    action(bar, 'quiet-family', '통합 홈', () => location.assign(BICHUM_HOME));
     if (data?.access === 'master')
       action(bar, 'quiet-family', '회원 관리', () => location.assign('/picbook/members/'));
     action(bar, 'quiet-family', '통합 로그아웃', async () => {
