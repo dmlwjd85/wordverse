@@ -697,7 +697,7 @@ export function setupFamily(
         dialog,
         'p',
         'family-foot',
-        '다른 기기에서도 이 계정으로 로그인하고 같은 아이를 고르면 진도와 나의 우주가 이어져요.',
+        '다른 기기에서도 이 계정으로 로그인하고 같은 아이를 고르면 진도와 비춤 우주가 이어져요.',
       );
     }
     if (mergeFrom)
@@ -747,7 +747,7 @@ export function setupFamily(
     }
     const purse = make(dialog, 'p', 'family-foot coin-purse');
     make(purse, 'b', '', '나만의 놀이터 별');
-    purse.append(' 매일 첫 접속에 2별, 새 수업을 마치면 1별을 받아요. 나의 우주에서는 놀이마다 하루 한 번, 목표를 이루면 1~3별을 받아요. 놀이터 1별은 통장의 1코인이에요. ');
+    purse.append(' 매일 첫 접속에 2별, 새 수업을 마치면 1별을 받아요. 비춤 우주에서는 놀이마다 하루 한 번, 목표를 이루면 1~3별을 받아요. 놀이터 1별은 통장의 1코인이에요. ');
     if (data.sharedCoins)
       purse.append('가족 코인 ' + data.sharedCoins + '개는 놀이터에서 나눌 수 있어요. ');
     const play = make(purse, 'a', '', '놀이터 가기') as HTMLAnchorElement;

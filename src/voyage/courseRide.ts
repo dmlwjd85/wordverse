@@ -106,7 +106,7 @@ export function openCourses(sea: Voyage, ship: HTMLCanvasElement, after: () => v
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const example = places.find((p) => p.word && p.name === '수중') ??
     places.find((p) => p.name === '물 수') ??
-    places[0] ?? { key: 'preview', name: '나의 우주', art: 'u_ring', color: '#e7f2ff', land: 'star' as const };
+    places[0] ?? { key: 'preview', name: '비춤 우주', art: 'u_ring', color: '#e7f2ff', land: 'star' as const };
   const wheels = new Wheels();
   let distance = 0,
     speed = 1;

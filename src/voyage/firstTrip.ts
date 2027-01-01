@@ -22,7 +22,7 @@ export function firstTrip(root: HTMLElement, host: Host) {
   root.replaceChildren();
   const top = make(root, 'div', 'ff-top');
   const title = make(top, 'div', 'ff-location');
-  const exit = host.empty ? '바로 학습' : '내 우주로';
+  const exit = host.empty ? '바로 학습' : '비춤 우주로';
   btn(top, 'ff-small', host.empty ? '첫 탐험 시작하기' : exit, host.leave, exit + ' ›');
   const wrap = make(root, 'div', 'ff-wrap');
   let tick: Loop | undefined, dispose: (() => void) | undefined;
@@ -281,7 +281,7 @@ export function firstTrip(root: HTMLElement, host: Host) {
       text.textContent = '다음엔 내 우주에 뭘 만들까?';
       make(text, 'small', '', '물 수와 속 중을 모으면 첫걸음이야.');
     }
-    button(keys, host.empty ? '내 별 깨우기' : '내 우주로', host.leave);
+    button(keys, host.empty ? '내 별 깨우기' : '비춤 우주로', host.leave);
     button(keys, '다시 비행', () => {
       collected.clear();
       space();
