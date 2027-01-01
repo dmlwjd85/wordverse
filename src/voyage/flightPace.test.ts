@@ -3,7 +3,7 @@ import { FlightPace, rasterSize, toMap } from './flightPace';
 import { Batch, type Eye } from './screen';
 import { contactFraction } from './steer';
 
-describe('나의 우주 · 비행 지연', () => {
+describe('비춤 우주 · 비행 지연', () => {
   it('reacts to a run of missed frames and waits for sustained recovery', () => {
     const p = new FlightPace(true);
     expect(p.scale).toBe(0.5);

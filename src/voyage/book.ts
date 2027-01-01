@@ -1,4 +1,4 @@
-// 나의 우주의 놀이 기록 한 권. 두 기기에서 따로 논 것을 잃지 않고 합친다.
+// 비춤 우주의 놀이 기록 한 권. 두 기기에서 따로 논 것을 잃지 않고 합친다.
 import { readCourses, type Courses } from './course';
 import { readWorkshop } from './plans';
 import { newYard, noTune, readYard, spentOn, stats, type Yard } from './fleet';

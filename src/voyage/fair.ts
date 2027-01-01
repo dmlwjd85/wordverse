@@ -400,7 +400,7 @@ export class Fair {
       if (this.phase && m === 'ride' && index === 2) playSound('magic');
       this.phase = current;
       this.badge.textContent =
-        m === 'lake' ? '산골 저수지' : car ? '전기자동차' : this.ride >= 0 ? '관람차 · 나의 우주' : '야간 유원지';
+        m === 'lake' ? '산골 저수지' : car ? '전기자동차' : this.ride >= 0 ? '관람차 · 비춤 우주' : '야간 유원지';
       this.canvas.setAttribute('aria-label', word + ' · ' + line);
       this.ribbon.replaceChildren();
       path.forEach((k, n) => make(this.ribbon, 'span', n === index ? 'active' : n < index ? 'passed' : '', k));

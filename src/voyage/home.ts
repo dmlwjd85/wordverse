@@ -1,4 +1,4 @@
-// "나의 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
+// "비춤 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
 import './voyage.css';
 import { openCourses } from './courseRide';
 import {Workshop} from './workshop';
@@ -426,7 +426,7 @@ export class VoyageHome {
     } else if (!this.welcomed) {
       const awake = this.sea.ports().filter((p) => p.meanings.length).length;
       this.caption.replaceChildren();
-      make(this.caption, 'b', 'voy-title', '나의 우주');
+      make(this.caption, 'b', 'voy-title', '비춤 우주');
       make(this.caption, 'span', '', this.deps.pilot() ? `마스터 · 전체 글자별 ${awake}개` : `내가 깨운 글자별 ${awake}개`);
       this.caption.hidden = false;
     }

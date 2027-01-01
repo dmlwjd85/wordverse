@@ -3,7 +3,7 @@ import { momentPage, savedPlaces, hundredPages } from './planetPages';
 import { planetRecord, type PlanetBook } from './planetStory';
 import { readLog } from './expedition';
 
-describe('나의 우주로 옮긴 뒤의 추억 앨범', () => {
+describe('비춤 우주로 옮긴 뒤의 추억 앨범', () => {
   it('새 학습자가 수업을 끝내도 꾸민 기록을 만들지 않는다', () => {
     const fresh = readLog(JSON.stringify({ steps: Array(100).fill(6) }));
     expect(savedPlaces(fresh)).toHaveLength(0);

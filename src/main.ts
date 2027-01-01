@@ -544,7 +544,7 @@ function cycle(step: number) {
   const next = list[(list.indexOf(focus) + step + list.length) % list.length];
   visit(next);
 }
-// 움직임을 켠 기기에서는 "나의 우주"를 직접 날아다닌다. 준비되기 전이나 WebGL이 없는 기기,
+// 움직임을 켠 기기에서는 "비춤 우주"를 직접 날아다닌다. 준비되기 전이나 WebGL이 없는 기기,
 // 움직임을 끈 아이에게는 지금까지의 우주를 그대로 보여 준다.
 let voyage: VoyageHome | undefined;
 let voyageState: 'ready' | 'loading' | 'failed' | undefined;
@@ -647,7 +647,7 @@ function showTrip(empty: boolean) {
     else show('home');
   };
   const loading = make(host, 'strong', '', '비행선 준비 중…');
-  btn(host, 'launch', empty ? '첫 탐험 시작하기' : '내 우주로', leave, empty ? '바로 학습' : '내 우주로');
+  btn(host, 'launch', empty ? '첫 탐험 시작하기' : '비춤 우주로', leave, empty ? '바로 학습' : '비춤 우주로');
   void import('./voyage/firstTrip')
     .then(({ firstTrip }) => {
       if (trip !== current || !host.isConnected) return;
@@ -669,7 +669,7 @@ function showTrip(empty: boolean) {
         },
         '다시 비행',
       );
-      btn(host, 'chip', empty ? '첫 탐험 시작하기' : '내 우주로', leave, empty ? '첫 탐험 시작하기' : '내 우주로');
+      btn(host, 'chip', empty ? '첫 탐험 시작하기' : '비춤 우주로', leave, empty ? '첫 탐험 시작하기' : '비춤 우주로');
     });
 }
 function draw() {

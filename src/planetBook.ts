@@ -385,7 +385,7 @@ export function openKeepsake(book:PlanetBook,author:string,mode:BookMode='album'
       const focus = Math.max(0, book.steps.findLastIndex(step => step === 6));
       pages = [{ book, focus, label: '나의 탐험 기록', title: ready ? '100일 그림책이 열렸어!' : '별을 따라온 길',
         lines: canPick ? ['우리가 함께 탐험한 곳 중에서 가장 행복했던 순간을 골라 봐.']
-          : ['배운 글자별을 찾아 나의 우주로 떠나 봐.'] }];
+          : ['배운 글자별을 찾아 비춤 우주로 떠나 봐.'] }];
       show(0);
       return;
     }

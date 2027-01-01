@@ -5,7 +5,7 @@ import { first, parts, senses } from './lexicon';
 import { branches, framing, project, routesFrom } from './universe';
 
 const { letters, links, cloud } = skyLayout();
-describe('나의 우주', () => {
+describe('비춤 우주', () => {
   it('모든 글자 별이 실제 낱말로 연결되고 입체 지도가 한 점에 몰리지 않는다', () => {
     expect(links.map(([a, b]) => letters[a] + letters[b])).toEqual([...new Set(words.map((w) => w[0]))]);
     const reachable = new Set([letters.indexOf('수')]);
