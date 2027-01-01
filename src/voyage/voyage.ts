@@ -209,10 +209,10 @@ export class Voyage {
   private readonly meter?: FlightMeter;
   private readonly pilot: Pilot;
   private readonly pace = new FlightPace(this.touch);
-  private get sparse() { return this.pace.sparse; }
+  private get sparse() { return this.pace.sparse || this.screen.fastFlight; }
   // Far decoration fades before it becomes subpixel noise. This only limits
   // dressing; planets, selectable words and near-field rewards remain active.
-  get detailRange() { return this.pace.scale <= .25 ? 56 : this.sparse ? 92 : 168; }
+  get detailRange() { return this.screen.fastFlight ? 60 : this.pace.scale <= .25 ? 56 : this.sparse ? 92 : 168; }
   private glowing = 0;
   private hold?: { id: number; x: number; y: number; at: number; fly: boolean };
   private pinch?: number;
@@ -1418,9 +1418,10 @@ export class Voyage {
     // During a drag the pilot and the physics have priority over scenery.
     // Reuse the previous backdrop only if the high-res pilot actually drew.
     const pilotFirst = this.mode === 'fly' && !this.auto && !this.play && this.freight === undefined &&
-      (this.touch || this.sparse);
+      (this.touch || this.sparse || this.pace.slowGraphics);
     const pilotVisible = pilotFirst && this.paintBoat();
-    const draw = !(pilotVisible && this.screen.busy) && this.pace.drawWorld(this.last, pilotVisible);
+    const fast = this.screen.freeFlight(pilotVisible && !this.leg, this.pace.slowGraphics);
+    const draw = fast || (!(pilotVisible && this.screen.busy) && this.pace.drawWorld(this.last, pilotVisible));
     const front = plus([0, 0, 0], e.forward, -1);
     const alone = !!this.play?.solo;
     if (!alone) {
@@ -1705,7 +1706,7 @@ export class Voyage {
     const squash = Math.sin(b.hop * 12) * b.hop * 0.12 - (manual ? this.input.ahead * 0.035 : 0);
     const lean = (cart ? 0 : Math.sin(t * 1.3) * 0.045) - clamp(turn, -1, 1) * (cart ? 0.09 : 0.14) + b.spin * b.spin * tau * 2;
     let separate = false;
-    if (manual && this.freight === undefined && (this.touch || this.sparse)) {
+    if (manual && this.freight === undefined && (this.touch || this.sparse || this.pace.slowGraphics)) {
       const [x, y, z] = this.at(b.pos), k = this.scale(z) * this.dotSize;
       const pet = own.mascot && this.library.has(own.mascot) ? own.mascot : undefined;
       this.pilot.prepare(own.back, own.front, own.hue, pet);

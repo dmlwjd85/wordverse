@@ -1,3 +1,4 @@
+import { FlightCanvas } from './flightCanvas';
 import { FIELDS, Screen, View, type Eye, type Scene } from './screen';
 import type { Vec } from './steer';
 
@@ -138,7 +139,7 @@ export class WorldSurface extends View {
     const screen = (this.local = new Screen(this.canvas, this.touch, this));
     screen.frameTable(this.atlas.frames, this.atlas.layers);
     for (const [index, { image, height }] of this.images) screen.sheet(index, image, height);
-    this.images.clear();
+
     if (this.palette) screen.colors(this.palette);
     if (this.mesh) screen.lay(this.mesh);
     screen.resize(this.dots[0], this.dots[1], this.scale);
@@ -149,8 +150,8 @@ export class WorldSurface extends View {
   }
 
   async sheet(index: number, image: HTMLImageElement, height: number) {
-    if (this.local) return this.local.sheet(index, image, height);
     this.images.set(index, { image, height });
+    if (this.local) return this.local.sheet(index, image, height);
     try {
       const bitmap = await createImageBitmap(image, { premultiplyAlpha: 'none' });
       if (!this.worker) {
@@ -164,6 +165,7 @@ export class WorldSurface extends View {
     }
   }
   colors(rows: number[][][]) {
+    this.fast?.clear();
     this.palette = rows;
     if (this.local) this.local.colors(rows);
     else this.worker?.postMessage({ type: 'colors', rows } satisfies WorldJob);
@@ -190,7 +192,43 @@ export class WorldSurface extends View {
     }
     return !!this.worker && !this.sprites;
   }
+  private fast?: FlightCanvas;
+  private flight = false;
+  get fastFlight() {
+    return this.flight;
+  }
+  private preparing = false;
+  private warmFlight() {
+    if (this.preparing || this.fast || typeof requestIdleCallback !== 'function') return;
+    this.preparing = true;
+    requestIdleCallback(() => {
+      this.preparing = false;
+      if (this.canvas.isConnected) this.fast ??= new FlightCanvas();
+    });
+  }
+  freeFlight(pilot: boolean, slow: boolean) {
+    if (!pilot && slow) this.warmFlight();
+    this.flight = pilot && (this.flight || slow);
+    if (!this.flight && this.fast && this.fast.canvas.isConnected) {
+      this.fast.canvas.remove();
+      this.canvas.style.visibility = '';
+    }
+    return this.flight;
+  }
   render(eye: Eye, time: number, scene: Scene, flow: Vec) {
+    if (this.flight) {
+      const fast = (this.fast ??= new FlightCanvas());
+      if (!fast.canvas.isConnected) {
+        fast.canvas.className = 'voy-space voy-flight';
+        fast.canvas.setAttribute('aria-hidden', 'true');
+        this.canvas.after(fast.canvas);
+        this.canvas.style.visibility = 'hidden';
+      }
+      fast.canvas.style.width = this.canvas.style.width;
+      fast.canvas.style.height = this.canvas.style.height;
+      fast.draw(this, eye, scene, this.atlas.frames, this.images, this.palette ?? []);
+      return true;
+    }
     if (this.busy) return false;
     if (this.local) {
       this.local.render(eye, time, scene, flow);

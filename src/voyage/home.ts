@@ -1,5 +1,6 @@
 // "나의 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
 import './voyage.css';
+import { openCourses } from './courseRide';
 import {Workshop} from './workshop';
 import { FloatingDrawing } from './floatingDrawing';
 import { Subsea, ports as harbors } from './subsea';
@@ -142,6 +143,7 @@ export class VoyageHome {
   private caption: HTMLElement;
   private purse: HTMLButtonElement;
   private fresh: HTMLButtonElement;
+  private exitCourse?:()=>void;
   private drift: HTMLButtonElement;
   private dockyard: Subsea;
   private project: HTMLButtonElement;
@@ -245,6 +247,22 @@ export class VoyageHome {
     });
     this.fresh = btn(hud, 'voy-fresh', '아직 가 보지 않은 별로 가기', () => this.nearestFresh());
     this.drift = btn(hud, 'voy-drift', '별자리 열차 타기', () => this.setAuto(!this.sea.auto));
+    const course = btn(hud,'voy-course','내 코스 만들고 타기',()=>{
+      if(this.sea.play||this.sea.parked||this.exitCourse||this.towing||this.garage.open)return;
+      this.setAuto(false);
+      this.sea.parked=true;
+      hush();
+      const ship=document.createElement('canvas');
+      ship.width=ship.height=224;
+      const s=this.garage.ship;
+      void paintShip(ship,artOf(s).front,this.yard.look[s.id]);
+      this.exitCourse=openCourses(this.sea,ship,()=>{
+        this.sea.parked=false;
+        this.exitCourse=undefined;
+      });
+    });
+    portrait(course,'u_ring',24);
+    make(course,'span','','내 코스');
     this.arcade = btn(hud, 'voy-arcade', '미니게임 고르기', () => this.playground());
     portrait(this.arcade, 'a_podium', 24);
     make(this.arcade, 'span', '', '미니게임');
@@ -424,6 +442,7 @@ export class VoyageHome {
     if (this.sea.docked === char) this.arrived(char, false);
   }
   hide() {
+    this.exitCourse?.();
     this.paper.reset();
     this.exitGate?.();
     if (this.sea.root.classList.contains('choosing')) this.close();
@@ -932,6 +951,7 @@ export class VoyageHome {
   private adopt() {
     this.paper.reset();
     if (this.reader !== spaceCloud()?.id) {
+      this.exitCourse?.();
       this.workshop.close(false);
       this.reader = spaceCloud()?.id;
       this.exitGate?.();

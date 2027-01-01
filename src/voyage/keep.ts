@@ -4,6 +4,7 @@ import { onSpaceReader, spaceCloud } from '../spaceCloud';
 import { mergeBook, newBook, readBook, sameBook, writeBook, type Book } from './book';
 
 const keys = {
+  courses: 'malbit:space-courses:1',
   workshop: 'malbit:space-workshop:1',
   subsea: 'malbit:space-subsea:1',
   candies: 'malbit:space-candy:1',

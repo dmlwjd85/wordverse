@@ -117,6 +117,26 @@ describe('계정에 저장하기', () => {
     vi.unstubAllGlobals();
   });
   const settle = () => vi.advanceTimersByTimeAsync(0);
+  it('keeps a course and story with its child, including after opening a different device', async () => {
+    const first=new Shelf(), second=new Shelf(), store=new Keep();
+    first.link('family:one');
+    store.open();
+    await settle();
+    const mine=[{title:'바다 편지',stops:[{key:'star:수水',line:'편지가 왔어!', land:'sea'}]},null,null];
+    store.set('courses',JSON.stringify(mine),true);
+    await vi.advanceTimersByTimeAsync(15500);
+    expect(first.book.courses).toEqual(mine);
+    second.link('family:two');
+    await settle();
+    expect(store.json('courses')).toEqual([null,null,null]);
+    store.set('courses',JSON.stringify([{title:'겨울',stops:[{key:'star:설雪',line:''}]}]),true);
+    await vi.advanceTimersByTimeAsync(15500);
+    expect(second.book.courses[0]?.title).toBe('겨울');
+    vi.stubGlobal('localStorage',device());
+    first.link('family:one');
+    await settle();
+    expect(store.json('courses')).toEqual(mine);
+  });
   it('첫 도면을 수업에서 발견한 뒤 우주를 열어도 아이별로 한 번만 이어진다', async () => {
     const older = new Shelf(), younger = new Shelf(), deviceOne = new Keep();
     older.link('family:one');

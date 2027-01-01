@@ -18,6 +18,7 @@ export class FlightPace {
     // Start a phone at one sample per CSS pixel while the scene warms up.
     this.level = touch ? 2 : 0;
   }
+  get slowGraphics() { return this.sparse || this.pending >= 2 || this.pressure >= 3 || this.inputRecovery > 0; }
   get scale() {
     return levels[this.level];
   }

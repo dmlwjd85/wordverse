@@ -79,7 +79,7 @@ export function runModel(c: HTMLCanvasElement, id: string, assemble = false) {
   active.set(c, requestAnimationFrame(tick));
 }
 
-function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
+export function paint(canvas: HTMLCanvasElement, id: string, t: number, on: boolean) {
   const g = canvas.getContext('2d', { willReadFrequently: true })!;
   g.clearRect(0, 0, 96, 72);
   const a = t * tau,

@@ -1,0 +1,457 @@
+#app:has(.cr[open]) {
+  zoom: 1 !important;
+}
+#malbit-home .wvworld:has(.cr[open]) {
+  height: 100dvh !important;
+}
+#malbit-home .voy.voy .voy-hud .voy-course {
+  color: #96fff1;
+  background: #28225c;
+  box-shadow:
+    inset 0 2px #77cced,
+    inset 0 -3px #554197,
+    0 3px #100e38;
+}
+#malbit-home .voy.tall .voy-hud .voy-course {
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+}
+@media (max-height: 760px) {
+  #malbit-home .voy.voy .voy-course .voy-portrait {
+    display: none;
+  }
+  #malbit-home .voy.voy.tall .voy-hud {
+    gap: 5px;
+  }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  #malbit-home .voy.voy.tall .voy-hud:not(:has(.voy-fresh:not([hidden]))) {
+    gap: 4px;
+  }
+  #malbit-home .voy.voy.tall .voy-hud button {
+    min-height: 34px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #malbit-home .voy.voy:not(.tall) .voy-hud {
+    gap: 4px;
+  }
+}
+#malbit-home .voy.voy dialog.cr {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  margin: auto;
+  width: min(1020px, 100vw);
+  height: min(790px, 100dvh);
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  color: #f7f6ff;
+  background: #101436;
+  font:
+    16px/1.48 Galmuri11,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  box-shadow:
+    0 0 0 2px #7282ec,
+    0 0 0 5px #141539;
+  overflow: hidden;
+  cursor: default;
+  isolation: isolate;
+  touch-action: manipulation;
+}
+#malbit-home .voy .cr::backdrop {
+  background: #060821e8;
+}
+#malbit-home .voy .cr[open] {
+  display: flex;
+  flex-direction: column;
+}
+#malbit-home .voy .cr * {
+  box-sizing: border-box;
+}
+#malbit-home .voy .cr :is(p, strong, small) {
+  margin: 0;
+  text-align: left;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#malbit-home .voy .cr strong {
+  font-size: 17px;
+  color: #ffe68d;
+}
+#malbit-home .voy .cr p {
+  color: #e0e5ff;
+  font-size: 15px;
+}
+#malbit-home .voy .cr small {
+  font-size: 12px;
+  color: #bcc8fa;
+}
+#malbit-home .voy .cr button {
+  border: 0;
+  border-radius: 2px;
+  min-height: 41px;
+  padding: 6px 12px;
+  gap: 6px;
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  color: #e3eeff;
+  background: #293363;
+  line-height: 1.35;
+  box-shadow:
+    inset 0 2px #596fa9,
+    inset 0 -3px #141a48,
+    0 2px #0a0b28;
+  cursor: pointer;
+}
+#malbit-home .voy .cr button:is(:hover, [aria-pressed='true']) {
+  background: #444f95;
+  color: white;
+  box-shadow:
+    inset 0 0 0 2px #8bfbee,
+    inset 0 -5px #202451;
+}
+#malbit-home .voy .cr button:active {
+  translate: 0 2px;
+}
+#malbit-home .voy .cr button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+#malbit-home .voy .cr .cr-go {
+  background: #ffdc71;
+  color: #26174b;
+  box-shadow:
+    inset 0 3px #fff2a3,
+    inset 0 -4px #df8d40,
+    0 2px #0c0a28;
+}
+#malbit-home .voy .cr .cr-more {
+  background: #4bcfd1;
+  color: #121644;
+  box-shadow:
+    inset 0 3px #92fbef,
+    inset 0 -4px #2481a6,
+    0 2px #0a0b28;
+}
+#malbit-home .voy .cr :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0;
+  line-height: 1.5;
+  color: white;
+  background: #0c1131;
+  border: 2px solid #425383;
+  border-radius: 3px;
+  padding: 8px 10px;
+  width: 100%;
+  resize: none;
+  touch-action: auto;
+  user-select: text;
+}
+#malbit-home .voy .cr :is(input, textarea)::placeholder {
+  opacity: 1;
+  color: #abbde9;
+}
+#malbit-home .voy .cr :focus-visible {
+  outline: 3px solid #a6fbec;
+  outline-offset: -2px;
+}
+#malbit-home .voy .cr .cr-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 14px;
+  background: #151944;
+  border-bottom: 2px solid #444f98;
+  z-index: 3;
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+#malbit-home .voy .cr .cr-head strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#malbit-home .voy .cr .cr-status {
+  color: #95ffeb;
+  font-size: 12px;
+}
+#malbit-home .voy .cr-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 41%);
+  flex: 1;
+  min-height: 0;
+}
+#malbit-home .voy .cr-field {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
+  background: #14194f;
+}
+#malbit-home .voy .cr-field canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  max-width: none;
+}
+#malbit-home .voy .cr-panel {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  background: #15193d;
+}
+#malbit-home .voy .cr-menu,
+#malbit-home .voy .cr-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  flex-shrink: 0;
+}
+#malbit-home .voy .cr-menu {
+  background: #202657;
+  border-bottom: 2px solid #535a98;
+}
+#malbit-home .voy .cr-content {
+  flex: 1;
+}
+#malbit-home .voy .cr-row,
+#malbit-home .voy .cr-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#malbit-home .voy .cr-row strong {
+  flex: 1;
+}
+#malbit-home .voy .cr .cr-order button {
+  min-width: 41px;
+}
+#malbit-home .voy .cr .cr-bg select {
+  flex: 1;
+}
+#malbit-home .voy .cr .cr-tabs button,
+#malbit-home .voy .cr .cr-foot button {
+  flex: 1;
+}
+#malbit-home .voy .cr .cr-tabs button[data-filled]::before {
+  content: '✦';
+  color: #ffdd83;
+}
+#malbit-home .voy .cr-route {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 9px;
+  overflow-x: auto;
+  touch-action: pan-x pan-y;
+  padding: 3px 0 6px;
+  scrollbar-width: thin;
+}
+#malbit-home .voy .cr .cr-route p {
+  font-size: 13px;
+}
+#malbit-home .voy .cr .cr-route button {
+  width: 76px;
+  height: 72px;
+  padding: 4px 2px;
+  gap: 2px;
+  font-size: 12px;
+  flex-direction: column;
+  position: relative;
+}
+#malbit-home .voy .cr .cr-route small {
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  font-size: 10px;
+}
+#malbit-home .voy .cr .cr-route .cr-add {
+  border: 2px dashed #7f99e0;
+  background: #13183f;
+  color: #6df9ea;
+  font-size: 26px;
+  width: 56px;
+}
+#malbit-home .voy .cr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+#malbit-home .voy .cr-grid button {
+  flex-direction: column;
+  min-height: 82px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  padding: 6px;
+}
+#malbit-home .voy .cr :is(.cr-route, .cr-grid) b {
+  font-size: 26px;
+  text-shadow: 2px 2px #111536;
+}
+#malbit-home .voy .cr .cr-foot {
+  position: sticky;
+  bottom: 0;
+  background: #0e1131;
+  padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  border-top: 2px solid #333a73;
+}
+#malbit-home .voy .cr .cr-foot button {
+  font-size: 16px;
+  min-height: 48px;
+  padding: 6px 4px;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #malbit-home .voy .cr .cr-body {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(113px, 1fr) min(534px, 63dvh);
+  }
+  #malbit-home .voy .cr .cr-menu,
+  #malbit-home .voy .cr .cr-content {
+    gap: 7px;
+    padding: 9px 12px;
+  }
+}
+@media (max-height: 500px) {
+  #malbit-home .voy .cr .cr-head {
+    min-height: 44px;
+    padding: 3px 10px;
+  }
+  #malbit-home .voy .cr .cr-head button {
+    min-height: 34px;
+  }
+  #malbit-home .voy .cr .cr-menu,
+  #malbit-home .voy .cr .cr-content {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+  #malbit-home .voy .cr .cr-foot {
+    padding: 7px 10px;
+  }
+  #malbit-home .voy .cr .cr-foot button {
+    min-height: 38px;
+  }
+}
+#malbit-home .voy.voy dialog.cr.cr-show {
+  width: 100vw;
+  height: 100dvh;
+}
+#malbit-home .voy .cr.cr-show .cr-head {
+  position: absolute;
+  inset: 0 0 auto;
+  background: linear-gradient(#060721dd, transparent);
+  border: 0;
+  text-shadow: 2px 2px #161338;
+}
+#malbit-home .voy .cr.cr-show .cr-body {
+  display: block;
+}
+#malbit-home .voy .cr.cr-show .cr-field {
+  height: 100%;
+  cursor: crosshair;
+}
+#malbit-home .voy .cr.cr-show .cr-panel {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(540px, 94%);
+  overflow: visible;
+  box-shadow:
+    0 0 0 2px #a6aaff,
+    0 0 0 5px #18173c;
+  background: #0b1031ed;
+}
+#malbit-home .voy .cr.cr-show .cr-menu,
+#malbit-home .voy .cr.cr-show .cr-foot {
+  background: transparent;
+  border: 0;
+}
+#malbit-home .voy .cr.cr-show .cr-menu {
+  padding: 4px 11px;
+}
+#malbit-home .voy .cr.cr-show .cr-content {
+  padding: 2px 15px 8px;
+}
+#malbit-home .voy .cr.cr-show .cr-foot {
+  padding: 0 12px 12px;
+}
+#malbit-home .voy .cr .cr-progress {
+  display: flex;
+  gap: 6px;
+}
+#malbit-home .voy .cr .cr-progress button {
+  height: 23px;
+  min-height: 0;
+  flex: 1;
+  padding: 0;
+  box-shadow: none;
+  background: linear-gradient(#535994, #535994) center/100% 5px no-repeat;
+}
+#malbit-home .voy .cr .cr-progress button[aria-current='true'] {
+  background: linear-gradient(90deg, #7cffed var(--fill, 0%), #6273a4 0) center/100% 5px no-repeat;
+}
+#malbit-home .voy .cr-show.cr-done .cr-progress {
+  display: none;
+}
+#malbit-home .voy .cr .cr-caption strong {
+  display: block;
+  text-shadow: 1px 2px #050622;
+}
+#malbit-home .voy .cr .cr-caption p {
+  font-size: 17px;
+  color: #fff;
+  margin-top: 4px;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #malbit-home .voy .cr.cr-show .cr-panel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    width: min(720px, 95%);
+    bottom: 8px;
+  }
+  #malbit-home .voy .cr.cr-show .cr-menu {
+    grid-column: 1/-1;
+    padding: 0 12px;
+  }
+  #malbit-home .voy .cr.cr-show .cr-foot {
+    padding: 0 10px 6px 0;
+  }
+  #malbit-home .voy .cr.cr-show .cr-foot button {
+    flex: none;
+    min-width: 65px;
+    font-size: 13px;
+    padding: 6px;
+  }
+  #malbit-home .voy .cr.cr-show .cr-caption :is(strong, p) {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
