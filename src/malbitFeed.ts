@@ -36,6 +36,11 @@ export function publishedHun(sound: string, root: string, origin?: string) {
   if (sound + root === '연然' && hun === '불사를') return '그럴';
   if (sound + root === '비備' && hun === '깆출') return '갖출';
   if (sound + root === '순瞬' && hun === '눈 깜작일') return '눈 깜짝일';
+  if (sound + root === '흡洽' && hun === '윤태하게 할') return '윤택하게 할';
+  if (sound + root === '야耶' && hun === '의문의 어조야') return '의문의 어조사';
+  if (sound + root === '돌堗' && hun === '굴똑') return '굴뚝';
+  if (sound + root === '인寅' && hun === '세째지지') return '셋째 지지';
+  if (sound + root === '자炙' && hun === '고기구을') return '고기 구울';
   return hun && shortHun(sound + root, hun, origin);
 }
 let pending = false;
