@@ -11,6 +11,7 @@ import { keyFor, type Stop } from './flightPath';
 import { launchBoat } from './boat';
 import { DockArt } from './subseaArt';
 import { ParkPicture } from './fairArt';
+import { fadeView } from './viewFade';
 import './firstTrip.css';
 
 type Host = { empty: boolean; leave: () => void };
@@ -55,8 +56,9 @@ export function firstTrip(root: HTMLElement, host: Host) {
       size++;
       wrap.dispatchEvent(new Event('trip-motion'));
     }
-    if (!document.hidden && tick && (t - last >= 1000 / 32 - 1 || size)) {
-      const dt = last ? Math.min(0.08, (t - last) / 1000) : 0.016;
+    // Render once per display refresh. Simulation speeds stay in seconds.
+    if (!document.hidden && tick) {
+      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
       last = t;
       tick(dt);
       size = 0;
@@ -185,6 +187,7 @@ export function firstTrip(root: HTMLElement, host: Host) {
         if (!paper) drop();
       });
       button(keys, inside ? '창밖 열차' : '기관실 타기', () => {
+        fadeView(canvas);
         inside = !inside;
         repaint = true;
         playSound('clack');
@@ -246,9 +249,9 @@ export function firstTrip(root: HTMLElement, host: Host) {
           lights();
         }
         if (ride >= 0) {
-          ride = -1;
           finished();
         } else {
+          fadeView(canvas);
           playSound('depart');
           ride = moving() ? 0 : 13;
           board.textContent = '내리기';
@@ -269,6 +272,7 @@ export function firstTrip(root: HTMLElement, host: Host) {
       make(text, 'small', '', '오늘은 빌려 타고, 다음엔 직접 만들어 봐.');
     }
     function finished() {
+      fadeView(canvas);
       ride = -1;
       size++;
       person.dataset.pose = '0';
@@ -289,7 +293,7 @@ export function firstTrip(root: HTMLElement, host: Host) {
       power = quiet ? 10.5 : Math.min(10.5, power + dt * 1.65);
       if (!lit && power >= 7.5) lights();
       if (ride >= 0) {
-        ride = quiet ? 13 : ride + dt * 1.75;
+        ride = quiet ? 13 : ride + dt * 1.2;
         if (ride > 27) finished();
       }
       const w = field.clientWidth,

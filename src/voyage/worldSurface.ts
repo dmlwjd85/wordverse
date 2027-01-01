@@ -191,10 +191,13 @@ export class WorldSurface extends View {
     return !!this.worker && !this.sprites;
   }
   render(eye: Eye, time: number, scene: Scene, flow: Vec) {
-    if (this.busy) return;
-    if (this.local) return this.local.render(eye, time, scene, flow);
+    if (this.busy) return false;
+    if (this.local) {
+      this.local.render(eye, time, scene, flow);
+      return true;
+    }
     const sprites = this.sprites;
-    if (!this.worker || !sprites) return;
+    if (!this.worker || !sprites) return false;
     const solid = this.solid.count,
       glow = this.glow.count;
     sprites.set(this.solid.data.subarray(0, solid * FIELDS));
@@ -216,8 +219,10 @@ export class WorldSurface extends View {
     this.sprites = undefined;
     try {
       this.worker.postMessage(job, [sprites.buffer]);
+      return true;
     } catch {
       this.fallback();
+      return false;
     }
   }
 }

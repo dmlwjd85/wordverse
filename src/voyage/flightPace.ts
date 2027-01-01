@@ -28,19 +28,25 @@ export class FlightPace {
   /** Browser delivery can stall even when JS frame durations look healthy.
    * Give the compositor a short breather without changing the dot grid. */
   inputDelay(ms: number) {
-    if (ms >= 35 && ms < 1000) this.inputRecovery = Math.max(this.inputRecovery, ms >= 60 ? 800 : 350);
+    if (ms >= 35 && ms < 1000) this.inputRecovery = Math.max(this.inputRecovery, ms >= 60 ? 440 : 300);
   }
 
   /** Under sustained pressure leave time for input and label composition.
    * A first frame, a resize, or another mode always gets a new scene. */
   drawWorld(now: number, pilot: boolean) {
-    const gap = this.backgroundPressure > 0 ? 58 : this.inputRecovery > 0 ? 48 : this.pending >= 3 ? 45 : 0;
+    // Briefly prioritise a seriously late touch. Once the worker is ready,
+    // ordinary drag input should get a new background every other vsync.
+    let gap = 0;
+    if (this.backgroundPressure > 0) gap = 58;
+    else if (this.inputRecovery > 300) gap = 48;
+    else if (this.pending >= 3) gap = 45;
+    else if (this.inputRecovery > 0) gap = 28;
     const skip =
       pilot &&
       this.renderedPilot &&
       (gap
         ? now - this.worldAt < gap
-        : !this.deferred && this.pressure >= 3 && now - this.worldAt < (this.level >= 4 ? 65 : 28));
+        : !this.deferred && this.pressure >= 3 && now - this.worldAt < 28);
     this.deferred = skip;
     this.renderedPilot = pilot;
     if (!skip) this.worldAt = now;
@@ -62,14 +68,15 @@ export class FlightPace {
     // A responsive main thread does not mean the graphics queue is empty.
     // Only count completed draws, never the time we chose to wait between them.
     if (renderMs > 0 && renderMs < 1000) {
-      this.pending = Math.max(0, Math.min(8, this.pending + (renderMs > 24 ? 1 : -0.2)));
-      // Even a short GPU pass can starve input if the compositor is behind.
-      // For the next second, favour a smooth pilot over new camera poses.
-      if (steering && this.pressure >= 3 && (this.pending >= 3 || this.inputRecovery || this.sparse))
-        this.backgroundPressure = 1000;
+      this.pending = Math.max(0, Math.min(8, this.pending + (renderMs > 24 ? 1 : -0.65)));
+      // A smaller buffer is already compensating for earlier slow frames.
+      // Don't keep a recovered renderer at 15 fps just because it is sparse.
+      if (steering && this.pressure >= 3 && this.pending >= 3)
+        this.backgroundPressure = 250;
+      else if (this.pending < 1) this.backgroundPressure = 0;
     }
     // Leave a little headroom for input before dropping another quality level.
-    this.pressure = Math.max(0, Math.min(8, this.pressure + (ms >= 26 ? 1 : -ms / 350)));
+    this.pressure = Math.max(0, Math.min(8, this.pressure + (ms >= 26 ? 1 : -ms / 215)));
     if (this.settle > 0) {
       this.settle--;
       return;

@@ -197,8 +197,8 @@ export function launchBoat(parent: HTMLElement, back: () => void, rescue = false
   }
   function animate(now: number) {
     if (!root.isConnected || root.closest('dialog')?.open === false) return;
-    if (!quiet() && now - last >= 42) {
-      const dt = Math.min(0.09, (now - last) / 1000);
+    if (!quiet() && !document.hidden) {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       const { draft, slope, speed } = floating(state);
       velocity += (speed - velocity) * (1 - Math.exp(-dt * 2));
       lean += (slope - lean) * (1 - Math.exp(-dt * 9));

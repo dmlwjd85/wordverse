@@ -161,7 +161,7 @@ export class Workshop {
   private animate = (now: number) => {
     if (!this.active) return;
     if (this.fair) this.fair.frame(now);
-    else if (this.demo?.isConnected && this.lab && now - this.stamp >= 40) {
+    else if (this.demo?.isConnected && this.lab) {
       this.stamp = now;
       const f = this.step === 0 ? 0 : this.reduced.matches || this.step === 2 ? 1 : clamp((now - this.labAt) / 1700);
       if (this.shown !== f) {
@@ -173,7 +173,7 @@ export class Workshop {
         this.step = 2;
         this.render();
       }
-    } else if (now - this.stamp >= 40 && this.art && this.canvas?.isConnected) {
+    } else if (this.art && this.canvas?.isConnected && (!this.reduced.matches || now - this.stamp >= 110)) {
       this.stamp = now;
       const time = this.reduced.matches ? 0 : now / 1000;
       const depth = this.step ? (this.reduced.matches ? 1 : Math.min(1, (now - this.labAt) / 550)) : 0;

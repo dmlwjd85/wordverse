@@ -437,9 +437,11 @@ export class ParkPicture {
   draw(t: number, on: number, ride: number, car: number, charge: number) {
     const w = this.view.width,
       h = this.view.height,
-      g = this.view.getContext('2d')!,
-      d = new Dots(this.scene);
+      g = this.view.getContext('2d')!;
     g.imageSmoothingEnabled = false;
+    // Inside the gondola the opaque cabin view replaces the entire park.
+    if (ride >= 0) return this.cabinView(g, w, h, t, ride);
+    const d = new Dots(this.scene);
     const y = R(h * 0.713),
       r = R(Math.min(w * 0.218, h * 0.28)),
       x = R(w * 0.718);
@@ -501,10 +503,10 @@ export class ParkPicture {
           z = (tau * i) / 18;
         d.star(w * 0.35 + 38 * C(z) * u, h * 0.18 + 36 * S(z) * u + 18 * u * u, i % 2 ? gold : mint, 1);
       }
-    if (ride < 0) {
-      g.drawImage(this.scene, 0, 0);
-      return;
-    }
+    g.drawImage(this.scene, 0, 0);
+  }
+
+  private cabinView(g: CanvasRenderingContext2D, w: number, h: number, t: number, ride: number) {
     const q = rideAt(ride),
       a = q.altitude,
       side = q.side;
@@ -512,7 +514,7 @@ export class ParkPicture {
     // Viewed from the cabin, the park falls away in three depth layers.
     const city = new Dots(this.view),
       horizon = R(h * (0.34 + a * 0.47)),
-      slide = R(side * w * 0.13);
+      slide = R(side * w * 0.08);
     for (let j = 0; j < 3; j++) {
       const b = R(horizon + j * h * (0.17 - 0.116 * a));
       city.box(0, b, w, h - b, ['#342c69', '#242956', '#161e49'][j]);
@@ -532,7 +534,7 @@ export class ParkPicture {
     for (let j = -1; j < 5; j++)
       beam(city, (j * w) / 4 - slide, floor + 24, ((j + 1) * w) / 4 - slide, floor + 24, 1, true);
     const m = new Dots(this.view),
-      ox = R(side * w * 0.055),
+      ox = R(side * w * 0.035),
       oy = R(-h * (1 - a) * 0.8);
     g.drawImage(this.world, ox, oy);
     for (const [i, v] of this.built.entries()) {

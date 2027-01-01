@@ -1,4 +1,5 @@
 import { progress } from './drawings';
+import { fadeView } from './viewFade';
 import './subsea.css';
 import { activityNow, cancelStudy, studyFrame } from '../activity';
 import { btn, make, colorWord } from '../ui';
@@ -101,6 +102,7 @@ export class Subsea {
     });
     this.extra = btn(header, 'ss-view', '운전석', () => {
       if (this.scene === 'ride') {
+        fadeView(canvas, this.compact.matches);
         this.cabin = !this.cabin;
         this.extra.textContent = this.cabin ? '바깥 보기' : '운전석';
         this.extra.setAttribute('aria-label', this.extra.textContent);

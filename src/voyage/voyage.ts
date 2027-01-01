@@ -5,7 +5,7 @@ import { Wheels } from './wheels';
 import { ContactLog } from './impact';
 import { ImpactVoices } from './impactVoice';
 import { PlanetReply } from './impactArt';
-import { steady } from './comfort';
+import { cameraTime, pan, steady } from './comfort';
 // 도트 우주 여행. 별(글자) 사이를 콩별이의 돛단배로 날아다닌다.
 import { activityNow, cancelStudy, studyFrame } from '../activity';
 import type { Eye, Scene } from './screen';
@@ -508,7 +508,7 @@ export class Voyage {
     this.here = star;
     this.dockPose = pose;
     this.trip = {
-      route, t: 0, total: Math.max(tripTime(route.span), Math.abs(nearAngle(this.craft.yaw, pose.yaw) - this.craft.yaw) * 1.42), yaw: this.craft.yaw, pitch: this.craft.pitch,
+      route, t: 0, total: tripTime(route.span), yaw: this.craft.yaw, pitch: this.craft.pitch,
       end: { yaw: pose.yaw, pitch: pose.pitch }, info, star, hop: 0, first: !star.seen,
     };
     const gates = clamp(Math.round(route.span / 15), 2, 6);
@@ -916,10 +916,10 @@ export class Voyage {
 
     const f = facing(c.yaw, c.pitch);
     const flat = unit(cross(f, [0, 1, 0])), over = cross(flat, f);
-    const k = Math.cos(c.bank), s = Math.sin(c.bank);
+    // The ship leans with steering. Keep the horizon and labels upright.
     this.eye.forward = f;
-    this.eye.right = plus(plus([0, 0, 0], flat, k), over, s);
-    this.eye.up = plus(plus([0, 0, 0], over, k), flat, -s);
+    this.eye.right = flat;
+    this.eye.up = over;
     this.eye.pos = c.pos;
     this.blow(dt);
     this.moveBoat(dt);
@@ -1086,14 +1086,15 @@ export class Voyage {
   }
   private travel(dt: number) {
     const trip = this.trip!;
-    const turnDuration = Math.abs(nearAngle(trip.yaw,trip.end.yaw) - trip.yaw) * 1.42;
+    const turnDuration = cameraTime(trip, trip.end);
     trip.t += dt / Math.max(turnDuration, trip.total / this.engine.speed / (this.kick > 0 ? 1.9 : 1));
     const t = clamp(trip.t, 0, 1), u = smooth(t);
     const c = this.craft, before = c.pos;
     c.pos = at(trip.route, u);
     c.vel = dt ? plus([0, 0, 0], minus(c.pos, before), 1 / dt) : c.vel;
-    const yaw = trip.yaw + (nearAngle(trip.yaw, trip.end.yaw) - trip.yaw) * u;
-    steady(c, yaw, trip.pitch + (trip.end.pitch - trip.pitch) * u, dt);
+    const turn = pan(t);
+    const yaw = trip.yaw + (nearAngle(trip.yaw, trip.end.yaw) - trip.yaw) * turn;
+    steady(c, yaw, trip.pitch + (trip.end.pitch - trip.pitch) * turn, dt);
     // 뜻에 어울리는 조각들이 길을 따라 흩날린다.
     if (t > 0.08 && t < 0.92) this.stream(trip.info.theme, dt);
     if (trip.t >= 1) this.finishTrip(true);
@@ -1170,7 +1171,7 @@ export class Voyage {
     const way = angles(minus(plus(far, [0, 1, 0], 1.75), c.pos));
     this.peekAt = damp(this.peekAt, clamp(this.peekWish + this.input.side * 0.8, -1, 1), 3, dt);
     const wayYaw = nearAngle(c.yaw, way.yaw);
-    const goal = wayYaw + (nearAngle(wayYaw, trip.end.yaw) - wayYaw) * home + this.peekAt * 0.48 * (1 - home);
+    const goal = wayYaw + (nearAngle(wayYaw, trip.end.yaw) - wayYaw) * home + this.peekAt * 0.30 * (1 - home);
     steady(c, goal, (trip.pitch * (1 - start) + clamp(way.pitch, -0.42, 0.38) * start) * (1 - home) + trip.end.pitch * home, dt);
     if (here.way[1] < -0.2 && leg.v > 20 && this.time - this.edgeAt > 5) {
       this.edgeAt = this.time;
@@ -1221,7 +1222,8 @@ export class Voyage {
     this.kick = Math.max(0, this.kick - dt);
     this.spark = Math.min(1, this.spark + dt * (0.025 + this.lush * 0.15));
     this.wind = damp(this.wind, this.kick > 0 ? 1 : this.mode === 'ride' && this.leg ? clamp((this.leg.v - 17) / 26, 0, 0.8) : 0, 4, dt);
-    this.eye.fov = this.baseFov * (1 + this.wind * 0.075);
+    // Convey boost with the existing wake and sparks, without a lens zoom.
+    this.eye.fov = this.baseFov;
     if (this.kick <= 0) return;
     const e = this.eye, b = this.boat.pos;
     for (let i = 0; i < 2; i++) {
@@ -1296,12 +1298,9 @@ export class Voyage {
   private quietAt = -99;
   private rest(dt: number) {
     const pose = this.dockPose!, c = this.craft;
-    // 숨 쉬듯 아주 조금 흔들려 입체감이 살아 있다.
-    const swayX = Math.sin(this.time * 0.31) * 0.9, swayY = Math.sin(this.time * 0.23 + 1) * 0.55;
-    const f = facing(pose.yaw, pose.pitch), right = unit(cross(f, [0, 1, 0]));
-    const goal = plus(plus(pose.pos, right, swayX), [0, 1, 0], swayY);
-    for (let i = 0; i < 3; i++) c.pos[i] = damp(c.pos[i], goal[i], 2.2, dt);
-    steady(c, pose.yaw - swayX * 0.01, pose.pitch - swayY * 0.01, dt);
+    // Let the ship bob on its own while the child reads a stationary planet.
+    for (let i = 0; i < 3; i++) c.pos[i] = damp(c.pos[i], pose.pos[i], 2.2, dt);
+    steady(c, pose.yaw, pose.pitch, dt);
   }
   private moveBoat(dt: number) {
     const b = this.boat, e = this.eye, dock = this.mode === 'dock';
@@ -1462,7 +1461,8 @@ export class Voyage {
       return;
     }
     this.screen.resize(this.screen.dots[0], this.screen.dots[1], this.pace.scale * this.displayScale);
-    this.screen.render(e, t, this.scenery, plus([0, 0, 0], this.craft.vel, clamp(size(this.craft.vel) / 420, 0, 0.1) * (1 + this.wind * 1.4)));
+    const flow = plus([0, 0, 0], this.craft.vel, clamp(size(this.craft.vel) / 420, 0, 0.1) * (1 + this.wind * 1.4));
+    if (this.screen.render(e, t, this.scenery, flow)) this.meter?.worldFrame();
     this.spotlight();
     this.placeLabels();
     this.paintReply();

@@ -152,6 +152,7 @@ export function fly(stage: HTMLElement, visit: (key: Stop, first: boolean) => vo
     g.drawImage(tile, R(x - width / 2), R(y - height / 2), R(width), R(height));
   }
   const trail: Point[] = [];
+  let sampleAge = 0;
   let visitor: Stop | undefined;
   function draw() {
     g.drawImage(background, 0, 0);
@@ -334,8 +335,15 @@ export function fly(stage: HTMLElement, visit: (key: Stop, first: boolean) => vo
       steered = true;
     }
     const next = moveTo(p, target, dt, quiet ? 1e6 : speed);
-    if (!quiet && Math.hypot(next.x - p.x, next.y - p.y) > 1) trail.push(p);
-    if (trail.length > 12 || (next.x === p.x && next.y === p.y)) trail.shift();
+    // Keep the wake's lifetime in seconds, including on 120 Hz displays.
+    if (quiet) trail.length = 0;
+    sampleAge += dt;
+    if (sampleAge >= 1 / 30) {
+      sampleAge %= 1 / 30;
+      if (!quiet && Math.hypot(next.x - p.x, next.y - p.y) > 0.1) trail.push(p);
+      else trail.shift();
+      if (trail.length > 12) trail.shift();
+    }
     p = next;
     const k = closest(sky, p, 2);
     if (

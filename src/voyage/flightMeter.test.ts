@@ -30,3 +30,16 @@ it('pairs the worst full latency with its own delivery delay and retires it afte
   meter.startFrame(16);
   expect(label.textContent).not.toContain('최대');
 });
+it('counts accepted world frames separately from the control loop', () => {
+  let now = 0;
+  vi.stubGlobal('performance', { now: () => now });
+  const label = { textContent: '', setAttribute: vi.fn() };
+  vi.stubGlobal('document', { createElement: () => label, addEventListener: vi.fn() });
+  const meter = new FlightMeter({ append: vi.fn(), addEventListener: vi.fn() } as unknown as HTMLElement);
+  for (let i = 0; i < 38; i++) {
+    now += 20;
+    if (i % 2 === 0) meter.worldFrame();
+    meter.startFrame(20);
+  }
+  expect(label.textContent).toContain('조종 50 FPS · 배경 25 FPS');
+});

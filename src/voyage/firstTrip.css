@@ -165,7 +165,7 @@
   color: #fff9b7;
   background: transparent;
   font-size: clamp(16px, 2vw, 24px);
-  animation: ffSleep 2s steps(18) infinite;
+  animation: ffSleep 2s ease-in-out infinite;
 }
 #malbit-home .ff-arrow {
   position: absolute;
@@ -177,7 +177,7 @@
   text-shadow:
     2px 2px #ca6622,
     0 0 8px #ffda53;
-  animation: ffPointer 1s steps(14) infinite;
+  animation: ffPointer 1s ease-in-out infinite;
   pointer-events: none;
 }
 #malbit-home .ff-hud {
@@ -199,7 +199,7 @@
   flex: none;
   background: url(/voyage/first-crew.webp) 0 66.6667% / 400% 400% no-repeat;
   filter: drop-shadow(0 3px #070c2f);
-  animation: ffBob 1.7s steps(12) infinite;
+  animation: ffBob 1.7s ease-in-out infinite;
 }
 #malbit-home .ff-crew[data-pose='2'] {
   background-position: 66.6667% 66.6667%;
@@ -246,30 +246,15 @@
   inset: 0;
   z-index: 7;
   pointer-events: none;
-  background: linear-gradient(#0d1543 5%, #3859a5 68%, #59e4d1 83%, #ccfff2);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 94%,
-    86% 94%,
-    86% 96%,
-    72% 96%,
-    72% 98%,
-    52% 98%,
-    52% 100%,
-    32% 100%,
-    32% 96%,
-    13% 96%,
-    13% 93%,
-    0 93%
-  );
-  animation: ffReveal 0.55s steps(28) both;
+  background: linear-gradient(#0d1543, #214677);
+  animation: ffReveal 0.46s ease-out both;
 }
 #malbit-home .ff-sky .ff-curtain {
-  animation-duration: 0.35s;
+  animation-duration: 0.3s;
 }
 #malbit-home .ff-rail .ff-curtain {
-  animation-duration: 0.92s;
+  background: linear-gradient(#123d65, #076681);
+  animation-duration: 0.58s;
 }
 #malbit-home .first-trip .ff-paper {
   position: absolute;
@@ -294,7 +279,7 @@
   color: #fff;
   border: 3px solid #abffff;
   box-shadow: 4px 4px #0b3077;
-  animation: ffBob 1.5s steps(12) infinite;
+  animation: ffBob 1.5s ease-in-out infinite;
 }
 #malbit-home .ff-print b {
   display: block;
@@ -378,12 +363,8 @@
   display: none;
 }
 @keyframes ffReveal {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-102%);
-  }
+  from { opacity: 0.94; }
+  to { opacity: 0; }
 }
 @keyframes ffDrop {
   from {

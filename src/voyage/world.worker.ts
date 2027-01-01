@@ -39,10 +39,10 @@ port.onmessage = ({ data: job }) => {
         screen.glow.data.set(sprites.subarray(solid * FIELDS, (solid + glow) * FIELDS));
         screen.resize(job.width, job.height, job.scale);
         screen.render(job.eye, job.time, job.scene, job.flow);
-        // Wait for a presentation opportunity before accepting another camera pose.
-        const done = () => port.postMessage({ type: 'painted', sprites }, [sprites.buffer]);
-        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(done);
-        else setTimeout(done, 0);
+        // The main rAF already paces the next submission. Waiting for a second
+        // rAF here can make the next vsync miss the only transferable buffer.
+        // Return it once WebGL has consumed the arrays, still one job in flight.
+        port.postMessage({ type: 'painted', sprites }, [sprites.buffer]);
         break;
       }
     }

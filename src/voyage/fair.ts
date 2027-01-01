@@ -9,6 +9,7 @@ import { ParkPicture, drawReservoir } from './fairArt';
 import { emptyLake, routeWater, waterActions, waterFrame, waterTime, type WaterMove, type Outlet } from './reservoir';
 import { pixelModel } from './pixelModel';
 import type { Voyage } from './voyage';
+import { fadeView } from './viewFade';
 import './fair.css';
 
 const plan = (id: string) => plans.find((p) => p.id === id)!;
@@ -123,6 +124,8 @@ export class Fair {
     this.frame(activityNow());
   }
   private enter(m: Mode) {
+    if ((this.ride < 0 && m === 'ride') || (this.ride >= 0 && ['dock', 'home', 'lake', 'charge'].includes(m)))
+      fadeView(this.canvas, this.motion);
     this.readingUntil = 0;
     this.mode = m;
     this.phase = '';
@@ -485,7 +488,7 @@ export class Fair {
       this.car = Math.min(1, this.car + 0.25 * dt * (1 - clamp(this.elapsed / 1.5)));
       if (this.elapsed > 1.5 || this.motion) this.enter('parked');
     }
-    if (now - this.stamp < (this.motion ? 110 : 33)) return;
+    if (this.motion && now - this.stamp < 110) return;
     this.stamp = now;
     const w = this.canvas.clientWidth,
       h = this.canvas.clientHeight;

@@ -11,6 +11,8 @@ export class FlightMeter {
   private hit?: number;
   private elapsed = 0;
   private frames = 0;
+  private scenes = 0;
+  private worldFps = '–';
   private dirty = false;
   private refreshed = 0;
   private fps = '–';
@@ -41,10 +43,14 @@ export class FlightMeter {
   }
   reset() {
     this.recent.length = this.cursor = 0;
-    this.control = this.collision = '–';
+    this.control = this.collision = this.worldFps = this.fps = '–';
     this.dirty = true;
     this.pending = this.submitted = this.hit = undefined;
-    this.frames = this.elapsed = 0;
+    this.frames = this.scenes = this.elapsed = 0;
+  }
+  // Count accepted background submissions independently of pilot updates.
+  worldFrame() {
+    this.scenes++;
   }
   impact() {
     this.hit = performance.now();
@@ -68,8 +74,9 @@ export class FlightMeter {
     this.elapsed += ms;
     this.frames++;
     if (this.elapsed >= 750) {
+      this.worldFps = String(Math.round((this.scenes * 1000) / this.elapsed));
       this.fps = String(Math.round((this.frames * 1000) / this.elapsed));
-      this.frames = this.elapsed = 0;
+      this.frames = this.scenes = this.elapsed = 0;
       this.dirty = true;
     }
     if (this.dirty && (now - this.refreshed >= 150 || impacted)) {
@@ -92,6 +99,6 @@ export class FlightMeter {
       const wait = Math.round(this.recentDelivery[this.recent.indexOf(worst)]);
       split = `\n최대 지연 중 입력 대기 ${wait}ms · 이후 ${Math.ceil(worst) - wait}ms`;
     }
-    this.label.textContent = `조작 ${this.control} · 충돌 ${this.collision} · ${this.fps} FPS${stats}${split}`;
+    this.label.textContent = `조작 ${this.control} · 충돌 ${this.collision}\n조종 ${this.fps} FPS · 배경 ${this.worldFps} FPS${stats}${split}`;
   }
 }

@@ -70,7 +70,9 @@ export class DockArt {
     c.fillRect(round(x * 2) / 2, round(y * 2) / 2, round(w * 2) / 2, round(h * 2) / 2);
   }
   private polygon(color: string, ...pts: number[]) {
-    const c = this.c;
+    this.fillRows(this.c, color, pts);
+  }
+  private fillRows(c: CanvasRenderingContext2D, color: string, pts: number[]) {
     // Even-odd scan conversion at the new half-unit pitch. Select an entire
     // pixel row at a time, including the diagonals, without blended edges.
     const ys = pts.filter((_, i) => i % 2);
@@ -91,13 +93,35 @@ export class DockArt {
       for (let i = 0; i + 1 < xs.length; i += 2) c.fillRect(xs[i] / 2, py / 2, (xs[i + 1] - xs[i]) / 2, 0.5);
     }
   }
+  // Reuse the original half-unit scanlines for the seabed and train parts.
+  // No downscaling, interpolation, or per-frame allocation of large paths.
+  private ovals = new Map<string, HTMLCanvasElement>();
+  private rays: HTMLCanvasElement[] = [];
   private oval(x: number, y: number, w: number, h: number, color: string) {
-    const c = this.c;
     if (h <= 0 || w <= 0) return;
-    c.fillStyle = color;
-    const left = round(x * 2),
-      top = round(y * 2);
+    const left = round(x * 2), top = round(y * 2);
     const hh = Math.max(1, round(2 * h));
+    if (hh >= 8 && hh <= 180 && w <= 100 && Number.isInteger(w)) {
+      const key = w + '/' + hh + color;
+      let tile = this.ovals.get(key);
+      if (!tile && this.ovals.size < 88) {
+        tile = document.createElement('canvas');
+        tile.width = w * 4;
+        tile.height = hh * 2;
+        const ctx = tile.getContext('2d')!;
+        ctx.scale(2, 2);
+        this.ovalRows(ctx, 2 * w, hh, w, hh, color);
+        this.ovals.set(key, tile);
+      }
+      if (tile) {
+        this.c.drawImage(tile, left / 2 - w, (top - hh) / 2, 2 * w, hh);
+        return;
+      }
+    }
+    this.ovalRows(this.c, left, top, w, hh, color);
+  }
+  private ovalRows(c: CanvasRenderingContext2D, left: number, top: number, w: number, hh: number, color: string) {
+    c.fillStyle = color;
     for (let i = 0; i < hh; i++) {
       const half = Math.max(1, round(2 * w * Math.sqrt(1 - ((i + 0.5) / hh) ** 2)));
       c.fillRect((left - half) / 2, (top + i) / 2, half, 0.5);
@@ -216,7 +240,18 @@ export class DockArt {
     }
     for (let i = 0; i < 9; i++) {
       const x = mod((i * w) / 7 + sin(t * 0.3 + i) * 25 - d * 6, w + 160) - ox;
-      this.polygon('#9affef17', x, -oy, x + 13 + (i % 4) * 7, -oy, x - 110, 70, x - 162, 70);
+      if (x - 162 > ox || x + 34 < -ox) continue;
+      const id = i % 4;
+      let ray = this.rays[id];
+      if (!ray || ray.height !== (oy + 70) * 2) {
+        ray = this.rays[id] = document.createElement('canvas');
+        ray.width = 392;
+        ray.height = (oy + 70) * 2;
+        const ctx = ray.getContext('2d')!;
+        ctx.scale(2, 2);
+        this.fillRows(ctx, '#9affef17', [162, 0, 175 + id * 7, 0, 52, oy + 70, 0, oy + 70]);
+      }
+      c.drawImage(ray, round(x * 2) / 2 - 162, -oy, 196, oy + 70);
     }
     for (let i = 0; i < 65; i++) {
       const x = mod(random(i) * w + sin(t + i) * 4 - d * 12, w) - ox;
@@ -225,6 +260,7 @@ export class DockArt {
     for (let i = 0; i < 16; i++) {
       const x = mod(i * 102 - d * 7, 1632) - 816,
         y = 20 + random(i) * 65;
+      if (Math.abs(x) > ox + 101) continue;
       this.oval(x, y, 100, 40 + random(i + 27) * 50, '#1d43807a');
       this.oval(x, y + 36, 84, 80, '#132e6e63');
     }
@@ -834,12 +870,12 @@ export class DockArt {
       : preview
         ? 0.88
         : riding
-          ? 1 - 0.16 * part(clock, 0, 1.2)
+          ? 1 - 0.16 * part(clock, 0, 2.25)
           : 1 + 0.064 * sin(part(tm, 7.83, 9.28) * PI);
     const kick = quiet ? 0 : building ? Math.max(0, 1 - Math.abs(tm - 8) * 3.2) : 0;
     const bob = preview ? sin(t * 2) * 4 : 0;
     c.translate(
-      round(riding ? (-18 + sin(d * 0.54) * 10) * part(clock, 0, 1.2) : 0),
+      round(riding ? (-18 + sin(d * 0.4) * 5) * part(clock, 0, 2.25) : 0),
       round(38 * (1 - zoom) + bob + sin(tm * 70) * kick * 2),
     );
     c.scale(zoom, zoom);
@@ -905,9 +941,9 @@ export class DockArt {
   private windshield(d: number, horn: number, quiet: boolean) {
     const { w, h, ox, oy, c, t } = this;
     this.sea(d, horn);
-    const bend = (quiet ? 0 : 1) * sin(d * 0.44) * Math.min(ox * 0.22, 66);
+    const bend = (quiet ? 0 : 1) * sin(d * 0.32) * Math.min(ox * 0.12, 36);
     const reach = Math.min(w * 0.39, h * 0.32);
-    const horizon = -Math.min(oy * 0.18, 47) + sin(d * 0.62) * (quiet ? 0 : 2);
+    const horizon = -Math.min(oy * 0.18, 47);
     const at = (z: number) => {
       const v = 1 / (0.62 + z * 0.155);
       return [bend * (1 - v * 0.73) ** 2, horizon + v * reach * 0.96, v * reach] as const;

@@ -110,8 +110,12 @@ export function step(craft: Craft, input: Input, delta: number, limit: number, p
       craft.pitch = damp(craft.pitch, home.pitch, rate, dt);
     }
   }
-  craft.yaw = originalYaw + clamp(craft.yaw-originalYaw,-1.1*dt,1.1*dt);
-  craft.pitch = originalPitch + clamp(craft.pitch-originalPitch,-0.65*dt,0.65*dt);
+  // Preserve the steering response and mini-game control curve. In free
+  // flight limit the amount of scenery that can sweep across the screen.
+  const yawStep = (manual ? 0.76 : 1.1) * dt;
+  const pitchStep = (manual ? 0.44 : 0.65) * dt;
+  craft.yaw = originalYaw + clamp(craft.yaw - originalYaw, -yawStep, yawStep);
+  craft.pitch = originalPitch + clamp(craft.pitch - originalPitch, -pitchStep, pitchStep);
   craft.pos = plus(craft.pos, craft.vel, dt);
   const now = size(craft.pos);
   if (now > limit) craft.pos = plus([0, 0, 0], craft.pos, limit / now);
