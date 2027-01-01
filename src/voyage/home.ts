@@ -1,5 +1,8 @@
 import { malbitKey } from '../malbitKeys';
 import { containsSense, senseExample } from '../senseExample';
+import { todayStops } from './journal';
+import { Gather, type Mission } from './gather';
+import { postcard } from './postcard';
 import { nextPort, readTour, visit } from './tour';
 import { roadLevel, roadTitles } from './roads';
 // "비춤 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
@@ -152,6 +155,8 @@ export class VoyageHome {
   private dockyard: Subsea;
   private project: HTMLButtonElement;
   private workshop:Workshop;
+  private gather: Gather;
+  private mission?: Mission;
   private paper: FloatingDrawing;
   private refreshPort() {
     this.project.classList.toggle('built',ferryStep()===4);
@@ -194,7 +199,7 @@ export class VoyageHome {
       sleeper: (port) => this.sleeper(port),
       arrived: (char, first) => this.arrived(char, first),
       facing: (char, i) => {
-        if (char !== this.focus) return;
+        if (char !== this.focus || this.mission) return;
         if (this.card.classList.contains('notebook') && !this.card.hidden) return;
         playSound('turn');
         this.showMeaning(i);
@@ -240,7 +245,18 @@ export class VoyageHome {
       },
       leave: () => this.leaveWorkshop()
     });
+    this.gather = new Gather(this.spots, deps.learnedWords, (plan, item) => {
+      if (this.sea.play || this.towing || !this.sea.has(item.char)) return;
+      this.workshop.close(false);
+      this.setAuto(false);
+      this.local = item.char;
+      this.travel(item.char, item.index, undefined, {plan,item});
+    }, plan => {
+      this.close();
+      this.workshop.open(plan);
+    });
     this.workshop=new Workshop(this.sea,{
+      ticket: (p, left) => this.gather.ticket(p, left, this.sea.docked),
       learned:deps.learnedWords, day:deps.journeyDay, pilot:deps.pilot,
       study:()=>deps.explore(),
       flight:deps.flight,
@@ -411,20 +427,31 @@ export class VoyageHome {
     this.lastSense = now.focus;
     this.travel(char, Math.max(0, i), now.word);
   }
+  followPlan(id: string) {
+    const plan = plans.find(p => p.id === id);
+    if (!plan || this.sea.play || this.workshop.active) return;
+    this.gather.start(plan, this.sea.docked);
+  }
   private lastSense?: Sense;
   private wanted = false;
   /** 다음 update는 아이가 별을 고른 것이다. */
   call() {
     this.wanted = true;
   }
-  private travel(char: string, index: number, word?: Word) {
+  private travel(char: string, index: number, word?: Word, mission?: Mission) {
     if (!this.sea.has(char)) return;
     this.close();
+    this.mission = mission;
     if (this.focus !== char) this.previousPort = this.focus;
     this.focus = char;
     this.index = index;
     const spot = this.spots.get(char)![index];
-    if (word) {
+    if (mission) {
+      this.caption.replaceChildren();
+      showTerm(make(this.caption,'b'),mission.item.key);
+      make(this.caption,'span','',spot.gloss+' '+char+' 담으러 가는 길');
+      this.caption.hidden = false;
+    } else if (word) {
       this.caption.replaceChildren();
       colorWord(make(this.caption, 'b'), word[0], rowRanks(word));
       const meaning = skyWord(word[0] + '/' + word[1])?.meaning;
@@ -453,6 +480,8 @@ export class VoyageHome {
     if (this.sea.docked === char) this.arrived(char, false);
   }
   hide() {
+    if (this.mission) this.close();
+    this.closePost?.();
     this.exitCourse?.();
     this.paper.reset();
     this.exitGate?.();
@@ -522,7 +551,34 @@ export class VoyageHome {
   }
 
   // ───────── 별에 머물기 ─────────
+  private closePost?: () => void;
+  private openPost() {
+    if (this.closePost) return;
+    const planets = todayStops(keep.json('journal')).flatMap(([pair]) => {
+      const char = pair[0], group = this.spots.get(char);
+      const spot = group?.find(m => malbitKey(char, m.root) === pair) ?? group?.[0];
+      return spot ? [{char, gloss:spot.gloss, spoken:spot.spoken, color:spot.color}] : [];
+    });
+    if (!planets.length) {
+      this.speak('글자 행성에 도착하면 첫 별이 찍혀!');
+      return;
+    }
+    const paused = this.sea.parked;
+    this.sea.parked = true;
+    hush();
+    this.closePost = postcard(this.sea.root, planets, () => {
+      this.closePost = undefined;
+      this.sea.parked = paused;
+    });
+  }
   private arrived(char: string, first: boolean) {
+    const stop = this.spots.get(char)?.[this.index] ?? this.spots.get(char)?.[0];
+    if (stop) {
+      const now = Date.now();
+      const journal = todayStops(keep.json('journal'), now);
+      if (!journal.some(([pair]) => pair[0] === char))
+        keep.set('journal', JSON.stringify([...journal, [malbitKey(char, stop.root), now]]), true);
+    }
     if (this.dockyard.landed(char)) {
       this.focus = char;
       this.freshCount();
@@ -535,6 +591,16 @@ export class VoyageHome {
     if (!list?.length) return;
     this.lights.visit(char);
     this.index = Math.min(this.index, list.length - 1);
+    const mission = this.mission;
+    const current = () => this.mission === mission && this.sea.docked === char;
+    if (mission && mission.item.char === char && current() &&
+        this.gather.landed(this.card, mission, current)) {
+      this.sea.turnTo(this.index);
+      this.sea.study(true);
+      this.readOut(this.index, 300);
+      return;
+    }
+    this.mission = undefined;
     this.showMeaning(this.index, true);
     this.readOut(this.index, 350);
     if (this.sea.auto) {
@@ -884,6 +950,7 @@ export class VoyageHome {
   }
   private stopStory?:()=>void;
   private close() {
+    this.mission = undefined;
     this.stopStory?.();
     this.stopStory=undefined;
     if (this.sea.root.classList.contains('choosing')) {
@@ -915,6 +982,7 @@ export class VoyageHome {
 
   // ───────── 자율주행모드 ─────────
   private setAuto(on: boolean) {
+    if (on && this.mission) this.close();
     if (on && this.sea.play) return;
     if (!on && this.sea.auto) this.sea.getOff();
     if (on && !this.sea.auto) {
@@ -977,7 +1045,7 @@ export class VoyageHome {
     make(this.purse, 'i', 'voy-candy');
     make(this.purse, 'span', '', String(balance));
     this.purse.classList.toggle('exchangeable', balance >= goldCost && keep.linked);
-    this.purse.setAttribute('aria-label', '별사탕 ' + balance + '개 · 우주 수첩과 금별 교환');
+    this.purse.setAttribute('aria-label', '별사탕 ' + balance + '개 · 우주 수첩과 금별 교환 · 여행 엽서');
   }
   /** 여덟 역 또는 남은 역을 모두 방문한 뒤 쉬어 간다. */
   private terminal() {
@@ -1002,7 +1070,7 @@ export class VoyageHome {
     btn(actions, 'voy-button main', '자율주행 한 번 더', () => this.setAuto(true), '한 바퀴 더');
     btn(actions, 'voy-button', '내려서 둘러보기', () => this.showMeaning(this.index, true), '내려서 둘러보기');
     card.hidden = false;
-    this.speak('종착역이야! 어떤 별이 제일 기억에 남아?', 3.4);
+    this.openPost();
   }
 
   // ───────── 차고와 연료 ─────────
@@ -1024,7 +1092,7 @@ export class VoyageHome {
   private adopt() {
     const switched = this.reader !== spaceCloud()?.id;
     this.sea.reloadRoads(switched);
-    if (switched) this.sign?.remove();
+    if (switched) { this.closePost?.(); this.sign?.remove(); }
     else if (!this.card.hidden && this.card.querySelector('.voy-words')) this.wordPage(this.offset);
     this.paper.reset();
     const nextYard = readYard(keep.get('yard'));
@@ -1098,6 +1166,7 @@ export class VoyageHome {
   private towing = 0;
   private dry() {
     if (this.towing || this.garage.open) return;
+    if (this.mission) this.close();
     this.setAuto(false);
     playSound('empty');
     this.speak('연료가 다 떨어졌어! 차고로 돌아가서 채우자!', 2);
@@ -1485,6 +1554,7 @@ export class VoyageHome {
     card.className = 'voy-card notebook';
     card.replaceChildren();
     make(card, 'strong', '', '콩별이의 우주 수첩');
+    btn(card, 'voy-button voy-post-entry', '오늘의 여행 엽서 열기', () => this.openPost(), '✦ 오늘의 여행 엽서  ›');
     this.goldCounter(card);
     trainOptions(card);
     const tabs = make(card, 'div', 'voy-dots voy-tabs');

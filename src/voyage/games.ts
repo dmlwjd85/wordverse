@@ -281,6 +281,19 @@ export class Switch extends Base {
   steer = true;
   private leg: Leg;
   private lane = 1;
+  private free = 0;
+  get previewing() { return this.free > 0; }
+  private warmup() {
+    const moving = this.free > 0;
+    this.bar.classList.toggle('rail-free', moving);
+    this.title.textContent = moving
+      ? '자유 이동 ' + Math.ceil(this.free) + '초 · 좌우로 움직여 봐!'
+      : '지금 골라 봐! · ' + (this.i+1) + '/' + this.list.length;
+    this.buttons.forEach((b,i) => {
+      b.classList.toggle('preview', moving && i === this.lane);
+      b.setAttribute('aria-label', b.textContent + (moving ? ' 선로로 이동' : ' 정답 선택'));
+    });
+  }
   private list: { q: Quiz; at: number; answer: string; choices: string[]; s: number; done: boolean }[] = [];
   private i = 0;
   private right = 0;
@@ -328,7 +341,17 @@ export class Switch extends Base {
     for (let k = 0; k < 3; k++) {
       const b = make(row, 'button', 'lane-pick cursor-interaction') as HTMLButtonElement;
       b.type = 'button';
-      b.onclick = () => this.pick(k);
+      // A finger held over the signal change must not submit an answer.
+      let moveOnly = false;
+      b.onpointerdown = () => {
+        moveOnly = this.previewing;
+        if (moveOnly) this.pick(k);
+      };
+      b.onkeydown = e => { if (!e.repeat) moveOnly = this.free > 0; };
+      b.onclick = () => {
+        if (!moveOnly || this.previewing) this.pick(k);
+        moveOnly = false;
+      };
       this.buttons.push(b);
     }
     for (let k = 0; k < 3; k++) this.tags.push(make(t.sea.root, 'div', 'voy-lane'));
@@ -347,7 +370,7 @@ export class Switch extends Base {
       it.s = this.leg.s + ahead0 + 42;
       this.age = 0;
       this.seconds = -1;
-      this.lane = 1;
+      this.free = 2;
       this.guide = this.retry = false;
       this.tags.forEach((el, k) => {
         const b = this.buttons[k];
@@ -355,6 +378,7 @@ export class Switch extends Base {
         b.disabled = false;
         b.textContent = el.textContent = it.choices[k];
       });
+      this.warmup();
     }
   }
   private buttons: HTMLButtonElement[] = [];
@@ -371,6 +395,13 @@ export class Switch extends Base {
   private pick(k: number) {
     const it = this.list[this.i];
     if (this.over || !it || it.done) return;
+    if (this.free > 0) {
+      if (k >= 0 && k < 3) {
+        this.lane = k;
+        this.warmup();
+      }
+      return;
+    }
     const ok = it.choices[k] === it.answer;
     if (!ok && this.t.level === 1) {
       this.retry = true;
@@ -414,7 +445,12 @@ export class Switch extends Base {
     this.held = way;
     this.sea.lane = damp(this.sea.lane, (this.lane - 1) * laneGap, 9, dt);
     const gap = it.s - this.leg.s - ahead0;
-    if (!it.done) {
+    if (this.free > 0) {
+      const last = Math.ceil(this.free);
+      this.free = Math.max(0, this.free - dt);
+      if (this.free < 1e-6) this.free = 0;
+      if (Math.ceil(this.free) !== last) this.warmup();
+    } else if (!it.done) {
       this.age += dt;
       if (this.t.level === 1 && !this.guide && this.age >= 6) this.hint();
       if (this.t.level > 1) {

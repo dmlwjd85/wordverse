@@ -291,3 +291,9 @@
 @media (orientation:landscape) and (max-height:600px) {
   #malbit-home .voy.voy.playing:has(.voy-echo) .voy-game {top:92px}
 }
+#malbit-home .voy .voy-game.rail-free > small { color: #86ffeb; }
+#malbit-home .voy .rail-free .lane-pick { color: #d2ecff; background:#203568; }
+#malbit-home .voy .rail-free .lane-pick.preview {
+  background:#185059; color:#a0ffdf;
+  box-shadow: inset 0 -4px #093149, inset 0 3px #70ebe9, 0 0 0 3px #52edd2;
+}

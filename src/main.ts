@@ -559,6 +559,7 @@ function cycle(step: number) {
 // 움직임을 켠 기기에서는 "비춤 우주"를 직접 날아다닌다. 준비되기 전이나 WebGL이 없는 기기,
 // 움직임을 끈 아이에게는 지금까지의 우주를 그대로 보여 준다.
 let voyage: VoyageHome | undefined;
+let pendingPlan: string | undefined;
 let voyageState: 'ready' | 'loading' | 'failed' | undefined;
 const world = q('.wvworld');
 function closeVoyage() {
@@ -621,6 +622,11 @@ function sail() {
   sky.backdrop = true;
   world.classList.add('sailing');
   voyage.update({ focus, word: lastWord, learned: progress.skyOpen ? undefined : earned });
+  if (pendingPlan) {
+    const id = pendingPlan;
+    pendingPlan = undefined;
+    voyage.followPlan(id);
+  }
   return true;
 }
 root.addEventListener('motion-change', () => {
@@ -1196,7 +1202,7 @@ function show(
   updateReader = undefined;
   refreshDictionary = undefined;
   page = next;
-  if (next !== 'home') {endTrip();closeVoyage();}
+  if (next !== 'home') {pendingPlan = undefined;endTrip();closeVoyage();}
   if (next === 'arrival' || next === 'week' || next === 'home') receiveProgress();
   sky.overview = wide;
   const opening = page === 'arrival';
@@ -1281,6 +1287,10 @@ function show(
         save,
         allMeanings,
         follow,
+        gather: (id) => {
+          pendingPlan = id;
+          show('home');
+        },
         explore: (star) => star && (earned.stars.has(star) || progress.skyOpen) ? visit(star) : show('home'),
         tone,
       },

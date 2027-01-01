@@ -29,7 +29,7 @@ function picture(parent: HTMLElement, p: Plan, size: number) {
   else art.style.cssText = cutout(p.art, size);
 }
 
-function unfold(parent: HTMLElement, p: Plan, learned: ReadonlySet<string>) {
+function unfold(parent: HTMLElement, p: Plan, learned: ReadonlySet<string>, gather?: (id:string)=>void) {
   const page = make(parent, 'dialog', 'wv-found-sheet') as HTMLDialogElement;
   page.setAttribute('aria-label', p.title + ' 설계도');
   page.addEventListener('close', () => page.remove(), { once: true });
@@ -56,6 +56,11 @@ function unfold(parent: HTMLElement, p: Plan, learned: ReadonlySet<string>) {
   if (p.kit)
     make(where, 'strong', '', found === p.needs.length ? '이제 조립할 수 있어!' : '낱말 별을 모아 직접 만들어 보자!');
   make(where, 'span', '', '비춤 우주 → 설계도에 보관했어.');
+  if (gather && !got.includes('card:'+p.id) && !(p===train && progress()===4))
+    btn(page, 'print-return print-gather', '필요한 글자 담으러 출발', () => {
+      page.close();
+      gather(p.id);
+    }, '필요한 글자 담으러 출발  ›');
   btn(page, 'print-return', '탐험 계속하기', () => page.close(), '탐험 계속하기  ›');
   page.showModal();
 }
@@ -66,12 +71,13 @@ export function showDrawing(
   drawing: { key: string; plan: Plan },
   learned: ReadonlySet<string>,
   recap = false,
+  gather?: (id:string)=>void,
 ) {
   const { key, plan: p } = drawing;
   if (!p || !learned.has(key)) return;
   if (recap ? !discovered(p, saved(), progress()) : !rememberDrawing(p)) return;
   const ticket = btn(parent, 'wv-print' + (recap ? ' saved' : ''), p.title + ' 설계도 펼치기', () =>
-    unfold(parent, p, learned),
+    unfold(parent, p, learned, gather),
   );
   ticket.setAttribute('aria-haspopup', 'dialog');
   const art = make(ticket, 'span', 'print-icon');

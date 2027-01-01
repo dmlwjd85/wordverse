@@ -310,6 +310,27 @@ export class Batch {
       this.halfWidth = this.halfHeight * aspect;
     }
   }
+  // Keep the selected globe clear in screen space. Only docked frames pay
+  // for this pass. The original sprites, picking data and physics stay intact.
+  clearAround(start: number, x: number, y: number, radius: number) {
+    const e = this.eye;
+    if (!e) return;
+    const d = this.data, f = e.forward, r = e.right, u = e.up;
+    let out = start;
+    for (let i = start; i < this.count; i++) {
+      const j = i * FIELDS;
+      const a = d[j]-e.pos[0], b = d[j+1]-e.pos[1], c = d[j+2]-e.pos[2];
+      const z = a*f[0]+b*f[1]+c*f[2];
+      const dx = a*r[0]+b*r[1]+c*r[2]-z*x;
+      const dy = a*u[0]+b*u[1]+c*u[2]-z*y;
+      const bound = .5 * Math.hypot(d[j+4],d[j+5]);
+      // Cull near-camera scenery that fills the screen even off centre.
+      if (bound > z*this.halfHeight*.84 || dx*dx+dy*dy < (radius*z+bound)**2) continue;
+      if (out !== i) d.copyWithin(out*FIELDS,j,j+FIELDS);
+      out++;
+    }
+    this.count = out;
+  }
   // 위치, 기울기 / 너비, 높이, 조각, 종류(+10 좌우 뒤집기) / 물들임 rgba / 흰빛 섞기
   // 자전하는 별은 기울기 자리에 돌린 각도, 마지막 둘에 뜻의 수와 빛깔 줄 번호를 쓴다.
   add(

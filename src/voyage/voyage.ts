@@ -49,6 +49,7 @@ export type Play = {
   paint?(): void;
   touch?(char: string): void; // 배가 별에 닿았다
   tap?(x: number, y: number): boolean;
+  previewing?: boolean; // 이동 신호가 켜져 있을 때는 손을 뗄 때 답을 내지 않는다.
   steer?: boolean; // 열차를 타는 놀이
   hides?: boolean; // 별의 뜻을 숨긴다
   pad?: 'stick' | 'none'; // 쓰지 않는 조종기를 치운다
@@ -744,6 +745,10 @@ export class Voyage {
       if (this.parked || e.button || !(e.target instanceof Element) || e.target.closest('button:not(.voy-star), .voy-card, .voy-stick, a')) return;
       if (!this.fingers.size) box = undefined;
       const s = spot(e);
+      if (this.play?.previewing) {
+        this.tap(s.x, s.y);
+        return;
+      }
       this.fingers.set(e.pointerId, s);
       root.setPointerCapture(e.pointerId);
       if (this.fingers.size === 2) {
@@ -819,10 +824,10 @@ export class Voyage {
     const [px, py] = toMap(x, y, box, this.screen.dots);
     const reach = 24 * k;
     if (this.play?.tap?.(px, py)) return;
-    if (this.friends.tap(px, py, reach)) return;
+    if (!this.featured && this.friends.tap(px, py, reach)) return;
     const near = this.nearest(px, py, reach);
-    if (this.garden.tap(px, py, reach, near)) return;
-    const passed = this.leg && this.legShown > 0.4 ? this.leg.tap(px, py, reach) : undefined;
+    if (!this.featured && this.garden.tap(px, py, reach, near)) return;
+    const passed = !this.featured && this.leg && this.legShown > 0.4 ? this.leg.tap(px, py, reach) : undefined;
     if (passed) return this.garden.touch(passed);
     const b = this.at(this.boat.pos);
     if (b[2] > 0 && Math.hypot(b[0] - px, b[1] - py) < 40 * k + 4) {
@@ -929,7 +934,24 @@ export class Voyage {
     this.candies += n;
     this.root.dispatchEvent(new Event('voyage-candy'));
   }
+  private featured?: Vec;
+  // Only move the drawn globe. Steering, the rail and the departure point
+  // remain in world space. Reframe for the current card after orientation changes.
+  private frameDock() {
+    const [width,height] = this.screen.dots, k = this.dotSize, e = this.eye;
+    const w = width*k, h = height*k, f = h*.5 / Math.tan(e.fov*.5);
+    const panel = this.root.querySelector<HTMLElement>('.voy-card:is(.voy-route,.voy-cargo):not([hidden])');
+    const compact = !this.wide && h < 735;
+    const top = this.wide ? Math.max(100, h*.19) : compact ? 145 : Math.max(171,h*.19);
+    const bottom = this.wide ? h-114 : (panel?.offsetTop || h*.63) - (compact ? 5 : 48);
+    const y = (top+bottom)/2 + Math.max(0,bottom-top)*.042;
+    const x = this.wide ? ((panel?.offsetLeft || w*.71)+104)/2 : w*.5;
+    const size = Math.max(28, Math.min(this.wide ? w*.134 : w*.197, (bottom-top)*.335, h*.14));
+    const z = radius*f/size;
+    return plus(plus(plus(e.pos,e.forward,z),e.right,(x-w/2)*z/f),e.up,(h/2-y)*z/f);
+  }
   place(s: Star): Vec {
+    if (this.featured && s === this.here && this.mode === 'dock') return this.featured;
     const lift = Math.sin(this.time * (0.5 + s.seed * 0.5) + s.seed * 40) * 0.32;
     return [s.pos[0] + s.shift[0], s.pos[1] + s.shift[1] + lift, s.pos[2] + s.shift[2]];
   }
@@ -1370,7 +1392,7 @@ export class Voyage {
       this.leg = undefined;
       this.screen.lay();
     }
-    s.shown = this.legShown;
+    s.shown = this.mode === 'dock' ? 0 : this.legShown;
     s.tile = this.leg?.tile;
     this.quietFor = this.mode === 'fly' && lush < 0.1 && !this.play ? this.quietFor + dt : 0;
     this.root.classList.toggle('quiet', this.quietFor > 3);
@@ -1533,8 +1555,12 @@ export class Voyage {
     const draw = fast || (!(pilotVisible && this.screen.busy) && this.pace.drawWorld(this.last, pilotVisible));
     const front = plus([0, 0, 0], e.forward, -1);
     const alone = !!this.play?.solo;
+    const focus = this.mode === 'dock' && !this.play ? this.here : undefined;
+    this.featured = focus ? this.frameDock() : undefined;
+    if (focus) this.paintStar(focus, dt, front, draw);
+    const ownSolid = solid.count, ownGlow = glow.count;
     if (!alone) {
-      for (const s of this.list) this.paintStar(s, dt, front, draw);
+      for (const s of this.list) if (s !== focus) this.paintStar(s, dt, front, draw);
       this.paintLanes(draw);
     }
     for (const c of this.clouds) {
@@ -1560,10 +1586,16 @@ export class Voyage {
       } else this.gardenElapsed = Math.min(0.1, this.gardenElapsed + dt);
       this.friends.paint(dt, solid, glow);
     } else this.garden.tags = [];
-    if (draw && this.leg) this.leg.paint(this, solid, glow, this.legShown);
+    if (draw && this.leg && !focus) this.leg.paint(this, solid, glow, this.legShown);
     this.play?.paint?.();
     if (this.mode === 'trip') this.paintRings();
     this.paintBits(dt, draw);
+    if (draw && this.featured) {
+      const [x,y,z] = this.at(this.featured), [w,h] = this.screen.dots;
+      const f = this.scale(1), cx = (x-w/2)/f, cy = (h/2-y)/f, safe = radius*1.32/z;
+      solid.clearAround(ownSolid, cx, cy, safe);
+      glow.clearAround(ownGlow, cx, cy, safe);
+    }
     if (!pilotFirst) this.paintBoat();
     this.pad.gauge(this.spark, this.kick > 0);
     if (!draw) {
@@ -1922,6 +1954,7 @@ export class Voyage {
     const k = this.dotSize, [w, h] = this.screen.dots;
     const shown: { s: Star; p: Vec }[] = [];
     if (!this.play?.solo) for (const s of this.list) {
+      if (this.featured && s !== this.here) continue;
       if (!s.meanings.length || s.far >= 190 || (s !== this.here && s.far <= 9)) continue;
       const p = this.at(this.place(s));
       if (p[2] > 5 && p[0] > -10 && p[0] < w + 10 && p[1] > -10 && p[1] < h + 10) shown.push({ s, p });
@@ -1949,7 +1982,7 @@ export class Voyage {
       const here = s === this.here && this.mode === 'dock';
       if (r * k < 12 && !here) continue;
       // Reserve the ink and the gloss in screen space, independent of buffer scale.
-      const size12 = clamp(Math.round(r * k * 1.05 / 12), 2, 8) * 12;
+      const size12 = clamp(Math.round(r * k * (here ? .84 : 1.05) / 12), 2, 8) * 12;
       const small = !here && r * k < 21;
       const gloss = s.meanings[Math.max(0, s.face)]?.gloss ?? '';
       const gx = Math.round(p[0] * k), gy = Math.round((p[1] + r * (s.meanings.length > 1 ? 0.12 : 0.2)) * k);
@@ -1957,7 +1990,7 @@ export class Voyage {
       const box = {x: gx, y: gy, w: Math.max(size12, small ? 0 : gloss.length * em) / 2 + 7, h: (size12 + (small ? 0 : em + 10)) / 2 + 5};
       if (!here && (gy < (this.wide ? 84 : 119) + box.h || labels.some(b => Math.abs(b.x-gx) < b.w + box.w && Math.abs(b.y-gy) < b.h + box.h))) continue;
       // 앞에 있는 별과 그 위의 집, 나무에 가린 별은 글자도 숨긴다.
-      if (this.leg && this.legShown > 0.5 && this.leg.hides(this.eye.pos, s.pos)) continue;
+      if (!here && this.leg && this.legShown > 0.5 && this.leg.hides(this.eye.pos, s.pos)) continue;
       if (!here && covers.some((o) => o.z < p[2] && Math.abs(o.x - p[0]) < o.w && Math.abs(o.y - p[1]) < o.h)) continue;
       if (!here && taken.some((o) => {
         const dx = p[0] - o.x, dy = p[1] - o.y;
@@ -1990,6 +2023,13 @@ export class Voyage {
       const p = this.at(plus(this.boat.pos, this.eye.up, beside ? 0 : 1.7));
       if (beside) {
         const [wide, tall] = this.bubbleSize;
+        if (dock && this.wide && this.here) {
+          const [cx,cy,depth] = this.at(this.place(this.here));
+          const x = clamp(cx*k - wide/2, 104, Math.max(104,w*k*.70-wide-10));
+          const y = Math.min(h*k-tall-14, (cy+this.scale(depth)*radius*1.35)*k+10);
+          this.bubble.style.transform = 'translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)';
+          return;
+        }
         if (dock && !this.wide && this.here) {
           const [,cy,depth] = this.at(this.place(this.here));
           const card = this.root.querySelector<HTMLElement>('.voy-card:not([hidden])');
@@ -2015,7 +2055,7 @@ export class Voyage {
   private tagPool: HTMLElement[] = [];
   private placeTags(k: number) {
     const [w, h] = this.screen.dots;
-    const list = this.play?.hides ? [] : this.garden.tags.filter(({ p }) => p.seen && p.seen.x > 10 && p.seen.x < w - 10 && p.seen.y > 30 && p.seen.y < h - 20).slice(0, this.docked ? 1 : 3);
+    const list = this.play?.hides || this.featured ? [] : this.garden.tags.filter(({ p }) => p.seen && p.seen.x > 10 && p.seen.x < w - 10 && p.seen.y > 30 && p.seen.y < h - 20).slice(0, this.docked ? 1 : 3);
     while (this.tagPool.length < 3) {
       const el = document.createElement('div');
       el.className = 'voy-tag';

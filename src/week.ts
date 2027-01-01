@@ -65,6 +65,7 @@ interface WeekActions {
   collect: (stars: Sense[], row?: Word) => { added: Sense[]; count: number };
   follow: (row: Word) => void;
   explore: (star?: Sense) => void;
+  gather?: (id: string) => void;
   tone: (rank: number, win?: boolean) => void;
 }
 
@@ -552,7 +553,7 @@ export function mountWeek(
       const word = make(memory, 'span', 'souvenir');
       illuminate(word, m);
     }
-    if (!previewing && !actions.trial) for (const drawing of drawings) showDrawing(recapArea, drawing, earned.learned, true);
+    if (!previewing && !actions.trial) for (const drawing of drawings) showDrawing(recapArea, drawing, earned.learned, true, moving() ? actions.gather : undefined);
     // Travel to a star from this lesson. The map and the lake also work
     // when there is no current lesson or the child has not earned a star yet.
     const paths = make(area, 'div', 'travel-choices');
@@ -842,7 +843,7 @@ export function mountWeek(
           const example = title(action, mission.discovery);
           const drawingKey = drawings.find(d => d.key === originalMission.target);
           if (drawingKey && !previewing && !actions.trial)
-            showDrawing(action, drawingKey, earnedFrom(log).learned);
+            showDrawing(action, drawingKey, earnedFrom(log).learned, false, moving() ? actions.gather : undefined);
           invite(action, day, originalMission, log, previewing || actions.trial ? undefined : actions.save);
           const countScene = (index === 0 && n < 3) || mission.view === 'count';
           const gained = gain.added.length > 0 && !previewing;

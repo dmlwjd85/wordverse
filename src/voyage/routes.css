@@ -316,3 +316,28 @@
 @media(prefers-reduced-motion:reduce) {
   #malbit-home .voy .voy-way-sign {animation:none}
 }
+
+/* Keep the reading area clear while the ship is in port. */
+#malbit-home .voy.voy-focused .voy-star.here span {
+  font-size:clamp(14px,.34em,24px);
+  max-width: 46cqw;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  margin-top:3px;
+}
+#malbit-home .voy.voy-focused .voy-way-sign {
+  top: 106px;
+  padding-block:2px;
+}
+#malbit-home .voy.voy-focused .voy-say.beside:after {display:none}
+#malbit-home .voy.voy-focused.tall .voy-way-sign {top:119px}
+#malbit-home .voy.voy-focused:not(.tall) .voy-way-sign {left:38%;top:88px}
+#malbit-home .voy.voy-focused:not(.tall) .voy-say {max-width:min(42cqw,390px);padding:6px 10px}
+@container (max-height:734px) {
+  #malbit-home .voy.voy-focused.tall .voy-say {visibility:hidden}
+  #malbit-home .voy.voy-focused.tall .voy-way-sign {top:116px;padding:1px 4px}
+  #malbit-home .voy.voy-focused .voy-way-sign :is(small,.voy-portrait){display:none}
+  #malbit-home .voy.voy-focused .voy-way-sign strong {font-size:13px}
+  #malbit-home .voy.voy-focused.tall .voy-star.here span {font-size:14px}
+}

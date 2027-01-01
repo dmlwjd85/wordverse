@@ -1,0 +1,152 @@
+#malbit-home .load-ticket {
+  margin: 10px 0;
+  padding: 9px 10px;
+  border: 2px solid #47b7bf;
+  background: #101c40;
+  box-shadow:
+    inset 0 -3px #12325d,
+    0 3px #09112c;
+  text-align: center;
+}
+#malbit-home .load-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #8ff6d9;
+}
+#malbit-home .load-count span {
+  color: #ffe19c;
+  white-space: nowrap;
+}
+#malbit-home .load-ticket > small {
+  display: block;
+  margin-block: 6px;
+  color: #d3e8ff;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+#malbit-home .wv-plans .load-depart {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: 44px;
+  width: 100%;
+  padding: 4px 4px 7px;
+  font: inherit;
+  font-size: 16px;
+  border: 2px solid #b8ffea;
+  background: #68e1c8;
+  color: #112045;
+  box-shadow:
+    inset 0 -4px #2d949e,
+    0 3px #060d27;
+  cursor: pointer;
+}
+#malbit-home .load-depart:active {
+  transform: translateY(2px);
+}
+#malbit-home .load-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.3;
+  padding: 2px 6px;
+  font-size: 18px;
+  color: white;
+  background: #141638;
+  border: 1px solid #6363a4;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+#malbit-home .load-badge small {
+  font: inherit;
+  font-size: 13px;
+  color: #eef3ff;
+  margin: 0;
+}
+#malbit-home .load-badge i {
+  color: #73ffca;
+  font: inherit;
+  font-size: 14px;
+}
+#malbit-home .load-badge.packed {
+  border-color: #59dcbc;
+}
+#malbit-home .load-bag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+#malbit-home .load-bag .load-badge {
+  font-size: 15px;
+}
+#malbit-home .voy-card.voy-cargo {
+  text-align: center;
+  padding: 12px;
+  border-color: #83dcd1;
+  color: #f4f7ff;
+}
+#malbit-home .load-title {
+  font-size: 20px;
+  margin: 9px 0;
+}
+#malbit-home .load-title .load-badge {
+  font-size: 24px;
+}
+#malbit-home .voy-card .load-detail {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d4e2ff;
+  margin: 8px 0;
+  word-break: keep-all;
+}
+#malbit-home .load-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+#malbit-home .load-steps button {
+  flex: auto;
+  font-size: 15px;
+  min-height: 42px;
+  padding: 5px 8px 8px;
+}
+#malbit-home .load-ok {
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #90ffd3;
+  word-break: keep-all;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #malbit-home .load-title.loaded .load-badge {
+    animation: pack-letter 0.6s steps(8);
+  }
+  #malbit-home .load-ok {
+    animation: cargo-pop 0.34s steps(5);
+  }
+}
+@keyframes pack-letter {
+  40% {
+    transform: translate(36px, -14px) scale(1.2);
+    box-shadow: 0 0 12px #ffe799;
+  }
+  75% {
+    transform: translate(65px, 0) scale(0.4);
+  }
+}
+@keyframes cargo-pop {
+  from {
+    opacity: 0.2;
+    transform: translateY(6px);
+  }
+}

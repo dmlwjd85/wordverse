@@ -40,6 +40,7 @@ const roles: Record<string, string> = {
   [railKey]: '나무 선로 위에 튼튼한 쇠 레일을 나란히 달아. 나무는 아래에서 레일을 받쳐 줘.',
 };
 type Controls = {
+  ticket: (p: Plan, left: HTMLElement) => void;
   learned: () => ReadonlySet<string>;
   day: () => number;
   pilot?: () => boolean;
@@ -337,6 +338,7 @@ export class Workshop {
     const access = trainAccess(learned, got, stage);
     const done = p === train ? stage === 4 : got.includes('card:' + p.id);
     make(left, 'p', 'bp-question', done && p === train ? p.play : p.question);
+    if (!done && !(p === train && access.canStart)) this.hooks.ticket(p, left);
     const top = make(right, 'div', 'bp-row');
     make(top, 'strong', '', '낱말 별');
     make(top, 'b', '', p.needs.filter((k) => knows(k, learned, got)).length + ' / ' + p.needs.length);
