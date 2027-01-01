@@ -117,6 +117,28 @@ describe('계정에 저장하기', () => {
     vi.unstubAllGlobals();
   });
   const settle = () => vi.advanceTimersByTimeAsync(0);
+  it('아이별 낱말길은 답이 끊겨도 중복 저장되지 않고 다른 기기에서 이어진다', async () => {
+    const first = new Shelf(), second = new Shelf(), store = new Keep();
+    first.link('family:one');
+    store.open();
+    await settle();
+    first.fail = 'after';
+    store.set('roads',JSON.stringify({ 수상: 5 }),true);
+    await store.sync();
+    first.fail = '';
+    await store.sync();
+    expect(first.book.roads).toEqual({ 수상: 5 });
+    second.link('family:two');
+    await settle();
+    expect(store.json('roads')).toEqual({});
+    store.set('roads',JSON.stringify({ 수상: 1 }),true);
+    await store.sync();
+    expect(second.book.roads).toEqual({ 수상: 1 });
+    vi.stubGlobal('localStorage',device());
+    first.link('family:one');
+    await settle();
+    expect(store.json('roads')).toEqual({ 수상: 5 });
+  });
   it('keeps a course and story with its child, including after opening a different device', async () => {
     const first=new Shelf(), second=new Shelf(), store=new Keep();
     first.link('family:one');

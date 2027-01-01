@@ -1,3 +1,4 @@
+import { WayArt } from './wayArt';
 // 별에서 별로 달리는 놀이공원 열차. 철길과 땅을 놓고 양옆에 그 구역의 풍경을 세운다.
 import { floors, frame, frames } from './atlas';
 import { ahead, draw, pick, play, type Prop } from './props';
@@ -13,7 +14,7 @@ const mixed = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i]
 const swell = (x: number, y: number, seed: number) =>
   Math.sin(x * 0.071 + seed) * Math.cos(y * 0.083 - seed * 1.7) + 0.5 * Math.sin(x * 0.17 - y * 0.11 + seed * 2.3) + 0.25 * Math.sin(x * 0.31 + y * 0.27 + seed);
 
-export type Way = { launch?: Vec; from: Vec; heading: Vec; to: Vec; landing: Vec; stars: Vec[]; zone: Zone; seed: number; rich: number; lanes?: number; least?: number; plain?: boolean };
+export type Way = { road?: string; level?: number; launch?: Vec; from: Vec; heading: Vec; to: Vec; landing: Vec; stars: Vec[]; zone: Zone; seed: number; rich: number; lanes?: number; least?: number; plain?: boolean };
 type Item = Prop & { s: number; met?: boolean };
 export class Leg {
   rail: Rail;
@@ -28,6 +29,7 @@ export class Leg {
   private items: Item[] = [];
   private gates: { s: number; done: boolean }[] = [];
   private sweets: { s: number; up: number; side: number; eaten: boolean }[] = [];
+  private ways?: WayArt;
   mesh: Float32Array;
   constructor(way: Way) {
     this.zone = way.zone;
@@ -52,6 +54,11 @@ export class Leg {
       const count = Math.ceil((ahead0+3)/gap);
       for(let i=1;i<=count;i++) p.push(plus(end, delta, i));
       this.rail.len += gap*count;
+    }
+    if (way.road && way.level) {
+      const samples = Math.ceil(this.finish/5), points = new Float32Array(samples*3);
+      for (let i=0; i<samples; i++) points.set(railAt(this.rail,i*5),3*i);
+      this.ways = new WayArt(points,way.road,way.level,0,true);
     }
     this.floor = groundLine(this.rail);
     this.mesh = new Float32Array([...this.ground(way), ...this.track()]);
@@ -103,7 +110,8 @@ export class Leg {
   }
   private track() {
     const out: number[] = [], { gap, p } = this.rail;
-    const [steel, wood, post] = this.zone.rail.map(hex);
+    const golden = this.ways?.level === 5;
+    const [steel, wood, post] = (golden ? ['#ffdf53','#b96927','#ffc03a'] : this.zone.rail).map(hex);
     const quad = (a: Vec, b: Vec, c: Vec, d: Vec, color: number[], fade: number) => {
       for (const q of [a, b, c, b, d, c]) out.push(...q, color[0], color[1], color[2], 1, fade, 0);
     };
@@ -112,7 +120,7 @@ export class Leg {
       const f = frames[i];
       return plus(plus(plus(p[i], f.right, x), f.up, y), f.way, z);
     };
-    const striped = this.zone.name === 'tale';
+    const striped = !golden && this.zone.name === 'tale';
     for (let lane = 0; lane < this.lanes; lane++) {
       const mid = (lane - (this.lanes - 1) / 2) * laneGap;
       for (let i = 0; i < n; i++) {
@@ -218,6 +226,7 @@ export class Leg {
   paint(sea: Voyage, solid: Batch, glow: Batch, fade: number) {
     const t = sea.now;
     this.shown = [];
+    if (this.ways && sea.library.has('way_lamp')) this.ways.paint(sea.view,solid,glow,t,fade);
     for (const o of this.items) {
       const { d, z } = ahead(sea, o.p), reach = o.big ? 190 : 120;
       if (z < (o.big ? 6 : 2) || d > reach) continue;

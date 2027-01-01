@@ -16,10 +16,18 @@ for (let i = 0; i < 30; i++) {
   const name = 'bug' + (1 + Math.floor(i / 6)) + ['F','B','F1','B1','F2','B2'][i % 6];
   frames[name] = [6 + i % 9 * 112, 6 + Math.floor(i / 9) * 88, 100, 76, insects];
 }
+// A dedicated, small sheet shared by free flight, guided trips and the HUD.
+const ways = sheets.length;
+sheets.push({ group: 'ways', height: 96 });
+['lamp','bloom','beacon','palace','peaks','wings','rail','crown'].forEach((name,i) => {
+  frames['way_' + name] = [4 + 104 * i, i === 6 ? 32 : 4, 96, i === 6 ? 32 : 88, ways];
+});
 export const boxes = Object.values(frames);
 const order = new Map(Object.keys(frames).map((name, i) => [name, i]));
 export const frame = (name: string) => order.get(name) ?? 0;
-export const sheetFile = (layer: number) => layer === insects
+export const sheetFile = (layer: number) => layer === ways
+  ? `${import.meta.env.BASE_URL}voyage/wordways.webp?v=1`
+  : layer === insects
   ? `${import.meta.env.BASE_URL}voyage/insects.webp?v=1`
   : `${import.meta.env.BASE_URL}voyage/sheet-${layer}.webp?v=${data.version}`;
 

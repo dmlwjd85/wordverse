@@ -1,3 +1,6 @@
+import { keep } from './keep';
+import { Crossing, maxTrips, readRoads, roadLevel } from './roads';
+import { paintFlyby, WayArt } from './wayArt';
 import { chase, Skyways } from './skyway';
 import { Pilot } from './pilot';
 import { FlightMeter } from './flightMeter';
@@ -35,8 +38,9 @@ export type Port = {
   dreams: Ride[]; // 깨어나면 생길 놀이기구. 그림자로만 보인다
   seen: boolean;
 };
+const goldTone = [1, .81, .24];
 export type Lane = { a: string; b: string; known: boolean };
-export type Trip = { word?: string; theme: Theme; scene?: Zone };
+export type Trip = { road?: string; word?: string; theme: Theme; scene?: Zone };
 /** 미니게임이 우주를 잠깐 빌려 쓰는 방법. */
 export type Play = {
   frame(dt: number): void;
@@ -123,11 +127,37 @@ export class Voyage {
   private contactPoint: Vec = [0, 0, 0];
   private stars = new Map<string, Star>();
   private list: Star[] = [];
+  private roads = readRoads(keep.json('roads'));
+  private knownRoads = new Set<string>();
+  private crossing = new Crossing();
+  private nearbyArt?: WayArt;
+
+  reloadRoads(switched: boolean) {
+    this.roads = readRoads(keep.json('roads'));
+    for (const l of this.lanes) l.level = l.known ? roadLevel(this.roads[l.word] ?? 0) : 0;
+    this.nearbyArt = undefined;
+    if (!switched) return;
+    this.crossing.reset();
+    if (this.trip) this.trip.info.road = undefined;
+  }
+  roadCount(word: string) {
+    return this.knownRoads.has(word) ? this.roads[word] ?? 0 : undefined;
+  }
+  private completeRoad(word: string) {
+    const old = this.roadCount(word);
+    if (old === undefined || old >= maxTrips) return;
+    const count = this.roads[word] = old + 1;
+    const lane = this.lanes.find(l => l.word === word);
+    if (lane) lane.level = roadLevel(count);
+    keep.set('roads', JSON.stringify(this.roads), true);
+    this.root.dispatchEvent(new CustomEvent('voyage-road', { detail: { word, count } }));
+    if (count === 5) this.burst(this.boat.pos, 'light', 18, 6);
+  }
   private skyways = new Skyways([]);
   private flow = 1;
   private railContact?: Vec;
   private railTravel = 0;
-  private lanes: { from: Star; to: Star; known: boolean; sweet: boolean; center: Vec; bound: number; points: Float32Array; eaten: Float64Array }[] = [];
+  private lanes: { word: string; level: number; from: Star; to: Star; known: boolean; sweet: boolean; center: Vec; bound: number; points: Float32Array; eaten: Float64Array }[] = [];
   private bits: Bit[] = [];
   private clouds: { base: Vec; w: number; frame: number; hit: number }[] = [];
   friends: Friends;
@@ -309,6 +339,7 @@ export class Voyage {
     await this.screen.start();
     this.graphicsReady=true;
     await Promise.all([this.library.layer(0),this.prepareShip()]);
+    void this.library.group('ways').catch(() => {});
     void this.library.group('ride').catch(() => {});
     if (import.meta.env.DEV) Object.assign(globalThis, { voy: this });
   }
@@ -349,11 +380,11 @@ export class Voyage {
       const from = this.stars.get(a), to = this.stars.get(b);
       if (!from || !to || from === to) return [];
       const line = minus(to.pos, from.pos), d = size(line);
-      const n = Math.max(0, Math.floor((d - 13) / 4.6));
+      const n = Math.max(known ? 2 : 0, Math.floor((d - 13) / 4.6));
       // The path stays fixed until the map changes. Animate the treats only.
       const flat = unit(cross(line, [0, 1, 0])), points = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) {
-        const u = (6.5 + (i + 0.5) * ((d - 13) / n)) / d;
+        const u = d < 23 ? .28 + .44 * i : (6.5 + (i + 0.5) * ((d - 13) / n)) / d;
         const bow = Math.sin(u * Math.PI) * d * 0.06;
         for (let j = 0; j < 3; j++) points[i * 3 + j] = from.pos[j] + line[j] * u + flat[j] * bow;
       }
@@ -361,8 +392,11 @@ export class Voyage {
       // The bow never exceeds 6% of the line. Bound the entire ribbon so
       // distant lanes can be rejected without visiting each candy.
       const center = plus(from.pos, line, .5), bound = d * .56 + .2;
-      return [{ from, to, known, points, center, bound, sweet: known, eaten: eaten?.length === n ? eaten : new Float64Array(n).fill(-1e9) }];
+      return [{ word: a + b, level: known ? roadLevel(this.roads[a + b] ?? 0) : 0, from, to, known, points, center, bound, sweet: known, eaten: eaten?.length === n ? eaten : new Float64Array(n).fill(-1e9) }];
     });
+    this.knownRoads = new Set(this.lanes.filter(l => l.known).map(l => l.word));
+    this.nearbyArt = undefined;
+    this.crossing.reset();
     this.skyways = new Skyways(this.lanes);
     this.screen.colors(this.list.map((s) => s.meanings.map((m) => hex(m.color))));
     const awake = this.list.filter((s) => s.meanings.length);
@@ -438,6 +472,7 @@ export class Voyage {
     this.reply.clear();
     this.contacts.clear();
     this.running = false;
+    this.crossing.reset();
     this.root.hidden = true;
     this.pad.clear();
     this.hold = undefined;
@@ -512,6 +547,13 @@ export class Voyage {
       this.hooks.dry();
       return;
     }
+    // Only an uninterrupted trip from a real dock can complete a route.
+    const origin = this.docked;
+    if (origin && !this.play && this.freight === undefined) {
+      const out = origin + char, back = char + origin;
+      const label = info.word ?? (this.knownRoads.has(out) ? out : back);
+      if ((label === out || label === back) && this.knownRoads.has(label)) info = { ...info, road: label };
+    }
     if (this.auto && info.scene) return this.startRide(star, info, info.scene);
     const heading = unit(minus(star.pos, this.craft.pos));
     this.startTrip(star, info, this.pose(star, heading));
@@ -544,6 +586,7 @@ export class Voyage {
     const from = plus(this.craft.pos, [0, 1, 0], -seat);
     void this.library.group(zone.name).catch(() => {});
     this.leg = new Leg({
+      road: info.road, level: info.road ? roadLevel((this.roads[info.road] ?? 0)+1) : 0,
       launch: plus(plus(this.craft.pos, this.eye.forward, ahead0), this.eye.up, -seat),
       from, heading: facing(this.craft.yaw, 0), to: plus(pose.pos, [0, 1, 0], -seat), landing: facing(pose.yaw, 0),
       stars: this.list.filter((s) => s !== star && s !== this.here).map((s) => s.pos), zone, seed: Math.floor(star.seed * 97) + this.scene % 7,
@@ -600,6 +643,7 @@ export class Voyage {
       this.sweeten(5);
       this.burst(star.pos, 'candy', 16, 6);
     }
+    if (info.road) this.completeRoad(info.road);
     this.autoAt = this.time + stay + (first ? 2 : 0);
     this.hooks.arrived(star.char, first);
   }
@@ -930,6 +974,7 @@ export class Voyage {
     if (this.tank <= 0 && !this.play && this.mode === 'fly') this.stall();
     const start = this.mode === 'fly' && !this.play ? this.boat.pos : undefined;
     this.railTravel = 0;
+    if (this.mode !== 'fly') this.crossing.reset();
     if (this.mode !== 'fly' && this.flow !== 1) {
       this.flow = 1;
       this.skyways.reset();
@@ -1044,9 +1089,15 @@ export class Voyage {
     const manual = !this.play && !this.auto;
     const cruising = manual && this.freight === undefined && this.kick <= 0 && quick === 1;
     const was = this.flow;
-    this.flow = cruising ? this.skyways.speed(this.boat.pos, this.eye.forward, dt,
-      this.input.hold || this.input.ahead > 0) : 1;
+    const moving = this.input.hold || this.input.ahead > 0;
+    this.flow = cruising ? this.skyways.speed(this.boat.pos, this.eye.forward, dt, moving) : 1;
     if (!cruising) this.skyways.reset();
+    if (!manual || this.freight !== undefined) this.crossing.reset();
+    else {
+      if (!cruising || !moving) this.skyways.strength(this.boat.pos, this.eye.forward);
+      const lane = this.skyways.near;
+      if (this.crossing.advance(moving ? lane : -1,this.skyways.progress,dt)) this.completeRoad(this.lanes[lane].word);
+    }
     if ((was > 1.10) !== (this.flow > 1.10)) this.root.classList.toggle('voy-slipstream', this.flow > 1.10);
     const edge = step(this.craft, this.input, dt, this.limit, this.engine, manual, cruising ? this.flow : 1);
     if (quick > 1) this.craft.pos = plus(this.craft.pos, minus(this.craft.pos, before), quick - 1);
@@ -1668,6 +1719,18 @@ export class Voyage {
     if (this.mode === 'ride' || (this.auto && this.mode === 'dock')) return;
     const { solid, glow } = this.screen, e = this.eye, t = this.time;
     const candy = frame('candy'), dim = frame('dot');
+    const nearby = this.mode === 'fly' && !this.play ? this.lanes[this.skyways.near] : undefined;
+    if (draw && this.library.has('way_lamp')) {
+      if (nearby?.level) {
+        if (this.nearbyArt?.word !== nearby.word || this.nearbyArt.level !== nearby.level)
+          this.nearbyArt = new WayArt(nearby.points,nearby.word,nearby.level,1.9);
+        this.nearbyArt.paint(e,solid,glow,t);
+      } else if (this.mode === 'trip' && this.trip?.info.road) {
+        const word = this.trip.info.road;
+        paintFlyby(e,solid,glow,word,roadLevel((this.roads[word] ?? 0)+1),smooth(this.trip.t),this.trip.route.span);
+      }
+    }
+    const marker = frame('way_crown'), post = frame('way_lamp');
     const reach = Math.min(130, this.detailRange), limit = reach * reach;
     for (const lane of this.lanes) {
       const { from, to, eaten, sweet, points } = lane, n = eaten.length;
@@ -1676,8 +1739,22 @@ export class Voyage {
       const dx = center[0] - e.pos[0], dy = center[1] - e.pos[1], dz = center[2] - e.pos[2];
       if (dx * dx + dy * dy + dz * dz > (reach + bound) ** 2 ||
           dx * e.forward[0] + dy * e.forward[1] + dz * e.forward[2] < -3 - bound) continue;
+      // Never cull pickups near the ship. Distant ribbons outside the
+      // view need neither animated candy positions nor scenery stamps.
+      const depth = dx*e.forward[0] + dy*e.forward[1] + dz*e.forward[2];
+      if (dx*dx+dy*dy+dz*dz > (bound+18)**2 &&
+          (!draw || Math.abs(dx*e.right[0]+dy*e.right[1]+dz*e.right[2]) > (depth+bound)*this.halfX+bound+4 ||
+           Math.abs(dx*e.up[0]+dy*e.up[1]+dz*e.up[2]) > (depth+bound)*this.halfY+bound+4)) continue;
       const mine = this.here && (from === this.here || to === this.here);
       const stride = sweet && mine ? 1 : 2;
+      const gold = lane.level >= 5;
+      // At a distance one sign replaces the full landscape. Picking up all
+      // the candy must not erase a landmark or affect its collision radius.
+      if (draw && lane.level && lane !== nearby && lane.word !== this.trip?.info.road &&
+          this.library.has('way_lamp') && (mine || dx*dx + dy*dy + dz*dz < 65*65)) {
+        const k = Math.floor(n/2)*3;
+        solid.add(points[k],points[k+1]+1.6,points[k+2],0,2.3,2.1,gold ? marker : post,0,1,1,1,.92);
+      }
       for (let i = 0; i < n; i += stride) {
         if (sweet && t - eaten[i] < 24) continue;
         const x = points[3*i], y = points[3*i+1], z = points[3*i+2];
@@ -1685,6 +1762,10 @@ export class Voyage {
         const gx = x - e.pos[0], gy = y - e.pos[1], gz = z - e.pos[2];
         const dist2 = gx * gx + gy * gy + gz * gz;
         if (dist2 > limit || dist2 < 16 || gx * e.forward[0] + gy * e.forward[1] + gz * e.forward[2] < -3) continue;
+        const zEye = gx*e.forward[0] + gy*e.forward[1] + gz*e.forward[2];
+        if (dist2 > 18**2 &&
+            (Math.abs(gx*e.right[0]+gy*e.right[1]+gz*e.right[2]) > zEye*this.halfX+3 ||
+             Math.abs(gx*e.up[0]+gy*e.up[1]+gz*e.up[2]) > zEye*this.halfY+3)) continue;
         const far = Math.sqrt(dist2);
         const detail = this.sparse ? clamp((reach - far) / 20, 0, 1) : 1;
         if (!sweet) {
@@ -1692,14 +1773,15 @@ export class Voyage {
           continue;
         }
         const p: Vec = [x, y + Math.sin(t * 1.7 + i * 0.8) * 0.16, z];
-        const c = sweets[(i + from.row) % 5];
+        const c = gold ? goldTone : sweets[(i + from.row) % 5];
         const current = this.flow > 1.06 && far < 34;
         const w = current ? 0.83 : mine ? 0.72 : 0.58;
         if (current && !this.sparse && (i & 3) === 0)
           glow.add(...p, 0, 2.5, 2.5, 0, 1, .24, .94, 1, .52);
         solid.add(...p, Math.sin(t + i) * 0.3, w, w, candy, 0, c[0], c[1], c[2], clamp((130 - far) / 60, 0, 1) * clamp((far - 4) / 5, 0, 1) * detail);
         if (mine && detail === 1 && far < 70 && (Math.floor(t * 5) + i) % 7 === 0) glow.add(...p, 0, 2.2, 2.2, 0, 1, c[0], c[1], c[2], 0.75);
-        if (size(minus(p, this.boat.pos)) < 2.1 && this.mode !== 'dock') {
+        if (dist2 < 18**2 && this.mode !== 'dock' && (x-this.boat.pos[0])**2 +
+            (p[1]-this.boat.pos[1])**2 + (z-this.boat.pos[2])**2 < 2.1**2) {
           eaten[i] = t;
           this.nibble(p);
         }

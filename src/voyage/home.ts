@@ -1,3 +1,4 @@
+import { roadLevel, roadTitles } from './roads';
 // "비춤 우주" 화면과 도트 우주를 잇는다. 배운 뜻과 낱말만 별이 되는 규칙은 그대로다.
 import './voyage.css';
 import { openCourses } from './courseRide';
@@ -205,6 +206,10 @@ export class VoyageHome {
       drift: (dt, free, near) => this.paper.frame(dt, free && this.card.hidden && !this.towing, near),
     });
     const root = this.sea.root;
+    root.addEventListener('voyage-road', event => {
+      const { word, count } = (event as CustomEvent<{ word: string; count: number }>).detail;
+      this.celebrateRoad(word,count);
+    });
     for (const art of ['gift', 'ship', 'candy']) pixelBackground(root, art + '.png', '--' + art + '-art');
     this.caption = make(root, 'div', 'voy-caption');
     this.caption.hidden = true;
@@ -440,6 +445,7 @@ export class VoyageHome {
       scene = zoneOf(name);
     }
     if (spot) prepare([spot.spoken]);
+    this.sign?.remove();
     this.sea.go(char, { word: word?.[0], theme: spot?.theme ?? 'star', scene }, index);
     if (this.sea.docked === char) this.arrived(char, false);
   }
@@ -586,7 +592,11 @@ export class VoyageHome {
       const to = i.go?.to.char ?? i.target?.char;
       return !to ? 2 : to === this.previousPort ? 1 : 0;
     };
-    return items.sort((a,b) => priority(a) - priority(b));
+    items.sort((a,b) => priority(a) - priority(b));
+    // Keep a new choice up front and put the return trip within one tap.
+    const back = items.findIndex(item => priority(item) === 1 && this.sea.roadCount(item.text));
+    if (back > 1) items.splice(1,0,...items.splice(back,1));
+    return items;
   }
   private showMeaning(i: number, fresh = false) {
     const char = this.focus!, list = this.spots.get(char);
@@ -693,6 +703,32 @@ export class VoyageHome {
     dots.scrollTop = b.offsetTop - (dots.clientHeight - b.offsetHeight) / 2;
     dots.scrollLeft = b.offsetLeft - (dots.clientWidth - b.offsetWidth) / 2;
   }
+  private sign?: HTMLElement;
+  private celebrateRoad(word: string, count: number) {
+    this.sign?.remove();
+    const sign = this.sign = make(this.sea.root, 'div', 'voy-way-sign');
+    sign.setAttribute('role', 'status');
+    const level = roadLevel(count);
+    if (level === 5) sign.classList.add('gold');
+    const art = ['lamp','lamp','lamp','bloom','palace','crown'][level];
+    make(sign,'i').style.cssText = cutout('way_' + art, 44);
+    const body = make(sign,'div');
+    const message = ['','길등이 켜졌어!','빛길이 열렸어!','꽃섬이 피었어!','별빛길이 열렸어!','황금 고속도로 완성!'];
+    make(body,'strong','',word + ' · ' + (count > 5 ? '황금 고속도로' : message[level]));
+    make(body,'small','',count + '번 완주' + (count < 5 ? ' · 황금길까지 ' + (5-count) + '번' : ' · 내가 키운 길'));
+    window.setTimeout(() => sign.remove(), 3200);
+  }
+  private roadMeter(button: HTMLElement, word: string) {
+    const count = this.sea.roadCount(word);
+    if (count === undefined) return;
+    const level = roadLevel(count);
+    button.classList.toggle('voy-gold-way',level === 5);
+    button.setAttribute('aria-description', count + '번 완주 · ' + (level === 5 ? roadTitles[5] : '5번 달리면 황금 고속도로'));
+    const line = make(button,'i','voy-way-level');
+    line.setAttribute('aria-hidden','true');
+    for (let j=0; j<5; j++) make(line,'i',j < level ? 'lit' : '');
+    make(line,'em','',level === 5 ? '황금길 ' + count + '회' : level ? roadTitles[level] + ' ' + count + '/5' : '황금길 0/5');
+  }
   private offset = 0;
   /** Only a deliberate page change or a typed word may move the targets. */
   private wordPage(offset: number) {
@@ -722,6 +758,7 @@ export class VoyageHome {
       colorWord(make(b, 'b'), item.text, item.ranks);
       make(b, 'small', 'voy-destination', dest ? (back ? '← ' : '→ ') + dest + ' 행성' : '뜻 보기');
       if (item.meaning) make(b, 'span', '', item.meaning);
+      if (dest) this.roadMeter(b,item.text);
     });
     this.frame(this.items[offset]);
   }
@@ -958,6 +995,10 @@ export class VoyageHome {
   }
   /** 다른 기기에서 논 것이 오거나 아이가 바뀌면 그 기록으로 갈아입는다. */
   private adopt() {
+    const switched = this.reader !== spaceCloud()?.id;
+    this.sea.reloadRoads(switched);
+    if (switched) this.sign?.remove();
+    else if (!this.card.hidden && this.card.querySelector('.voy-words')) this.wordPage(this.offset);
     this.paper.reset();
     const nextYard = readYard(keep.get('yard'));
     if(this.reader !== spaceCloud()?.id || this.yard.ship !== nextYard.ship ||

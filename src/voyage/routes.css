@@ -281,3 +281,38 @@
     max-height: 94px;
   }
 }
+
+/* Five tiny sleepers double as the completion meter. No looping HUD animation. */
+#malbit-home .voy .voy-way-level {
+  grid-column:1/-1; display:flex; align-items:center; min-width:0; width:100%; gap:2px;
+}
+#malbit-home .voy .voy-way-level i {
+  flex:1; max-width:13px; height:6px; background:#384371; box-shadow: inset 0 -2px #222852;
+}
+#malbit-home .voy .voy-way-level i.lit {
+  background:#ffdd68; box-shadow:inset 0 -2px #c07421,inset 0 1px #fffab0;
+}
+#malbit-home .voy .voy-way-level em {
+  line-height:1.35; font-family:inherit; font-size:11px; font-style:normal; color:#ffe19a; margin-left:4px; white-space:nowrap;
+}
+#malbit-home .voy.voy .voy-route .voy-word.go.voy-gold-way {
+  background:#382454; box-shadow:inset 0 0 0 2px #ffcf5d, inset 0 -5px #a86131;
+}
+#malbit-home .voy .voy-way-sign {
+  position:absolute; z-index:5; left:50%; top:max(18%, 88px); transform:translateX(-50%);
+  display:flex; align-items:center; gap:7px; padding:5px 13px 5px 6px; width:max-content;
+  background:#161945f5; color:#fff7cd; box-shadow:0 0 0 2px #6257a1, 0 3px 0 2px #141335;
+  image-rendering:pixelated; pointer-events:none; animation:voy-way-in 3.15s steps(8) both;
+}
+#malbit-home .voy .voy-way-sign.gold {
+  color:#fff496; background:#352052f5; box-shadow:0 0 0 2px #ffdc73,0 3px 0 2px #a8552c;
+}
+#malbit-home .voy .voy-way-sign strong { display:block; font-size:15px; line-height:1.5; }
+#malbit-home .voy .voy-way-sign small { display:block; color:#ece6ff; font-size:12px; }
+@keyframes voy-way-in {
+  0%,100% { opacity:0; transform:translate(-50%,5px) }
+  8%,87% { opacity:1; transform:translate(-50%,0) }
+}
+@media(prefers-reduced-motion:reduce) {
+  #malbit-home .voy .voy-way-sign {animation:none}
+}
