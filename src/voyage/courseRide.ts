@@ -103,7 +103,7 @@ export function openCourses(sea: Voyage, ship: HTMLCanvasElement, after: () => v
   const art = new CourseArt(field, sea, ship, models);
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const example = places.find((p) => p.name === '물 수') ??
-    places[0] ?? { key: 'preview', name: '나의 우주', art: 'u_ring', color: '#e7f2ff', land: 'star' as const };
+    places[0] ?? { key: 'preview', name: '비춤 우주', art: 'u_ring', color: '#e7f2ff', land: 'star' as const };
   let slot = 0,
     course: Course = { title: '', stops: [] },
     current = 0,

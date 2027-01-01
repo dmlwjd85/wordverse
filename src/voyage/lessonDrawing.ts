@@ -35,7 +35,7 @@ function unfold(parent: HTMLElement, p: Plan, learned: ReadonlySet<string>) {
   page.addEventListener('close', () => page.remove(), { once: true });
   page.addEventListener('keydown', (e) => e.stopPropagation());
   const head = make(page, 'div', 'print-head');
-  make(head, 'strong', '', '✦  나의 우주  /  설계도 ' + serial(p));
+  make(head, 'strong', '', '✦  비춤 우주  /  설계도 ' + serial(p));
   btn(head, 'print-x', '설계도 닫기', () => page.close(), '×');
   const sketch = make(page, 'div', 'print-preview');
   namePlan(make(sketch, 'h2'), p);
@@ -55,7 +55,7 @@ function unfold(parent: HTMLElement, p: Plan, learned: ReadonlySet<string>) {
   if (p === train) make(where, 'strong', '', '열차를 조립하면 직접 탈 수 있어!');
   if (p.kit)
     make(where, 'strong', '', found === p.needs.length ? '이제 조립할 수 있어!' : '낱말 별을 모아 직접 만들어 보자!');
-  make(where, 'span', '', '나의 우주 → 설계도에 보관했어.');
+  make(where, 'span', '', '비춤 우주 → 설계도에 보관했어.');
   btn(page, 'print-return', '탐험 계속하기', () => page.close(), '탐험 계속하기  ›');
   page.showModal();
 }

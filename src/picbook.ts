@@ -432,7 +432,7 @@ export function studyPulse(uid: string, reader: string) {
   };
 }
 
-// 나의 우주의 놀이 기록. 학습 기록과 다른 칸에 두고, 저장된 것을 다시 읽어 합친 뒤에만 쓴다.
+// 비춤 우주의 놀이 기록. 학습 기록과 다른 칸에 두고, 저장된 것을 다시 읽어 합친 뒤에만 쓴다.
 export function spaceBook(uid: string, id: string, merge: (stored: unknown, gold?: unknown) => string | undefined) {
   const ref = owner(uid);
   if (!validId(id)) throw Error('missing');
