@@ -1929,6 +1929,14 @@ export class Voyage {
     shown.sort((a, b) => Number(b.s === this.here) - Number(a.s === this.here) || a.p[2] - b.p[2]);
     const taken: { x: number; y: number; r: number }[] = [];
     const labels: { x: number; y: number; w: number; h: number }[] = [];
+    // Reserve the actual vehicle silhouette before placing any floating
+    // planet names. Use the same projection as the rear sprite, not DOM reads.
+    if (this.onRail) {
+      const [x, y, depth] = this.at(this.boat.pos);
+      const art = frames[wingView(this.ship.back, this.time)] ?? frames.boat;
+      const half = this.railHeight() * this.scale(depth) * k / 2;
+      labels.push({ x: x*k, y: y*k, w: half*art[2]/art[3] + 6, h: half + 6 });
+    }
     // 고래나 거북 뒤로 지나가는 별은 글자도 함께 가려진다.
     const covers = this.friends.shapes();
     // 별 옆으로 나온 놀이기구 뒤의 별 글자도 가려진다.
