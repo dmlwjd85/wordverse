@@ -9,7 +9,6 @@ import { meet } from './power';
 import { plans } from './plans';
 import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
-import { entriesFor } from '../allMeanings';
 import { connectionsFor } from '../dictionary';
 import { dictionaryEntries } from '../malbitFeed';
 import { colors, meaningsFor, neighbors, parts, rowRanks, wordRanks, type Sense } from '../lexicon';
@@ -44,6 +43,7 @@ import { sights } from './zones';
 import { askStar, Lights, lightsPer, remember, sip } from './quiz';
 import { askBoard, type Board } from './quizCard';
 import { hush, prepare, read } from './voice';
+import { skyMeanings } from './skyMeanings';
 import { nextScene, zoneOf, zones, type ZoneName } from './zones';
 import { Voyage, tails, type Lane, type Meaning, type Port } from './voyage';
 import { friendInfo, nextFriend } from './friends';
@@ -315,12 +315,11 @@ export class VoyageHome {
   private meanings(char: string, learned?: Earned): Spot[] {
     const senses = this.deps.available(char);
     if (!learned) {
-      const list = entriesFor(char);
+      const list = skyMeanings(char, this.deps.pilot());
       if (list.length)
-        return (this.deps.pilot() ? list : list.slice(0, 8)).map((e) => {
-          const sense = meaningsFor(char).find((s) => s.root === e.root) ?? (this.deps.pilot() ? undefined : meaningsFor(char).find((s) => s.rank === e.grade - 1));
-          return { id: char + e.root, gloss: e.hun, color: colors[e.grade - 1], theme: themeFor(e.hun), rank: e.grade - 1, root: e.root, sense, ride: rideOr(e.hun, char), spoken: (sense ? spokenGloss(sense) : e.hun) + ' ' + char };
-        });
+        return list.map((e) => ({
+          id: char + e.root, gloss: e.hun, color: colors[e.grade - 1], theme: themeFor(e.hun), rank: e.grade - 1, root: e.root, sense: e.sense, ride: rideOr(e.hun, char), spoken: e.spoken,
+        }));
     }
     return senses.map((s) => ({
       id: s.id, gloss: s.displayGloss, color: colors[s.rank], theme: themeFor(s.displayGloss), rank: s.rank, root: s.root, sense: s,
@@ -550,6 +549,9 @@ export class VoyageHome {
       if (this.sea.docked !== this.focus || this.index !== i || document.querySelector('dialog[open], .floater:not([hidden])')) return;
       const big = this.card.querySelector('.voy-head');
       if (read(spot.spoken, () => big?.classList.remove('reading'))) big?.classList.add('reading');
+      // 별이 돌아 다음 뜻이 나오면 바로 읽을 수 있게 미리 받아 둔다.
+      const list = this.spots.get(this.focus ?? '')!;
+      if (list.length > 1) prepare([list[(i + 1) % list.length].spoken]);
     }, wait);
   }
   private wordsFor(spot: Spot): Item[] {
