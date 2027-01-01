@@ -13,7 +13,7 @@ const mixed = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i]
 const swell = (x: number, y: number, seed: number) =>
   Math.sin(x * 0.071 + seed) * Math.cos(y * 0.083 - seed * 1.7) + 0.5 * Math.sin(x * 0.17 - y * 0.11 + seed * 2.3) + 0.25 * Math.sin(x * 0.31 + y * 0.27 + seed);
 
-export type Way = { from: Vec; heading: Vec; to: Vec; landing: Vec; stars: Vec[]; zone: Zone; seed: number; rich: number; lanes?: number; least?: number; plain?: boolean };
+export type Way = { launch?: Vec; from: Vec; heading: Vec; to: Vec; landing: Vec; stars: Vec[]; zone: Zone; seed: number; rich: number; lanes?: number; least?: number; plain?: boolean };
 type Item = Prop & { s: number; met?: boolean };
 export class Leg {
   rail: Rail;
@@ -22,6 +22,7 @@ export class Leg {
   v = 3;
   readonly lanes: number;
   private floor: number[];
+  private readonly finish: number;
   private seed: number;
   private landed: boolean; // 땅이 있는 구역인지
   private items: Item[] = [];
@@ -34,12 +35,30 @@ export class Leg {
     this.lanes = way.lanes ?? 1;
     this.landed = way.zone.name !== 'star';
     this.rail = layRail(plotRail(way.from, way.heading, way.to, way.landing, way.stars, way.seed, way.least));
+    this.finish = this.rail.len;
+    // The rider is ahead of the follow camera. Continue the visible rails
+    // through the station instead of sampling past the end of the mesh.
+    if (this.lanes === 1) {
+      const { p, gap } = this.rail;
+      // Align the initial rider contact with the current view. The first bend
+      // starts to the side, so a camera mounted behind it would otherwise jump.
+      if (way.launch) {
+        const shift = minus(way.launch, railAt(this.rail, ahead0));
+        for (let i = 0; i < p.length && i * gap < ahead0 + 26; i++) {
+          p[i] = plus(p[i], shift, 1 - smooth((i * gap - ahead0 - gap) / 22));
+        }
+      }
+      const end = p.at(-1)!, delta = minus(end, p.at(-2)!);
+      const count = Math.ceil((ahead0+3)/gap);
+      for(let i=1;i<=count;i++) p.push(plus(end, delta, i));
+      this.rail.len += gap*count;
+    }
     this.floor = groundLine(this.rail);
     this.mesh = new Float32Array([...this.ground(way), ...this.track()]);
     this.dress(way);
   }
   get len() {
-    return this.rail.len;
+    return this.finish;
   }
   /** 이 풍경에 얼마나 깊이 들어와 있는지. 별 가까이에서는 원래 하늘로 돌아온다. */
   depth(s = this.s) {
@@ -97,7 +116,7 @@ export class Leg {
     for (let lane = 0; lane < this.lanes; lane++) {
       const mid = (lane - (this.lanes - 1) / 2) * laneGap;
       for (let i = 0; i < n; i++) {
-        const fade = smooth(clamp((i * gap + 1) / 12, 0, 1)) * clamp((this.len + 6 - i * gap) / 16, 0, 1);
+        const fade = this.lanes === 1 ? 1 : smooth(clamp((i * gap + 1) / 12, 0, 1)) * clamp((this.len + 6 - i * gap) / 16, 0, 1);
         if (fade < 0.02) continue;
         for (const side of [-1, 1]) {
           const x = mid + side * 0.66, hw = 0.132;

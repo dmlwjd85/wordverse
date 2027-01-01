@@ -1,4 +1,4 @@
-// 콩별이의 비행선 스물한 대. 능력치, 튜닝, 연료 계산만 한다.
+// 콩별이의 탈것. 능력치, 튜닝, 연료 계산만 한다.
 import { clamp } from './steer';
 
 export type Stat = 'speed' | 'tank' | 'save' | 'boost' | 'turn';
@@ -50,7 +50,25 @@ export const ships: Ship[] = [
   row('s8', '로켓 버스', 'star', 205, [9, 7, 3, 9, 4], '다음 정류장은 은하수! 연료를 꿀꺽꿀꺽 마신다.'),
   row('s9', '유니콘 수정 마차', 'star', 260, [8, 7, 7, 8, 9], '무지개 날개로 부드럽게 돈다.'),
   row('s10', '하늘성호', 'star', 320, [7, 10, 9, 8, 7], '성을 통째로 타고 다닌다. 폭포도 있다.'),
+  row('bug1', '푸른나비', 'first', 0, [4, 4, 6, 3, 7], '큰 날개를 팔랑팔랑. 좁은 길에서도 가볍게 방향을 바꿔.'),
+  row('bug2', '고추잠자리', 'first', 0, [6, 3, 4, 4, 6], '두 쌍의 날개로 빠르게 쌩! 긴 별길을 달려 봐.'),
+  row('bug3', '칠성무당벌레', 'first', 0, [4, 6, 5, 4, 4], '빨간 딱지날개를 열고 출발! 오래 날 수 있어.'),
+  row('bug4', '반딧불이', 'first', 0, [3, 5, 8, 2, 5], '배 끝에 작은 등불이 반짝. 연료를 아끼며 밤을 누벼.'),
+  row('bug5', '사슴벌레', 'first', 0, [4, 5, 3, 7, 4], '커다란 턱을 앞으로! 부스터를 켜면 힘차게 나아가.'),
 ];
+export const themes = {
+  곤충: ['bug1','bug2','bug3','bug4','bug5','h3','s2'],
+  동물: ['h5','h6','h7','h9','s5'],
+  모험: ['boat','h1','h2','h4','s8'],
+  동화: ['h8','h10','s7','s9','s10'],
+  생활: ['s1','s3','s4','s6'],
+};
+const flap = ['', '1', '2', '1'];
+const tempo = [7, 16, 10, 9, 8];
+export function wingView(view: string, time: number) {
+  if (!view.startsWith('bug')) return view;
+  return view + flap[Math.floor(time * tempo[Number(view[3]) - 1]) % 4];
+}
 export const shipOf = (id: string) => ships.find((s) => s.id === id) ?? ships[0];
 export const unlocked = (s: Ship, rank: number, stars: number) =>
   s.fleet === 'first' || (s.fleet === 'hunter' ? rank >= s.need : stars >= s.need);

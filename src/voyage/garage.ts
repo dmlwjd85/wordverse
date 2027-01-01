@@ -5,7 +5,7 @@ import { btn, make } from '../ui';
 import { frames } from './atlas';
 import { picture, repaint } from './shipArt';
 import {
-  engine, lamps, nextCost, noTune, paints, power, shipOf, ships, stats, tuneCost, unlocked, type Look, type Ship, type Yard,
+  engine, lamps, nextCost, noTune, paints, power, shipOf, ships, themes, stats, tuneCost, unlocked, type Look, type Ship, type Yard,
 } from './fleet';
 import { missed, nextAsk, refill, remember, type Ask, type Known, type Term } from './quiz';
 import { askBoard, type Board } from './quizCard';
@@ -68,6 +68,7 @@ export class Garage {
   private stage: HTMLElement;
   private panel: HTMLElement;
   private tab: Tab = 'fleet';
+  private theme: '전체' | keyof typeof themes = '전체';
   private rank = 1;
   private streak = 0;
   private asked: string[] = [];
@@ -101,7 +102,7 @@ export class Garage {
   }
   /** 아직 축하하지 않은 새 비행선. */
   get fresh() {
-    return ships.filter((s) => s.id !== 'boat' && this.has(s) && !this.shop.yard.opened.includes(s.id));
+    return ships.filter((s) => s.fleet !== 'first' && this.has(s) && !this.shop.yard.opened.includes(s.id));
   }
   show(tab: Tab = 'fleet') {
     this.tab = tab;
@@ -192,6 +193,17 @@ export class Garage {
   // ───────── 함대 ─────────
   private fleet(box: HTMLElement) {
     const stars = this.shop.stars();
+    const filter = make(box, 'div', 'vg-themes');
+    filter.setAttribute('role', 'group');
+    filter.setAttribute('aria-label', '탈것 테마');
+    for (const title of ['전체', ...Object.keys(themes)] as (typeof this.theme)[]) {
+      const button = btn(filter, 'vg-theme', title, () => {
+        this.theme = title;
+        this.drawPanel();
+        this.panel.querySelector<HTMLElement>('.vg-theme[aria-pressed=true]')?.focus({ preventScroll:true });
+      }, title);
+      button.setAttribute('aria-pressed', String(this.theme === title));
+    }
     const shelf = (title: string, note: string, list: Ship[], more?: [string, () => void]) => {
       const head = make(box, 'div', 'vg-shelf');
       make(head, 'b', '', title);
@@ -200,12 +212,19 @@ export class Garage {
       const grid = make(box, 'div', 'vg-grid');
       for (const s of list) this.shipCard(grid, s);
     };
+    if (this.theme !== '전체') {
+      const list = themes[this.theme].map(shipOf);
+      const open = list.filter(s => this.has(s)).length;
+      shelf(this.theme + ' 탐험대', `지금 탈 수 있어 · ${open} / ${list.length}`, list);
+      return;
+    }
+    shelf('곤충 탐험대', '처음부터 다섯 친구를 골라 탈 수 있어!', ships.filter(s => s.id.startsWith('bug')));
     const nextStar = ships.find((s) => s.fleet === 'star' && s.need > stars), nextHunt = ships.find((s) => s.fleet === 'hunter' && s.need > this.rank);
-    shelf('별빛 함대', nextStar ? `모은 별 ${stars}개 · 다음 배까지 ${nextStar.need - stars}개` : `모은 별 ${stars}개 · 모두 모았어!`, ships.filter((s) => s.fleet !== 'hunter'), nextStar && ['별 모으러 가기', () => this.shop.explore()]);
+    shelf('별빛 함대', nextStar ? `모은 별 ${stars}개 · 다음 배까지 ${nextStar.need - stars}개` : `모은 별 ${stars}개 · 모두 모았어!`, ships.filter((s) => s.fleet === 'star' || s.id === 'boat'), nextStar && ['별 모으러 가기', () => this.shop.explore()]);
     shelf('캐치헌터 함대', nextHunt ? `지금 ${rankNames[this.rank - 1]} · 다음 배는 ${rankNames[nextHunt.need - 1]}` : `${rankNames[this.rank - 1]} · 모두 모았어!`, ships.filter((s) => s.fleet === 'hunter'), nextHunt && ['승급 시험 보러 가기', () => this.shop.explore()]);
   }
   private shipCard(grid: HTMLElement, s: Ship) {
-    const { yard } = this.shop, open = this.has(s), fresh = open && s.id !== 'boat' && !yard.opened.includes(s.id), mine = yard.ship === s.id;
+    const { yard } = this.shop, open = this.has(s), fresh = open && s.fleet !== 'first' && !yard.opened.includes(s.id), mine = yard.ship === s.id;
     const why = s.fleet === 'hunter' ? `${rankNames[s.need - 1]}이 되면 열려` : `별 ${s.need}개면 열려`;
     // 캐치헌터 배는 랭크가 오르면 저절로 열리고, 별빛 배는 별이 모이면 눌러서 연다.
     const b = btn(grid, 'vg-card' + (open ? '' : ' locked') + (fresh ? ' fresh' : '') + (mine ? ' mine' : ''), s.name + (open ? (mine ? ', 타고 있는 배' : ' 타기') : ', ' + why), () => {
@@ -219,7 +238,11 @@ export class Garage {
       } else playSound('catch');
       yard.ship = s.id;
       this.shop.save();
+      const scroll = grid.parentElement!.scrollTop;
       this.draw();
+      const panel = this.panel.querySelector<HTMLElement>('.vg-panel')!;
+      panel.scrollTop = scroll;
+      panel.querySelector<HTMLElement>('.vg-card.mine')?.focus({ preventScroll: true });
       if (fresh) this.celebrate(s);
     });
     const canvas = make(b, 'canvas', '') as HTMLCanvasElement;
@@ -253,7 +276,7 @@ export class Garage {
         if (!cost) return;
         if (this.shop.candies() < cost) {
           playSound('empty');
-          return this.shop.say(`별사탕이 ${cost - this.shop.candies()}개 모자라! 열차나 미니게임에서 모아 보자.`, 2.4);
+          return this.shop.say(`별사탕이 ${cost - this.shop.candies()}개 모자라! 자율주행이나 미니게임에서 모아 보자.`, 2.4);
         }
         yard.spent += cost;
         t[st.id]++;

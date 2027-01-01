@@ -246,7 +246,7 @@ export class VoyageHome {
       this.workshop.open(plan, true);
     });
     this.fresh = btn(hud, 'voy-fresh', '아직 가 보지 않은 별로 가기', () => this.nearestFresh());
-    this.drift = btn(hud, 'voy-drift', '별자리 열차 타기', () => this.setAuto(!this.sea.auto));
+    this.drift = btn(hud, 'voy-drift', '자율주행모드', () => this.setAuto(!this.sea.auto));
     const course = btn(hud,'voy-course','내 코스 만들고 타기',()=>{
       if(this.sea.play||this.sea.parked||this.exitCourse||this.towing||this.garage.open)return;
       this.setAuto(false);
@@ -422,7 +422,7 @@ export class VoyageHome {
       const meaning = skyWord(word[0] + '/' + word[1])?.meaning;
       if (meaning) make(this.caption, 'span', '', meaning);
       this.caption.hidden = false;
-      // 열차에서는 풍경이 잘 보이게 낱말을 잠깐만 띄운다.
+      // 자율주행 중에는 풍경이 잘 보이게 낱말을 잠깐만 띄운다.
       const mark = (this.shownWord = word[0] + this.sea.now);
       if (this.sea.auto) window.setTimeout(() => this.shownWord === mark && this.sea.traveling && (this.caption.hidden = true), 5200);
     } else if (!this.welcomed) {
@@ -678,7 +678,7 @@ export class VoyageHome {
         this.wordPage(this.offset + 2 < this.items.length ? this.offset + 2 : 0);
       });
     } else if (this.sea.auto) {
-      btn(row, 'voy-button voy-flow', '별자리 열차 내리기', () => this.setAuto(!this.sea.auto), '내리기');
+      btn(row, 'voy-button voy-flow', '자율주행 종료', () => this.setAuto(!this.sea.auto), '주행 종료');
     }
     card.hidden = false;
     this.wordPage(0);
@@ -857,7 +857,7 @@ export class VoyageHome {
     el.setAttribute('aria-label', spot.gloss + ' ' + char + ' 별로 가기');
   }
 
-  // ───────── 별자리 열차 ─────────
+  // ───────── 자율주행모드 ─────────
   private setAuto(on: boolean) {
     if (on && this.sea.play) return;
     if (!on && this.sea.auto) this.sea.getOff();
@@ -865,14 +865,17 @@ export class VoyageHome {
     this.sea.auto = on;
     this.sea.root.classList.toggle('auto', on);
     this.drift.replaceChildren();
-    portrait(this.drift, on ? this.sea.ship.front : 'a_train', 24);
-    make(this.drift, 'span', '', on ? '내리기' : '열차 타기');
-    this.drift.setAttribute('aria-label', on ? '열차에서 내리기' : '별자리 열차 타기');
+    portrait(this.drift, on ? this.sea.ship.front : 'u_comet', 24);
+    make(this.drift, 'span', '', on ? '주행 종료' : '자율주행모드');
+    this.drift.setAttribute('aria-label', on ? '자율주행 종료' : '자율주행모드');
     this.drift.setAttribute('aria-pressed', String(on));
     const flow = this.card.querySelector('.voy-flow');
-    if (flow) flow.textContent = on ? '내리기' : '열차 타기';
+    if (flow) {
+      flow.textContent = on ? '주행 종료' : '자율주행모드';
+      flow.setAttribute('aria-label', on ? '자율주행 종료' : '자율주행모드');
+    }
     if (on) {
-      this.speak('별자리 열차 출발! 꽉 잡아! 부스터를 누르면 더 빨라져!', 2.6);
+      this.speak('자율주행 출발! 선로를 따라 다음 글자별로 가자!', 2.6);
       if (this.sea.docked) this.next();
       else this.nearestAny();
     }
@@ -924,7 +927,7 @@ export class VoyageHome {
     card.className = 'voy-card finale';
     card.replaceChildren();
     make(card, 'strong', '', '종착역에 도착!');
-    make(card, 'p', '', `이번 열차에서 글자별 ${list.length}개를 만났어.`);
+    make(card, 'p', '', `이번 자율주행에서 글자별 ${list.length}개를 만났어.`);
     const row = make(card, 'div', 'voy-dots');
     for (const { char, spot } of list) {
       const b = btn(row, 'voy-dot', spot.spoken + ' 듣기', () => read(spot.spoken), spot.gloss + ' ' + char);
@@ -932,7 +935,7 @@ export class VoyageHome {
     }
     make(card, 'p', 'voy-quiet', '눈을 깜박깜박, 어깨를 으쓱으쓱! 잠깐 쉬었다가 또 타도 돼.');
     const actions = make(card, 'div', 'voy-actions');
-    btn(actions, 'voy-button main', '열차 한 번 더 타기', () => this.setAuto(true), '한 바퀴 더');
+    btn(actions, 'voy-button main', '자율주행 한 번 더', () => this.setAuto(true), '한 바퀴 더');
     btn(actions, 'voy-button', '내려서 둘러보기', () => this.showMeaning(this.index, true), '내려서 둘러보기');
     card.hidden = false;
     this.speak('종착역이야! 어떤 별이 제일 기억에 남아?', 3.4);

@@ -52,6 +52,12 @@ export class Pilot {
           /* Keep the original depth-tested sprite when unavailable. */
         });
     };
+    if (back.startsWith('bug')) {
+      for (const suffix of ['1','2']) {
+        load(back + suffix, hue);
+        load(front + suffix, hue);
+      }
+    }
     load(back, hue);
     load(front, hue);
     if (back === 'boat') load('boatL', hue);

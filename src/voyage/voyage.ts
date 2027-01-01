@@ -1,3 +1,4 @@
+import { chase, Skyways } from './skyway';
 import { Pilot } from './pilot';
 import { FlightMeter } from './flightMeter';
 import { FlightPace, toMap } from './flightPace';
@@ -15,7 +16,7 @@ import type { Ride } from './attractions';
 import { Garden, lushAt } from './garden';
 import { ahead0, laneGap, Leg, wideFor } from './ride';
 import { railAt, railFrame } from './rail';
-import { burnt, engine, noTune, shipView, ships, type Engine } from './fleet';
+import { burnt, engine, noTune, shipView, wingView, ships, type Engine } from './fleet';
 import { zoneAt, zones, type Zone } from './zones';
 import { homes, worldFor, type Theme } from './theme';
 import { Friends, wrap } from './friends';
@@ -122,6 +123,10 @@ export class Voyage {
   private contactPoint: Vec = [0, 0, 0];
   private stars = new Map<string, Star>();
   private list: Star[] = [];
+  private skyways = new Skyways([]);
+  private flow = 1;
+  private railContact?: Vec;
+  private railTravel = 0;
   private lanes: { from: Star; to: Star; known: boolean; sweet: boolean; center: Vec; bound: number; points: Float32Array; eaten: Float64Array }[] = [];
   private bits: Bit[] = [];
   private clouds: { base: Vec; w: number; frame: number; hit: number }[] = [];
@@ -238,6 +243,8 @@ export class Voyage {
     this.hooks = hooks;
     this.root = document.createElement('div');
     this.root.className = 'voy';
+    // Don't expose controls before the first authenticated chart is installed.
+    this.root.hidden = true;
     this.root.innerHTML =
       '<canvas class="voy-space" aria-hidden="true"></canvas><div class="voy-labels"></div>' +
       '<div class="voy-say" aria-hidden="true" hidden></div><div class="voy-live" role="status"></div>';
@@ -356,6 +363,7 @@ export class Voyage {
       const center = plus(from.pos, line, .5), bound = d * .56 + .2;
       return [{ from, to, known, points, center, bound, sweet: known, eaten: eaten?.length === n ? eaten : new Float64Array(n).fill(-1e9) }];
     });
+    this.skyways = new Skyways(this.lanes);
     this.screen.colors(this.list.map((s) => s.meanings.map((m) => hex(m.color))));
     const awake = this.list.filter((s) => s.meanings.length);
     // 가장 먼 깨어난 별보다 조금 더 멀리까지 갈 수 있다. 별을 깨울수록 우주가 넓어진다.
@@ -470,6 +478,7 @@ export class Voyage {
   /** 열차에서 내려 직접 난다. */
   getOff() {
     this.auto = false;
+    this.railContact = undefined;
     if (this.mode === 'ride') {
       this.root.classList.remove('traveling', 'riding');
       this.mode = 'fly';
@@ -498,7 +507,7 @@ export class Voyage {
       this.startTrip(star, { ...info, word: undefined }, pose);
       return;
     }
-    if (this.here === star && this.mode !== 'fly') return;
+    if (this.here === star && this.mode !== 'fly' && !(this.auto && info.scene && this.mode === 'trip')) return;
     if (this.tank <= 0) {
       this.hooks.dry();
       return;
@@ -508,6 +517,7 @@ export class Voyage {
     this.startTrip(star, info, this.pose(star, heading));
   }
   private startTrip(star: Star, info: Trip, pose: { pos: Vec; yaw: number; pitch: number }) {
+    this.railContact = undefined;
     const from = this.craft.pos;
     const ahead = facing(this.craft.yaw, this.craft.pitch);
     // 등 뒤의 별이면 제자리에서 돌지 않고 크게 원을 그리며 돌아간다.
@@ -534,12 +544,15 @@ export class Voyage {
     const from = plus(this.craft.pos, [0, 1, 0], -seat);
     void this.library.group(zone.name).catch(() => {});
     this.leg = new Leg({
+      launch: plus(plus(this.craft.pos, this.eye.forward, ahead0), this.eye.up, -seat),
       from, heading: facing(this.craft.yaw, 0), to: plus(pose.pos, [0, 1, 0], -seat), landing: facing(pose.yaw, 0),
       stars: this.list.filter((s) => s !== star && s !== this.here).map((s) => s.pos), zone, seed: Math.floor(star.seed * 97) + this.scene % 7,
       rich: clamp((this.townSize(star) + (this.here ? this.townSize(this.here) : 0.5)) / 2, 0.2, 1),
     });
     this.screen.lay(this.leg.mesh);
     this.mode = 'ride';
+    this.railContact = railAt(this.leg.rail, ahead0);
+    this.lane = this.peekAt = 0;
     this.here = star;
     this.dockPose = pose;
     this.trip = {
@@ -916,6 +929,12 @@ export class Voyage {
     const c = this.craft;
     if (this.tank <= 0 && !this.play && this.mode === 'fly') this.stall();
     const start = this.mode === 'fly' && !this.play ? this.boat.pos : undefined;
+    this.railTravel = 0;
+    if (this.mode !== 'fly' && this.flow !== 1) {
+      this.flow = 1;
+      this.skyways.reset();
+      this.root.classList.remove('voy-slipstream');
+    }
     if (this.mode === 'fly') this.fly(dt);
     else if (this.mode === 'play') this.play?.frame(dt);
     else if (this.mode === 'ride') this.run(dt);
@@ -954,7 +973,7 @@ export class Voyage {
   }
   /** 간 만큼 연료를 쓴다. 미니게임은 놀이동산이 내 준 연료로 달린다. */
   private burn() {
-    const p = this.craft.pos, d = this.odo ? size(minus(p, this.odo)) : 0;
+    const p = this.craft.pos, d = this.railTravel || (this.odo ? size(minus(p, this.odo)) : 0);
     this.odo = [...p];
     if (this.play || this.freight !== undefined || this.mode === 'dock' || !d || d > 12) return;
     const was = this.tank;
@@ -1022,7 +1041,14 @@ export class Voyage {
     const before = this.craft.pos;
     const quick = this.kick > 0 ? this.engine.boost : this.boost > 0 ? 1.9 : 1;
     this.boost = Math.max(0, this.boost - dt);
-    const edge = step(this.craft, this.input, dt, this.limit, this.engine, !this.play && !this.auto);
+    const manual = !this.play && !this.auto;
+    const cruising = manual && this.freight === undefined && this.kick <= 0 && quick === 1;
+    const was = this.flow;
+    this.flow = cruising ? this.skyways.speed(this.boat.pos, this.eye.forward, dt,
+      this.input.hold || this.input.ahead > 0) : 1;
+    if (!cruising) this.skyways.reset();
+    if ((was > 1.10) !== (this.flow > 1.10)) this.root.classList.toggle('voy-slipstream', this.flow > 1.10);
+    const edge = step(this.craft, this.input, dt, this.limit, this.engine, manual, cruising ? this.flow : 1);
     if (quick > 1) this.craft.pos = plus(this.craft.pos, minus(this.craft.pos, before), quick - 1);
     if (edge > 0.25 && this.time - this.edgeAt > 12) {
       this.edgeAt = this.time;
@@ -1169,18 +1195,22 @@ export class Voyage {
   private run(dt: number) {
     const leg = this.leg!, trip = this.trip!, c = this.craft;
     const wish = 15 + this.engine.speed * 4 + (this.input.ahead > 0 ? 8 * this.input.ahead : this.input.ahead * 9) + (this.kick > 0 ? 12 + this.engine.boost * 5 : 0);
+    const startS = leg.s;
     const done = leg.roll(this, dt, wish);
+    this.railTravel = leg.s - startS;
     trip.t = clamp(leg.s / leg.len, 0, 1);
     const here = railFrame(leg.rail, leg.s), far = plus(plus([0, 0, 0], railAt(leg.rail, leg.s + ahead0), 0.62), railAt(leg.rail, leg.s + 16), 0.38);
-    const before = c.pos, left = leg.len - leg.s;
-    const home = smooth(clamp(1 - left / 34, 0, 1)), start = smooth(clamp(leg.s / 16, 0, 1));
-    c.pos = plus(railAt(leg.rail, leg.s), [0, 1, 0], seat);
-    c.vel = dt ? plus([0, 0, 0], minus(c.pos, before), 1 / dt) : c.vel;
-    const way = angles(minus(plus(far, [0, 1, 0], 1.75), c.pos));
+    const left = leg.len - leg.s;
+    const home = smooth(1-left/34), start = smooth(leg.s/16);
+    const way = angles(minus(plus(far, [0, 1, 0], 1.75-seat), railAt(leg.rail, leg.s)));
     this.peekAt = damp(this.peekAt, clamp(this.peekWish + this.input.side * 0.8, -1, 1), 3, dt);
     const wayYaw = nearAngle(c.yaw, way.yaw);
     const goal = wayYaw + (nearAngle(wayYaw, trip.end.yaw) - wayYaw) * home + this.peekAt * 0.30 * (1 - home);
     steady(c, goal, (trip.pitch * (1 - start) + clamp(way.pitch, -0.42, 0.38) * start) * (1 - home) + trip.end.pitch * home, dt);
+    const rig = chase(leg.rail, leg.s, ahead0, c.yaw, c.pitch, seat);
+    this.railContact = rig.contact;
+    c.pos = rig.camera;
+    c.vel = plus([0,0,0], here.way, leg.v);
     if (here.way[1] < -0.2 && leg.v > 20 && this.time - this.edgeAt > 5) {
       this.edgeAt = this.time;
       this.boat.joy = 1.3;
@@ -1229,7 +1259,7 @@ export class Voyage {
   private blow(dt: number) {
     this.kick = Math.max(0, this.kick - dt);
     this.spark = Math.min(1, this.spark + dt * (0.025 + this.lush * 0.15));
-    this.wind = damp(this.wind, this.kick > 0 ? 1 : this.mode === 'ride' && this.leg ? clamp((this.leg.v - 17) / 26, 0, 0.8) : 0, 4, dt);
+    this.wind = damp(this.wind, this.kick > 0 ? 1 : this.mode === 'ride' && this.leg ? clamp((this.leg.v - 17) / 26, 0, 0.8) : clamp((this.flow - 1) * 1.3, 0, .55), 4, dt);
     // Convey boost with the existing wake and sparks, without a lens zoom.
     this.eye.fov = this.baseFov;
     if (this.kick <= 0) return;
@@ -1304,8 +1334,16 @@ export class Voyage {
     if (this.mode === 'fly' && lush > 0.3) this.drizzle(zones[top[0].i], dt * lush * 0.35);
   }
   private quietAt = -99;
+  private get onRail() {
+    return this.mode === 'ride' || (this.auto && this.mode === 'dock' && !!this.railContact && !!this.leg);
+  }
   private rest(dt: number) {
     const pose = this.dockPose!, c = this.craft;
+    if (this.onRail && this.leg) {
+      steady(c, pose.yaw, pose.pitch, dt);
+      c.pos = chase(this.leg.rail, this.leg.s, ahead0, c.yaw, c.pitch, seat).camera;
+      return;
+    }
     // Let the ship bob on its own while the child reads a stationary planet.
     for (let i = 0; i < 3; i++) c.pos[i] = damp(c.pos[i], pose.pos[i], 2.2, dt);
     steady(c, pose.yaw, pose.pitch, dt);
@@ -1314,7 +1352,7 @@ export class Voyage {
     const b = this.boat, e = this.eye, dock = this.mode === 'dock';
     const wide = this.wide;
     const away = dock ? 15 : 9.2;
-    if (this.leg && (this.mode === 'ride' || this.play?.steer)) return this.moveCart(dt);
+    if (this.leg && (this.onRail || this.play?.steer)) return this.moveCart(dt);
     const f = this.screen.dots[1] / 2 / Math.tan(this.baseFov / 2);
     const [w, h] = this.screen.dots;
     // 머물 때는 별 옆으로 비켜서 인사하고, 날 때는 앞장선다.
@@ -1341,7 +1379,23 @@ export class Voyage {
   }
 
   /** 수레는 철길 위에 딱 붙어 앞서 달린다. */
+  private railHeight() {
+    const box = frames[this.ship.back] ?? frames.boat;
+    const [width,height] = this.screen.dots;
+    const scale = this.scale(ahead0);
+    return Math.min(this.wide ? 2.5 : 1.9, width*.36*box[3]/box[2]/scale, height*.21/scale);
+  }
   private moveCart(dt: number) {
+    if (this.onRail && this.railContact) {
+      const b = this.boat;
+      // Position the bottom of the sprite at the rail head. Do not move the
+      // vehicle independently to fit the viewport, including during gate cheers.
+      const lift = .155 + this.railHeight() * .49;
+      b.pos = plus(this.railContact, this.eye.up, lift);
+      b.at = [0, lift - seat, ahead0];
+      b.joy = b.spin = b.hop = 0;
+      return;
+    }
     const b = this.boat, leg = this.leg!, s = leg.s + ahead0, f = railFrame(leg.rail, s), e = this.eye;
     const spot = plus(plus(railAt(leg.rail, s), f.up, 1.16 + Math.abs(Math.sin(leg.s * 1.9)) * 0.05 * clamp(leg.v / 20, 0, 1)), f.right, this.lane);
     // 역에 다다르면 별 옆으로 살며시 비켜선다.
@@ -1639,7 +1693,10 @@ export class Voyage {
         }
         const p: Vec = [x, y + Math.sin(t * 1.7 + i * 0.8) * 0.16, z];
         const c = sweets[(i + from.row) % 5];
-        const w = mine ? 0.72 : 0.58;
+        const current = this.flow > 1.06 && far < 34;
+        const w = current ? 0.83 : mine ? 0.72 : 0.58;
+        if (current && !this.sparse && (i & 3) === 0)
+          glow.add(...p, 0, 2.5, 2.5, 0, 1, .24, .94, 1, .52);
         solid.add(...p, Math.sin(t + i) * 0.3, w, w, candy, 0, c[0], c[1], c[2], clamp((130 - far) / 60, 0, 1) * clamp((far - 4) / 5, 0, 1) * detail);
         if (mine && detail === 1 && far < 70 && (Math.floor(t * 5) + i) % 7 === 0) glow.add(...p, 0, 2.2, 2.2, 0, 1, c[0], c[1], c[2], 0.75);
         if (size(minus(p, this.boat.pos)) < 2.1 && this.mode !== 'dock') {
@@ -1704,14 +1761,14 @@ export class Voyage {
     const dock = this.mode === 'dock';
     const cart = this.mode === 'ride' || (this.auto && dock) || !!this.play?.steer;
     const own = this.ship;
-    const name = shipView(own, dock, cart, b.joy, turn);
+    const name = wingView(shipView(own, dock, cart, b.joy, turn), t);
     const box = frames[name] ?? frames.boat;
     let h = (dock ? 4.1 : 2.5) * (this.wide ? 1 : 0.76) * (cart && !dock ? 1 : b.at[2] / (dock ? 15 : 9.2));
     const ratio = box[2] / box[3];
     let shown = b.pos;
-    if (cart && !this.play?.steer) {
-      // Keep wide hulls and their lamps in frame through tight turns. The world
-      // position, rails, collision checks and lane games keep their original path.
+    if (this.onRail) h = this.railHeight();
+    else if (cart && !this.play?.steer) {
+      // At rest only, frame wide ships next to the planet.
       const [width, height] = this.screen.dots;
       const [x, y, depth] = this.at(b.pos);
       const z = Math.max(4, depth);
@@ -1728,7 +1785,7 @@ export class Voyage {
     }
     const w = h * ratio;
     // 배 그림은 왼쪽을 본다. 머물 때는 별이 있는 오른쪽으로 돌려세운다.
-    const flip = name === 'boatL' ? turn > 0 : name === own.front && dock;
+    const flip = name === 'boatL' ? turn > 0 : dock && !name.startsWith('bug') && name === own.front;
     const squash = Math.sin(b.hop * 12) * b.hop * 0.12 - (manual ? this.input.ahead * 0.035 : 0);
     const lean = (cart ? 0 : Math.sin(t * 1.3) * 0.045) - clamp(turn, -1, 1) * (cart ? 0.09 : 0.14) + b.spin * b.spin * tau * 2;
     let separate = false;

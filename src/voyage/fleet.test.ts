@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { totalStars } from '../expedition';
-import { burnt, engine, newYard, noTune, power, readYard, shipView, ships, stats, tuneCost, unlocked } from './fleet';
+import { burnt, engine, newYard, noTune, power, readYard, shipView, ships, themes, wingView, stats, tuneCost, unlocked } from './fleet';
 import { artOf, repaint } from './garage';
 import { frames } from './atlas';
 import { askLetter, askRoot, askStar, askWord, Lights, lightsPer, missed, near, nextAsk, refill, remember, restTrips, sip, type Known, type Term } from './quiz';
@@ -37,15 +37,24 @@ describe('비행선 함대', () => {
     // 별빛 배는 기본편의 별을 다 모으기 전에 모두 열린다.
     expect(Math.max(...ships.filter((s) => s.fleet === 'star').map((s) => s.need))).toBeLessThanOrEqual(totalStars);
   });
+  it('모든 탈것은 한 테마에만 속하고 날개 동작마다 앞뒤 그림이 있다', () => {
+    expect(Object.values(themes).flat().sort()).toEqual(ships.map(s=>s.id).sort());
+    for (const s of ships) for (const name of Object.values(artOf(s))) {
+      const poses = new Set(Array.from({length:60},(_,i)=>wingView(name,i/60)));
+      expect(poses.size).toBe(name.startsWith('bug') ? 3 : 1);
+      for (const pose of poses) expect(frames[pose]).toBeDefined();
+    }
+  });
   it('배마다 앞모습과 뒷모습 그림이 있다', () => {
     for (const s of ships) for (const art of Object.values(artOf(s))) expect(frames[art], s.name + ' ' + art).toBeTruthy();
   });
   it('랭크와 별은 제 함대만 연다', () => {
     const open = (rank: number, stars: number) => ships.filter((s) => unlocked(s, rank, stars)).map((s) => s.id);
-    expect(open(1, 0)).toEqual(['boat', 'h1']);
-    expect(open(10, 0)).toHaveLength(11);
-    expect(open(1, totalStars)).toHaveLength(12);
-    expect(open(3, 30)).toEqual(['boat', 'h1', 'h2', 'h3', 's1', 's2', 's3']);
+    const insects = ['bug1','bug2','bug3','bug4','bug5'];
+    expect(open(1, 0)).toEqual(['boat', 'h1', ...insects]);
+    expect(open(10, 0)).toHaveLength(16);
+    expect(open(1, totalStars)).toHaveLength(17);
+    expect(open(3, 30)).toEqual(['boat', 'h1', 'h2', 'h3', 's1', 's2', 's3', ...insects]);
   });
   it('튜닝하면 빨라지고 멀리 간다. 힘껏 달리면 연료를 더 쓴다', () => {
     const [boat] = ships, full = Object.fromEntries(stats.map((s) => [s.id, tuneCost.length])) as ReturnType<typeof noTune>;

@@ -141,3 +141,16 @@
   image-rendering: pixelated;
   will-change: transform;
 }
+
+#malbit-home .voy.voy.tall .voy-hud .voy-drift span {
+  display: block; font-size: 11px; letter-spacing: -.65px; white-space: nowrap;
+}
+#malbit-home .voy.voy.voy-slipstream .voy-stick .voy-knob {
+  filter: brightness(1.13) drop-shadow(0 0 5px #6ef7ff);
+}
+#malbit-home .voy.voy.voy-slipstream .voy-stick::before {
+  content: '» 별길 가속 «'; position: absolute; left: 50%; top: -26px; margin: 0;
+  transform: translateX(-50%); width: max-content; height: auto; background: #101c48;
+  color: #94fff5; font-size: 12px; border-radius: 6px; padding: 3px 7px;
+  pointer-events: none; box-shadow: 0 2px #39c9dc;
+}

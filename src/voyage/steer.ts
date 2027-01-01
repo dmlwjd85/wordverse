@@ -77,7 +77,7 @@ export function steerTurn(previous: number, request: number, dt: number) {
 }
 
 /** 한 장면만큼 움직인다. 우주 끝에서 더 나가려 하면 그 정도(0..1)를 돌려준다. */
-export function step(craft: Craft, input: Input, delta: number, limit: number, power = { speed: 1, turn: 1 }, manual = false) {
+export function step(craft: Craft, input: Input, delta: number, limit: number, power = { speed: 1, turn: 1 }, manual = false, corridor = 1) {
   const dt = clamp(delta, 0, 0.05);
   const thrust = input.hold ? 1 : input.ahead < 0 ? input.ahead * 0.7 : input.ahead;
   const requested = ((input.hold ? input.x * 1.15 : 0) + input.side * 0.95) * power.turn;
@@ -90,7 +90,7 @@ export function step(craft: Craft, input: Input, delta: number, limit: number, p
   if (!input.hold && (input.rise || input.ahead)) craft.pitch = damp(craft.pitch, 0, 0.7, dt);
   craft.bank = clamp(damp(craft.bank, -craft.turn * 0.038, 3, dt), -0.055, 0.055);
 
-  const goal = plus([0, input.rise * 20 * power.speed, 0], facing(craft.yaw, craft.pitch), thrust * cruise * power.speed);
+  const goal = plus([0, input.rise * 20 * power.speed, 0], facing(craft.yaw, craft.pitch), thrust * cruise * power.speed * (thrust > 0 ? corridor : 1));
   const rate = thrust || input.rise ? 2.6 : 1.5;
   for (let i = 0; i < 3; i++) craft.vel[i] = damp(craft.vel[i], goal[i], rate, dt);
 
