@@ -49,8 +49,10 @@ export function arrive(
       icon(again, 'rotate-ccw');
       again.append('처음 장면 다시 보기');
     } else {
-      const call = btn(words, 'tap', '탐험 시작하기', wake, '탐험 시작하기');
+      const paths = make(words, 'div', 'travel-choices');
+      const call = btn(paths, 'tap', '탐험 시작하기', wake, '탐험 시작하기');
       icon(call, 'chevron-right');
+      universeDoor(paths, toUniverse);
       const trial = make(words, 'a', 'try-lake', '가입 없이 99일 탐험하기') as HTMLAnchorElement;
       trial.href = '?start=1';
     }
