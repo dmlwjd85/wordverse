@@ -268,9 +268,9 @@ function cabin(d: Dots, x: number, y: number, c: string, lit: boolean, selected:
     if (selected) d.star(x, y + 11, white, 4);
   }
 }
-function wheel(d: Dots, x: number, y: number, r: number, t: number, on: number) {
+export function wheel(d: Dots, x: number, y: number, r: number, t: number, on: number, turn = 0) {
   // Rotation decelerates to an exact docking position before boarding.
-  const z = (ease((on - 7.5) / 3) * tau) / 6 + PI / 2,
+  const z = (ease((on - 7.5) / 3) * tau) / 6 + PI / 2 + turn,
     lit = on >= 7.4,
     N = 12;
   for (const side of [-1, 1]) {
@@ -356,17 +356,18 @@ function castle(d: Dots, x: number, y: number, t: number, on: number) {
   d.box(x - 7, y - 10, 15, 11, ink);
   if (on > 5.9) d.star(x, y - 26, gold, 4 + R(S(t * 3)));
 }
+type ParkPort=Pick<Port,'pos'|'seen'|'char'>&{meanings:{color:string}[]};
 export class ParkPicture {
   scene = document.createElement('canvas');
   private bg = document.createElement('canvas');
   private rideBg = document.createElement('canvas');
   private world = document.createElement('canvas');
-  private stars: { x: number; y: number; p: Port }[] = [];
+  private stars: { x: number; y: number; p: ParkPort }[] = [];
   private built: { x: number; y: number; c: HTMLCanvasElement }[] = [];
   private view: HTMLCanvasElement;
-  private ports: Port[];
+  private ports: ParkPort[];
   private objects: HTMLCanvasElement[];
-  constructor(view: HTMLCanvasElement, ports: Port[], objects: HTMLCanvasElement[]) {
+  constructor(view: HTMLCanvasElement, ports: ParkPort[], objects: HTMLCanvasElement[]) {
     this.view = view;
     this.ports = ports;
     this.objects = objects;

@@ -47,6 +47,7 @@ type Controls = {
   study: () => void;
   portrait: (p: HTMLElement, id: string, width: number) => void;
   leave: () => void;
+  flight: () => void;
 };
 function collect(id: string) {
   const old = saved();
@@ -216,6 +217,12 @@ export class Workshop {
       });
       this.pop.scrollTop = 0;
       return;
+    }
+    if(!this.bench&&!this.page){
+      btn(this.pop,'bp-nav ff-again','첫 비행 체험',()=>{
+        this.close(false);
+        this.hooks.flight();
+      },'✦ 첫 비행  ·  종이배와 수중 열차 체험  ›');
     }
     if (this.bench) combineBench(this.pop, (p) => this.go(p), this.enterFair, this.page);
     else if (!this.page)

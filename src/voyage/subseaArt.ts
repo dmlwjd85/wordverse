@@ -2,7 +2,7 @@
 // wheels and the ocean outside the windows move independently of the camera.
 import { frames } from './atlas';
 import { pixels } from './pixels';
-import { picture, repaint } from './garage';
+import { picture, repaint } from './shipArt';
 import type { Voyage } from './voyage';
 
 export type Scene = 'plan' | 'flight' | 'port' | 'load' | 'cargo' | 'dock' | 'build' | 'ready' | 'ride' | 'end';
@@ -770,7 +770,7 @@ export class DockArt {
     }
   }
 
-  private works(scene: Scene, clock: number, stage: number, distance: number, horn: number, quiet: boolean) {
+  private works(scene: Scene, clock: number, stage: number, distance: number, horn: number, quiet: boolean, approach: boolean) {
     const { ox, oy, c, w, h, t } = this;
     const preview = scene === 'plan',
       riding = scene === 'ride',
@@ -843,7 +843,10 @@ export class DockArt {
       round(38 * (1 - zoom) + bob + sin(tm * 70) * kick * 2),
     );
     c.scale(zoom, zoom);
+    c.save();
+    if(approach&&!quiet)c.translate(-round((ox+140)*(1-ease(clock/1.95))),0);
     this.train(tm, d);
+    c.restore();
     if (tm >= 7.72) this.overhead(d);
     c.restore();
     if (preview) {
@@ -997,6 +1000,7 @@ export class DockArt {
     horn: number,
     quiet: boolean,
     cabin: boolean,
+    approach = false,
   ) {
     const { canvas, c } = this,
       w = canvas.clientWidth,
@@ -1018,7 +1022,7 @@ export class DockArt {
     c.setTransform(2, 0, 0, 2, this.ox * 2, this.oy * 2);
     if (scene === 'port' || scene === 'load' || scene === 'cargo') this.harbor(scene, time, i);
     else if (scene === 'ride' && cabin) this.windshield(distance, horn, quiet);
-    else this.works(scene, time, stage, distance, horn, quiet);
+    else this.works(scene, time, stage, distance, horn, quiet, approach);
     const shade = c.createLinearGradient(0, -this.oy, 0, height - this.oy);
     shade.addColorStop(0, '#050827ad');
     shade.addColorStop(0.32, '#05082700');

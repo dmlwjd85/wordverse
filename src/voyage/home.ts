@@ -57,6 +57,7 @@ export type Deps = {
   open(sense: Sense): void;
   all(char: string): void;
   explore(): void;
+  flight(): void;
   available(char: string): Sense[];
   usable(row: Word): boolean;
   seen(sense: Sense): boolean;
@@ -232,6 +233,7 @@ export class VoyageHome {
     this.workshop=new Workshop(this.sea,{
       learned:deps.learnedWords, day:deps.journeyDay, pilot:deps.pilot,
       study:()=>deps.explore(),
+      flight:deps.flight,
       portrait,
       start:steel=>this.dockyard.open(steel),
       leave:()=>this.leaveWorkshop(),
@@ -1220,6 +1222,7 @@ export class VoyageHome {
         .catch(() => {
           bank.textContent = '통장 연결 대기 · 연습 가능';
         });
+    btn(card,'voy-button ff-replay','첫 비행 체험',()=>this.deps.flight(),'✦ 첫 비행 · 종이배와 수중 열차 ›');
     const book=btn(card,'voy-story','이야기 구조대',()=>{
       this.close();
       card.className='voy-card challenge stories';

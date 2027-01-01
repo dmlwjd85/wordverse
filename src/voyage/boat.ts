@@ -2,9 +2,13 @@ import { make, btn } from '../ui';
 import { playSound } from './sounds';
 import { floating, capacity, type Cargo, type Slot } from './boatPhysics';
 import './boat.css';
+import { moving } from '../motion';
+import { rescueCue } from './flightPath';
 
-export function launchBoat(parent: HTMLElement, back: () => void) {
-  const state: Cargo = { loads: [], sail: false, wind: 0 };
+export function launchBoat(parent: HTMLElement, back: () => void, rescue = false) {
+  const initial = (): Cargo =>
+    rescue ? { loads: [-1, -1], sail: false, wind: 1 } : { loads: [], sail: false, wind: 0 };
+  const state = initial();
   const root = make(parent, 'section', 'boat-lab');
   const bay = make(root, 'div', 'boat-bay');
   const c = make(bay, 'canvas') as HTMLCanvasElement;
@@ -12,6 +16,8 @@ export function launchBoat(parent: HTMLElement, back: () => void) {
   c.height = 126;
   c.setAttribute('role', 'img');
   const note = make(bay, 'div', 'boat-note');
+  const bomi = rescue ? make(bay, 'div', 'ff-crew') : null;
+  const secret = rescue ? make(bay, 'span', 'ff-jump', '✦ 날치 떼 발견!') : null;
   note.setAttribute('role', 'status');
   const box = make(root, 'div', 'boat-panel');
   const head = make(box, 'div', 'boat-line');
@@ -30,11 +36,9 @@ export function launchBoat(parent: HTMLElement, back: () => void) {
   const start = btn(
     head,
     'bp-nav',
-    '빈 배로 다시 시작',
+    rescue ? '구조 다시 시작' : '빈 배로 다시 시작',
     () => {
-      state.loads = [];
-      state.sail = false;
-      state.wind = 0;
+      Object.assign(state, initial());
       voyage = velocity = 0;
       update('짐을 하나씩 싣고 물에 얼마나 잠기는지 봐!');
     },
@@ -107,16 +111,58 @@ export function launchBoat(parent: HTMLElement, back: () => void) {
           : '바람이 배 옆을 스쳐 가. 돛을 달고 속도를 비교해 볼까?',
     );
   }
-  btn(box, 'kit-next', '조립한 종이배로 돌아가기', back, '‹ 내 종이배');
+  const next = btn(
+    box,
+    'kit-next',
+    rescue ? '수중 열차 만나기' : '조립한 종이배로 돌아가기',
+    back,
+    rescue ? '물속으로  ↓' : '‹ 내 종이배',
+  );
   let voyage = 0,
     velocity = 0,
-    lean = 0,
-    depth = 2,
+    lean = floating(state).slope,
+    depth = floating(state).draft,
     clock = 0,
     last = 0;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const quiet = () => !moving();
   const g = c.getContext('2d')!;
   function update(text: string) {
+    if (rescue) {
+      const cue = rescueCue(state);
+      const solved = cue === 'go' || cue === 'jump';
+      if (solved && root.dataset.ready !== 'yes') playSound('arrive');
+      if (cue === 'jump' && root.dataset.cue !== 'jump') playSound('giggle');
+      root.dataset.ready = solved ? 'yes' : 'no';
+      root.dataset.cue = cue;
+      bomi!.dataset.pose = cue === 'jump' ? '7' : solved ? '4' : cue === 'sail' ? '2' : '5';
+      secret!.hidden = cue !== 'jump';
+      const tip = {
+        load: '봄이의 짐 두 개를 다 실어 줘!',
+        select: '다른 짐을 골라서 옮겨 볼까?',
+        center: '금빛 짐을 가운데 놓으면 어떨까?',
+        left: '오른쪽이 무거워! 금빛 짐을 옮겨 줘.',
+        right: '왼쪽이 무거워! 금빛 짐을 옮겨 줘.',
+        sail: '반듯해졌어! 돛을 달아 바람을 받아 볼까?',
+        wind: '바람이 멎었어. 바람을 불러 줘!',
+        go: '고마워! 물속에서 기적 소리가 나. 들여다볼까?',
+        jump: '우와, 센 바람에 배가 빨라지니 날치도 따라와!',
+      };
+      text = tip[cue];
+      next.hidden = !solved;
+      for (const el of [select, add, ...moves, sail, wind]) el.classList.remove('ff-guide');
+      const guide = {
+        select,
+        load: add,
+        left: moves[0],
+        center: moves[1],
+        right: moves[2],
+        sail,
+        wind,
+        go: null,
+        jump: null,
+      }[cue];
+      guide?.classList.add('ff-guide');
+    }
     note.textContent = text;
     count.textContent = '짐 ' + state.loads.length + ' / ' + capacity;
     add.disabled = state.loads.length >= capacity;
@@ -141,17 +187,17 @@ export function launchBoat(parent: HTMLElement, back: () => void) {
         wind.textContent,
       ].join(' · '),
     );
-    if (reduced.matches) {
+    if (quiet()) {
       lean = slope;
       depth = draft;
       velocity = speed;
     }
-    paintBay(g, state, clock, voyage, lean, depth, velocity);
+    paintBay(g, state, clock, voyage, lean, depth, velocity, root.dataset.cue === 'jump');
     if (last) playSound('click');
   }
   function animate(now: number) {
     if (!root.isConnected || root.closest('dialog')?.open === false) return;
-    if (!reduced.matches && now - last >= 42) {
+    if (!quiet() && now - last >= 42) {
       const dt = Math.min(0.09, (now - last) / 1000);
       const { draft, slope, speed } = floating(state);
       velocity += (speed - velocity) * (1 - Math.exp(-dt * 2));
@@ -159,13 +205,13 @@ export function launchBoat(parent: HTMLElement, back: () => void) {
       depth += (draft - depth) * (1 - Math.exp(-dt * 8));
       voyage += velocity * dt;
       clock += dt;
-      paintBay(g, state, clock, voyage, lean, depth, velocity);
+      paintBay(g, state, clock, voyage, lean, depth, velocity, root.dataset.cue === 'jump');
       last = now;
     }
-    if (!reduced.matches) requestAnimationFrame(animate);
+    if (!quiet() || rescue) requestAnimationFrame(animate);
   }
   update('짐을 하나씩 싣고 물에 얼마나 잠기는지 봐!');
-  start.focus({ preventScroll: true });
+  if (!rescue) start.focus({ preventScroll: true });
   requestAnimationFrame(animate);
 }
 
@@ -178,6 +224,7 @@ function paintBay(
   slope: number,
   draft: number,
   v: number,
+  jump: boolean,
 ) {
   const r = Math.round,
     ink = '#14194b',
@@ -297,7 +344,15 @@ function paintBay(
   }
   for (let i = 0; i < 4; i++) {
     const x = wrap(i * 67 + t * (6 + i) - dist, 250) - 12,
-      y = 104 + ((i * 13) % 18) + Math.sin(t * 2 + i) * 2;
+      y = jump ? 89 - 44 * Math.max(0, Math.sin(t * 3.1 + i * 1.7)) : 104 + ((i * 13) % 18) + Math.sin(t * 2 + i) * 2;
+    if (jump) {
+      const phase = Math.sin(t * 3.1 + i * 1.7);
+      for (let n = 0; n < 5; n++) rect(x - n * 4, Math.min(94, y + 3 + n * n), 1, 2, white);
+      if (phase > 0) {
+        rect(x - 6, y - 5, 4, 3, cream);
+        rect(x - 7, y - 7, 3, 2, '#acfaff');
+      }
+    }
     dot(x, y, 6, 3, i % 2 ? yellow : '#ff9487');
     rect(x - 9, y - 2, 4, 5, red);
     rect(x + 3, y - 1, 2, 2, ink);

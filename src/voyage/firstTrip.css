@@ -1,0 +1,586 @@
+@font-face {
+  font-family: 'Galmuri11';
+  src:
+    url(/voyage/Galmuri11-Bold.woff2) format('woff2'),
+    url(/voyage/Galmuri11-Bold.woff) format('woff');
+  font-weight: 400 900;
+  font-display: swap;
+}
+#malbit-home .new-sky.first-trip {
+  --stroke: #7d99e8;
+  --gold: #ffdf88;
+  font-family: 'Galmuri11', sans-serif;
+  position: absolute;
+  inset: 112px 0 0;
+  overflow: hidden;
+  pointer-events: auto;
+  background: #080e2d;
+  display: block;
+  isolation: isolate;
+  padding: 0;
+  text-align: left;
+  text-shadow: 0 2px #0a1036;
+  touch-action: pan-y;
+}
+#malbit-home .first-trip button {
+  font: inherit;
+  line-height: 1.28;
+  color: #fff;
+  font-size: 16px;
+  padding: 8px 13px;
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: 5px;
+  border: 2px solid #7589d2;
+  background: #283969;
+  box-shadow:
+    inset 0 3px #ffffff16,
+    inset 0 -4px #15224e,
+    0 2px #070a24;
+  text-align: center;
+  justify-content: center;
+  white-space: normal;
+  word-break: keep-all;
+}
+#malbit-home .first-trip button:active {
+  translate: 0 2px;
+  filter: brightness(1.12);
+}
+#malbit-home .first-trip button:focus-visible {
+  outline: 3px solid #fff8b1;
+  outline-offset: 2px;
+}
+#malbit-home .first-trip [hidden] {
+  display: none !important;
+}
+#malbit-home .first-trip :is(button.ff-gold, .kit-next) {
+  background: #ffdb70;
+  border-color: #ffefac;
+  color: #301e4a;
+  box-shadow:
+    inset 0 3px #ffe595,
+    inset 0 -5px #de9247,
+    0 2px #291749;
+}
+#malbit-home .ff-top {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  padding: 12px max(14px, 3vw);
+  color: #b6ffff;
+  font-size: 16px;
+}
+#malbit-home .ff-location {
+  background: #0e183cd9;
+  padding: 8px 13px;
+  box-shadow: 0 0 0 2px #415893;
+  border-radius: 3px;
+}
+#malbit-home .ff-location:before {
+  content: '✦ ';
+  color: #ffde82;
+}
+#malbit-home .first-trip .ff-small {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 7px 11px;
+  pointer-events: auto;
+  background: #141e48e0;
+}
+#malbit-home .ff-wrap {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#malbit-home .ff-field,
+#malbit-home .ff-view {
+  position: relative;
+  flex: 1;
+  min-height: 210px;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+}
+#malbit-home .ff-field {
+  touch-action: none;
+  cursor: crosshair;
+}
+#malbit-home .ff-field:focus {
+  outline: none;
+}
+#malbit-home .ff-view canvas,
+#malbit-home .ff-universe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+}
+#malbit-home .first-trip .ff-orb {
+  position: absolute;
+  translate: -50% -50%;
+  background: none;
+  box-shadow: none;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  min-height: 0;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+#malbit-home .first-trip .ff-orb b {
+  font: inherit;
+  line-height: 1.1;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.14em #0e1239;
+  text-shadow: 0 4px #121338;
+}
+#malbit-home .first-trip .ff-orb .ff-note {
+  position: absolute;
+  bottom: 4%;
+  background: #11173fed;
+  color: #fff;
+  padding: 2px 6px;
+  white-space: nowrap;
+  line-height: 1.15;
+  border-radius: 4px;
+  font-size: clamp(12px, 2vw, 18px);
+}
+#malbit-home .ff-orb:first-of-type:not(.lit) .ff-note {
+  left: 82%;
+  bottom: 80%;
+  color: #fff9b7;
+  background: transparent;
+  font-size: clamp(16px, 2vw, 24px);
+  animation: ffSleep 2s steps(18) infinite;
+}
+#malbit-home .ff-arrow {
+  position: absolute;
+  text-align: center;
+  line-height: 1;
+  translate: -50% -30%;
+  color: #ffe787;
+  font-size: 26px;
+  text-shadow:
+    2px 2px #ca6622,
+    0 0 8px #ffda53;
+  animation: ffPointer 1s steps(14) infinite;
+  pointer-events: none;
+}
+#malbit-home .ff-hud {
+  width: 100%;
+  padding: 10px max(14px, calc((100% - 608px) / 2)) max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(#1d2a5b, #0b1031);
+  border-top: 3px solid #7489d6;
+  box-shadow: 0 -3px #0c1337;
+}
+#malbit-home .ff-speech {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+}
+#malbit-home .ff-crew {
+  width: 74px;
+  aspect-ratio: 1;
+  flex: none;
+  background: url(/voyage/first-crew.webp) 0 66.6667% / 400% 400% no-repeat;
+  filter: drop-shadow(0 3px #070c2f);
+  animation: ffBob 1.7s steps(12) infinite;
+}
+#malbit-home .ff-crew[data-pose='2'] {
+  background-position: 66.6667% 66.6667%;
+}
+#malbit-home .ff-crew[data-pose='3'] {
+  background-position: 100% 66.6667%;
+}
+#malbit-home .ff-crew[data-pose='4'] {
+  background-position: 0 100%;
+}
+#malbit-home .ff-crew[data-pose='5'] {
+  background-position: 33.3333% 100%;
+}
+#malbit-home .ff-crew[data-pose='7'] {
+  background-position: 100% 100%;
+}
+#malbit-home .ff-words {
+  font-size: clamp(16px, 3vw, 21px);
+  word-break: keep-all;
+  line-height: 1.48;
+  color: #fff;
+}
+#malbit-home .ff-words small {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(13px, 2.3vw, 16px);
+  color: #b3e9ff;
+}
+#malbit-home .ff-words b {
+  font-size: 1.15em;
+}
+#malbit-home .ff-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 9px;
+}
+#malbit-home .ff-actions .ff-key {
+  flex: 1;
+  padding: 6px 5px;
+  min-height: 50px;
+}
+#malbit-home .ff-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: linear-gradient(#0d1543 5%, #3859a5 68%, #59e4d1 83%, #ccfff2);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 94%,
+    86% 94%,
+    86% 96%,
+    72% 96%,
+    72% 98%,
+    52% 98%,
+    52% 100%,
+    32% 100%,
+    32% 96%,
+    13% 96%,
+    13% 93%,
+    0 93%
+  );
+  animation: ffReveal 0.55s steps(28) both;
+}
+#malbit-home .ff-sky .ff-curtain {
+  animation-duration: 0.35s;
+}
+#malbit-home .ff-rail .ff-curtain {
+  animation-duration: 0.92s;
+}
+#malbit-home .first-trip .ff-paper {
+  position: absolute;
+  top: 16%;
+  right: max(9%, 20px);
+  width: 78px;
+  height: 84px;
+  box-shadow: none;
+  background: none;
+  border: none;
+  padding: 0;
+  filter: drop-shadow(0 0 12px #ffdc5f);
+  animation: ffDrop 1.25s cubic-bezier(0.18, 0.91, 0.29, 1) both;
+}
+#malbit-home .ff-print {
+  font-size: 13px;
+  padding: 5px 7px;
+  background-color: #2455ac;
+  background-image:
+    linear-gradient(#bddfff3b 1px, transparent 1px), linear-gradient(90deg, #bddfff3b 1px, transparent 1px);
+  background-size: 8px 8px;
+  color: #fff;
+  border: 3px solid #abffff;
+  box-shadow: 4px 4px #0b3077;
+  animation: ffBob 1.5s steps(12) infinite;
+}
+#malbit-home .ff-print b {
+  display: block;
+  color: #fff3a6;
+  font-size: 26px;
+}
+#malbit-home .first-trip .ff-boat {
+  background: radial-gradient(at 50% 8%, #284578, #0e1840 60%, #060c24);
+  padding: 64px 18px max(14px, env(safe-area-inset-bottom));
+}
+#malbit-home .ff-boat .boat-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(268px, 1fr);
+  gap: 20px;
+  max-width: 990px;
+  width: 100%;
+  margin: auto;
+  align-items: center;
+}
+#malbit-home .ff-boat .boat-bay {
+  position: relative;
+  min-width: 0;
+}
+#malbit-home .ff-boat .boat-bay canvas {
+  object-fit: contain;
+  background: #0c133b;
+}
+#malbit-home .ff-boat .boat-note {
+  display: grid;
+  align-content: center;
+  padding: 8px 8px 8px 78px;
+  min-height: 79px;
+  font-size: clamp(15px, 2.2vw, 19px);
+  line-height: 1.4;
+}
+#malbit-home .ff-boat .ff-crew {
+  position: absolute;
+  left: 3px;
+  bottom: 4px;
+  width: 70px;
+}
+#malbit-home .ff-boat .ff-jump {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 5px 8px;
+  color: #fff28e;
+  background: #26214d;
+  font-size: 14px;
+}
+#malbit-home .ff-boat .boat-panel button {
+  padding: 7px 5px;
+}
+#malbit-home .ff-boat .boat-line button {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 4px 9px;
+}
+#malbit-home .ff-boat .boat-label {
+  font-size: 15px;
+  line-height: 1.35;
+  margin: 0;
+  color: #fff2c1;
+}
+#malbit-home .ff-boat .boat-panel button.ff-guide {
+  animation: ffPulse 1s steps(8) 3s infinite;
+}
+#malbit-home .ff-boat .boat-panel button:disabled {
+  opacity: 0.55;
+}
+#malbit-home .ff-boat .boat-panel button[aria-pressed='true']:not(.ff-guide) {
+  background: #135a70;
+  color: #aefff0;
+  border-color: #5bdac2;
+}
+#malbit-home .first-trip.ff-still * {
+  animation: none !important;
+  transition: none !important;
+}
+#malbit-home .first-trip.ff-still .ff-curtain {
+  display: none;
+}
+@keyframes ffReveal {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-102%);
+  }
+}
+@keyframes ffDrop {
+  from {
+    top: 47%;
+    right: 42%;
+    transform: scale(0.22) rotate(-32deg);
+  }
+  55% {
+    top: 8%;
+    right: 22%;
+    transform: scale(1.06) rotate(14deg);
+  }
+  to {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes ffSleep {
+  50% {
+    transform: translateY(-6px);
+    opacity: 0.68;
+  }
+}
+@keyframes ffPointer {
+  50% {
+    transform: translateY(8px);
+  }
+}
+@keyframes ffBob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes ffPulse {
+  50% {
+    color: #211835;
+    background: #ffe18c;
+    box-shadow:
+      0 0 0 2px #fff8bd,
+      0 0 14px #fff1a9;
+  }
+}
+@media (max-width: 710px) and (orientation: portrait) {
+  #malbit-home .first-trip .ff-boat {
+    padding: 58px 14px 12px;
+  }
+  #malbit-home .ff-boat .boat-lab {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    max-width: 470px;
+  }
+  #malbit-home .ff-boat .boat-panel {
+    gap: 8px;
+  }
+  #malbit-home .ff-boat .boat-bay canvas {
+    max-height: 30dvh;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  #malbit-home .ff-boat .boat-bay canvas {
+    max-height: 24dvh;
+  }
+  #malbit-home .ff-boat .boat-panel button {
+    min-height: 38px;
+    font-size: 14px;
+    padding: 5px;
+  }
+  #malbit-home .ff-boat .boat-panel {
+    gap: 6px;
+  }
+  #malbit-home .ff-boat .boat-note {
+    min-height: 60px;
+    font-size: 14px;
+    padding: 5px 5px 5px 57px;
+  }
+  #malbit-home .ff-boat .ff-crew {
+    width: 53px;
+  }
+  #malbit-home .ff-crew {
+    width: 54px;
+  }
+  #malbit-home .ff-speech {
+    min-height: 54px;
+    gap: 8px;
+  }
+}
+@media (max-width: 420px) {
+  #malbit-home .ff-actions .ff-key {
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  #malbit-home .ff-top {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  #malbit-home .ff-wrap:not(.ff-boat) {
+    flex-direction: row;
+  }
+  #malbit-home .ff-hud {
+    width: 32%;
+    min-width: 202px;
+    padding: 53px 12px 8px;
+    border-top: none;
+    border-left: 3px solid #7489d6;
+  }
+  #malbit-home .ff-view,
+  #malbit-home .ff-field {
+    min-height: 0;
+  }
+  #malbit-home .ff-speech {
+    min-height: 0;
+    gap: 6px;
+    flex-direction: column;
+    text-align: center;
+  }
+  #malbit-home .ff-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #malbit-home .ff-actions button:only-child,
+  #malbit-home .ff-actions button:last-child:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  #malbit-home .ff-actions .ff-key {
+    font-size: 13px;
+    min-height: 39px;
+    padding: 4px;
+  }
+  #malbit-home .ff-words {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  #malbit-home .ff-words small {
+    font-size: 12px;
+  }
+  #malbit-home .ff-crew {
+    width: clamp(34px, 15vh, 62px);
+  }
+  #malbit-home .first-trip .ff-boat {
+    padding: 50px 12px 6px;
+  }
+  #malbit-home .ff-boat .boat-lab {
+    grid-template-columns: minmax(0, 1fr) minmax(228px, 42%);
+    gap: 12px;
+  }
+  #malbit-home .ff-boat .boat-bay canvas {
+    max-height: 41dvh;
+  }
+  #malbit-home .ff-boat .boat-note {
+    font-size: 13px;
+    min-height: 54px;
+    padding: 5px 5px 5px 55px;
+  }
+  #malbit-home .ff-boat .ff-crew {
+    width: 50px;
+  }
+  #malbit-home .ff-boat .boat-panel {
+    gap: 6px;
+  }
+  #malbit-home .ff-boat .boat-panel button {
+    min-height: 34px;
+    font-size: 13px;
+    padding: 4px;
+  }
+  #malbit-home .ff-boat .boat-label {
+    font-size: 13px;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  #malbit-home .first-trip .ff-boat {
+    padding: 49px 12px 6px;
+  }
+  #malbit-home .ff-boat .boat-bay canvas {
+    max-height: clamp(94px, calc(100dvh - 470px), 148px);
+  }
+  #malbit-home .ff-boat .boat-panel button {
+    min-height: 35px;
+    padding: 3px;
+  }
+  #malbit-home .ff-boat .boat-panel {
+    gap: 5px;
+  }
+  #malbit-home .ff-boat .boat-note {
+    min-height: 49px;
+    margin-top: 5px;
+    padding: 4px 3px 4px 50px;
+    line-height: 1.3;
+  }
+  #malbit-home .ff-boat .ff-crew {
+    width: 47px;
+  }
+  #malbit-home .ff-boat .boat-lab {
+    gap: 6px;
+  }
+  #malbit-home .ff-top {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+}

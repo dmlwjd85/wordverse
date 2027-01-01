@@ -589,3 +589,5 @@
 
 #malbit-home .voy-dots.voy-many { position:relative; flex-wrap: nowrap; overflow-x:auto; max-width:100%; padding-bottom:4px; scrollbar-width:thin; }
 #malbit-home .voy-dots.voy-many .voy-dot { flex:none; white-space:nowrap; }
+
+#malbit-home .voy .ff-replay,#malbit-home .wv-plans button.ff-again{display:flex;width:100%;min-height:41px;margin:10px auto;color:#ffdf89;border:2px solid #787dd4;box-shadow:inset 0 -3px #172351;background:#252e61;justify-content:center;font-size:14px;}

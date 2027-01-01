@@ -186,6 +186,7 @@ function receiveProgress() {
   return changed ? 'steps' : 'planet';
 }
 function switchBook(next: Journal, access: Access, preview = false) {
+  endTrip();
   otherDevice = undefined;
   document.querySelector<HTMLDialogElement>('.wv-found-sheet[open]')?.close();
   document.querySelector<HTMLDialogElement>('.wv-keepsake[open]')?.close();
@@ -564,6 +565,7 @@ function loadVoyage() {
         open: openStar,
         all: allMeanings,
         explore: () => show('week'),
+        flight: startTrip,
         available,
         usable,
         seen: (star) => discovered.has(star.id),
@@ -612,31 +614,76 @@ function sail() {
 root.addEventListener('motion-change', () => {
   if (page === 'home') show('home', sky.overview);
 });
+type FirstFlight = { host: HTMLElement; close?: () => void; empty: boolean };
+let trip: FirstFlight | undefined;
+let replayTrip = false;
+function endTrip() {
+  replayTrip = false;
+  trip?.close?.();
+  trip?.host.remove();
+  trip = undefined;
+}
+function startTrip() {
+  replayTrip = true;
+  show('home');
+}
+function showTrip(empty: boolean) {
+  if (trip?.host.isConnected && trip.empty === empty) return;
+  const replay = replayTrip;
+  endTrip();
+  replayTrip = replay;
+  closeVoyage();
+  layer.replaceChildren();
+  q('.crumbs').hidden = true;
+  sky.paint();
+  const host = make(layer, 'section', 'new-sky');
+  host.setAttribute('aria-label', '첫 비행');
+  const current: FirstFlight = { host, empty };
+  trip = current;
+  const leave = () => {
+    if (trip !== current) return;
+    endTrip();
+    if (empty) show('week', false, 0);
+    else show('home');
+  };
+  const loading = make(host, 'strong', '', '비행선 준비 중…');
+  btn(host, 'launch', empty ? '첫 탐험 시작하기' : '내 우주로', leave, empty ? '바로 학습' : '내 우주로');
+  void import('./voyage/firstTrip')
+    .then(({ firstTrip }) => {
+      if (trip !== current || !host.isConnected) return;
+      host.classList.add('first-trip');
+      current.close = firstTrip(host, { empty, leave });
+    })
+    .catch(() => {
+      if (trip !== current) return;
+      host.classList.remove('first-trip');
+      host.replaceChildren(loading);
+      loading.textContent = '별을 불러오지 못했어.';
+      btn(
+        host,
+        'launch',
+        '다시 비행',
+        () => {
+          endTrip();
+          startTrip();
+        },
+        '다시 비행',
+      );
+      btn(host, 'chip', empty ? '첫 탐험 시작하기' : '내 우주로', leave, empty ? '첫 탐험 시작하기' : '내 우주로');
+    });
+}
 function draw() {
   if (page !== 'home' || !sky.w) return;
-  layer.replaceChildren();
   alignFocus();
   const count = earned.stars.size;
   const empty = !progress.skyOpen && !count;
-  sky.backdrop = empty;
-  q('footer').hidden = empty;
-  q('.overview').hidden = empty;
-  if (empty) {
-    closeVoyage();
-    q('.crumbs').hidden = true;
-    sky.paint();
-    const invitation = make(layer, 'div', 'new-sky');
-    make(invitation, 'div', 'first-orbit', '✦');
-    make(invitation, 'strong', '', '첫 별을 만나러 갈까요?');
-    make(
-      invitation,
-      'p',
-      '',
-      '낱말을 맞히면 배운 글자가 별이 되고,\n같이 배운 글자 사이에 길이 생겨요.',
-    );
-    btn(invitation, 'launch', '첫 탐험 시작하기', () => show('week', false, 0), '첫 탐험 시작하기');
-    return;
-  }
+  const introductory = empty || replayTrip;
+  sky.backdrop = introductory;
+  q('footer').hidden = introductory;
+  q('.overview').hidden = introductory;
+  if(introductory)return showTrip(empty);
+  if(trip)endTrip();
+  layer.replaceChildren();
   const meter = btn(layer, 'sky-count', '모은 별 ' + count + '개 보기', () => show('collection'));
   const goal = nextMilestone(count);
   make(meter, 'strong', '', '✦ ' + count + '개');
@@ -1137,7 +1184,7 @@ function show(
   updateReader = undefined;
   refreshDictionary = undefined;
   page = next;
-  if (next !== 'home') closeVoyage();
+  if (next !== 'home') {endTrip();closeVoyage();}
   if (next === 'arrival' || next === 'week' || next === 'home') receiveProgress();
   sky.overview = wide;
   const opening = page === 'arrival';
@@ -1432,6 +1479,7 @@ function openRequested(preview = false) {
     show('week', false, undefined, undefined, undefined, 'culture');
   else if (requested.has('general') || requested.has('adult'))
     show('week', false, undefined, undefined, undefined, true);
+  else if(requested.has('universe')&&requested.get('flight')==='1')startTrip();
   else if (requested.has('universe')) show('home', requested.get('universe') === 'all');
   else if (requested.has('dictionary')) {
     show('collection');
