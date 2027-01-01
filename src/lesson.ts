@@ -62,6 +62,7 @@ export function lessonText(source: string) {
         const prior = (readings[sense.gloss] ?? sense.gloss) + ' ';
         if (
           update !== sense.gloss &&
+          !text.endsWith(update + ' ') &&
           text.endsWith(prior) &&
           !/[가-힣]/.test(text.at(-prior.length - 1) ?? '')
         )

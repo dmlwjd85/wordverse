@@ -15,7 +15,7 @@ it('resolves a confirmed reading by root, keeps journal keys and handles revocat
   };
   try {
     const entry = { grade: 10, color: palette[9], hun: '물빛' };
-    await publish(2, { 수水: entry, 공共: { ...entry, hun: '함께할' } });
+    await publish(3, { 수水: entry, 공共: { ...entry, hun: '함께할' } });
     expect(lessonText('물 [수/물]에 위 [상/위]').text).toBe('물빛 수에 위 상');
     expect(first.id).toBe('수물');
     expect(first.displayGloss).toBe('물빛');
@@ -29,12 +29,12 @@ it('resolves a confirmed reading by root, keeps journal keys and handles revocat
     expect(get('공동').displayGloss).toBe('함께할');
     expect(reading(senseRef(get('공동')).slice(1, -1))).toEqual([9]);
     await publish(0, {});
-    await publish(3, { 수水: { ...entry, color: '#000000' } });
+    await publish(4, { 수水: { ...entry, color: '#000000' } });
     request.mockRejectedValueOnce(Error('offline'));
     await refreshFeed();
-    expect(feedVersion()).toBe(2);
+    expect(feedVersion()).toBe(3);
     expect(first.rank).toBe(9);
-    await publish(3, {});
+    await publish(4, {});
     expect(first.rank).toBe(1);
     expect(first.displayGloss).toBe('물');
     expect(changed).toHaveBeenCalledTimes(2);

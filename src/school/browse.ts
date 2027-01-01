@@ -29,9 +29,9 @@ export function readingIndex(){
   }
   // Only the roots with contextual hun overrides can create extra rows.
   for(const w of names)for(const [h] of candidates(w)){
-    if(!/[利球候射科]/u.test(h))continue
+    if(!/[利球候射科搏拍故炎切公電章薄肉金]/u.test(h))continue
     for(let i=0;i<w.length;i++){
-      if(!/[利球候射科]/u.test(h[i]))continue
+      if(!/[利球候射科搏拍故炎切公電章薄肉金]/u.test(h[i]))continue
       const key=malbitKey(w[i],h[i]),hun=part(w[i],h[i],h)?.meaning
       const base=part(w[i],h[i])?.meaning
       const entry=result.get(key+':'+base)
@@ -41,10 +41,18 @@ export function readingIndex(){
   keys=[...result.values()].sort((a,b)=>a.grade-b.grade||(meaningOrder(a.key)??Infinity)-(meaningOrder(b.key)??Infinity)||a.hun.localeCompare(b.hun,'ko'))
   return keys
 }
+function labelMatch(x:ReadKey,text:string){
+  const label=x.hun.replace(/\s/g,'')
+  if(label+x.sound===text)return true
+  if(x.key==='연燃'&&text==='불사를연')return true
+  if((x.key==='박拍'||x.key==='박搏')&&text==='칠박')return true
+  const parts=/^([^()]+)\(([^()]+)\)$/.exec(label)
+  return !!parts&&(text===parts[1]+x.sound||(parts[2]!=='다른글자꼴'&&text===parts[2]+x.sound))
+}
 export function matchesFor(q:string) {
   const text=forms(q.replace(/\s/gu,''))
   if(!text)return []
-  return readingIndex().filter(x=>text===x.sound||text===x.root||text===x.hun.replace(/\s/g,'')+x.sound)
+  return readingIndex().filter(x=>text===x.sound||text===x.root||labelMatch(x,text))
 }
 // An unspaced headword can also spell a Hanja label, e.g. 일사 / 일 사.
 // Keep all senses of the exact word unless the reader requests the label.
@@ -52,7 +60,7 @@ export function isRootQuery(raw:string,keys:ReadKey[]){
   const value=raw.normalize().trim()
   if(terms[value])return false
   const q=value.replace(/\s/g,'')
-  return keys.length>0&&keys.every(k=>k.hun.replace(/\s/g,'')+k.sound===q)
+  return keys.length>0&&keys.every(k=>labelMatch(k,q))
 }
 export function searchWords(raw:string,match?:ReadKey) {
   const q=forms(raw.replace(/\s/gu,''))

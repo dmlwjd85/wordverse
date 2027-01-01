@@ -6,7 +6,7 @@ import { audioFile } from '../readings';
 
 // 사전의 뜻은 3천 개가 넘는다. 주소 목록을 첫 화면에 싣지 않고 글에서 바로 주소를 만든다.
 // 녹음을 다시 만들면 version을 올려 기기에 남은 옛 소리를 쓰지 않게 한다.
-const version = 1;
+const version = 2;
 /** 교실에서 소리 내어 읽기 곤란해 글로만 두는 뜻. */
 export const unread = new Set(['몸 파는 여자 창']);
 export const readingFor = (text: string) =>
