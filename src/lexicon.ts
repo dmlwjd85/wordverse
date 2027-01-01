@@ -80,6 +80,14 @@ const alternateHun: Record<string, string> = {
 function lessonGloss(char: string, root: string, gloss: string) {
   const key = malbitKey(char, root);
   const hun = publishedHun(char, root);
+  // These lessons use a narrower meaning than the headword in the full dictionary.
+  if (key === '고故' && hun === '까닭' && gloss === '옛날') return '옛';
+  if (key === '공公' && hun === '공변될(공평할)' && gloss === '함께') return '함께';
+  if (key === '비祕' && hun === '숨길(다른 글자꼴)' && gloss === '비밀') return '비밀';
+  if (key === '용熔' && hun === '녹일' && gloss === '녹다') return '녹을';
+  if (key === '반反' && hun === '반대할' && gloss === '돌이키다') return '돌이킬';
+  if (key === '주宙' && hun === '우주' && gloss === '시간') return '시간';
+  if (key === '채採' && hun === '캐거나 딸' && gloss === '들이다') return '캘';
   if (!hun || contextual.has(key) || alternateHun[key] === approved(char, root)?.hun) return gloss;
   return hun;
 }

@@ -19,5 +19,5 @@ export function readingScript(mission: Pick<Mission, 'word' | 'stars'>) {
 }
 
 export function audioFile(text: string) {
-  return text.normalize('NFC').replaceAll(' ', '-') + '.mp3';
+  return text.normalize('NFC').replace(/[ ()·]+/gu, '-') + '.mp3';
 }

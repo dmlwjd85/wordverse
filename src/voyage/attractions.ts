@@ -341,6 +341,15 @@ const kin: [RegExp, string][] = [
 export const rideKeys = [...rides.keys()];
 export const rideArts = [...new Set([...rides.values()].map((r) => r.art))];
 export function rideFor(gloss: string, char: string): Ride | undefined {
+  if (gloss === '녹을') return rides.get('녹다');
+  if (gloss === '손뼉 칠') return rides.get('칠');
+  if (gloss === '큰') return rides.get('클');
+  if (gloss === '뛸' && char === '박') return { art: 'a_drum', act: 'shake', line: '두근두근! 맥박에 맞춰 두드려 봐.' };
+  if (gloss === '탈' && char === '승') return { art: 'd_balloon', act: 'rise', line: '풍선에 올라타고 하늘로 떠나자!' };
+  if (gloss === '이어질') return { art: 'a_blocks', act: 'join', line: '블록을 이어 붙여 다리를 놓아 보자!' };
+  if (gloss === '그럴') return { art: 'a_mount', act: 'calm', line: '저절로 그렇게 되는 모습이 자연이야.' };
+  if (gloss.startsWith('줄풍류(')) return rides.get('줄');
+  gloss = gloss.replace(/\([^()]*\)$/, '');
   return rides.get(gloss + '/' + char) ?? rides.get(gloss);
 }
 const spare = ['a_firework', 'a_wheel', 'a_teacup', 'a_loop', 'a_carousel', 'a_swing'];

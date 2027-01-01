@@ -24,7 +24,7 @@ export function valid(data: Snapshot) {
       ([key, v]) =>
         /^[가-힣][㐀-䶿一-鿿]$/.test(key) &&
         typeof v?.hun === 'string' &&
-        /^[가-힣 ·]{1,36}$/.test(v.hun) &&
+        /^(?=.{1,36}$)[가-힣 ·]*[가-힣][가-힣 ·]*(?:\([가-힣 ·]*[가-힣][가-힣 ·]*\))?$/.test(v.hun) &&
         /[가-힣]/.test(v.hun) &&
         Number.isInteger(v.grade) &&
         v.grade >= 1 &&

@@ -1,3 +1,4 @@
+import { wordHun } from './school/wordHun';
 import { shortHun } from './shortHun';
 import { malbitKey } from './malbitKeys.ts';
 // v1 contains only reviewed readings, characters, glosses and colour assignments.
@@ -41,7 +42,7 @@ export function publishedHun(sound: string, root: string, origin?: string) {
   if (sound + root === '돌堗' && hun === '굴똑') return '굴뚝';
   if (sound + root === '인寅' && hun === '세째지지') return '셋째 지지';
   if (sound + root === '자炙' && hun === '고기구을') return '고기 구울';
-  return hun && shortHun(sound + root, hun, origin);
+  return hun && wordHun(sound + root, shortHun(sound + root, hun, origin), origin);
 }
 let pending = false;
 export async function refreshFeed() {

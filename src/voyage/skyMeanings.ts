@@ -2,12 +2,11 @@
 import { malbitKey } from '../malbitKeys';
 import { entriesFor } from '../allMeanings';
 import { meaningsFor } from '../lexicon';
-import { spokenGloss } from '../lesson';
 
 /** all: 마스터는 사전의 모든 뜻을, 365일을 마친 아이는 앞의 여덟 뜻을 본다. */
 export const skyMeanings = (char: string, all: boolean) =>
   (all ? entriesFor(char) : entriesFor(char).slice(0, 8)).map((e) => {
     const senses = meaningsFor(char);
     const sense = senses.find((s) => malbitKey(char, s.root) === e.key);
-    return { ...e, sense, spoken: (sense ? spokenGloss(sense) : e.hun) + ' ' + char };
+    return { ...e, sense, spoken: e.hun + ' ' + char };
   });

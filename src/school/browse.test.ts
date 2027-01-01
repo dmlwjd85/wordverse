@@ -79,3 +79,11 @@ it('keeps exact words distinct from spaced Hanja labels in dictionary search',()
     if(words.has(query))expect(isRootQuery(query,[k])).toBe(false)
   }
 })
+
+it('finds both spellings without merging distinct roots',()=>{
+  expect(matchesFor('칠 박').map(k=>k.root)).toEqual(expect.arrayContaining(['拍','搏']))
+  expect(matchesFor('손뼉 칠 박').map(k=>k.root)).toEqual(['拍'])
+  for(const text of ['구실 세','세금 세','구실(세금) 세']) {
+    expect(matchesFor(text).some(k=>k.root==='稅')).toBe(true)
+  }
+})
