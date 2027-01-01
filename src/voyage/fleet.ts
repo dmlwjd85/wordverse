@@ -17,6 +17,13 @@ export type Ship = {
   stat: Record<Stat, number>; // 1~10
   tale: string;
 };
+// Tracks change the camera angle, never the vehicle selected in the garage.
+export function shipView(art: {front: string; back: string}, dock: boolean, onTrack: boolean, joy: number, turn: number) {
+  if (dock) return art.front;
+  if (onTrack) return art.back;
+  if (joy > 0.3) return art.front;
+  return art.back === 'boat' && Math.abs(turn) > 0.34 ? 'boatL' : art.back;
+}
 const row = (id: string, name: string, fleet: Ship['fleet'], need: number, s: number[], tale: string): Ship => ({
   id, name, fleet, need, tale, stat: { speed: s[0], tank: s[1], save: s[2], boost: s[3], turn: s[4] },
 });

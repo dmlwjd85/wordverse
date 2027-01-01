@@ -1,0 +1,147 @@
+#malbit-home .voy .cr .rg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(116deg, #232456, #202853);
+  border: 2px solid #525c99;
+  border-radius: 3px;
+  padding: 10px 12px;
+  box-shadow:
+    inset 0 2px #343e78,
+    0 3px #0b0f2f;
+}
+#malbit-home .voy .cr .rg-card:focus-within {
+  border-color: #9df9ef;
+}
+#malbit-home .voy .cr .rg-count,
+#malbit-home .voy .cr .rg-feedback {
+  color: #ffafd5;
+  font-size: 14px;
+}
+#malbit-home .voy .cr .rg-count {
+  white-space: nowrap;
+}
+#malbit-home .voy .cr .rg-meta {
+  flex: 1;
+  font-size: 13px;
+  color: #9ff5eb;
+}
+#malbit-home .voy .cr .rg-route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  background: #10153a;
+  box-shadow: inset 0 2px #0d0c2a;
+  color: #8995dc;
+  padding: 7px;
+}
+#malbit-home .voy .cr .rg-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  background: #26245c;
+  font-size: 21px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 2px #515eab,
+    inset 0 -4px #19163f;
+}
+#malbit-home .voy .cr .rg-tile i {
+  display: block;
+}
+#malbit-home .voy .cr .rg-tile canvas {
+  max-width: 43px;
+  image-rendering: pixelated;
+}
+#malbit-home .voy .cr .rg-alert {
+  padding: 12px 14px;
+  background: #263164;
+  color: #bcfffa;
+  border-left: 3px solid #79f4e3;
+}
+#malbit-home .voy .cr .rg-line {
+  border-left: 3px solid #7260da;
+  padding: 3px 10px;
+  background: #21234e;
+}
+#malbit-home .voy .cr .rg-line small {
+  color: #9ff5eb;
+}
+#malbit-home .voy .cr .rg-card button,
+#malbit-home .voy .cr .rg-options button {
+  padding-inline: 7px;
+}
+#malbit-home .voy .cr .rg-options button {
+  font-size: 13px;
+}
+#malbit-home .voy .cr .cr-foot .rg-heart {
+  position: relative;
+  flex: 1.45;
+  background: #582955;
+  color: #ffbad9;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 2px #fb89be,
+    inset 0 -4px #38193d;
+}
+#malbit-home .voy .cr .cr-foot .rg-heart[aria-pressed='true'] {
+  color: #fff;
+  background: #a22965;
+}
+#malbit-home .voy .cr .rg-burst {
+  position: absolute;
+  left: 48%;
+  top: 0;
+  color: #ff8bb4;
+  pointer-events: none;
+  text-shadow:
+    -22px 9px #fff0a4,
+    19px 10px #d699ff;
+  animation: rg-hearts 0.85s ease-out both;
+}
+@keyframes rg-hearts {
+  0% {
+    transform: translateY(0) scale(0.6);
+  }
+  68% {
+    transform: translateY(-60px) scale(1.55);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-88px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #malbit-home .voy .cr .rg-burst {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #malbit-home .voy .cr.cr-gallery .cr-body {
+    grid-template-rows: minmax(96px, 1fr) min(615px, 74dvh);
+  }
+  #malbit-home .voy .cr .cr-foot .rg-heart {
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #malbit-home .voy .cr.cr-done .cr-panel {
+    display: flex;
+    gap: 0;
+  }
+  #malbit-home .voy .cr.cr-done .cr-caption {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
+    align-items: center;
+  }
+  #malbit-home .voy .cr.cr-done .cr-foot {
+    justify-content: center;
+    padding: 0 12px 7px;
+  }
+}

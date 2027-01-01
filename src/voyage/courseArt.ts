@@ -1,3 +1,4 @@
+import { StarRun, type RunFrame } from './starRun';
 import { frames } from './atlas';
 import { picture } from './shipArt';
 import { pixels } from './pixels';
@@ -36,6 +37,7 @@ function size(c: HTMLCanvasElement, w: number, h: number) {
 }
 
 export class CourseArt {
+  private racer?: StarRun;
   private stage: HTMLCanvasElement;
   private overlay: HTMLCanvasElement;
   private sprites = new Map<string, HTMLCanvasElement | null>();
@@ -250,7 +252,17 @@ export class CourseArt {
       d.oval(x, y, r + 4, r + 4, '#302467');
       d.oval(x, y, r + 1, r + 1, p.color);
       d.oval(x, y, r - 2, r - 2, '#101632');
-      if (p.char) {
+      if (p.word) {
+        const letters = p.word.parts;
+        const g = d.g;
+        g.font = 'bold ' + R((r * 1.7) / letters.length) + 'px Galmuri11,sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        letters.forEach((letter, j) => {
+          g.fillStyle = letter.color;
+          g.fillText(letter.char!, R(x + ((j - (letters.length - 1) / 2) * r * 1.68) / letters.length), R(y));
+        });
+      } else if (p.char) {
         const g = d.g;
         g.fillStyle = p.color;
         g.font = `bold ${R(r * 1.12)}px Galmuri11, sans-serif`;
@@ -278,7 +290,7 @@ export class CourseArt {
         d.g.globalAlpha = 1;
       }
   }
-  draw(p: Place, land: Backdrop, time: number, gate: number, quiet: boolean, finish?: Place[]) {
+  draw(p: Place, land: Backdrop, time: number, gate: number, quiet: boolean, finish?: Place[], run?: RunFrame) {
     const { stage, overlay } = this,
       W = stage.clientWidth,
       H = stage.clientHeight;
@@ -291,7 +303,14 @@ export class CourseArt {
     const rail = !finish && p.key === 'item:train' && land === 'sea',
       park = !finish && p.key === 'item:park' && land === 'park';
     const t = quiet ? 1.2 : time;
-    if (rail) this.rail.draw('ride', t, 0, 4, t * 0.98, 99, quiet, false, true);
+    let vanishing: number[] | undefined;
+    if (run && !finish) {
+      size(stage, w, h);
+      const d = new Dots(stage);
+      d.g.resetTransform();
+      this.racer ??= new StarRun();
+      vanishing = this.racer.draw(d, w, h, p, land, run, gate, (id, x, y, b) => this.sprite(d, id, x, y, b));
+    } else if (rail) this.rail.draw('ride', t, 0, 4, t * 0.98, 99, quiet, false, true);
     else if (park) {
       this.stage.getContext('2d')!.resetTransform();
       this.park.resize(w, h);
@@ -320,8 +339,8 @@ export class CourseArt {
       }
     // gate goes from 0 to +1. Only swap scenery at full occlusion. Then -1 to 0.
     const u = Math.abs(gate),
-      gx = w * 0.52,
-      gy = h * 0.455;
+      gx = vanishing?.[0] ?? w * 0.52,
+      gy = vanishing?.[1] ?? h * 0.455;
     if (u > 0) {
       if (quiet) {
         d.box(0, 0, w, h, `rgba(14,12,52,${u})`);
@@ -366,11 +385,40 @@ export class CourseArt {
         d.box(gx + dist * C(a), gy + dist * S(a), (j % 3) + 1, (j % 3) + 1, spark[j % 5]);
       }
     }
+    if (run && !finish) {
+      const letters = (gate > 0 ? run.approaching : p)?.word?.parts;
+      if (letters && (gate || run.intro < 2.8)) {
+        const g = d.g,
+          fs = R(m * 0.118),
+          atGate = gate !== 0;
+        const spread = gate > 0 && !quiet ? 1 - step(gate * 1.6) : 0;
+        const cy = atGate ? gy : Math.max(h * 0.214, fs * 1.5);
+        const cx = atGate ? gx : w * 0.5;
+        g.save();
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineJoin = 'round';
+        g.font = 'bold ' + fs + 'px Galmuri11, sans-serif';
+        g.globalAlpha = atGate ? step(u * 4.8) : step(1 - run.intro / 2.8) * 0.94;
+        letters.forEach((letter, i) => {
+          const x = R(cx + (i - (letters.length - 1) / 2) * fs * (1.04 + 2.64 * spread));
+          const y = R(cy);
+          g.lineWidth = R(fs * 0.27);
+          g.strokeStyle = '#090e35';
+          g.strokeText(letter.char!, x, y);
+          g.fillStyle = letter.color;
+          g.fillText(letter.char!, x, y);
+        });
+        g.restore();
+      }
+      return;
+    }
     if (!quiet || !gate) {
       const y0 = h * (finish ? 0.172 : rail ? 0.34 : park ? 0.37 : 0.56);
       const x = w * 0.26 + (gx - w * 0.26) * step(u * 1.48),
         y = y0 + (gy - y0) * step(u * 1.48) + S(t * 2.4) * 3;
-      const a = m * (finish ? 0.12 : 0.216) * (1 - step((u - 0.23) / 0.47)) * (1 + 0.07 * S(Math.min(1, jump) * PI));
+      const a =
+        m * (finish ? 0.12 : 0.216) * (1 - step((u - 0.23) / 0.47)) * (1 + 0.07 * S(Math.min(1, jump) * PI));
       if (a > 1 && (!park || t < 3 || gate)) {
         for (let j = 1; j < 22; j++)
           d.box(

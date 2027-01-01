@@ -256,10 +256,13 @@ export class VoyageHome {
       ship.width=ship.height=224;
       const s=this.garage.ship;
       void paintShip(ship,artOf(s).front,this.yard.look[s.id]);
+      const rear=document.createElement('canvas');
+      rear.width=rear.height=224;
+      void paintShip(rear,artOf(s).back,this.yard.look[s.id]);
       this.exitCourse=openCourses(this.sea,ship,()=>{
         this.sea.parked=false;
         this.exitCourse=undefined;
-      });
+      },rear);
     });
     portrait(course,'u_ring',24);
     make(course,'span','','내 코스');
@@ -860,7 +863,7 @@ export class VoyageHome {
     this.sea.auto = on;
     this.sea.root.classList.toggle('auto', on);
     this.drift.replaceChildren();
-    portrait(this.drift, 'a_train', 24);
+    portrait(this.drift, on ? this.sea.ship.front : 'a_train', 24);
     make(this.drift, 'span', '', on ? '내리기' : '열차 타기');
     this.drift.setAttribute('aria-label', on ? '열차에서 내리기' : '별자리 열차 타기');
     this.drift.setAttribute('aria-pressed', String(on));
@@ -942,6 +945,7 @@ export class VoyageHome {
     const ship = this.garage.ship, look = this.yard.look[ship.id], hex = lamps[look?.lamp ?? 0].color;
     this.sea.engine = engine(ship, this.yard.tune[ship.id], this.yard.gear[ship.id]);
     this.sea.ship = { ...artOf(ship), hue: paints[look?.paint ?? 0].hue, lamp: [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), mascot: look?.mascot };
+    void this.sea.prepareShip();
     this.sea.tank = this.yard.fuel;
     keep.set('yard', JSON.stringify(this.yard), true);
     this.gauge();
@@ -950,8 +954,11 @@ export class VoyageHome {
   /** 다른 기기에서 논 것이 오거나 아이가 바뀌면 그 기록으로 갈아입는다. */
   private adopt() {
     this.paper.reset();
+    const nextYard = readYard(keep.get('yard'));
+    if(this.reader !== spaceCloud()?.id || this.yard.ship !== nextYard.ship ||
+      JSON.stringify(this.yard.look[this.yard.ship])!==JSON.stringify(nextYard.look[nextYard.ship])) this.exitCourse?.();
     if (this.reader !== spaceCloud()?.id) {
-      this.exitCourse?.();
+      if(this.sea.auto)this.setAuto(false);
       this.workshop.close(false);
       this.reader = spaceCloud()?.id;
       this.exitGate?.();
@@ -963,7 +970,7 @@ export class VoyageHome {
     if (this.dockyard.active) this.dockyard.stop(false);
     this.refreshPort();
     this.sea.candies = saved();
-    Object.assign(this.yard, newYard(), readYard(keep.get('yard')));
+    Object.assign(this.yard, newYard(), nextYard);
     this.sea.garden.recall();
     this.sea.friends.recall();
     this.sea.tail = savedTail();

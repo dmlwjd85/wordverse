@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { totalStars } from '../expedition';
-import { burnt, engine, newYard, noTune, power, readYard, ships, stats, tuneCost, unlocked } from './fleet';
+import { burnt, engine, newYard, noTune, power, readYard, shipView, ships, stats, tuneCost, unlocked } from './fleet';
 import { artOf, repaint } from './garage';
 import { frames } from './atlas';
 import { askLetter, askRoot, askStar, askWord, Lights, lightsPer, missed, near, nextAsk, refill, remember, restTrips, sip, type Known, type Term } from './quiz';
+
+it('keeps each saved garage vehicle when boarding, on bends and at the station', () => {
+  for (const ship of ships) {
+    const yard = readYard(JSON.stringify({ ...newYard(), ship: ship.id }));
+    const selected = artOf(ships.find(s => s.id === yard.ship)!);
+    expect(shipView(selected, false, true, 0, 0)).toBe(artOf(ship).back);
+    expect(shipView(selected, false, true, 1, 0.9)).toBe(artOf(ship).back);
+    expect(shipView(selected, true, true, 0, -1)).toBe(artOf(ship).front);
+  }
+});
 
 const dice = (seed = 7) => () => {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;

@@ -15,7 +15,7 @@ import type { Ride } from './attractions';
 import { Garden, lushAt } from './garden';
 import { ahead0, laneGap, Leg, wideFor } from './ride';
 import { railAt, railFrame } from './rail';
-import { burnt, engine, noTune, ships, type Engine } from './fleet';
+import { burnt, engine, noTune, shipView, ships, type Engine } from './fleet';
 import { zoneAt, zones, type Zone } from './zones';
 import { homes, worldFor, type Theme } from './theme';
 import { Friends, wrap } from './friends';
@@ -291,9 +291,17 @@ export class Voyage {
     this.root.append(this.parking);
     this.listen();
   }
+  private graphicsReady=false;
+  async prepareShip(){
+    if(!this.graphicsReady)return;
+    const {front,back,mascot}=this.ship;
+    const layers=new Set([front,back,mascot].flatMap(name=>name&&frames[name] ? [frames[name][4]]:[]));
+    await Promise.all([...layers].map(i=>this.library.layer(i).catch(()=>undefined)));
+  }
   async load() {
     await this.screen.start();
-    await this.library.layer(0);
+    this.graphicsReady=true;
+    await Promise.all([this.library.layer(0),this.prepareShip()]);
     void this.library.group('ride').catch(() => {});
     if (import.meta.env.DEV) Object.assign(globalThis, { voy: this });
   }
@@ -1695,12 +1703,30 @@ export class Voyage {
     const turn = manual && this.input.side ? 0.68 * this.craft.turn + 0.32 * this.input.side : this.craft.turn;
     const dock = this.mode === 'dock';
     const cart = this.mode === 'ride' || (this.auto && dock) || !!this.play?.steer;
-    const plain = this.ship.back === 'boat' || !this.library.has(this.ship.back);
-    const own = plain ? { ...this.ship, front: 'boatF', back: 'boat' } : this.ship, first = own.back === 'boat';
-    const name = cart && frames.cartB ? (dock ? 'cartF' : 'cartB') : dock || b.joy > 0.3 ? own.front : first && Math.abs(turn) > 0.34 ? 'boatL' : own.back;
+    const own = this.ship;
+    const name = shipView(own, dock, cart, b.joy, turn);
     const box = frames[name] ?? frames.boat;
-    const h = (dock ? 4.1 : cart ? 2.5 : 2.5) * (this.wide ? 1 : 0.76) * (cart && !dock ? 1 : b.at[2] / (dock ? 15 : 9.2));
-    const w = (h * box[2]) / box[3];
+    let h = (dock ? 4.1 : 2.5) * (this.wide ? 1 : 0.76) * (cart && !dock ? 1 : b.at[2] / (dock ? 15 : 9.2));
+    const ratio = box[2] / box[3];
+    let shown = b.pos;
+    if (cart && !this.play?.steer) {
+      // Keep wide hulls and their lamps in frame through tight turns. The world
+      // position, rails, collision checks and lane games keep their original path.
+      const [width, height] = this.screen.dots;
+      const [x, y, depth] = this.at(b.pos);
+      const z = Math.max(4, depth);
+      const k = this.scale(z);
+      h = Math.min(h, width * (dock ? 0.32 : 0.36) / (ratio * k), height * (dock ? 0.28 : 0.21) / k);
+      const padX = h * ratio * k * 0.59 + width * 0.025;
+      const padY = h * k * 0.59 + height * 0.04;
+      const cx = depth > 0 ? clamp(x, padX, width - padX) : width / 2;
+      // The site header overlays the top of the canvas in both orientations.
+      const cy = depth > 0 ? clamp(y, padY + height * 0.18, height - padY) : height * 0.7;
+      if (cx !== x || cy !== y || z !== depth) {
+        shown = plus(plus(plus(e.pos, e.forward, z), e.right, (cx - width / 2) / k), e.up, (height / 2 - cy) / k);
+      }
+    }
+    const w = h * ratio;
     // 배 그림은 왼쪽을 본다. 머물 때는 별이 있는 오른쪽으로 돌려세운다.
     const flip = name === 'boatL' ? turn > 0 : name === own.front && dock;
     const squash = Math.sin(b.hop * 12) * b.hop * 0.12 - (manual ? this.input.ahead * 0.035 : 0);
@@ -1714,7 +1740,7 @@ export class Voyage {
     }
     if (feedbackOnly) return separate;
     if (!separate) this.pilot.hide();
-    if (!separate) solid.add(...b.pos, lean, w * (1 + squash), h * (1 - squash), frame(name), (cart ? 0 : 6) + (flip ? 10 : 0), 1, 1, 1, 1, cart ? 0 : own.hue);
+    if (!separate && this.library.has(name)) solid.add(...shown, lean, w * (1 + squash), h * (1 - squash), frame(name), 6 + (flip ? 10 : 0), 1, 1, 1, 1, own.hue);
     if (this.freight && !dock && !cart) {
       // Pods bob on opposite tethers, in the ship's own frame of reference.
       for (let i = 0; i < this.freight; i++) {
@@ -1732,10 +1758,10 @@ export class Voyage {
     if (!separate && own.mascot && frames[own.mascot] && this.library.has(own.mascot)) {
       // 도감에서 고른 마스코트가 배 옆에서 통통거린다.
       const m = frames[own.mascot], long = h * 0.4, k = long / Math.max(m[2], m[3]), jump = Math.abs(Math.sin(t * 2.6)) * h * 0.05;
-      solid.add(...plus(plus(plus(b.pos, e.right, w * 0.46), e.up, jump - h * 0.2), e.forward, -0.12), Math.sin(t * 1.7) * 0.08, m[2] * k, m[3] * k, frame(own.mascot), 0);
+      solid.add(...plus(plus(plus(shown, e.right, w * 0.46), e.up, jump - h * 0.2), e.forward, -0.12), Math.sin(t * 1.7) * 0.08, m[2] * k, m[3] * k, frame(own.mascot), 0);
     }
-    const lamp = cart ? [1, 0.74, 0.36] : own.lamp;
-    glow.add(...plus(b.pos, e.forward, 0.3), 0, h * 2, h * 2, 0, 1, lamp[0], lamp[1], lamp[2], 0.66 + 0.1 * Math.sin(t * 5));
+    const lamp = own.lamp;
+    glow.add(...plus(shown, e.forward, 0.3), 0, h * 2, h * 2, 0, 1, lamp[0], lamp[1], lamp[2], 0.66 + 0.1 * Math.sin(t * 5));
     // 지나온 자리에 무지개 점들이 천천히 사라진다.
     this.trail.forEach(({ p, t: born }, i) => {
       const u = (t - born) / 2.6;

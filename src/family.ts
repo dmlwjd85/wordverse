@@ -194,6 +194,7 @@ export function setupFamily(
     setSpaceCloud(parent && child && !previewing ? {
       id: parent + ':' + child.id,
       get name() { return child.name; },
+      rides: () => svc.openRideDesk(parent, child.id, () => uid === parent && current?.id === child.id && !previewing),
       exchange: async expected => {
         const active = () => uid === parent && current?.id === child.id && !previewing;
         const result = await svc.exchangeGold(parent, child.id, active, expected);

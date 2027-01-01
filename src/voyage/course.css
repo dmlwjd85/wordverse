@@ -455,3 +455,72 @@
     line-height: 1.4;
   }
 }
+
+#malbit-home .voy .cr .rg-link[hidden] {
+  display: none;
+}
+#malbit-home .voy .cr :is(.rg-link, .rg-submit) {
+  color: #ffe6f5;
+  background: #652f71;
+  box-shadow:
+    inset 0 2px #ec88bb,
+    inset 0 -4px #371c55,
+    0 2px #0a0b28;
+}
+#malbit-home .voy .cr .rg-link {
+  color: #ffb9de;
+}
+@media (max-width: 450px) {
+  #malbit-home .voy .cr:not(.cr-show) .cr-status {
+    display: none;
+  }
+  #malbit-home .voy .cr .cr-head {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  #malbit-home .voy .cr .cr-tabs button {
+    padding-inline: 5px;
+  }
+}
+#malbit-home .voy .cr .cr-word {
+  display: inline-flex;
+  gap: 1px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+#malbit-home .voy .cr .cr-word b {
+  font-size: 20px;
+  text-shadow: 1px 2px #070720;
+}
+#malbit-home .voy .cr :is(.cr-grid, .cr-route) .cr-word b {
+  font-size: 18px;
+}
+#malbit-home .voy .cr .rg-tile .cr-word b {
+  font-size: 13px;
+}
+#malbit-home .voy .cr .cr-hint {
+  color: #97f8eb;
+  font-size: 14px;
+}
+#malbit-home .voy .cr .cr-grid small {
+  text-align: center;
+  color: #adeefb;
+}
+#malbit-home .voy .cr.cr-show:not(.cr-done) .cr-panel {
+  background: #0b1031dc;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #malbit-home .voy .cr.cr-show:not(.cr-done) .cr-panel {
+    bottom: 5px;
+  }
+  #malbit-home .voy .cr.cr-show:not(.cr-done) .cr-caption p {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  #malbit-home .voy .cr.cr-show:not(.cr-done) .cr-caption .cr-word b {
+    font-size: 15px;
+  }
+  #malbit-home .voy .cr.cr-show:not(.cr-done) .cr-progress button {
+    height: 13px;
+  }
+}

@@ -551,3 +551,14 @@ export async function exchangeGold(uid: string, id: string, active: () => boolea
     return { count: count + (added ? 1 : 0), balance, added };
   });
 }
+
+export async function openRideDesk(uid: string, child: string, active: () => boolean) {
+  const check = () => {
+    owner(uid);
+    if (!active()) throw Error('session');
+  };
+  check();
+  const { openDesk } = await import('./rideDesk');
+  check();
+  return openDesk(db, uid, child, check);
+}

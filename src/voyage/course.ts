@@ -24,6 +24,7 @@ export type Place = {
   art: string;
   color: string;
   char?: string;
+  word?: import('./railWords').RailWord;
   search?: string;
   model?: string;
 };
@@ -45,7 +46,8 @@ export function landscape(theme: Theme, name: string) {
   return themes[theme];
 }
 export function location(id: string, name: string): Backdrop {
-  if (['boat', 'sail', 'bridge', 'reservoir', 'dam', 'lily', 'lock', 'tap', 'channel'].includes(id)) return 'river';
+  if (['boat', 'sail', 'bridge', 'reservoir', 'dam', 'lily', 'lock', 'tap', 'channel'].includes(id))
+    return 'river';
   if (/수중|잠수|음파|부표|구명|바다|물속|어항/.test(name)) return 'sea';
   if (/관람차|전기|조명|가로등|야경|신호등|자동차|발전/.test(name)) return 'park';
   if (/겨울|눈|얼음|빙/.test(name)) return 'snow';
@@ -67,7 +69,7 @@ export function readCourses(raw: unknown): Courses {
     if (!Array.isArray(c?.stops)) return null;
     const stops: SceneStop[] = [];
     for (const stop of c.stops.slice(0, capacity)) {
-      if (typeof stop?.key !== 'string' || !/^(star|item):.{1,48}$/u.test(stop.key)) continue;
+      if (typeof stop?.key !== 'string' || !/^(star|item|word):.{1,48}$/u.test(stop.key)) continue;
       const land = typeof stop.land === 'string' && Object.hasOwn(backdrops, stop.land) ? stop.land : undefined;
       stops.push({ key: stop.key, line: clean(stop.line, 54), ...(land ? { land } : {}) });
     }
@@ -87,7 +89,11 @@ const links: Record<string, [Backdrop, string]> = {
 };
 export const connection = (previous: string | undefined, p: Place) =>
   links[previous?.split('/')[0] + '/' + p.key.split('/')[0]];
+export function sceneName(place: Place, land: Backdrop) {
+  return place.word && place.land === land ? place.word.view : backdrops[land];
+}
 export function script(p: Place, land: Backdrop, i: number, n: number, previous?: string) {
+  if (p.word && p.land === land) return p.word.meaning;
   const link = connection(previous, p);
   if (link?.[0] === land) return link[1];
   const intros: Record<Backdrop, string> = {
