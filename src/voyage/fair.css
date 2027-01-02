@@ -339,3 +339,33 @@
     font-size: 14px;
   }
 }
+
+/* Reserve a boarding button and one row of secondary actions before the gate opens. */
+#malbit-home .fair-mode .fair-actions.fair-linked:is([data-scene='home'], [data-scene='flow'], [data-scene='dock']) {
+  min-height: 98px;
+  align-content: flex-start;
+}
+#malbit-home .fair-mode .fair-linked .bp-main {
+  order: -1;
+}
+#malbit-home .fair-mode .fair-linked:is([data-scene='home'], [data-scene='dock']) .bp-nav {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  padding-inline: 3px;
+  white-space: nowrap;
+  font-size: clamp(12px, 3.3vw, 14px);
+}
+@media (max-height: 520px) {
+  #malbit-home .fair-mode .fair-actions.fair-linked:is([data-scene='home'], [data-scene='flow'], [data-scene='dock']) {
+    min-height: 82px;
+  }
+}
+/* Before boarding, two missing plans and the reservoir/replay links need two rows. */
+#malbit-home .fair-mode .fair-linked[data-scene='dock']:not(:has(.bp-main)) .bp-nav,
+#malbit-home .fair-mode .fair-linked[data-scene='dock']:has(.bp-nav:nth-child(4)) .bp-nav {
+  flex: 1 1 44%;
+  white-space: normal;
+  word-break: keep-all;
+  line-height: 1.25;
+}

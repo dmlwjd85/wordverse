@@ -89,6 +89,7 @@ export class Fair {
     close: () => void,
     car = false,
     lake = false,
+    light = false,
   ) {
     this.open = open;
     this.master = master;
@@ -120,7 +121,10 @@ export class Fair {
     this.text = make(this.panel, 'div', 'fair-caption');
     this.text.setAttribute('aria-live', 'polite');
     this.action = make(this.panel, 'div', 'fair-actions');
-    this.enter(lake ? 'lake' : car && this.vehicle ? 'charge' : 'home');
+    if(light) {
+      playSound('splash');
+      this.enter('flow');
+    } else this.enter(lake ? 'lake' : car && this.vehicle ? 'charge' : 'home');
     this.frame(activityNow());
   }
   private enter(m: Mode) {
@@ -128,6 +132,8 @@ export class Fair {
       fadeView(this.canvas, this.motion);
     this.readingUntil = 0;
     this.mode = m;
+    this.action.dataset.scene=m;
+    this.action.classList.toggle('fair-linked',this.ready || m==='flow' || m==='dock');
     this.phase = '';
     this.paused = false;
     this.elapsed = 0;

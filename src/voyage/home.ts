@@ -13,8 +13,8 @@ import { FloatingDrawing } from './floatingDrawing';
 import { Subsea, ports as harbors } from './subsea';
 import { progress as ferryStep, word as showTerm } from './drawings';
 import { meet } from './power';
-import { plans, train } from './plans';
-import type { Pair } from './trainParts';
+import { plans } from './plans';
+import type { BayVisit } from './powerParts';
 import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
 import { connectionsFor } from '../dictionary';
@@ -255,12 +255,12 @@ export class VoyageHome {
     }, plan => {
       this.close();
       this.workshop.open(plan);
-    }, part=>this.park('train',part));
+    }, visit=>this.park('assembly',visit));
     this.workshop=new Workshop(this.sea,{
       ticket: (p, left) => this.gather.ticket(p, left, this.sea.docked),
-      bay: part=>{
+      bay: visit=>{
         this.workshop.close(false);
-        this.park('train',part);
+        this.park('assembly',visit);
       },
       learned:deps.learnedWords, day:deps.journeyDay, pilot:deps.pilot,
       study:()=>deps.explore(),
@@ -303,15 +303,15 @@ export class VoyageHome {
     this.yard = readYard(keep.get('yard'));
     this.garage = new Garage({
       bay: {
-        route:()=>this.gather.route(train),
-        go:item=>{
+        route:plan=>this.gather.route(plan),
+        go:(plan,item)=>{
           this.leaveDock();
-          this.gather.flyToTrainPart(item);
+          this.gather.flyToPart(plan,item);
         },
-        plans:lab=>{
+        plans:(plan,lab,light)=>{
           this.leaveDock();
           this.close();
-          this.workshop.open(train,false,lab);
+          this.workshop.open(plan,false,lab,light);
         },
         leave:()=>this.leaveDock(),
       },
@@ -1154,7 +1154,7 @@ export class VoyageHome {
     if (more && !this.sea.root.hidden) this.toast('새 비행선이 열렸어! 차고로 가 보자!');
   }
   private exitGate?: () => void;
-  private park(tab: 'fleet' | 'fuel' | 'train', part?:Pair) {
+  private park(tab: 'fleet' | 'fuel' | 'assembly', visit?:BayVisit) {
     if (this.sea.play || this.exitGate || this.garage.open) return;
     this.setAuto(false);
     this.close();
@@ -1162,7 +1162,7 @@ export class VoyageHome {
     void this.sea.library.group('fleet').catch(() => {});
     const arrive = () => {
       playSound('open');
-      this.garage.show(tab,part);
+      this.garage.show(tab,visit);
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return arrive();
     const ship = document.createElement('canvas');

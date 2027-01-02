@@ -1,5 +1,5 @@
 import { DockArt } from './subseaArt';
-import { parts, tone, type Pair, type Part } from './trainParts';
+import { parts, tone, type Pair, type AssemblyPart as Part } from './trainParts';
 
 const W = 352,
   H = 204,
@@ -375,7 +375,7 @@ export class BayArt {
   draw(items: readonly Part[], piece: Part | undefined, t: number, now: number, steel: boolean) {
     const c = this.c,
       p = this.p,
-      { box, beam, spark, plate } = p;
+      { box, beam, plate } = p;
     const placed = new Set(items.map((i) => i.pair));
     const at = (id: Pair) => (!placed.has(id) ? 0 : piece?.pair === id ? ease((t - 0.26) / 0.36) : 1);
     const layer = (name: Pair, draw: (n: number) => void) => {
@@ -484,28 +484,38 @@ export class BayArt {
           box(x - 1, y + 2, 4, 2, '#56eaff');
         }
     });
-    workshop(p);
-    if (piece && !placed.has(piece.pair)) {
-      // Touching an empty socket points to the part without awarding it.
-      const [x, y] = piece.pin;
-      const r = 17 + round(2 * sin(now * 3));
-      for (const dx of [-1, 1])
-        for (const dy of [-1, 1]) {
-          box(x + r * dx, y + dy * r, -7 * dx, 2, gold);
-          box(x + r * dx, y + dy * r, 2, -7 * dy, gold);
-        }
-      plate(x - 11, y - 11, 23, 23, '#192449', '#7fe1ef', '#36558d');
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.font = 'bold 17px Galmuri11,sans-serif';
-      c.fillStyle = tone(piece);
-      c.fillText(piece.pair[0], x + 0.5, y + 0.5);
-    } else if (piece && t < 1) hoist(c, p, piece, t);
-    if (items.length === parts.length && t > 0.65) {
-      for (let i = 0; i < 8; i++) {
-        const r = round(Math.max(0, 3 * sin(i * 3 + now * 2)));
-        if (r) spark(40 + 38 * i, 60 + (i % 3) * 14, r, pale);
+    rig(c, p, items.length === parts.length, piece, placed, t, now);
+  }
+}
+
+export function constructionRig(c: Ctx) {
+  const p = pen(c);
+  return (complete: boolean, piece: Part | undefined, placed: ReadonlySet<string>, t: number, now: number) =>
+    rig(c, p, complete, piece, placed, t, now);
+}
+function rig(c: Ctx, p: Pen, complete: boolean, piece: Part | undefined, placed: ReadonlySet<string>, t: number, now: number) {
+  const { box, plate, spark } = p;
+  workshop(p);
+  if (piece && !placed.has(piece.pair)) {
+    // Touching an empty socket points to the part without awarding it.
+    const [x, y] = piece.pin;
+    const r = 17 + round(2 * sin(now * 3));
+    for (const dx of [-1, 1])
+      for (const dy of [-1, 1]) {
+        box(x + r * dx, y + dy * r, -7 * dx, 2, gold);
+        box(x + r * dx, y + dy * r, 2, -7 * dy, gold);
       }
+    plate(x - 11, y - 11, 23, 23, '#192449', '#7fe1ef', '#36558d');
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = 'bold 17px Galmuri11,sans-serif';
+    c.fillStyle = tone(piece);
+    c.fillText(piece.pair[0], x + 0.5, y + 0.5);
+  } else if (piece && t < 1) hoist(c, p, piece, t);
+  if (complete && t > 0.65) {
+    for (let i = 0; i < 8; i++) {
+      const r = round(Math.max(0, 3 * sin(i * 3 + now * 2)));
+      if (r) spark(40 + 38 * i, 60 + (i % 3) * 14, r, pale);
     }
   }
 }

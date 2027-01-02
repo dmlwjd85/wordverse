@@ -204,7 +204,12 @@ export function buildChallenge(
       },
       kit.action + (p.id === 'boat' ? '  ›' : '  ↻'),
     );
-    if (['dam', 'park'].includes(p.id)) parkButton(panel, fair);
+    if (['dam', 'park'].includes(p.id)) {
+      if (wheelReady(saved())) {
+        const light = btn(panel, 'bp-main', '수문 열고 놀이공원 불 켜기', fair, '수문 열고 놀이공원 불 켜기  ›');
+        panel.insertBefore(light,turn);
+      } else parkButton(panel, fair);
+    }
     if (p.id === 'reservoir') btn(panel, 'kit-next', '저수지로 가기', fair, '직접 물길 열기 ›');
     if (p.id === 'ev') btn(panel, 'kit-next', '전기자동차 주행', fair, '충전소에서 출발하기 ›');
     if (canPair(p.id)) {

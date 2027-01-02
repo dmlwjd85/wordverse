@@ -85,9 +85,17 @@ export const parts = [
     pin: [314, 91],
   },
 ] as const;
+export type AssemblyPart = {
+  pair: string;
+  gloss: string;
+  word: string;
+  name: string;
+  note: string;
+  pin: readonly [number, number];
+};
 export type Part = (typeof parts)[number];
 export type Pair = Part['pair'];
-export const tone = (p: Part) => colors[rankFor(p.pair[0], p.pair[1])] ?? '#fff8ca';
+export const tone = (p: AssemblyPart) => colors[rankFor(p.pair[0], p.pair[1])] ?? '#fff8ca';
 export const labPair = (key: string) => parts.find((p) => p.word === key && (key === depthKey || key === sealKey))?.pair;
 
 // Also recognise the two original harbour pickups and existing finished trains.

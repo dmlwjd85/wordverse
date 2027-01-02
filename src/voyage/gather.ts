@@ -1,8 +1,8 @@
 import { learningDay } from '../expedition';
-import { train, labKeys } from './plans';
+import { labKeys } from './plans';
 import { btn, make } from '../ui';
 import { manifest, nextLoad, type Destination } from './cargo';
-import { parts, trainCargo, type Pair } from './trainParts';
+import { piecesFor, assemblyCargo, type BayVisit } from './powerParts';
 import { progress, saved, terms, word } from './drawings';
 import { keep } from './keep';
 import type { Plan } from './plans';
@@ -17,8 +17,8 @@ export class Gather {
   private learned: () => ReadonlySet<string>;
   private depart: Flight;
   private back: (p: Plan) => void;
-  private deliver: (pair:Pair)=>void;
-  constructor(ports: ReadonlyMap<string, Site[]>, learned: () => ReadonlySet<string>, depart: Flight, back: (p: Plan) => void, deliver:(pair:Pair)=>void) {
+  private deliver: (visit:BayVisit)=>void;
+  constructor(ports: ReadonlyMap<string, Site[]>, learned: () => ReadonlySet<string>, depart: Flight, back: (p: Plan) => void, deliver:(visit:BayVisit)=>void) {
     this.deliver = deliver;
     this.ports = ports;
     this.learned = learned;
@@ -27,12 +27,12 @@ export class Gather {
   }
   route(plan: Plan) {
     const cargo=keep.json('cargo');
-    return manifest(plan,this.ports,plan===train?trainCargo(cargo,saved(),progress()):cargo,this.learned());
+    return manifest(plan,this.ports,piecesFor(plan).length ? assemblyCargo(plan,cargo,saved(),progress()) : cargo,this.learned());
   }
-  flyToTrainPart(item:Destination) {
-    const target=this.route(train).find(t=>t.id===item.id && !t.loaded && t.index>=0);
-    if(target) this.depart(train,target);
-    else this.back(train);
+  flyToPart(plan:Plan, item:Destination) {
+    const target=this.route(plan).find(t=>t.id===item.id && !t.loaded && t.index>=0);
+    if(target) this.depart(plan,target);
+    else this.back(plan);
   }
   start(plan: Plan, here?: string) {
     const next = nextLoad(this.route(plan), here);
@@ -110,9 +110,9 @@ export class Gather {
             const bag = new Set<string>(Array.isArray(old) ? old : []);
             bag.add(item.id);
             keep.set('cargo', JSON.stringify([...bag].sort()), true);
-            const part = plan === train && parts.find(p => p.pair === item.pair);
+            const part = piecesFor(plan).find(p => p.pair === item.pair);
             if (part) {
-              this.deliver(part.pair);
+              this.deliver({plan,focus:[part.pair]});
               return;
             }
             playSound('win');

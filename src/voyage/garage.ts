@@ -1,7 +1,7 @@
 // 콩별이의 차고. 비행선을 모으고, 튜닝하고, 꾸미고, 퀴즈로 연료를 채운다.
 import './garage.css';
-import { TrainBay, type BayActions } from './trainBay';
-import type { Pair } from './trainParts';
+import { AssemblyBay, type BayActions } from './trainBay';
+import { projects, type BayVisit } from './powerParts';
 import { pixels, pixelBackground } from './pixels';
 import { btn, make } from '../ui';
 import { frames } from './atlas';
@@ -67,7 +67,7 @@ export async function paintShip(canvas: HTMLCanvasElement, art: string, look?: L
 
 export class Garage {
   private shop: Shop;
-  private bay?: TrainBay;
+  private bay?: AssemblyBay;
   private el: HTMLElement;
   private stage: HTMLElement;
   private panel: HTMLElement;
@@ -108,10 +108,10 @@ export class Garage {
   get fresh() {
     return ships.filter((s) => s.fleet !== 'first' && this.has(s) && !this.shop.yard.opened.includes(s.id));
   }
-  show(tab: Tab | 'train' = 'fleet', part?: Pair) {
+  show(tab: Tab | 'assembly' = 'fleet', visit?: BayVisit) {
     this.closeBay();
-    if (tab === 'train') this.openBay(part);
-    this.tab = tab === 'train' ? 'fleet' : tab;
+    if (tab === 'assembly' && visit) this.openBay(visit);
+    this.tab = tab === 'assembly' ? 'fleet' : tab;
     this.el.hidden = false;
     if (!this.el.style.getPropertyValue('--garage-art')) pixelBackground(this.el, 'garage.webp', '--garage-art');
     this.shop.root.classList.add('parked');
@@ -133,14 +133,14 @@ export class Garage {
     this.bay=undefined;
     this.el.classList.remove('train-open');
   }
-  private openBay(part?:Pair) {
+  private openBay(visit:BayVisit) {
     this.board?.stop();
     this.el.classList.add('train-open');
     this.el.scrollTop=0;
-    this.bay=new TrainBay(this.el,this.shop.bay,()=>{
+    this.bay=new AssemblyBay(this.el,this.shop.bay,()=>{
       this.closeBay();
       this.draw();
-    },part);
+    },visit);
   }
   hide() {
     this.closeBay();
@@ -164,7 +164,9 @@ export class Garage {
     el.replaceChildren();
     const head = make(el, 'header', 'vg-head');
     make(head, 'strong', '', '콩별이의 차고');
-    btn(head,'vg-train','수중 열차 조립실 열기',()=>this.openBay(),'열차 조립실 ›');
+    const bays=make(head,'div','vg-bays');
+    make(bays,'span','','조립실');
+    projects.forEach((plan,i)=>btn(bays,'vg-train',plan.title+' 조립실 열기',()=>this.openBay({plan}),['수중 열차','발전 댐','관람차'][i]));
     make(head, 'span', 'vg-wallet', String(this.shop.candies())).setAttribute('aria-label', `별사탕 ${this.shop.candies()}개`);
     const look = this.lookOf(s), wrap = make(el, 'div', 'vg-ship');
     wrap.style.setProperty('--lamp', lamps[look.lamp].color);

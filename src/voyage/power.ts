@@ -228,14 +228,19 @@ export const wheelReady = (bag: readonly string[]) => bag.includes('card:dam') &
 export const wheelPair = (a: string, b: string) => a !== b && [a, b].every((k) => k === 'dam' || k === 'park');
 export const fairSteps = [
   [0, '수문', '높은 곳에 모인 물을 내려보내자.'],
-  [0.12, '수차', '물이 쏟아지며 수차를 돌려!'],
-  [1.55, '발전기', '수차와 연결된 발전기가 전기를 만들어.'],
+  [0.78, '수차', '물이 쏟아지며 수차를 돌려!'],
+  [1.95, '발전기', '수차와 연결된 발전기가 전기를 만들어.'],
   [3.1, '송전', '전선을 따라 유원지로 전기를 보내.'],
   [4.9, '점등', '가로등부터 한 등씩, 차례대로 켜져!'],
   [7.5, '전동기', '전기를 받은 전동기가 큰 바퀴를 돌려!'],
-  [10.5, '탑승', '관람차가 멈췄어. 객실에 올라타 볼까?'],
+  [12, '탑승', '관람차가 멈췄어. 객실에 올라타 볼까?'],
 ] as const;
 export const litAt = fairSteps[fairSteps.length - 1][0];
+// The last lit cabin approaches the platform slowly and stops squarely over it.
+export const streetLightAt = (i: number) => 4.9 + i * 0.2;
+export const cabinLightAt = (i: number) => 6.23 + i * 0.096;
+export const wheelStart = 7.5;
+export const wheelAngle = (s: number) => (Math.PI / 2) * ease((s - wheelStart) / (litAt - wheelStart));
 export const clamp = (n: number) => Math.min(1, Math.max(0, n));
 export const ease = (n: number) => {
   const x = clamp(n);

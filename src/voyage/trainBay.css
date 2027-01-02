@@ -383,3 +383,100 @@
     width: 100%;
   }
 }
+
+#malbit-home .vg-bays {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  width: 100%;
+  order: 3;
+  padding: 5px 0;
+  gap: 5px;
+  color: #bbfbeb;
+  text-shadow: 1px 2px #11142e;
+  font-size: 13px;
+}
+#malbit-home .voy .vg-head .vg-bays .vg-train {
+  margin: 0;
+  padding-inline: 2px;
+}
+#malbit-home .vg-bays .vg-train:nth-child(3) {
+  background: #22488b;
+  border-color: #94d1ff;
+  box-shadow:
+    inset 0 -4px #152760,
+    0 3px #070d2d;
+}
+#malbit-home .vg-bays .vg-train:last-child {
+  background: #644484;
+  border-color: #f7b0ee;
+  box-shadow:
+    inset 0 -4px #362964,
+    0 3px #070d2d;
+}
+#malbit-home .tb:is([data-project='dam'], [data-project='park']) .tb-parts {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+#malbit-home .tb[data-project='park'] .tb-part {
+  padding-block: 2px 5px;
+}
+#malbit-home .tb[data-project='park'] .tb-part b {
+  font-size: 18px;
+}
+#malbit-home .tb[data-project='park'] .tb-part small {
+  font-size: 11px;
+}
+@media (max-height: 840px) and (orientation: portrait) {
+  #malbit-home .tb[data-project='park'] .tb-part {
+    padding-block: 1px 4px;
+    line-height: 1.17;
+  }
+  #malbit-home .tb[data-project='park'] .tb-panel {
+    padding: 7px;
+    gap: 7px;
+  }
+}
+@media (max-height: 760px) and (orientation: portrait) {
+  #malbit-home .tb:is([data-project='dam'], [data-project='park']) .tb-part {
+    display: grid;
+    line-height: 1.04;
+    gap: 0;
+    padding-block: 2px 4px;
+  }
+  #malbit-home .tb[data-project='park'] .tb-part b {
+    font-size: 16px;
+  }
+  #malbit-home .tb[data-project='park'] .tb-info {
+    padding: 4px;
+  }
+  #malbit-home .tb[data-project='park'] .tb-info p {
+    font-size: 12px;
+    line-height: 1.27;
+  }
+  #malbit-home .tb[data-project='park'] .tb-view {
+    width: 100%;
+    align-self: center;
+    max-width: clamp(220px, calc((100dvh - 511px) * 1.725), 100%);
+  }
+}
+@media (max-height: 565px) and (orientation: landscape) {
+  #malbit-home .tb:is([data-project='dam'], [data-project='park']) .tb-part {
+    display: grid;
+    line-height: 1.15;
+    gap: 0;
+    padding-block: 3px 6px;
+  }
+  #malbit-home .voy .voy-garage:has(.vg-bays) {
+    padding-top: 96px;
+  }
+  #malbit-home .voy .vg-side {
+    min-height: 0;
+  }
+  #malbit-home .voy .vg-stage {
+    gap: 6px;
+  }
+  #malbit-home .voy .vg-tale {
+    display: none;
+  }
+}
