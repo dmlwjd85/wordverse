@@ -35,9 +35,9 @@ export class DockArt {
   private t = 0;
   private ox = 0;
   private oy = 0;
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, transparent = false) {
     this.canvas = canvas;
-    this.c = canvas.getContext('2d', { alpha: false })!;
+    this.c = canvas.getContext('2d', { alpha: transparent })!;
   }
   prepare(ship: Voyage['ship']) {
     this.custom = undefined;
@@ -696,13 +696,18 @@ export class DockArt {
     this.rect(-4, -6, 5, 1, snow);
     c.restore();
   }
-  private train(time: number, d: number) {
+  // Share the ride's exact sprites and attachment points with the garage.
+  trainLayer(layer: 'wheels' | 'cars' | 'cab', lit: boolean, angle = 0) {
+    this.train(lit ? 10 : 7.72, angle/8, layer);
+  }
+  private train(time: number, d: number, layer?: 'wheels' | 'cars' | 'cab') {
     const { c, t } = this;
     const lit = time > 7.72;
     // All three cars keep their wheel centres on the rail. Shells, glass, driver
     // and hardware settle on the same attachment points used on the trip.
     for (let j = 0; j < 3; j++) {
       const loco = j === 2;
+      if ((layer === 'cars' && loco) || (layer === 'cab' && !loco)) continue;
       const x = [-104, -27, 69][j],
         half = loco ? 52 : 35;
       const at = 4 + j * 0.21,
@@ -711,20 +716,26 @@ export class DockArt {
       c.save();
       c.translate(x, 0);
       if (time > at) {
-        for (const sign of [-1, 1]) {
-          const n = part(time, at, at + 0.66);
-          const wx = sign * (half - 15 + (1 - n) * 42),
-            wy = 27 - (1 - n) * 63 - 10 * sin(PI * n);
-          this.wheel(wx, wy, loco ? 10 : 9, d * 8 + sign * n * PI);
-        }
-        if (loco) {
-          const y = 27 - 55 * (1 - part(time, 4.8, 5.21));
-          this.wheel(0, y, 10, d * 8);
-          const yy = 27 + sin(d * 8) * 4;
-          if (time > 5.2) {
-            this.band(-37 + cos(d * 8) * 4, yy - 1, 74, 3, '#a59bb1', '#eacba9', '#72404a');
-            for (const a of [-1, 0, 1]) this.oval(a * 37 + cos(d * 8) * 4, yy, 2, 2, glow);
+        if (!layer || layer === 'wheels') {
+          for (const sign of [-1, 1]) {
+            const n = part(time, at, at + 0.66);
+            const wx = sign * (half - 15 + (1 - n) * 42),
+              wy = 27 - (1 - n) * 63 - 10 * sin(PI * n);
+            this.wheel(wx, wy, loco ? 10 : 9, d * 8 + sign * n * PI);
           }
+          if (loco) {
+            const y = 27 - 55 * (1 - part(time, 4.8, 5.21));
+            this.wheel(0, y, 10, d * 8);
+            const yy = 27 + sin(d * 8) * 4;
+            if (time > 5.2) {
+              this.band(-37 + cos(d * 8) * 4, yy - 1, 74, 3, '#a59bb1', '#eacba9', '#72404a');
+              for (const a of [-1, 0, 1]) this.oval(a * 37 + cos(d * 8) * 4, yy, 2, 2, glow);
+            }
+          }
+        }
+        if (layer === 'wheels') {
+          c.restore();
+          continue;
         }
         const y = 15 + 60 * (1 - part(time, at + 0.22, at + 0.75));
         this.band(-half, y, half * 2, 8, '#403557', '#93778a', '#141535');
@@ -736,7 +747,7 @@ export class DockArt {
         continue;
       }
       const z = time - body - 0.56;
-      const bounce = z < 0 ? -102 * (1 - stepper((time - body) / 0.56)) : sin(z * 22) * Math.exp(-z * 9) * 4;
+      const bounce = layer ? 0 : z < 0 ? -102 * (1 - stepper((time - body) / 0.56)) : sin(z * 22) * Math.exp(-z * 9) * 4;
       c.save();
       c.translate(0, round(bounce + sin(t * 5 + j) * Math.min(1, d)));
       // Dome pieces slot down after the chassis. Brass trim masks the join.
@@ -800,8 +811,8 @@ export class DockArt {
         }
       }
       c.restore();
-      for (const s of [-1, 1]) this.flare(s * (half - 10), 15, time - body - 0.55);
-      this.flare(-10, -19, time - roof - 0.5, 'water');
+      if (!layer) for (const s of [-1, 1]) this.flare(s * (half - 10), 15, time - body - 0.55);
+      if (!layer) this.flare(-10, -19, time - roof - 0.5, 'water');
       c.restore();
     }
   }

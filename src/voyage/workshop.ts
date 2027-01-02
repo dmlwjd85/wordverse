@@ -1,4 +1,5 @@
 import './workshop.css';
+import { assemblyStage, labPair, type Pair } from './trainParts';
 import './invent.css';
 import { Fair, parkButton, beyond } from './fair';
 import { demonstrate } from './fairArt';
@@ -40,11 +41,12 @@ const roles: Record<string, string> = {
   [railKey]: '나무 선로 위에 튼튼한 쇠 레일을 나란히 달아. 나무는 아래에서 레일을 받쳐 줘.',
 };
 type Controls = {
+  bay: (part?:Pair)=>void;
   ticket: (p: Plan, left: HTMLElement) => void;
   learned: () => ReadonlySet<string>;
   day: () => number;
   pilot?: () => boolean;
-  start: (steel: boolean) => void;
+  start: (steel: boolean, stage:number) => void;
   study: () => void;
   portrait: (p: HTMLElement, id: string, width: number) => void;
   leave: () => void;
@@ -94,7 +96,7 @@ export class Workshop {
   get active() {
     return this.pop.open;
   }
-  open(plan?: Plan, found = false) {
+  open(plan?: Plan, found = false, lab?:string) {
     if (this.active) return;
     if (!plan) this.filters = { mode: '전체', tier: 0 };
     this.sea.parked = true;
@@ -105,6 +107,7 @@ export class Workshop {
     this.art = new DockArt(this.canvas);
     this.art.prepare(this.sea.ship);
     this.go(plan);
+    if(lab && plan===train && labPair(lab))this.beginExperiment(lab);
     if (found) {
       const label = this.pop.querySelector('.bp-head strong')!;
       label.textContent = '✦ 설계도 발견!';
@@ -339,6 +342,7 @@ export class Workshop {
     const done = p === train ? stage === 4 : got.includes('card:' + p.id);
     make(left, 'p', 'bp-question', done && p === train ? p.play : p.question);
     if (!done && !(p === train && access.canStart)) this.hooks.ticket(p, left);
+    if (p === train) btn(left,'bp-nav bp-bay','차고의 수중 열차 조립실 열기',()=>this.hooks.bay(),'차고에서 조립한 모습 보기 ›');
     const top = make(right, 'div', 'bp-row');
     make(top, 'strong', '', '낱말 별');
     make(top, 'b', '', p.needs.filter((k) => knows(k, learned, got)).length + ' / ' + p.needs.length);
@@ -415,7 +419,8 @@ export class Workshop {
         btn(actions, 'bp-nav', '원리 조합실 열기', () => this.go(undefined, true), '원리 조합실  ›');
       } else make(actions, 'small', '', '조립은 모두 ' + level(p) + '단계야!');
     } else if (p === train && access.canStart) {
-      const text = ['재료 실으러 가기', '재료 더 싣기', '조립장으로', '조립 시작하기', '완성한 열차 타기'][stage];
+      const assembly = assemblyStage(stage,keep.json('cargo'),got);
+      const text = ['재료 실으러 가기', '재료 더 싣기', '조립장으로', '조립 시작하기', '완성한 열차 타기'][assembly];
       btn(
         actions,
         'bp-main',
@@ -424,7 +429,7 @@ export class Workshop {
           const now = trainAccess(this.hooks.learned(), saved(), progress());
           if (!now.canStart) return this.refresh();
           this.close(false);
-          this.hooks.start(now.steel);
+          this.hooks.start(now.steel, assemblyStage(progress(),keep.json('cargo'),saved()));
         },
         text,
       );
@@ -597,6 +602,9 @@ export class Workshop {
         colorWord(hint, ch, [tones[i]]);
       }
       make(card, 'p', '', roles[this.lab]);
+      const part=labPair(this.lab);
+      if (part && this.page===train)
+        btn(right,'bp-main',part[0]+' 조립 보러 가기',()=>this.hooks.bay(part),'차고에서 '+(pressure?'보강 고리':'고무 띠')+' 조립하기 ›');
       this.hanja(card, this.lab);
       const more = this.page?.needs.find((k) => labKeys.includes(k) && !saved().includes(k));
       if (more)

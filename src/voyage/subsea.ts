@@ -135,11 +135,11 @@ export class Subsea {
   get active() {
     return this.pop.open;
   }
-  open(steel: boolean) {
+  open(steel: boolean, stage = progress()) {
     if (this.active) return;
     this.art.steel = steel;
     this.redo = false;
-    this.stage = progress();
+    this.stage = stage;
     const colors = ports.map((_, i) => this.hooks.meaning(i).color);
     this.art.prepare(this.sea.ship);
     this.pop.style.setProperty('--water', colors[0]);

@@ -1,0 +1,385 @@
+/* Inside the existing garage. All pixel art is drawn in the 704 × 408 dock canvas. */
+#malbit-home .voy .voy-garage.train-open {
+  display: block;
+  overflow: auto;
+  background: #0c1030 var(--garage-art) center/cover;
+  padding: 96px 20px 20px;
+}
+#malbit-home .voy-garage.train-open :is(.vg-stage, .vg-side) {
+  display: none;
+}
+#malbit-home .voy .vg-head .vg-train {
+  margin: 0 5px;
+  padding: 6px 9px 8px;
+  min-height: 38px;
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  border: 2px solid #7ef1e5;
+  box-shadow:
+    inset 0 -4px #0d5868,
+    0 3px #070d2d;
+  background: #136179;
+  color: #e3fff1;
+  cursor: pointer;
+}
+#malbit-home .voy .vg-head:has(.vg-train) {
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#malbit-home .voy .tb {
+  width: 100%;
+  max-width: 1240px;
+  min-height: 100%;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+  grid-template-rows: auto auto;
+  gap: 15px 19px;
+  align-content: center;
+  align-items: center;
+  font:
+    700 16px/1.4 Galmuri11,
+    sans-serif;
+  color: #ffefc8;
+}
+#malbit-home .tb-head {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 10px;
+  background: #101633ec;
+  box-shadow:
+    inset 0 -3px #3d488a,
+    0 4px #070c24;
+}
+#malbit-home .tb-head strong {
+  text-shadow: 2px 2px #050927;
+  font-size: clamp(16px, 2.5vw, 25px);
+  text-align: center;
+}
+#malbit-home .tb-view {
+  position: relative;
+  min-width: 0;
+  border: 3px solid #617cac;
+  box-shadow:
+    0 0 0 3px #0a1127,
+    0 6px #070b21;
+}
+#malbit-home .voy .tb-view canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  position: static;
+  aspect-ratio: 352/204;
+}
+#malbit-home .tb-panel {
+  background: #101733f7;
+  padding: 15px;
+  min-width: 0;
+  border: 3px solid #536096;
+  box-shadow:
+    0 0 0 3px #080d27,
+    0 6px #070a20;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#malbit-home .tb .tb-key,
+#malbit-home .tb .tb-part {
+  color: #f2f5ff;
+  border: 2px solid #626db1;
+  background: #273367;
+  padding: 6px 9px 9px;
+  box-shadow:
+    inset 0 -4px #151b47,
+    0 3px #07091e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  min-height: 39px;
+  white-space: nowrap;
+}
+#malbit-home .tb .tb-key:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#malbit-home .tb .tb-key:active,
+#malbit-home .tb .tb-part:active {
+  transform: translateY(2px);
+}
+#malbit-home .tb .tb-key:focus-visible,
+#malbit-home .tb .tb-part:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+#malbit-home .tb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #86f2e8;
+}
+#malbit-home .tb .tb-replay {
+  font-size: 13px;
+  min-height: 36px;
+}
+#malbit-home .tb-parts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+#malbit-home .tb .tb-part {
+  padding: 3px 0 7px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #abb5d9;
+  background: #111934;
+  border-color: #374572;
+}
+#malbit-home .tb-part small {
+  font-size: 12px;
+}
+#malbit-home .tb-part b {
+  font-size: 21px;
+  text-shadow: 2px 2px #0a102f;
+  color: var(--metal);
+}
+#malbit-home .tb .tb-part.fitted {
+  background: #243859;
+  border-color: #558995;
+  color: #e1f9ff;
+}
+#malbit-home .tb-part.fitted:after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 4px;
+  height: 4px;
+  background: #80ffdc;
+  box-shadow: 0 0 4px #32cdcc;
+}
+#malbit-home .tb .tb-part[aria-pressed='true'] {
+  border-color: #ffd475;
+  background: #493351;
+  box-shadow:
+    inset 0 -4px #975140,
+    0 3px #07091e;
+}
+#malbit-home .tb-info {
+  background: #0b102b;
+  border-left: 3px solid #ffce73;
+  padding: 8px 10px;
+}
+#malbit-home .tb-label {
+  color: #ffe192;
+  font-size: 17px;
+}
+#malbit-home .tb-info p {
+  font: inherit;
+  font-size: 14px;
+  min-height: 3em;
+  line-height: 1.5;
+  word-break: keep-all;
+  color: #e0ecff;
+  margin: 5px 0 0;
+}
+#malbit-home .tb-actions {
+  display: flex;
+  gap: 8px;
+}
+#malbit-home .tb .tb-key.tb-launch {
+  color: #242040;
+  background: #ffd878;
+  box-shadow:
+    inset 0 -4px #c3783d,
+    0 3px #07091e;
+  border-color: #fff4b5;
+  flex: 1;
+  font-size: 16px;
+  min-height: 47px;
+}
+#malbit-home .tb-letter {
+  color: #f2f0ff;
+  padding: 3px 6px;
+  background: #0f1536;
+  font-size: 14px;
+  border: 1px solid #5e507b;
+}
+#malbit-home .tb-letter b {
+  font-size: 18px;
+}
+@media (max-width: 850px) and (orientation: portrait), (max-width: 600px) {
+  #malbit-home .voy .voy-garage.train-open {
+    padding: 119px 12px 14px;
+  }
+  #malbit-home .voy .tb {
+    display: flex;
+    flex-direction: column;
+    max-width: 540px;
+    align-items: stretch;
+    justify-content: safe center;
+    gap: 12px;
+  }
+  #malbit-home .tb-head {
+    padding: 4px 2px 7px;
+  }
+  #malbit-home .tb-panel {
+    padding: 10px;
+    gap: 9px;
+  }
+  #malbit-home .tb-parts {
+    gap: 6px;
+  }
+  #malbit-home .tb-info {
+    padding: 6px 8px;
+  }
+  #malbit-home .tb .tb-key {
+    padding-inline: 7px;
+  }
+}
+@media (max-height: 760px) and (orientation: portrait) {
+  #malbit-home .tb .tb-part {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    padding-block: 4px 7px;
+  }
+  #malbit-home .tb-part b {
+    font-size: 17px;
+  }
+  #malbit-home .tb-part small {
+    font-size: 11px;
+  }
+  #malbit-home .tb .tb-key {
+    font-size: 13px;
+  }
+  #malbit-home .tb-panel {
+    padding: 7px;
+    gap: 7px;
+  }
+  #malbit-home .tb-info p {
+    font-size: 13px;
+    min-height: 0;
+  }
+  #malbit-home .voy .vg-head strong {
+    font-size: 16px;
+  }
+}
+@media (max-height: 565px) and (orientation: landscape) {
+  #malbit-home .voy .voy-garage.train-open {
+    padding: 94px 12px 12px;
+  }
+  #malbit-home .voy .tb {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 40%);
+    gap: 8px 12px;
+    height: 100%;
+    min-height: 307px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #malbit-home .tb-head {
+    grid-column: 1;
+    padding: 0 0 5px;
+  }
+  #malbit-home .tb-panel {
+    grid-column: 2;
+    grid-row: 1/3;
+    padding: 7px;
+    gap: 6px;
+  }
+  #malbit-home .tb-view {
+    align-self: stretch;
+    min-height: 0;
+    background: #0d1833;
+    border-width: 2px;
+  }
+  #malbit-home .voy .tb-view canvas {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: contain;
+  }
+  #malbit-home .tb .tb-part {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    min-height: 34px;
+    padding: 2px 0 6px;
+  }
+  #malbit-home .tb-part b {
+    font-size: 16px;
+  }
+  #malbit-home .tb-part small {
+    font-size: 11px;
+  }
+  #malbit-home .tb-info {
+    padding: 4px 7px;
+  }
+  #malbit-home .tb-info p {
+    font-size: 12px;
+    min-height: 0;
+    line-height: 1.4;
+  }
+  #malbit-home .tb .tb-key {
+    font-size: 13px;
+    min-height: 35px;
+    padding: 4px 6px 6px;
+  }
+  #malbit-home .tb-head strong,
+  #malbit-home .tb-row,
+  #malbit-home .tb-label {
+    font-size: 14px;
+  }
+}
+@media (max-width: 362px) {
+  #malbit-home .tb-head strong {
+    font-size: 14px;
+  }
+  #malbit-home .voy .vg-head strong {
+    font-size: 14px;
+  }
+  #malbit-home .voy .vg-head .vg-train {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  #malbit-home .tb .tb-key {
+    font-size: 12px;
+  }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  #malbit-home .voy .voy-garage.train-open {
+    padding: 116px 11px 10px;
+  }
+  #malbit-home .voy .tb {
+    gap: 9px;
+  }
+  #malbit-home .tb-head {
+    padding: 0 1px 4px;
+  }
+  #malbit-home .tb-panel {
+    padding: 6px;
+    gap: 6px;
+  }
+  #malbit-home .tb-info {
+    padding: 4px 6px;
+  }
+  #malbit-home .tb-info p {
+    line-height: 1.35;
+    margin-top: 3px;
+  }
+  #malbit-home .tb .tb-key.tb-launch {
+    min-height: 41px;
+  }
+  #malbit-home .tb-view {
+    max-width: min(100%, calc((100dvh - 481px) * 1.725));
+    min-width: 240px;
+    align-self: center;
+    width: 100%;
+  }
+}

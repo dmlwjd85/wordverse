@@ -13,7 +13,8 @@ import { FloatingDrawing } from './floatingDrawing';
 import { Subsea, ports as harbors } from './subsea';
 import { progress as ferryStep, word as showTerm } from './drawings';
 import { meet } from './power';
-import { plans } from './plans';
+import { plans, train } from './plans';
+import type { Pair } from './trainParts';
 import { btn, colorWord, make, tint } from '../ui';
 import { refresh } from '../icons';
 import { connectionsFor } from '../dictionary';
@@ -254,14 +255,18 @@ export class VoyageHome {
     }, plan => {
       this.close();
       this.workshop.open(plan);
-    });
+    }, part=>this.park('train',part));
     this.workshop=new Workshop(this.sea,{
       ticket: (p, left) => this.gather.ticket(p, left, this.sea.docked),
+      bay: part=>{
+        this.workshop.close(false);
+        this.park('train',part);
+      },
       learned:deps.learnedWords, day:deps.journeyDay, pilot:deps.pilot,
       study:()=>deps.explore(),
       flight:deps.flight,
       portrait,
-      start:steel=>this.dockyard.open(steel),
+      start:(steel,stage)=>this.dockyard.open(steel,stage),
       leave:()=>this.leaveWorkshop(),
     });
     this.paper = new FloatingDrawing(this.sea, deps.learnedWords, deps.journeyDay, plan => {
@@ -297,6 +302,19 @@ export class VoyageHome {
     this.sea.candies = saved();
     this.yard = readYard(keep.get('yard'));
     this.garage = new Garage({
+      bay: {
+        route:()=>this.gather.route(train),
+        go:item=>{
+          this.leaveDock();
+          this.gather.flyToTrainPart(item);
+        },
+        plans:lab=>{
+          this.leaveDock();
+          this.close();
+          this.workshop.open(train,false,lab);
+        },
+        leave:()=>this.leaveDock(),
+      },
       root, yard: this.yard, stars: deps.stars, rank: deps.rank, sound: deps.sound,
       candies: () => this.wallet, save: () => this.outfit(), leave: () => this.leaveDock(), explore: () => { this.leaveDock(); deps.explore(); },
       visit: (char, gloss) => {
@@ -1092,7 +1110,7 @@ export class VoyageHome {
   private adopt() {
     const switched = this.reader !== spaceCloud()?.id;
     this.sea.reloadRoads(switched);
-    if (switched) { this.closePost?.(); this.sign?.remove(); }
+    if (switched) { this.closePost?.(); this.sign?.remove(); this.garage.hide(); this.sea.parked=false; }
     else if (!this.card.hidden && this.card.querySelector('.voy-words')) this.wordPage(this.offset);
     this.paper.reset();
     const nextYard = readYard(keep.get('yard'));
@@ -1136,7 +1154,7 @@ export class VoyageHome {
     if (more && !this.sea.root.hidden) this.toast('새 비행선이 열렸어! 차고로 가 보자!');
   }
   private exitGate?: () => void;
-  private park(tab: 'fleet' | 'fuel') {
+  private park(tab: 'fleet' | 'fuel' | 'train', part?:Pair) {
     if (this.sea.play || this.exitGate || this.garage.open) return;
     this.setAuto(false);
     this.close();
@@ -1144,7 +1162,7 @@ export class VoyageHome {
     void this.sea.library.group('fleet').catch(() => {});
     const arrive = () => {
       playSound('open');
-      this.garage.show(tab);
+      this.garage.show(tab,part);
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return arrive();
     const ship = document.createElement('canvas');

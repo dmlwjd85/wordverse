@@ -1,5 +1,7 @@
 // 콩별이의 차고. 비행선을 모으고, 튜닝하고, 꾸미고, 퀴즈로 연료를 채운다.
 import './garage.css';
+import { TrainBay, type BayActions } from './trainBay';
+import type { Pair } from './trainParts';
 import { pixels, pixelBackground } from './pixels';
 import { btn, make } from '../ui';
 import { frames } from './atlas';
@@ -13,6 +15,7 @@ import { playSound } from './sounds';
 
 export const rankNames = ['견습', 'F급', 'E급', 'D급', 'C급', 'B급', 'A급', 'S급', 'SS급', 'SSS급'];
 export type Shop = {
+  bay: BayActions;
   root: HTMLElement;
   yard: Yard;
   stars(): number;
@@ -64,6 +67,7 @@ export async function paintShip(canvas: HTMLCanvasElement, art: string, look?: L
 
 export class Garage {
   private shop: Shop;
+  private bay?: TrainBay;
   private el: HTMLElement;
   private stage: HTMLElement;
   private panel: HTMLElement;
@@ -104,8 +108,10 @@ export class Garage {
   get fresh() {
     return ships.filter((s) => s.fleet !== 'first' && this.has(s) && !this.shop.yard.opened.includes(s.id));
   }
-  show(tab: Tab = 'fleet') {
-    this.tab = tab;
+  show(tab: Tab | 'train' = 'fleet', part?: Pair) {
+    this.closeBay();
+    if (tab === 'train') this.openBay(part);
+    this.tab = tab === 'train' ? 'fleet' : tab;
     this.el.hidden = false;
     if (!this.el.style.getPropertyValue('--garage-art')) pixelBackground(this.el, 'garage.webp', '--garage-art');
     this.shop.root.classList.add('parked');
@@ -118,10 +124,26 @@ export class Garage {
   /** 다른 기기의 기록이 왔을 때 다시 그린다. 풀던 문제는 건드리지 않는다. */
   refresh() {
     if (!this.open) return;
+    if (this.bay) return this.bay.refresh();
     if (this.tab === 'fuel') this.drawStage();
     else this.draw();
   }
+  private closeBay() {
+    this.bay?.dispose();
+    this.bay=undefined;
+    this.el.classList.remove('train-open');
+  }
+  private openBay(part?:Pair) {
+    this.board?.stop();
+    this.el.classList.add('train-open');
+    this.el.scrollTop=0;
+    this.bay=new TrainBay(this.el,this.shop.bay,()=>{
+      this.closeBay();
+      this.draw();
+    },part);
+  }
   hide() {
+    this.closeBay();
     this.board?.stop();
     this.el.hidden = true;
     this.shop.root.classList.remove('parked');
@@ -133,6 +155,7 @@ export class Garage {
     return (this.shop.yard.look[s.id] ??= { paint: 0, lamp: 0 });
   }
   private draw() {
+    if (this.bay) return;
     this.drawStage();
     this.drawPanel();
   }
@@ -141,6 +164,7 @@ export class Garage {
     el.replaceChildren();
     const head = make(el, 'header', 'vg-head');
     make(head, 'strong', '', '콩별이의 차고');
+    btn(head,'vg-train','수중 열차 조립실 열기',()=>this.openBay(),'열차 조립실 ›');
     make(head, 'span', 'vg-wallet', String(this.shop.candies())).setAttribute('aria-label', `별사탕 ${this.shop.candies()}개`);
     const look = this.lookOf(s), wrap = make(el, 'div', 'vg-ship');
     wrap.style.setProperty('--lamp', lamps[look.lamp].color);
